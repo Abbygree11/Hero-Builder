@@ -21,3 +21,10 @@
 ## HB-003
 - Go 1.23.2; изолированный модуль с двумя новыми пакетами, существующий go.mod совпадает по blob SHA 76bc68b0ec4776d91be1c08af1d4bae14298b639. Тесты до реализации не компилировались (отсутствовали Pool и другие типы). После реализации gofmt, go vet ./..., go test -count=1 -cover ./..., go test -race -count=1 ./... выполнены успешно для двух новых пакетов. Шесть тестовых функций; 100% statement coverage обоих новых пакетов. Полный набор прежних тестов локально в этой итерации не запускался (clone недоступен); его должен проверить CI PR.
 - SHA протестированных файлов: internal/rules/dice/dice.go e764118a054578fe510c4d0a3bfbab0e92e97ae7; internal/rules/dice/dice_test.go 311e8b4718d2117f2469e79187517a35839f9090; internal/rules/damage/damage.go db41998cf9bc3557bded7f51eb0a7b1996ae1cab; internal/rules/damage/damage_test.go 6926063a3aa365401eb077b41f5d7071a24f9871. Совпадение подтверждено при создании дерева. Удаленный CI на момент коммита не подтвержден.
+
+## HB-003 — подтверждение
+- GitHub Actions PR #2: [run 46321425901](https://github.com/Abbygree11/Hero-Builder/actions/runs/46321425901), success; head 4cbd2fcf7eb9f5b26102d6c00f0946faff4b88ab, merge 84e316b7d66c43d71d745157409add153aec1db1.
+
+## HB-004
+- Go 1.23.2, локальная объединенная копия HB-001..003 с двумя новыми файлами, без git clone. Red: тестовый пакет не компилировался до появления History. Green: gofmt, go vet ./..., go test -count=1 -cover ./..., go test -race -count=1 ./... прошли для всех пяти пакетов. 20 тестовых функций, 100% statement coverage каждого пакета. Не считать покрытие доказательством полного соответствия правилам.
+- SHA новых исходников: internal/rules/health/history.go 094f99726575a382008b669e1b7d8a64b17b6e0a; internal/rules/health/history_test.go 0878dc770d6d1949963d75ca6de91921cc94de92. Все существующие Go-файлы и go.mod также сверены по SHA перед публикацией. CI HB-004 на момент коммита ожидается.
