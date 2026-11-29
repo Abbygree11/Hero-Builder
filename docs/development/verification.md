@@ -28,3 +28,10 @@
 ## HB-004
 - Go 1.23.2, локальная объединенная копия HB-001..003 с двумя новыми файлами, без git clone. Red: тестовый пакет не компилировался до появления History. Green: gofmt, go vet ./..., go test -count=1 -cover ./..., go test -race -count=1 ./... прошли для всех пяти пакетов. 20 тестовых функций, 100% statement coverage каждого пакета. Не считать покрытие доказательством полного соответствия правилам.
 - SHA новых исходников: internal/rules/health/history.go 094f99726575a382008b669e1b7d8a64b17b6e0a; internal/rules/health/history_test.go 0878dc770d6d1949963d75ca6de91921cc94de92. Все существующие Go-файлы и go.mod также сверены по SHA перед публикацией. CI HB-004 на момент коммита ожидается.
+
+## HB-004 — подтверждение
+- GitHub Actions PR #3: [run 46322021837](https://github.com/Abbygree11/Hero-Builder/actions/runs/46322021837), success; head 0ab3009e6a0940c1689f31006b152fb838b0a852, merge 7b330cec169d41c6489deed5a8275bbcbcf42307.
+
+## HB-005
+- Go 1.23.2, локальная копия пяти пакетов, без git clone. Red: тесты состояния HP не компилировались до появления State. Green: gofmt (пустой список), go vet ./..., go test -count=1 -cover ./..., go test -race -count=1 ./... успешны во всех пяти пакетах; 100% statement coverage каждого. Добавлено семь тестовых функций. Инварианты урона и лечения проверены на 36 270 комбинациях каждого (90 пар maximum/current × 13 temporary × 31 amount); не считать это исчерпывающим доказательством.
+- SHA новых исходников: internal/rules/health/state.go f0ca5312cf637d0f397d130fa032a49c90d256cd; internal/rules/health/state_test.go eafca4960af8673ad74e1e0be53e6c19879ef150. Все 15 файлов (14 .go и go.mod) сверяются при создании дерева. CI ожидается.
