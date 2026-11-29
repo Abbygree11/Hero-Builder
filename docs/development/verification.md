@@ -35,3 +35,10 @@
 ## HB-005
 - Go 1.23.2, локальная копия пяти пакетов, без git clone. Red: тесты состояния HP не компилировались до появления State. Green: gofmt (пустой список), go vet ./..., go test -count=1 -cover ./..., go test -race -count=1 ./... успешны во всех пяти пакетах; 100% statement coverage каждого. Добавлено семь тестовых функций. Инварианты урона и лечения проверены на 36 270 комбинациях каждого (90 пар maximum/current × 13 temporary × 31 amount); не считать это исчерпывающим доказательством.
 - SHA новых исходников: internal/rules/health/state.go f0ca5312cf637d0f397d130fa032a49c90d256cd; internal/rules/health/state_test.go eafca4960af8673ad74e1e0be53e6c19879ef150. Все 15 файлов (14 .go и go.mod) сверяются при создании дерева. CI ожидается.
+
+## HB-005 — подтверждение
+- GitHub Actions PR #4: [run 46322641578](https://github.com/Abbygree11/Hero-Builder/actions/runs/46322641578), success; head 68437bc1bb7b35fedb64daf9f5906b1fbc86f49a, merge b808e504f6b3a40979d78e4791727fd9638e06ac.
+
+## HB-006
+- Go 1.23.2, локальная копия исходников HB-005; все 15 исходных blob SHA совпали с деревом main. Red: тесты нового пакета не компилировались до появления типов. Green: gofmt (пустой список), go vet ./..., go test -count=1 -cover ./..., go test -race -count=1 ./... прошли для всех шести пакетов. 33 тестовые функции (6 новых), 100% statement coverage каждого пакета. Проверка 231 пары capacity/remaining × 31 вход = 7161 комбинация на каждую из трех операций Spend/Restore/Resize (21483 суммарно), включая ошибки перерасхода; отдельные граничные тесты int64. Покрытие не доказывает полного отсутствия ошибок.
+- SHA новых файлов: internal/rules/resource/resource.go 459cb1d3a2d5bd46bc21ddd5da8d91f8d49ce657; internal/rules/resource/resource_test.go 11889c6714d2c9244903c3e12e73a36d4767c470. Сверка дерева всех 17 файлов перед публикацией. CI ожидается.
