@@ -14,3 +14,10 @@
 - 8 тестовых функций в двух пакетах; 100% statement coverage каждого пакета. Все 20 уровней, границы характеристик, неверная политика, некорректные значения каждого поля, JSON round-trip и неполный набор.
 - SHA новых протестированных файлов: internal/rules/ability/scores.go c0065070b1e7d9f82192a1fbdef83ef2318db2e7; internal/rules/ability/scores_test.go fc0892aeceb5997b878c1d251cd79813b69aafab; internal/rules/proficiency/bonus.go b9cf409ee908777b7ff487290f84128e9fccbe68; internal/rules/proficiency/bonus_test.go 77e864fbb7f1c47af40b91d915efec47fac09ccd.
 - CI HB-002 еще не подтвержден на момент создания коммита. Локальная копия не является git clone; совпадение blobs проверяется перед публикацией.
+
+## HB-002 — подтверждение
+- GitHub Actions PR #1: run 46320476532, conclusion success, head 5dc1206dc1e116948e0bc9e98a68e36bc38a74a0. PR влит merge commit 51dc91ad9d03d540833faaa302ea3ba1b480b427.
+
+## HB-003
+- Go 1.23.2; изолированный модуль с двумя новыми пакетами, существующий go.mod совпадает по blob SHA 76bc68b0ec4776d91be1c08af1d4bae14298b639. Тесты до реализации не компилировались (отсутствовали Pool и другие типы). После реализации gofmt, go vet ./..., go test -count=1 -cover ./..., go test -race -count=1 ./... выполнены успешно для двух новых пакетов. Шесть тестовых функций; 100% statement coverage обоих новых пакетов. Полный набор прежних тестов локально в этой итерации не запускался (clone недоступен); его должен проверить CI PR.
+- SHA протестированных файлов: internal/rules/dice/dice.go e764118a054578fe510c4d0a3bfbab0e92e97ae7; internal/rules/dice/dice_test.go 311e8b4718d2117f2469e79187517a35839f9090; internal/rules/damage/damage.go db41998cf9bc3557bded7f51eb0a7b1996ae1cab; internal/rules/damage/damage_test.go 6926063a3aa365401eb077b41f5d7071a24f9871. Совпадение подтверждено при создании дерева. Удаленный CI на момент коммита не подтвержден.
