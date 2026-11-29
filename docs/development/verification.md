@@ -56,3 +56,10 @@
 ## HB-007A
 - Go 1.23.2, локальная копия HB-007 в /tmp/hb007a, git clone недоступен (DNS). Red: тесты rest не компилировались до реализации типов. Green: gofmt -l . (пустой вывод), go test -count=1 -cover ./..., go vet ./..., go test -race -count=1 ./... выполнены успешно для всех семи пакетов. Шесть новых тестовых функций; всего 45. rest и resource: 97.3% statement coverage, остальные пять пакетов: 100%. Покрытие не доказывает отсутствие ошибок.
 - Тесты мультикласса, короткого/долгого отдыха, расхода и восстановления костей, ошибок, снимков, ограничения лечения и входных бросков ресурсов. Проверяемые SHA новых файлов: rest.go ebb9f55bff27cb6ccdf53ff520cb9874125ca1ef, rest_test.go a25e1b9bdf846b1b8f22c61a993de9e8299a3efc. Сверено 21 исходное blob (20 .go и go.mod) с локальными git hash-object. CI ожидается.
+
+## HB-007A — подтверждение
+- GitHub Actions PR #7: [run 46324364864](https://github.com/Abbygree11/Hero-Builder/actions/runs/46324364864), success; head be70a2340f9b8bff7ed97d2637950140f8772fbc, merge dbd205a9eb3c35db591e04577b76af1f65ca8a2e.
+
+## HB-008
+- Go 1.23.2, локальная копия /tmp/hb008 из /tmp/hb007a. Red: тесты inventory не компилировались до появления типов. Green: gofmt -l . (пустой вывод), go test -count=1 -cover ./..., go vet ./..., go test -race -count=1 ./... прошли во всех восьми пакетах. 4 новых тестовых функции, всего 49. inventory 93.3% statement coverage, resource/rest 97.3%, остальные пять пакетов 100%. Не считать покрытие доказательством корректности.
+- SHA новых файлов: item.go 0824ea2c33687ebd68c9f79da60c3af8af7c0cb6; item_test.go fb20dbc1b459f8b3c610c3bab953e2e9d018857c. Все 23 исходных файла (22 .go и go.mod) сверяются по локальным git hash-object перед публикацией. CI ожидается.
