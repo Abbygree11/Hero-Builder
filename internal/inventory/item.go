@@ -57,7 +57,7 @@ func (r Reference) Validate() error {
 }
 
 // Details is a snapshot of editable properties. Nil unit weight/value means unknown.
-// Damage is an optional base formula; attacks and dynamic effects are separate.
+// Damage is an optional base formula; attacks can inherit or override it.
 type Details struct {
 	Name               string         `json:"name"`
 	Kind               Kind           `json:"kind"`
@@ -68,6 +68,7 @@ type Details struct {
 	RequiresAttunement bool           `json:"requiresAttunement"`
 	Tags               []string       `json:"tags,omitempty"`
 	Damage             damage.Formula `json:"damage,omitempty"`
+	Attacks            []Attack       `json:"attacks,omitempty"`
 }
 
 func (d Details) Validate() error {
@@ -99,7 +100,7 @@ func (d Details) Validate() error {
 			return err
 		}
 	}
-	return nil
+	return validateAttacks(d.Attacks, d.Damage)
 }
 func cloneNumber(v *int64) *int64 {
 	if v == nil {
@@ -112,18 +113,16 @@ func (d Details) Clone() Details {
 	d.WeightMilliLB = cloneNumber(d.WeightMilliLB)
 	d.ValueCP = cloneNumber(d.ValueCP)
 	d.Tags = slices.Clone(d.Tags)
-	d.Damage = slices.Clone(d.Damage)
-	for i := range d.Damage {
-		if d.Damage[i].Dice != nil {
-			p := *d.Damage[i].Dice
-			d.Damage[i].Dice = &p
-		}
+	d.Damage = cloneDamage(d.Damage)
+	d.Attacks = slices.Clone(d.Attacks)
+	for i := range d.Attacks {
+		d.Attacks[i].Damage = cloneDamage(d.Attacks[i].Damage)
 	}
 	if len(d.Tags) == 0 {
 		d.Tags = nil
 	}
-	if len(d.Damage) == 0 {
-		d.Damage = nil
+	if len(d.Attacks) == 0 {
+		d.Attacks = nil
 	}
 	return d
 }
