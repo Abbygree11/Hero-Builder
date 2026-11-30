@@ -50,6 +50,7 @@ type Source struct {
 	Name    string          `json:"name"`
 	Kind    SourceKind      `json:"kind"`
 	Effects []AbilityEffect `json:"effects"`
+	Bonuses []NumericEffect `json:"bonuses,omitempty"`
 }
 type Change struct {
 	SourceID   string `json:"sourceId"`
@@ -109,25 +110,12 @@ func ResolveAbilities(base ability.Scores, policy ability.ScorePolicy, sources [
 			return Result{}, fmt.Errorf("base score out of range")
 		}
 	}
-	if len(sources) > 100 {
-		return Result{}, fmt.Errorf("too many sources")
+	if err := validateSources(sources); err != nil {
+		return Result{}, err
 	}
-	seen := map[string]bool{}
 	var active []entry
 	for _, s := range sources {
-		if !validID(s.ID) || seen[s.ID] || strings.TrimSpace(s.Name) == "" || len(s.Name) > 512 || !s.Kind.valid() || len(s.Effects) > 100 {
-			return Result{}, fmt.Errorf("invalid or duplicate source: %q", s.ID)
-		}
-		seen[s.ID] = true
-		ids := map[string]bool{}
 		for _, e := range s.Effects {
-			if err := e.validate(); err != nil {
-				return Result{}, err
-			}
-			if ids[e.ID] {
-				return Result{}, fmt.Errorf("duplicate effect: %s/%s", s.ID, e.ID)
-			}
-			ids[e.ID] = true
 			if e.Condition == "" || facts[e.Condition] {
 				active = append(active, entry{s, e})
 			}
