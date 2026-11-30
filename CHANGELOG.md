@@ -162,3 +162,7 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 - HB-013R3G: PR #63 CI success, влит.
 - HB-013R3G: fixed class grants, starter session templates, edition-specific Second Wind, pure resource/action/HP transition, тесты; CI ожидается.
+
+## 2026-12-01 — HB-013R3G, переход уровня
+- Проверены и влиты PR #64 (CI 46499266139 success) и #65 (CI 46504888179 success).
+- Добавлен AdvanceStarterSession: один уровень поверх фактической истории, проверка текущего состояния, явные resize/новые остатки, сохранение Conditions, отсутствие неявного отдыха и частичных изменений. Профили planned; хранение/API не изменены.
