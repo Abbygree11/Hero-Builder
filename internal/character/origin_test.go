@@ -17,7 +17,7 @@ func originFixture() (origin.Catalog, origin.Selection) {
 	c := origin.Catalog{ID: "demo", Version: "v1", Profile: ref, Source: "synthetic", License: "test", Definitions: []origin.Definition{
 		{ID: "folk", Name: "Folk", Kind: origin.Species, FixedASI: []origin.Increase{{Stat: effect.CON, Amount: 2}},
 			Bonuses: []effect.NumericEffect{{ID: "hp", Target: effect.Target{Kind: effect.MaximumHP}, PerLevel: 1}},
-			Grants: []origin.Grant{{ID: "skill", Kind: origin.Skill, Target: "perception"}}},
+			Grants:  []origin.Grant{{ID: "skill", Kind: origin.Skill, Target: "perception"}}},
 		{ID: "other", Name: "Other", Kind: origin.Species},
 		{ID: "scholar", Name: "Scholar", Kind: origin.Background, Grants: []origin.Grant{{ID: "skill", Kind: origin.Skill, Target: "perception"}, {ID: "study", Kind: origin.Skill, Target: "investigation"}}},
 	}}
