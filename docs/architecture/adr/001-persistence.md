@@ -25,3 +25,8 @@ SQLite проще для одного локального сервера, но 
 
 ## HB-012B и SYS-03
 Прикладной порт и тестовый MemoryStore реализованы в internal/application; см. ../../modules/application-commands.md. HB-012C учитывает users/identities/sessions и FK владельца. Google OIDC и сессии реализовать в HB-012C1, перед публичным HTTP HB-012D. См. [ADR-003](003-google-identity.md). Owner не принимается от клиента.
+
+HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, миграция и интеграционные тесты опубликованы, CI ожидается.
+
+## HB-012C
+PostgresStore и Migrate опубликованы, CI ожидается. Уточнение модели: единый JSONB Document с generated колонками schema_version/rules_version вместо двух JSONB, остальные метаданные и квитанции отдельны. PostgreSQL 18, database/sql + lib/pq v1.12.3. См. ../../modules/postgres-storage.md. Google OIDC и управление пользователями — HB-012C1.
