@@ -392,3 +392,9 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - PR #67: подтвержден Go CI [46522453002](https://github.com/Abbygree11/Hero-Builder/actions/runs/46522453002) success для head 911a963e0350fbbf414419cc13a053ab4124f5ee, влит. Проверены шаги formatting, vet, tests/race; PostgreSQL service штатного CI.
 - Добавлены регрессии BuilderDraft: обе редакции, round-trip, расчет всех навыков/спасбросков, повторяемость, неполные выборы, подмена полей/версий/редакции, неизвестные заклинания, превышение объема и некорректный JSON.
 - Локальная среда текущего чата имеет Go 1.23.2, сетевой доступ к GitHub из shell отсутствует. Репозиторий доступен через GitHub connector, полная локальная сборка/test/vet/gofmt не выполнены. Новый пакет не сливать до подтверждения CI точного head.
+
+
+## 2026-12-01 — сохранение starter-билда
+- PR #68: head 54f7dc299b861608eb8c06b0a319fd3933251840; [Go CI 46527008375](https://github.com/Abbygree11/Hero-Builder/actions/runs/46527008375) success, formatting/vet/tests/race, PostgreSQL service; merge 1f2b26e51cfa002dde4a188a8ea1316e3079197e.
+- Добавлены регрессии SavedStarterBuild: обе редакции, spent resources и Hit Dice, временные HP с точным int64, исчерпанные spell slots, независимость входов, точный набор ID, несовместимые метаданные/максимумы, invalid life/exhaustion, строгий JSON и нулевые HP/счетчики после level-up.
+- Локальная среда текущего чата Go 1.23.2; полная локальная сборка/test/vet не выполнялись, штатный CI нового head обязателен. Не считать тесты успешными до результата.

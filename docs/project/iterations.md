@@ -95,3 +95,5 @@ HB-013R3G продолжение 2026-12-01: PR #64 и дизайн PR #65 вл�
 HB-013R3G choices: initial class skill choices, Wizard acquisition/preparation и общий preview реализованы; локальные test/vet success, CI ожидается. Полная G и каталоги не закрыты. Следующий пакет — сериализуемый черновик общих выборов без активации gameplay профилей.
 
 HB-013R3G builder draft: PR #67 влит, Go CI 46522453002 success. BuilderDraft v1, выбор-only DTO, общий расчет и проверки round-trip/недоверенных полей опубликованы на ветке; CI ожидается. Не считать G завершенной: игровое хранение/API и готовность профилей отдельно.
+
+HB-013R3G saved starter build: PR #68 влит после Go CI 46527008375 success. Реализован versioned checkpoint выборов/текущих остатков с trusted replay и фактическими spell views, регрессии round-trip/level-up/подмены данных; новый CI ожидается. Полная G и gameplay persistence/API остаются открытыми.
