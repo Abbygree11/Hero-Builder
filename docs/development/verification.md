@@ -379,3 +379,5 @@ PR #62: повторный CI run 46495294259 остановился на фор
 - Дизайн: прочитаны README и HTML A «Классика» v4. Browser tool запретил file://; фактический просмотр и desktop/mobile аудит не выполнены, ограничение не обходилось. Макет не изменен.
 - CI нового пакета ожидается. Полные классовые выборы, подготовка заклинаний, gameplay persistence, API и UI этим пакетом не реализованы.
 - Проверка gofmt всех 151 Go-файлов через stdin с нормализацией CRLF→LF: различий нет. git diff --check: success.
+
+PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/runs/46518486621) success для f00cf545ae94881033dcae2883191f368bbed273, включая formatting, vet, race и PostgreSQL. Код пакета проверен; PR открыт. Эта запись меняет только документацию; статус последнего head перед слиянием проверить в GitHub.
