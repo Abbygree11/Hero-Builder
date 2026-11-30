@@ -13,3 +13,6 @@ HB-012C: users/identities/sessions и FK владельцев (можно отд
 HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, миграция и интеграционные тесты опубликованы, CI ожидается.
 
 HB-012C добавляет начальную SQL-схему users/identities/sessions/login_attempts и FK characters.owner_id. Это не реализация входа. Учетные записи, сессии и одноразовые login attempts должны создаваться только доверенным auth слоем HB-012C1. См. ../../modules/postgres-storage.md.
+
+## HB-012C1A/B
+Разделен на прикладное ядро с PostgreSQL и fake provider (A) и реальный Google OIDC адаптер/HTTP auth (B). Код A опубликован, CI ожидается. Сроки попытки 10 минут и сессии 24 часа — рабочие значения; проверка и конфигурация реального входа еще предстоят. См. ../../modules/auth-service.md.
