@@ -423,3 +423,7 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 ## 2026-12-01 — классовые владения и Scholar
 - PR #74: head fb09d6095291c3a3bd71256003d87c7eb680fba9, [Go CI 46534700287](https://github.com/Abbygree11/Hero-Builder/actions/runs/46534700287) success; merge b1cb3d990e5e28e9bab41321a59304e7afd0c0a3.
 - Источники: официальные Basic Rules 2014/2024, class traits, multiclassing, Scholar. Регрессии: edition/order grants, independent slices, Scholar timing/ownership, числовая expertise, codec, level-up without refill. Локальные test/vet не запускались; новый CI ожидается.
+
+## 2026-12-01 — боевые стили
+- PR #75: head 60963f7b797b5ba704d9346f476570649ff50491, [Go CI 46535233188](https://github.com/Abbygree11/Hero-Builder/actions/runs/46535233188) success; merge eccfaadbee0e74c01ee755edb199d341d16ce303.
+- Сверены official Basic Rules 2014/2024, Fighter/Champion и Fighting Style Feats. Добавлены тесты уровня/редакции, дубликатов, замены, независимости каталога, Defense с/без брони, повторяемости и сохранения spent slots после level-up. Полные локальные проверки не запускались; новый CI ожидается.

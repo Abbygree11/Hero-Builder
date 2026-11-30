@@ -109,3 +109,5 @@ PR #72 влит после Go CI 46532158538 success. Уточнение пол�
 PR #73 влит после Go CI 46534219219 success. Дополнительное уточнение пользователя: независимый контент каждого типа, включая предметы, и будущие производные типы с редактируемыми правилами/контентом. Документационный пакет без изменения кода; ADR-004/005 и требования обновлены.
 
 HB-013R3G class training: PR #74 влит после Go CI 46534700287 success. Fixed fighter/wizard training and Scholar 2024 actual level choice, тесты. CI ожидается; профили planned.
+
+HB-013R3G fighting styles: PR #75 влит после Go CI 46535233188 success. Profile-scoped SRD choices, primary/Champion acquisition, 2024 primary replacement, Defense equipment AC, regression tests. Новый CI ожидается. Остальные style effects и профили открыты.

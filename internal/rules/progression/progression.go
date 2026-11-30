@@ -16,13 +16,15 @@ import (
 )
 
 type Step struct {
-	ClassID    string
-	SubclassID string
-	HPMode     health.GainMode
-	HPRaw      int
-	ASI        []Increase
-	FeatID     string
-	Scholar    check.Skill
+	ClassID              string
+	SubclassID           string
+	HPMode               health.GainMode
+	HPRaw                int
+	ASI                  []Increase
+	FeatID               string
+	Scholar              check.Skill
+	FightingStyle        string
+	ReplaceFightingStyle string
 }
 
 type Increase struct {
@@ -67,6 +69,7 @@ type Result struct {
 	Capabilities     Capabilities
 	Scholar          check.Skill
 	MissingScholar   bool
+	FightingStyles   FightingStyleState
 }
 
 func StarterClasses(profile ruleset.Ref, id, version string) ([]Definition, error) {
@@ -205,6 +208,9 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 			out.Features = append(out.Features, Feature{ClassID: d.ID, SubclassID: class.SubclassID, ID: "subclass", ClassLevel: class.Level, CharacterLevel: i + 1})
 		} else if step.SubclassID != "" {
 			return Result{}, fmt.Errorf("subclass selection at wrong level")
+		}
+		if err := applyFightingStyle(&out, step, class.SubclassID, class.Level); err != nil {
+			return Result{}, err
 		}
 		if i == 0 && step.HPMode != health.First || i > 0 && step.HPMode != health.Fixed && step.HPMode != health.Rolled {
 			return Result{}, fmt.Errorf("unsupported HP acquisition mode")
