@@ -13,3 +13,5 @@ Cast связывает pinned magic.SpellSelection и фактические cl
 Источники правил: https://www.dndbeyond.com/sources/dnd/basic-rules-2014/combat ; https://www.dndbeyond.com/sources/dnd/br-2024/playing-the-game ; https://www.dndbeyond.com/sources/dnd/br-2024/character-classes . Существующие ограничения заклинаний см. magic-core.md.
 
 Далее: единый ActionView с source/price/availability, разрешение trusted grants из персонажа, интеграция состояний/концентрации, расход вместе с подтвержденным результатом и атомарным сохранением revision/receipt, UI. Полные локальные проверки не выполнены.
+
+R3F ActionView: [единая модель](action-view.md), typed Block для обычной недоступности, PreviewUse использует Apply, PreviewSpells сохраняет исчерпанные варианты и общий castBudget. Проверяется согласованность истории каста с разрешенными бюджетами. Ошибочные данные отклоняются, не отображаются как обычный недостаток действия. Нет изменений storage/API.

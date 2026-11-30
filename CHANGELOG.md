@@ -153,3 +153,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 - HB-013R3E: PR #60 CI success, влит.
 - HB-013R3F: pure action ledger, бюджеты хода, затраты ресурсов, интеграция каталога магии, тесты; CI ожидается.
+
+- HB-013R3F: PR #61 CI success, влит.
+- HB-013R3F: общий ActionView, причины блокировки, preview/use parity, исчерпанные варианты магии, item action preparation, тесты; CI ожидается.

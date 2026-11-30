@@ -22,26 +22,46 @@ func Cast(s State, selection magic.SpellSelection, classes []magic.ClassLevel, r
 	if err != nil {
 		return State{}, nil, magic.SpellOption{}, err
 	}
-	var cost Cost
-	switch event.Timing {
-	case magic.Action:
-		cost = Main
-	case magic.Bonus:
-		cost = Bonus
-	case magic.Reaction:
-		cost = Reaction
-	default:
-		return State{}, nil, magic.SpellOption{}, fmt.Errorf("unsupported spell timing")
-	}
-	next, err := spendBudget(s, Use{Cost: cost, Eligible: eligible, ReactionConfirmed: reactionConfirmed})
+	next, err := castBudget(s, event, eligible, reactionConfirmed)
 	if err != nil {
 		return State{}, nil, magic.SpellOption{}, err
 	}
+	return next, balances, option, nil
+}
+
+func spellCost(t magic.Timing) (Cost, error) {
+	switch t {
+	case magic.Action:
+		return Main, nil
+	case magic.Bonus:
+		return Bonus, nil
+	case magic.Reaction:
+		return Reaction, nil
+	default:
+		return "", fmt.Errorf("unsupported spell timing")
+	}
+}
+
+func castBudget(s State, event magic.TurnCast, eligible, reactionConfirmed bool) (State, error) {
+	cost, err := spellCost(event.Timing)
+	if err != nil {
+		return State{}, err
+	}
+	next, err := spendBudget(s, Use{Cost: cost, Eligible: eligible, ReactionConfirmed: reactionConfirmed})
+	if err != nil {
+		return State{}, err
+	}
 	if next.Mode == Tracked {
+		if len(next.Casts) >= 100 {
+			return State{}, BlockLedgerLimit
+		}
+		if err := magic.CheckTurnCasting(s.Profile, s.Casts, event); err != nil {
+			return State{}, BlockSpellLimit
+		}
 		next.Casts = append(next.Casts, event)
 	}
 	if err := next.Validate(); err != nil {
-		return State{}, nil, magic.SpellOption{}, err
+		return State{}, err
 	}
-	return next, balances, option, nil
+	return next, nil
 }
