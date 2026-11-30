@@ -50,16 +50,21 @@ func (t Target) validate() error {
 
 // NumericEffect is an additive expression Fixed + PerLevel * total character level.
 type NumericEffect struct {
-	ID        string `json:"id"`
-	Target    Target `json:"target"`
-	Fixed     int    `json:"fixed,omitempty"`
-	PerLevel  int    `json:"perLevel,omitempty"`
-	Condition string `json:"condition,omitempty"`
+	ID        string         `json:"id"`
+	Target    Target         `json:"target"`
+	Fixed     int            `json:"fixed,omitempty"`
+	PerLevel  int            `json:"perLevel,omitempty"`
+	Condition string         `json:"condition,omitempty"`
+	Group     string         `json:"group,omitempty"`
+	When      *FactCondition `json:"when,omitempty"`
 }
 
 func (e NumericEffect) validate() error {
 	if !validID(e.ID) || (e.Fixed == 0 && e.PerLevel == 0) || e.Fixed < -1000 || e.Fixed > 1000 || e.PerLevel < -1000 || e.PerLevel > 1000 || (e.Condition != "" && !validID(e.Condition)) {
 		return fmt.Errorf("invalid numeric effect: %q", e.ID)
+	}
+	if err := validateActivation(e.Group, e.When); err != nil {
+		return err
 	}
 	return e.Target.validate()
 }
@@ -124,7 +129,7 @@ func (r NumericResult) Total(target Target) int64 {
 }
 
 // ResolveNumeric recomputes independent additions from owned sources. Conditions
-// are caller-provided facts. It does not decide whether named effects stack.
+// are caller-provided facts. Explicit exclusive groups reject active conflicts.
 func ResolveNumeric(level int, sources []Source, facts map[string]bool) (NumericResult, error) {
 	if level < 1 || level > 20 {
 		return NumericResult{}, fmt.Errorf("character level must be 1–20")
@@ -133,10 +138,14 @@ func ResolveNumeric(level int, sources []Source, facts map[string]bool) (Numeric
 		return NumericResult{}, err
 	}
 	out := NumericResult{Level: level, Contributions: make([]NumericContribution, 0)}
+	groups := map[groupKey[Target]]string{}
 	for _, s := range sources {
 		for _, e := range s.Bonuses {
-			if e.Condition != "" && !facts[e.Condition] {
+			if !activeCondition(e.Condition, e.When, facts) {
 				continue
+			}
+			if err := claimGroup(groups, e.Target, e.Group, s.ID+"/"+e.ID); err != nil {
+				return NumericResult{}, err
 			}
 			out.Contributions = append(out.Contributions, NumericContribution{SourceID: s.ID, SourceName: s.Name, EffectID: e.ID, Target: e.Target, Fixed: e.Fixed, PerLevel: e.PerLevel, Value: int64(e.Fixed) + int64(e.PerLevel)*int64(level)})
 		}
