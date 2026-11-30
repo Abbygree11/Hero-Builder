@@ -9,6 +9,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 type OriginSnapshot struct {
@@ -33,6 +34,19 @@ func CalculateWithOrigin(in Input, state lifecycle.State, bindings []EffectBindi
 	resolved, err := origin.Resolve(catalog, selection, len(in.History))
 	if err != nil {
 		return OriginSnapshot{}, err
+	}
+	// The 2024 background allocation cannot raise an original score above
+	// 20. Other later effects keep their own limits and precedence.
+	if selection.Profile.Edition == ruleset.DnD2024 {
+		base := map[effect.Stat]int{
+			effect.STR: in.Base.STR, effect.DEX: in.Base.DEX, effect.CON: in.Base.CON,
+			effect.INT: in.Base.INT, effect.WIS: in.Base.WIS, effect.CHA: in.Base.CHA,
+		}
+		for _, increase := range selection.BackgroundASI {
+			if base[increase.Stat] > 20-increase.Amount {
+				return OriginSnapshot{}, fmt.Errorf("background increase exceeds score 20: %s", increase.Stat)
+			}
+		}
 	}
 	next := in
 	next.Sources = append(slices.Clone(in.Sources), resolved.Sources...)

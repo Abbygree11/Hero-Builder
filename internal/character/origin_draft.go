@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	OriginDraftVersion = 1
+	OriginDraftVersion  = 1
 	MaxOriginDraftBytes = 32 << 10
 )
 
