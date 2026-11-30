@@ -12,9 +12,9 @@ import (
 // Bindings remain present after expiration; unbound contributions are not
 // controlled by the lifecycle. A contribution cannot belong to two instances.
 type EffectBinding struct {
-	InstanceID string
-	SourceID   string
-	EffectID   string
+	InstanceID string `json:"instanceId"`
+	SourceID   string `json:"sourceId"`
+	EffectID   string `json:"effectId"`
 }
 
 type contributionKey struct {

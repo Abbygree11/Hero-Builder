@@ -9,23 +9,31 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/rest"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 const (
-	SchemaVersion    = 2
+	SchemaVersion    = 3
 	MaxDocumentBytes = 4 << 20
 )
 
 // Document is the versioned internal storage representation, not an HTTP DTO.
 type Document struct {
-	Schema  int         `json:"schema"`
-	Profile ruleset.Ref `json:"profile"`
-	ID      string      `json:"id"`
-	Name    string      `json:"name"`
-	Config  Input       `json:"config"`
-	Session rest.State  `json:"session"`
+	Schema    int           `json:"schema"`
+	Profile   ruleset.Ref   `json:"profile"`
+	ID        string        `json:"id"`
+	Name      string        `json:"name"`
+	Config    Input         `json:"config"`
+	Session   rest.State    `json:"session"`
+	Lifecycle LifecycleData `json:"lifecycle"`
+}
+
+// LifecycleData stores the active instances and all contribution bindings.
+type LifecycleData struct {
+	State    lifecycle.State `json:"state"`
+	Bindings []EffectBinding `json:"bindings"`
 }
 
 func (d Document) Validate() error {
@@ -43,7 +51,11 @@ func (d Document) Validate() error {
 		return fmt.Errorf("invalid character identity")
 	}
 	// Reuse strict validation and require no change to maxima or pool capacities.
-	p, err := PreviewReconcile(d.Session, d.Config, ResizePolicies{})
+	target, err := CalculateWithLifecycle(d.Config, d.Lifecycle.State, d.Lifecycle.Bindings)
+	if err != nil {
+		return err
+	}
+	p, err := previewReconcileSnapshot(d.Session, target, ResizePolicies{})
 	if err != nil {
 		return err
 	}

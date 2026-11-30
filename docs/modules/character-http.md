@@ -11,3 +11,5 @@
 HB-012D1: CI прошел, PR #35 влит. HB-012D2 регистрирует API в запускаемом сервере, см. server.md; CI ожидается.
 
 HB-013R2: активные пути /api/v2/characters, /api/v2/characters/{id}, /api/v2/characters/{id}/commands. Документы и команды version=2, profile вместо rules; v1 больше не поддерживается. Команда проверяет профиль относительно сохраненного. Остальные контракты авторизации/ревизий/ошибок сохраняются. См. ruleset-alpha-contract.md.
+
+HB-013R3C5: действующие пути /api/v3/characters, /api/v3/characters/{id}, /api/v3/characters/{id}/commands. Документы и команды version=3. Существующие виды команд не меняют lifecycle; новых команд lifecycle нет. См. lifecycle-storage.md.
