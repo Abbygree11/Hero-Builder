@@ -30,3 +30,5 @@ HB-012A1 завершен, CI прошел, PR #29 влит. HB-012B: прикл
 HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, миграция и интеграционные тесты опубликованы, CI ожидается.
 
 HB-012B завершен, CI прошел, PR #30 влит. HB-012C: PostgreSQL 18, database/sql + lib/pq, миграция и интеграционные тесты опубликованы, CI ожидается. Google OIDC остается следующим HB-012C1.
+
+HB-012C завершен, CI с PostgreSQL прошел, PR #31 влит. HB-012C1A: AuthService и PostgresAuthStore опубликованы, CI ожидается. Реальный Google OIDC и HTTP auth выделены в HB-012C1B перед защищенным API HB-012D.
