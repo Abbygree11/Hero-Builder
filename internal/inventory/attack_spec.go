@@ -42,13 +42,14 @@ type ActionRange struct {
 
 // ActionSpec is optional for legacy definitions. It describes, but does not enforce, action availability.
 type ActionSpec struct {
-	Resolution Resolution   `json:"resolution"`
-	Cost       ActionCost   `json:"cost"`
-	Origin     ActionOrigin `json:"origin"`
-	Stat       check.Stat   `json:"stat,omitempty"`
-	SaveStat   check.Stat   `json:"saveStat,omitempty"`
-	DCBase     int          `json:"dcBase,omitempty"`
-	Range      *ActionRange `json:"range,omitempty"`
+	Resolution   Resolution          `json:"resolution"`
+	Cost         ActionCost          `json:"cost"`
+	Origin       ActionOrigin        `json:"origin"`
+	Stat         check.Stat          `json:"stat,omitempty"`
+	SaveStat     check.Stat          `json:"saveStat,omitempty"`
+	DCBase       int                 `json:"dcBase,omitempty"`
+	Range        *ActionRange        `json:"range,omitempty"`
+	Requirements *ActionRequirements `json:"requirements,omitempty"`
 }
 
 func actionStat(s check.Stat) bool {
@@ -59,6 +60,11 @@ func actionStat(s check.Stat) bool {
 	return false
 }
 func (s ActionSpec) Validate() error {
+	if s.Requirements != nil {
+		if err := s.Requirements.Validate(); err != nil {
+			return err
+		}
+	}
 	switch s.Cost {
 	case Action, AttackAction, BonusAction, Reaction, FreeAction:
 	default:
@@ -93,6 +99,7 @@ func (s *ActionSpec) clone() *ActionSpec {
 		return nil
 	}
 	out := *s
+	out.Requirements = s.Requirements.clone()
 	if s.Range != nil {
 		r := *s.Range
 		out.Range = &r

@@ -160,3 +160,10 @@
 ## HB-010D1
 - Go 1.23.2, локальная копия /tmp/hb010d1 из /tmp/hb010c. Red: go test ./internal/inventory не компилировался до ActionSpec/PrepareAction. Green: go test ./internal/inventory, go vet ./..., go test -count=1 -cover ./..., go test -race -count=1 ./... успешны во всех 13 пакетах; gofmt -l . пуст. 100 тестовых функций, 3 новые; inventory 94.1% statement coverage. Проверены ручной бросок с преимуществом и кубиковым бонусом, пересчет по ЛОВ, владение, динамический и фиксированный DC, действие без броска, независимость копий, JSON, ошибочные спецификации и контекст. Покрытие не гарантия корректности.
 - SHA attack.go 6d41770c0e0f2575dc20f1351a2413ec10f0265a; item.go a8bc6183ff2e0218db061e389446ece4c7fb3275; attack_spec.go e2cf95f64b907b74064a111e2d53c4ea011afdd9; attack_spec_test.go 5c0f58ac8d320c21fdd7c9a4fe5d141f27429271. Все 52 исходных файла сверены при публикации. CI ожидается.
+
+## HB-010D1 — подтверждение
+- GitHub Actions PR #22: [run 46336239284](https://github.com/Abbygree11/Hero-Builder/actions/runs/46336239284), success; head 3ee444c14f0715719012cde4b49c2b1a7e0274ff, merge 996e6c4121b27258824449a55347a4e27c161b45.
+
+## HB-010D1A
+- Go 1.23.2, локальная копия /tmp/hb010d1a из /tmp/hb010d1. Все 52 исходных SHA до изменения совпали с main. Red: go test ./internal/inventory не компилировался до новых типов. Green: go test ./internal/inventory, go vet ./..., go test -count=1 -cover ./..., go test -race -count=1 ./... успешны во всех 13 пакетах; gofmt -l . пуст. 104 тестовые функции, 4 новые, inventory 94.6% statement coverage. Проверены границы normal/long/outside, отмена преимущества и помехи, явное исключение дальней помехи, шесть одновременных препятствий, отсутствие частичного предпросмотра и расхода входного состояния, обязательность фактов и доступности, дубли пулов/условий/затрат, JSON и независимость копий. Покрытие не гарантия корректности.
+- SHA availability.go 6573a7ff96201be03e8c2fd4d2749a363537e976; availability_test.go 47828e1655c8a968117495d4f16b57a9aa1f6c0c; attack_spec.go b1a4d2f97cd7b3827b718585dbf6369da44faab7. Все 54 исходных файла сверяются при публикации. CI ожидается.
