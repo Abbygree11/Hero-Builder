@@ -84,4 +84,6 @@ R3D backlog: полный лицензированный каталог и Homeb
 |---|---|---|---|
 | HB-013R3E | Магия | Ячейки, Pact Magic, доступ класса, расход, масштабирование, ограничения хода и starter catalog | Базовый пакет завершен; PR #60 влит |
 
-| HB-013R3F | Экономика действий | Turn budget, ресурсы, отдельные атаки, spell catalog, общий ActionView | PR #61 влит; пакет ActionView ожидает CI |
+| HB-013R3F | Экономика действий | Turn budget, ресурсы, отдельные атаки, spell catalog, общий ActionView | Базовый пакет завершен; PR #62 влит |
+
+| HB-013R3G | Прогрессия | Ordered history, starter classes, prerequisites, ASI/feat, HP/slots, future plan и origin preview | Сводный пакет опубликован; CI ожидается |
