@@ -27,6 +27,37 @@ type LifecycleCommand struct {
 // not forward arbitrary client policies. This does not execute a rest itself.
 // The exact event and resolved policies are included in the operation hash.
 func (s *Service) ExecuteLifecycle(ctx context.Context, owner, id string, c LifecycleCommand, resolved character.ResizePolicies) (Result, error) {
+	return s.executeLifecycle(ctx, owner, id, c, resolved, false)
+}
+
+// ExecuteManualLifecycle accepts owner-confirmed time/round advances and
+// manual endings of temporary instances. No resize policy is inferred for an
+// unknown mechanic: a change in HP maximum or pool capacity fails closed.
+func (s *Service) ExecuteManualLifecycle(ctx context.Context, owner, id string, c LifecycleCommand) (Result, error) {
+	if err := validateManualLifecycle(c); err != nil {
+		return Result{}, err
+	}
+	return s.executeLifecycle(ctx, owner, id, c, character.ResizePolicies{}, true)
+}
+
+func validateManualLifecycle(c LifecycleCommand) error {
+	if c.Profile != ruleset.DevelopmentRef() || c.Schema != character.SchemaVersion || !validID(c.OperationID) || c.ExpectedRevision < 1 || c.Event.Sequence < 1 {
+		return ErrInvalid
+	}
+	switch c.Event.Kind {
+	case lifecycle.GameSeconds, lifecycle.Rounds:
+		if c.Event.Key == "" && c.Event.Amount > 0 {
+			return nil
+		}
+	case lifecycle.ManualEnd:
+		if validID(c.Event.Key) && c.Event.Amount == 0 {
+			return nil
+		}
+	}
+	return ErrInvalid
+}
+
+func (s *Service) executeLifecycle(ctx context.Context, owner, id string, c LifecycleCommand, resolved character.ResizePolicies, manual bool) (Result, error) {
 	if !validID(owner) || !validID(id) || !validID(c.OperationID) || c.ExpectedRevision < 1 || c.Schema != character.SchemaVersion || c.Event.Sequence < 1 {
 		return Result{}, ErrInvalid
 	}
@@ -62,7 +93,11 @@ func (s *Service) ExecuteLifecycle(ctx context.Context, owner, id string, c Life
 	if err != nil {
 		return Result{}, err
 	}
-	op := Operation{ID: c.OperationID, ExpectedRevision: c.ExpectedRevision, Hash: sha256.Sum256(append([]byte("lifecycle:"), payload...))}
+	domain := "lifecycle:"
+	if manual {
+		domain = "manual-lifecycle:"
+	}
+	op := Operation{ID: c.OperationID, ExpectedRevision: c.ExpectedRevision, Hash: sha256.Sum256(append([]byte(domain), payload...))}
 	return decode(s.store.Execute(ctx, owner, id, op, func(data []byte) ([]byte, error) {
 		d, err := character.DecodeDocument(data)
 		if err != nil {
@@ -73,6 +108,13 @@ func (s *Service) ExecuteLifecycle(ctx context.Context, owner, id string, c Life
 		}
 		if d.Profile != c.Profile {
 			return nil, ErrInvalid
+		}
+		if manual && c.Event.Kind == lifecycle.ManualEnd {
+			for _, instance := range d.Lifecycle.State.Active {
+				if instance.ID == c.Event.Key && len(instance.Triggers) == 0 {
+					return nil, ErrInvalid
+				}
+			}
 		}
 		next, err := character.AdvanceAndReconcile(d.Config, d.Lifecycle.State, d.Lifecycle.Bindings, d.Session, c.Event, policies)
 		if err != nil {

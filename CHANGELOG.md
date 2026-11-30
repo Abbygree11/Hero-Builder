@@ -124,3 +124,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 - HB-013R3C5: CI success, PR #51 влит.
 - HB-013R3C6A: внутренний ExecuteLifecycle, атомарное сохранение session/lifecycle, ревизии и квитанции, тесты memory/PostgreSQL; CI ожидается.
+
+- HB-013R3C6A: CI success, PR #52 влит.
+- HB-013R3C6B: ограниченный защищенный HTTP для ручных lifecycle events, fail-closed resize и тесты; CI ожидается.
