@@ -121,3 +121,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 - HB-013R3C4: CI success, PR #50 влит.
 - HB-013R3C5: единый альфа-контракт 3, сохранение lifecycle и bindings, точный wire и согласованная валидация session; CI ожидается.
+
+- HB-013R3C5: CI success, PR #51 влит.
+- HB-013R3C6A: внутренний ExecuteLifecycle, атомарное сохранение session/lifecycle, ревизии и квитанции, тесты memory/PostgreSQL; CI ожидается.
