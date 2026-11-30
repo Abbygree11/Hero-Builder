@@ -133,3 +133,10 @@
 ## HB-010B3
 - Go 1.23.2, локальная копия /tmp/hb010b3 из /tmp/hb010b2a. Red: go test ./internal/character не компилировался до Input/Calculate/Snapshot. Green: gofmt, go test -count=1 -cover ./..., go vet ./..., go test -race -count=1 ./... успешны для всех 12 пакетов; gofmt -l . пуст. 89 тестовых функций, две новые (вторая проверяет девять ошибочных конфигураций); character 88.1% statement coverage. Проверены общий пересчет, повторяемость, независимость исходников, снятие источника, ошибки без частичного результата. Покрытие не гарантия корректности.
 - SHA snapshot.go 3219c9a8aa3649b60566082cfda374ac7ba507fb; snapshot_test.go b7abf736d6faaa4f8329ae318b8fc68e28457f64. Все 46 исходных файлов сверяются при публикации. CI ожидается.
+
+## HB-010B3 — подтверждение
+- GitHub Actions PR #18: [run 46332251999](https://github.com/Abbygree11/Hero-Builder/actions/runs/46332251999), success; head cb2c6ce0333470c72bf708af532b278dcddf42fe, merge b7d607f43e458f66c31d5c728b8fc429dfd4c7a0.
+
+## HB-010B3A
+- Go 1.23.2, локальная копия /tmp/hb010b3a из /tmp/hb010b3. Все 46 исходных SHA до изменения сверены с main. Red: тесты character не компилировались до добавления ResizePolicies/PreviewReconcile/ResizePlan. Green: go test -count=1 -cover ./..., go vet ./..., go test -race -count=1 ./... прошли во всех 12 пакетах; gofmt -l . пуст. 92 тестовые функции (3 новых), character 89.9% statement coverage. Проверены обе политики HP/ресурсов, увеличение и уменьшение, временные HP, модификатор ТЕЛ, отдельные кости хитов, повторный расчет, 14 ошибочных конфигураций, изменение входных политик, устаревшие HP и целевой максимум, измененный preview, независимость копий. Покрытие не гарантия корректности.
+- SHA reconcile.go 1937080a799111af4fd76ae36bfa5e2800540124; reconcile_test.go ef83ad5239093dee277ed739f94d16c7b7d4e8bf. Все 48 исходных файлов сверяются с протестированным деревом при публикации. Удаленный CI ожидается.
