@@ -237,7 +237,7 @@ func InitialPools(layout Layout) []resource.Recoverable {
 		out = append(out, resource.Recoverable{
 			Pool: resource.Pool{
 				Definition: resource.Definition{ID: p.ID, SourceID: source, Name: "Slot " + strconv.Itoa(p.Level), Kind: p.Kind},
-				State: resource.State{Capacity: p.Capacity, Remaining: p.Capacity},
+				State:      resource.State{Capacity: p.Capacity, Remaining: p.Capacity},
 			},
 			Rules: rules,
 		})
