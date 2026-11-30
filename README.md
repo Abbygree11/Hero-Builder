@@ -18,6 +18,7 @@ Backend — Go; веб-клиент с адаптивным интерфейсо
 - [ADR-002: offline и общее ядро](docs/architecture/adr/002-offline.md)
 - [ADR-003: вход через Google](docs/architecture/adr/003-google-identity.md)
 - [Прикладное ядро аутентификации](docs/modules/auth-service.md)
+- [Google OIDC и HTTP auth](docs/modules/google-oidc.md)
 - [Прикладные команды](docs/modules/application-commands.md)
 - [PostgreSQL](docs/modules/postgres-storage.md)
 - [План API и хранения](docs/architecture/persistence-contract.md)
@@ -61,6 +62,6 @@ go vet ./...
 go test -race -count=1 ./...
 ```
 
-Минимальная версия модуля Go 1.23.0 для совместимости с текущей средой тестирования; CI настроен на 1.26.x. Версию production и точное закрепление toolchain согласуем отдельно. Добавлен драйвер PostgreSQL lib/pq v1.12.3; CI использует отдельный PostgreSQL 18 service. Локальные интеграционные тесты требуют HB_TEST_POSTGRES_DSN отдельной тестовой БД.
+Минимальная версия модуля Go 1.25.0 (требование актуальных OIDC/OAuth2 зависимостей); CI настроен на 1.26.x. Версию production и точное закрепление toolchain согласуем отдельно. Добавлен драйвер PostgreSQL lib/pq v1.12.3; CI использует отдельный PostgreSQL 18 service. Локальные интеграционные тесты требуют HB_TEST_POSTGRES_DSN отдельной тестовой БД.
 
-HB-012C завершен, PR #31 влит. HB-012C1A: ядро аутентификации и тесты опубликованы, CI ожидается; реальный OIDC и HTTP еще не реализованы.
+HB-012C1A завершен, PR #32 влит. HB-012C1B: Google OIDC адаптер и HTTP auth опубликованы, CI ожидается; реальный вход требует конфигурации.
