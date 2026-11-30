@@ -23,19 +23,19 @@ const (
 type GrantKind string
 
 const (
-	Skill        GrantKind = "skill"
-	Tool         GrantKind = "tool"
-	Language     GrantKind = "language"
-	Proficiency  GrantKind = "proficiency"
-	Movement     GrantKind = "movement"
-	Sense        GrantKind = "sense"
-	Resistance   GrantKind = "resistance"
-	Size         GrantKind = "size"
-	Feature      GrantKind = "feature"
-	Feat         GrantKind = "feat"
-	Spell        GrantKind = "spell"
-	Action       GrantKind = "action"
-	Resource     GrantKind = "resource"
+	Skill       GrantKind = "skill"
+	Tool        GrantKind = "tool"
+	Language    GrantKind = "language"
+	Proficiency GrantKind = "proficiency"
+	Movement    GrantKind = "movement"
+	Sense       GrantKind = "sense"
+	Resistance  GrantKind = "resistance"
+	Size        GrantKind = "size"
+	Feature     GrantKind = "feature"
+	Feat        GrantKind = "feat"
+	Spell       GrantKind = "spell"
+	Action      GrantKind = "action"
+	Resource    GrantKind = "resource"
 )
 
 // Grant describes an entitlement. Movement/sense values are feet, not
