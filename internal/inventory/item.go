@@ -123,6 +123,7 @@ func (d Details) Clone() Details {
 	d.Attacks = slices.Clone(d.Attacks)
 	for i := range d.Attacks {
 		d.Attacks[i].Damage = cloneDamage(d.Attacks[i].Damage)
+		d.Attacks[i].Spec = d.Attacks[i].Spec.clone()
 	}
 	if len(d.Tags) == 0 {
 		d.Tags = nil

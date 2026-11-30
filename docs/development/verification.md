@@ -153,3 +153,10 @@
 ## HB-010C
 - Go 1.23.2, локальная копия /tmp/hb010c из /tmp/hb010b3a. Red: go test ./internal/rules/roll не компилировался до добавления типов и резолвера. Green: go test -count=1 -cover ./..., go vet ./..., go test -race -count=1 ./... успешно во всех 13 пакетах; gofmt -l . пуст. 97 тестовых функций, 5 новых; roll 94.3% statement coverage. Проверены эквивалентность ручных/цифровых граней, порядок RNG, режимы d20 и равенство, кубиковые штрафы, FromCheck, произвольная формула, JSON, независимость входов и ошибки. RandomFace проверен по диапазону, не статистическим тестом равномерности. Покрытие не доказательство корректности.
 - SHA roll.go 25736b7f8ed4cd243572cab4269cb7aba8e8b1e7; roll_test.go 40531d4878ad410a9c008bc6a291ef075b567bd0. 50 исходных файлов сверены при публикации. Удаленный CI ожидается.
+
+## HB-010C — подтверждение
+- GitHub Actions PR #21: [run 46334758166](https://github.com/Abbygree11/Hero-Builder/actions/runs/46334758166), success; head 1da8af8ecd8c2ff70b2052c3604405a80d750737, merge 19cf699e24e0fd26a2cd3055e04fc928bdc0df94.
+
+## HB-010D1
+- Go 1.23.2, локальная копия /tmp/hb010d1 из /tmp/hb010c. Red: go test ./internal/inventory не компилировался до ActionSpec/PrepareAction. Green: go test ./internal/inventory, go vet ./..., go test -count=1 -cover ./..., go test -race -count=1 ./... успешны во всех 13 пакетах; gofmt -l . пуст. 100 тестовых функций, 3 новые; inventory 94.1% statement coverage. Проверены ручной бросок с преимуществом и кубиковым бонусом, пересчет по ЛОВ, владение, динамический и фиксированный DC, действие без броска, независимость копий, JSON, ошибочные спецификации и контекст. Покрытие не гарантия корректности.
+- SHA attack.go 6d41770c0e0f2575dc20f1351a2413ec10f0265a; item.go a8bc6183ff2e0218db061e389446ece4c7fb3275; attack_spec.go e2cf95f64b907b74064a111e2d53c4ea011afdd9; attack_spec_test.go 5c0f58ac8d320c21fdd7c9a4fe5d141f27429271. Все 52 исходных файла сверены при публикации. CI ожидается.
