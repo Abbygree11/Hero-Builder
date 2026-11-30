@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 )
 
@@ -28,17 +29,7 @@ type Attack struct {
 }
 
 func cloneDamage(f damage.Formula) damage.Formula {
-	if len(f) == 0 {
-		return nil
-	}
-	f = slices.Clone(f)
-	for i := range f {
-		if f[i].Dice != nil {
-			p := *f[i].Dice
-			f[i].Dice = &p
-		}
-	}
-	return f
+	return f.Clone()
 }
 
 func validateAttacks(attacks []Attack, base damage.Formula) error {
@@ -60,7 +51,7 @@ func validateAttacks(attacks []Attack, base damage.Formula) error {
 				return fmt.Errorf("attack %s: inherit requires a base formula and no override", a.ID)
 			}
 		case OverrideDamage:
-			if _, err := a.Damage.Summarize(); err != nil {
+			if err := a.Damage.Validate(); err != nil {
 				return fmt.Errorf("attack %s: %w", a.ID, err)
 			}
 		case NoDamage:
@@ -74,7 +65,8 @@ func validateAttacks(attacks []Attack, base damage.Formula) error {
 	return nil
 }
 
-// AttackDamage resolves against the current item's base and returns an independent copy.
+// AttackDamage selects the stored expression against the current item's base.
+// It returns an independent copy, without evaluating ability terms.
 // Nil with no error denotes an explicitly non-damaging action.
 func (d Details) AttackDamage(id string) (damage.Formula, error) {
 	if err := d.Validate(); err != nil {
@@ -122,4 +114,13 @@ func (i Instance) RemoveAttack(id string) (Instance, error) {
 		}
 	}
 	return Instance{}, fmt.Errorf("unknown attack: %q", id)
+}
+
+// ResolveAttackDamage selects the expression and evaluates its ability terms.
+func (d Details) ResolveAttackDamage(id string, scores *ability.Scores, policy ability.ScorePolicy) (damage.Formula, error) {
+	f, err := d.AttackDamage(id)
+	if err != nil || f == nil {
+		return nil, err
+	}
+	return f.Resolve(scores, policy)
 }
