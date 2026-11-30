@@ -115,3 +115,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 - HB-013R3C2: CI success, PR #48 влит.
 - HB-013R3C3: явные привязки lifecycle к числовым вкладам и перерасчет снимка, тесты; CI ожидается.
+
+- HB-013R3C3: повторный CI success, PR #49 влит.
+- HB-013R3C4: lifecycle-aware согласование session с явными resize-политиками и общим helper, тесты; CI ожидается.

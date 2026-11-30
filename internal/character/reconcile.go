@@ -52,15 +52,20 @@ func copyPolicies(p ResizePolicies) ResizePolicies {
 // PreviewReconcile calculates a fresh target from configuration and applies only
 // the chosen resize policies. It never performs recovery or mutates the inputs.
 func PreviewReconcile(current rest.State, in Input, policies ResizePolicies) (ResizePlan, error) {
+	target, err := Calculate(in)
+	if err != nil {
+		return ResizePlan{}, err
+	}
+	return previewReconcileSnapshot(current, target, policies)
+}
+
+// Only internally calculated snapshots may reach this helper.
+func previewReconcileSnapshot(current rest.State, target Snapshot, policies ResizePolicies) (ResizePlan, error) {
 	if err := current.HP.Validate(); err != nil {
 		return ResizePlan{}, err
 	}
 	if current.ConstitutionModifier < -1000000 || current.ConstitutionModifier > 1000000 {
 		return ResizePlan{}, fmt.Errorf("invalid current Constitution modifier")
-	}
-	target, err := Calculate(in)
-	if err != nil {
-		return ResizePlan{}, err
 	}
 	con, err := ability.Modifier(target.Abilities.Scores.CON)
 	if err != nil {
