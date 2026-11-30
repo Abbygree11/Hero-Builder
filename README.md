@@ -24,6 +24,7 @@ Backend — Go; веб-клиент с адаптивным интерфейсо
 - [Модель атак](docs/modules/attack-model.md)
 - [Текст и формулы способностей](docs/modules/attack-expressions.md)
 - [Прогрессия и рекомендации](docs/modules/progression.md)
+- [Сценарии и симуляции оптимизатора](docs/modules/scenarios-and-optimizer.md)
 - [Контент](docs/rules/content.md)
 - [Журнал изменений](CHANGELOG.md)
 
