@@ -34,8 +34,13 @@ func command(id string, rev int64, kind CommandKind, pool string, value int64) C
 }
 
 func TestServiceReceipts(t *testing.T) {
+	testServiceReceipts(t, NewMemoryStore())
+}
+
+func testServiceReceipts(t *testing.T, store Store) {
+	t.Helper()
 	ctx := context.Background()
-	s := New(NewMemoryStore())
+	s := New(store)
 	d := testDocument()
 	r, err := s.Create(ctx, "owner", "create", d)
 	if err != nil || r.Revision != 1 {
@@ -74,8 +79,13 @@ func TestServiceReceipts(t *testing.T) {
 }
 
 func TestServiceRejectsAndOwnership(t *testing.T) {
+	testServiceRejectsAndOwnership(t, NewMemoryStore())
+}
+
+func testServiceRejectsAndOwnership(t *testing.T, store Store) {
+	t.Helper()
 	ctx := context.Background()
-	s := New(NewMemoryStore())
+	s := New(store)
 	d := testDocument()
 	if _, err := s.Create(ctx, "owner", "create", d); err != nil {
 		t.Fatal(err)
@@ -110,8 +120,13 @@ func TestServiceRejectsAndOwnership(t *testing.T) {
 }
 
 func TestConcurrentRevision(t *testing.T) {
+	testConcurrentRevision(t, NewMemoryStore())
+}
+
+func testConcurrentRevision(t *testing.T, store Store) {
+	t.Helper()
 	ctx := context.Background()
-	s := New(NewMemoryStore())
+	s := New(store)
 	d := testDocument()
 	if _, err := s.Create(ctx, "owner", "create", d); err != nil {
 		t.Fatal(err)

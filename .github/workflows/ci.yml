@@ -12,12 +12,30 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: hb_test
+          POSTGRES_PASSWORD: hb_test
+          POSTGRES_DB: hb_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hb_test -d hb_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      HB_TEST_POSTGRES_DSN: postgres://hb_test:hb_test@localhost:5432/hb_test?sslmode=disable
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
           go-version: '1.26.x'
           cache: false
+      - name: Verify dependencies
+        run: go mod download && go mod verify
       - name: Formatting
         run: |
           files="$(gofmt -l .)"
