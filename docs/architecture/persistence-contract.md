@@ -28,3 +28,5 @@ HB-012C завершен, PR #31 влит. HB-012C1 разделен на A (о�
 HB-012C1A завершен. HB-012C1B: OIDC и HTTP auth, Require/OwnerFromContext для защищенных endpoint; CI ожидается. См. ../modules/google-oidc.md. HB-012D должен подключить настоящий server main с явным origin/credentials/DB, безопасным bind, DTO и owner из context.
 
 HB-012C1B завершен, PR #33 влит; HB-012D1: защищенные endpoints с wire DTO и Require, см. ../modules/character-http.md. D2 — запуск сервера и конфигурация после CI D1.
+
+HB-012D1 завершен, PR #35 влит. HB-012D2: server main, конфигурация, DB/OIDC startup, health/readiness и lifecycle; см. ../modules/server.md. После CI D2 — HB-013, с дополнительными API по потребностям UI.

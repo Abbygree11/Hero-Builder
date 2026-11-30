@@ -237,3 +237,9 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 ## HB-012D1
 - Добавлены unit-тесты строгого JSON и int64, интеграционный HTTP тест PostgreSQL с двумя аккаунтами. Локальные gofmt/test/vet/race не выполнены, CI ожидается. Живой сервер и Google не проверены.
+
+## HB-012D1 — подтверждение
+- PR #35: [run 46438707457](https://github.com/Abbygree11/Hero-Builder/actions/runs/46438707457), success; зависимости, formatting, vet, tests/race. Merge 24304b67868bd052b5be1f6b93b5ce269000f1e4.
+
+## HB-012D2
+- Добавлены config unit tests и server assembly integration test (PostgreSQL, fake OIDC, health/readiness, auth, Host guard). Локальные gofmt/test/vet/race не запускались; полный CI ожидается. Реальный process startup, сигналы, Google и браузер не проверены.

@@ -81,3 +81,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 - HB-012C1B: CI прошел, PR #33 влит; PR #34 закрыт как дублирующий.
 - HB-012D1: защищенные create/load/commands endpoints, строгие DTO, точные int64 и тесты; CI ожидается.
+
+- HB-012D1: CI прошел, PR #35 влит.
+- HB-012D2: серверная точка входа, DB/OIDC startup, loopback bind, health/readiness, таймауты и graceful shutdown; CI ожидается.

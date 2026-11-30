@@ -22,3 +22,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-012C1B: go-oidc v3.21.0 и oauth2 v0.36.0 требуют Go >=1.25.0; production toolchain, конфигурация origin, credentials и эксплуатационные ограничения остаются открытыми.
 
 - HB-012D1: URL-safe ID персонажа, POST create/commands 200 включая replay, лимиты JSON и коды ошибок — рабочие решения; список/удаление, snapshot DTO, серверная конфигурация и эксплуатационные ограничения еще открыты.
+
+- HB-012D2: рабочие loopback-only bind, обязательные переменные окружения, Host guard, startup/request/server timeouts и размеры пула; production TLS/proxy, диагностика, квоты, cleanup, роли БД, миграции и live login остаются открытыми.
