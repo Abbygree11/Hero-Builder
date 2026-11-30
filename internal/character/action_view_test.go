@@ -88,7 +88,9 @@ func TestActionViewInvalidContext(t *testing.T) {
 		func(c *ActionViewContext) { c.Classes[0].Level++ },
 		func(c *ActionViewContext) { c.Pools[1].Pool.State.Capacity++ },
 		func(c *ActionViewContext) { c.Pools = c.Pools[:1] },
-		func(c *ActionViewContext) { c.Items[ItemActionKey{ItemID: "unknown", AttackID: "x"}] = ItemActionContext{} },
+		func(c *ActionViewContext) {
+			c.Items[ItemActionKey{ItemID: "unknown", AttackID: "x"}] = ItemActionContext{}
+		},
 		func(c *ActionViewContext) { c.Grants = append(c.Grants, c.Grants[0]) },
 		func(c *ActionViewContext) { c.Spells = nil },
 	} {
