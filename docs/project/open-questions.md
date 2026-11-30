@@ -89,3 +89,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - R3G saved transitions: pure, не API/Store, caller обязан проверять identity/revision/eligibility и атомарно сохранять Build/Turn. Новый wizard level не меняет подготовку и не заполняет пробелы прежних уровней; нужны отдельные переходы подготовки/копирования/замены. Нет lifecycle expiration, target effects, сохраненного ledger и полноты starter-каталога. Профили planned.
 
 - R3G srd-spells/v2: достаточен для обычной книги wizard уровней 1–2, не полный каталог. ManualEffect/RuleRef не применяют эффекты автоматически; отдельные переходы нужны для подготовки, копирования, ритуалов, концентрации и durations. Миграция закрепленного каталога не реализована.
+
+- R3G ordinary preparation после long rest реализована; явный новый список требует полной ordinary quota (неполный checkpoint может сохранить предыдущий список без запроса). Не поддержаны подготовка на level-up, Memorize Spell 2024, bonus/always-prepared, доступ к книге и timeline проверяются доверенным вызывающим слоем. Не считать переход серверной транзакцией.

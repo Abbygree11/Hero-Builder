@@ -114,3 +114,6 @@ PR #69: head c146a0845fd145a4582f76cc8079d09fb377207c, Go CI 46528038210 success
 
 ## Расширение стартового каталога (2026-12-01)
 PR #70: head a90eba84f1676a3152ab3e1d156d5766fce1c4bb, Go CI 46528832609 success, merge 4440ffd343cd8e28983394b5e452180b3fe6c9c5. Добавлен отдельный srd-spells/v2: начальная книга wizard на уровнях 1–2, ручные эффекты с RuleRef, фиксация версии при первом уровне wizard. Новый CI ожидается. Далее доверенный переход подготовки после long rest, обязательные class/origin choices, интеграция Document/Store/API и ledger. Профили planned.
+
+## Подготовка после отдыха (2026-12-01)
+PR #71: head 742790d1f858191dedb410f24913feea3ceb0537, Go CI 46529835803 success, merge 94ae597df5c1441f06efbeb2ecf865c15c9d5a34. Добавлена обычная подготовка wizard при подтвержденном long rest, проверка книги/квот и study minutes 2014, единый переход без частичного восстановления. Новый CI ожидается. Далее обязательные class/origin choices, интеграция Document/Store/API и ledger. Профили planned.

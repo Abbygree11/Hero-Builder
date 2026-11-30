@@ -101,3 +101,5 @@ HB-013R3G saved starter build: PR #68 влит после Go CI 46527008375 succ
 HB-013R3G saved transitions: PR #69 влит после Go CI 46528038210 success. Реализованы pure переходы уровня, новых приобретений wizard, расхода действия/ресурса и подтвержденного отдыха; CI нового пакета ожидается. Full profile readiness, ledger persistence, подготовка и обязательные origin/class choices открыты.
 
 HB-013R3G spell catalog v2: PR #70 влит после Go CI 46528832609 success. Добавлены 10 определений, ManualEffect, pinning при первом wizard level, регрессии v1/v2 и квот. Новый CI ожидается; G и профили не завершены.
+
+HB-013R3G wizard preparation: PR #71 влит после Go CI 46529835803 success. Ordinary long-rest preparation, pinned book/quotas, 2014 study time, atomic candidate, регрессии. Новый CI ожидается; профили planned.
