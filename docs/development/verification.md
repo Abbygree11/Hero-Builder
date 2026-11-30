@@ -112,3 +112,10 @@
 ## HB-010B1
 - Go 1.23.2, локальная копия /tmp/hb010b1 из /tmp/hb010b; 38 исходных хешей до изменения совпали с деревом main. Red: go test ./internal/rules/effect не компилировался до добавления NumericEffect, Target и Source.Bonuses. Green: go test -count=1 -cover ./..., go vet ./..., go test -race -count=1 ./... успешны, gofmt -l . пуст. Все 11 пакетов; 80 тестовых функций, 5 новых; effect 100% statement coverage. Проверены масштабирование, снятие источника, порядок, JSON, отрицательные значения, ошибочные цели, дубли ID между видами эффектов и интеграционные примеры HP, навыков, КБ и ресурсов. Покрытие не гарантия корректности.
 - SHA ability.go a419d92e0fff976ddd7f9771bcd63c38cd6b08f8; numeric.go 3be52dae1c92ad223c763ba7a7e090134dc09add; numeric_test.go 12e708227905c0a56836aaadc25383657f4f209d. 40 исходных файлов сверяются при публикации. CI ожидается.
+
+## HB-010B1 — подтверждение
+- GitHub Actions PR #15: [run 46330102283](https://github.com/Abbygree11/Hero-Builder/actions/runs/46330102283), success; head cad9842abbe46708a57313681aee3b2129c192fb, merge e212b959df92a6616774a39cb52350f7fd5131cb.
+
+## HB-010B2
+- Go 1.23.2, локальная копия /tmp/hb010b2 из /tmp/hb010b1; все 40 исходных хешей до изменений сверены с main. Red: тесты operations не компилировались до появления новых типов. Green: go test -count=1 -cover ./..., go vet ./..., go test -race -count=1 ./..., gofmt -l . (пустой вывод) успешно для 11 пакетов. 84 тестовые функции, четыре новые; effect 98.9% statement coverage. Проверены четыре операции, сохранение значения выше минимума, явный приоритет, независимость порядка успешных расчетов, конфликт установок, составные условия, группы несовместимости, независимость целей, JSON и невалидный ввод. Покрытие не доказательство отсутствия ошибок.
+- SHA: ability.go f4885e0401d394a3c3f35b8824327dd8fec34b93; numeric.go 66c716e64f7dbc81f3664fd27cbbfbadb53c2ee0; operations.go ecfc292e7031960e381806914982eb32dcd80e61; operations_test.go 3c57523f55403d00b523d2df89f76a94006cafae. Все 42 исходных файла сверяются при публикации. CI ожидается.
