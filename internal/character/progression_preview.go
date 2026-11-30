@@ -1,0 +1,61 @@
+package character
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
+)
+
+type ProgressionPreview struct {
+	Progression progression.Result
+	Origin      origin.Result
+	Snapshot    Snapshot
+}
+
+// PreviewProgression projects a starter origin and ordered class choices
+// from original scores. This bounded constructor preview does not accept
+// other ability effects: their precedence and permanent prerequisites need
+// an explicit policy before they can be composed safely.
+func PreviewProgression(in Input, d OriginDraft, selection progression.Selection) (ProgressionPreview, error) {
+	if len(in.History) != 0 || in.Policy != ability.Standard || d.Selection.Profile != selection.Profile {
+		return ProgressionPreview{}, fmt.Errorf("invalid constructor progression input")
+	}
+	for _, s := range in.Sources {
+		if len(s.Effects) != 0 || s.Kind == effect.Class || s.Kind == effect.Subclass || s.Kind == effect.Feat ||
+			s.Kind == effect.Species || s.Kind == effect.Background || strings.HasPrefix(s.ID, "progression:") || strings.HasPrefix(s.ID, "origin:") {
+			return ProgressionPreview{}, fmt.Errorf("unsupported or already materialized progression source")
+		}
+	}
+	catalog, err := d.catalog()
+	if err != nil {
+		return ProgressionPreview{}, err
+	}
+	initial, err := origin.Resolve(catalog, d.Selection, 1)
+	if err != nil {
+		return ProgressionPreview{}, err
+	}
+	start, err := effect.ResolveAbilities(in.Base, in.Policy, initial.Sources, nil)
+	if err != nil {
+		return ProgressionPreview{}, err
+	}
+	p, err := progression.Resolve(start.Scores, selection)
+	if err != nil {
+		return ProgressionPreview{}, err
+	}
+	next := in
+	next.History = p.History
+	next.Sources = append(append([]effect.Source(nil), in.Sources...), p.Sources...)
+	combined, err := CalculateWithOrigin(next, lifecycle.State{}, nil, catalog, d.Selection)
+	if err != nil {
+		return ProgressionPreview{}, err
+	}
+	if combined.Snapshot.Abilities.Scores != p.Scores {
+		return ProgressionPreview{}, fmt.Errorf("progression score projection differs")
+	}
+	return ProgressionPreview{Progression: p, Origin: combined.Origin, Snapshot: combined.Snapshot}, nil
+}
