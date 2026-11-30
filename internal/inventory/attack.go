@@ -18,10 +18,13 @@ const (
 
 // Attack is a stored definition, not an executed attack. IDs are local to an item.
 type Attack struct {
-	ID     string         `json:"id"`
-	Name   string         `json:"name"`
-	Mode   DamageMode     `json:"damageMode"`
-	Damage damage.Formula `json:"damage,omitempty"`
+	ID                 string         `json:"id"`
+	Name               string         `json:"name"`
+	Mode               DamageMode     `json:"damageMode"`
+	Damage             damage.Formula `json:"damage,omitempty"`
+	Description        string         `json:"description,omitempty"`
+	Notes              string         `json:"notes,omitempty"`
+	InheritDescription bool           `json:"inheritDescription,omitempty"`
 }
 
 func cloneDamage(f damage.Formula) damage.Formula {
@@ -48,6 +51,9 @@ func validateAttacks(attacks []Attack, base damage.Formula) error {
 			return fmt.Errorf("invalid or duplicate attack ID/name: %q", a.ID)
 		}
 		seen[a.ID] = true
+		if err := a.validateText(); err != nil {
+			return err
+		}
 		switch a.Mode {
 		case InheritDamage:
 			if len(base) == 0 || len(a.Damage) != 0 {

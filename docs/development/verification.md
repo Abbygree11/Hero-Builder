@@ -70,3 +70,10 @@
 ## HB-009
 - Go 1.23.2, локальная копия /tmp/hb009 из /tmp/hb008; SHA всех 23 исходных файлов до изменения совпали с деревом main. Red: тесты не компилировались до появления Attack и операций. Green: go test -count=1 -cover ./..., go vet ./..., go test -race -count=1 ./..., gofmt -l . (пустой вывод) успешно для восьми пакетов. 4 новых тестовых функции, всего 53. inventory 95.6% statement coverage, resource/rest 97.3%, остальные пять 100%. Покрытие не доказывает отсутствие ошибок.
 - SHA измененных файлов: item.go 1f52e47ba3f4c534bf4924f63fa0e9df073a4d66; attack.go a193d41e1a6165f9a4843fb75b32e53b170dd155; attack_test.go b3486e329e2ef53ce84ee63f892642fc96aa0f03. Все 25 исходных файлов (24 .go и go.mod) сверены перед публикацией по локальным git hash-object. CI ожидается.
+
+## HB-009 — подтверждение
+- GitHub Actions PR #9: [run 46325766745](https://github.com/Abbygree11/Hero-Builder/actions/runs/46325766745), success; head 923867eee08acaf7b857e119d458b9ddbed10e35, merge 757b1b18023f035fa40a82b38aa2a1f6f9963bbd.
+
+## HB-009A
+- Go 1.23.2, локальная копия /tmp/hb009a из /tmp/hb009. Red: go test ./internal/inventory не компилировался до новых полей и метода. Green: go test -count=1 -cover ./..., go vet ./..., go test -race -count=1 ./..., gofmt -l . (пустой вывод) успешно для всех восьми пакетов. Три новых тестовых функции, всего 56. inventory 96.1%, resource/rest 97.3%, остальные пять 100% statement coverage; не гарантия отсутствия ошибок.
+- SHA измененных файлов: attack.go 818725b67347326ca9e41c4d918155cc9dfa842a; attack_text.go e370df60551416b38d69c5babf1b1b7178ee28d5; attack_text_test.go 8805ae24a35746df397103493342608ff4c326f9. Исходная локальная копия сверена с деревом main, измененные файлы сверены по git hash-object. CI ожидается.
