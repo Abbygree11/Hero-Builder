@@ -69,6 +69,8 @@ type Details struct {
 	Tags               []string       `json:"tags,omitempty"`
 	Damage             damage.Formula `json:"damage,omitempty"`
 	Attacks            []Attack       `json:"attacks,omitempty"`
+	Armor              *ArmorSpec     `json:"armor,omitempty"`
+	ShieldAC           *int           `json:"shieldAc,omitempty"`
 }
 
 func (d Details) Validate() error {
@@ -100,6 +102,9 @@ func (d Details) Validate() error {
 			return err
 		}
 	}
+	if err := d.validateDefense(); err != nil {
+		return err
+	}
 	return validateAttacks(d.Attacks, d.Damage)
 }
 func cloneNumber(v *int64) *int64 {
@@ -110,6 +115,7 @@ func cloneNumber(v *int64) *int64 {
 	return &n
 }
 func (d Details) Clone() Details {
+	d = d.cloneDefense()
 	d.WeightMilliLB = cloneNumber(d.WeightMilliLB)
 	d.ValueCP = cloneNumber(d.ValueCP)
 	d.Tags = slices.Clone(d.Tags)
