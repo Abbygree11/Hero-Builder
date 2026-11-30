@@ -12,3 +12,6 @@ Details: имя, тип (weapon/armor/shield/accessory/tool/consumable/container
 
 ## HB-009
 Details теперь содержит список атак. Глубокое копирование охватывает вложенные формулы атак, валидация — локальные ID и режимы наследования. См. [attack-model.md](attack-model.md). Остальные ограничения HB-008 сохраняются.
+
+## HB-010
+Details дополнен необязательными ArmorSpec и ShieldAC с валидацией и глубоким копированием. Equipment выбирает экземпляры по ID; см. ../rules/armor.md.
