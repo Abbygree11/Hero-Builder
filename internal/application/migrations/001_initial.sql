@@ -39,10 +39,13 @@ CREATE TABLE characters (
     revision bigint NOT NULL CHECK (revision >= 1),
     document jsonb NOT NULL,
     schema_version integer GENERATED ALWAYS AS ((document->>'schema')::integer) STORED NOT NULL,
-    rules_version text GENERATED ALWAYS AS (document->>'rules') STORED NOT NULL,
+    system_id text GENERATED ALWAYS AS (document#>>'{profile,systemId}') STORED NOT NULL,
+    edition_id text GENERATED ALWAYS AS (document#>>'{profile,editionId}') STORED NOT NULL,
+    rules_version text GENERATED ALWAYS AS (document#>>'{profile,rulesetVersion}') STORED NOT NULL,
     CHECK (jsonb_typeof(document) = 'object'),
     CHECK (document->>'id' IS NOT NULL AND document->>'id' = character_id),
-    CHECK (schema_version >= 1),
+    CHECK (schema_version = 2),
+    CHECK (length(system_id) > 0 AND length(edition_id) > 0),
     CHECK (length(rules_version) > 0)
 );
 

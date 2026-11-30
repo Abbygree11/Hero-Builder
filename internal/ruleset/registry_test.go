@@ -57,16 +57,9 @@ func TestUnknownProfiles(t *testing.T) {
 	}
 }
 
-func TestLegacyIdentity(t *testing.T) {
-	want := Ref{System: DnD5e, Edition: Legacy, Version: LegacyVersion}
-	got, err := FromLegacyRules("hb-010d")
-	if err != nil || got != want {
-		t.Fatalf("legacy identity: %v, %v", got, err)
-	}
-	for _, v := range []string{"", "2014", "2024", "hb-010d ", "v1"} {
-		if got, err := FromLegacyRules(v); !errors.Is(err, ErrUnknownProfile) || got != (Ref{}) {
-			t.Errorf("legacy %q: %v, %v", v, got, err)
-		}
+func TestDevelopmentRef(t *testing.T) {
+	if DevelopmentRef() != (Ref{System: DnD5e, Edition: Legacy, Version: LegacyVersion}) {
+		t.Fatal("unexpected development profile")
 	}
 }
 

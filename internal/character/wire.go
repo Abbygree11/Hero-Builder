@@ -9,10 +9,11 @@ import (
 	"unicode/utf8"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
-const WireVersion = 1
-const wireStorageSchema = 1
+const WireVersion = 2
+const wireStorageSchema = 2
 
 // Wire integers are portable to both native Go and 32-bit Go WASM.
 type wireInt int
@@ -107,27 +108,27 @@ func decodePolicy(v string) ability.ScorePolicy {
 
 type wireDocument struct {
 	Version wireInt     `json:"version"`
-	Rules   string      `json:"rules"`
+	Profile ruleset.Ref `json:"profile"`
 	ID      string      `json:"id"`
 	Name    string      `json:"name"`
 	Config  wireConfig  `json:"config"`
 	Session wireSession `json:"session"`
 }
 
-// EncodeWireV1 is the versioned exchange codec, not the storage codec.
-func EncodeWireV1(d Document) ([]byte, error) {
+// EncodeWireV2 is the versioned exchange codec, not the storage codec.
+func EncodeWireV2(d Document) ([]byte, error) {
 	if d.Schema != wireStorageSchema {
-		return nil, fmt.Errorf("unsupported storage schema for wire v1")
+		return nil, fmt.Errorf("unsupported storage schema for wire v2")
 	}
 	internal, err := EncodeDocument(d)
 	if err != nil {
 		return nil, err
 	}
-	w := wireDocument{Version: WireVersion, Rules: d.Rules, ID: d.ID, Name: d.Name, Config: toWireConfig(d.Config), Session: toWireSession(d.Session)}
+	w := wireDocument{Version: WireVersion, Profile: d.Profile, ID: d.ID, Name: d.Name, Config: toWireConfig(d.Config), Session: toWireSession(d.Session)}
 	// Reject data that an older wire schema cannot represent instead of silently dropping it.
 	roundTrip, err := EncodeDocument(fromWireDocument(w))
 	if err != nil || !bytes.Equal(internal, roundTrip) {
-		return nil, fmt.Errorf("document cannot be represented by wire v1")
+		return nil, fmt.Errorf("document cannot be represented by wire v2")
 	}
 	b, err := json.Marshal(w)
 	if err != nil {
@@ -140,10 +141,10 @@ func EncodeWireV1(d Document) ([]byte, error) {
 }
 
 func fromWireDocument(w wireDocument) Document {
-	return Document{Schema: wireStorageSchema, Rules: w.Rules, ID: w.ID, Name: w.Name, Config: fromWireConfig(w.Config), Session: fromWireSession(w.Session)}
+	return Document{Schema: wireStorageSchema, Profile: w.Profile, ID: w.ID, Name: w.Name, Config: fromWireConfig(w.Config), Session: fromWireSession(w.Session)}
 }
 
-func DecodeWireV1(b []byte) (Document, error) {
+func DecodeWireV2(b []byte) (Document, error) {
 	if len(b) == 0 || len(b) > MaxDocumentBytes || !utf8.Valid(b) {
 		return Document{}, fmt.Errorf("invalid wire document bytes")
 	}

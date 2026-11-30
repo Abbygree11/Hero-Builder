@@ -13,9 +13,9 @@ import (
 //go:embed migrations/001_initial.sql
 var initialMigration string
 
-const databaseVersion = 1
+const databaseVersion = 2
 
-// Migrate applies known migrations atomically under a database advisory lock.
+// Migrate initializes the current alpha baseline atomically under an advisory lock.
 // Call explicitly before serving requests; never downgrade an unknown schema.
 func Migrate(ctx context.Context, db *sql.DB) error {
 	tx, err := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
@@ -33,14 +33,14 @@ func Migrate(ctx context.Context, db *sql.DB) error {
 	if err := tx.QueryRowContext(ctx, "SELECT count(*), coalesce(max(version), 0) FROM schema_migrations").Scan(&count, &latest); err != nil {
 		return err
 	}
-	if latest > databaseVersion || count != latest {
-		return fmt.Errorf("unsupported database schema version %d", latest)
+	if !((latest == 0 && count == 0) || (latest == databaseVersion && count == 1)) {
+		return fmt.Errorf("unsupported alpha database schema version %d; use a fresh development database", latest)
 	}
 	if latest == 0 {
 		if _, err := tx.ExecContext(ctx, initialMigration); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, "INSERT INTO schema_migrations(version) VALUES (1)"); err != nil {
+		if _, err := tx.ExecContext(ctx, "INSERT INTO schema_migrations(version) VALUES ($1)", databaseVersion); err != nil {
 			return err
 		}
 	}

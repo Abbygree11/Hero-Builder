@@ -132,7 +132,16 @@ func TestPostgresReopenAndRollback(t *testing.T) {
 	if _, err := s.Load(ctx, "other", d.ID); !errors.Is(err, ErrNotFound) {
 		t.Fatal(err)
 	}
-	if _, err := other.ExecContext(ctx, "INSERT INTO schema_migrations(version) VALUES (2)"); err != nil {
+	if _, err := other.ExecContext(ctx, "UPDATE schema_migrations SET version=1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := Migrate(ctx, other); err == nil {
+		t.Fatal("accepted obsolete alpha schema")
+	}
+	if _, err := other.ExecContext(ctx, "UPDATE schema_migrations SET version=2"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := other.ExecContext(ctx, "INSERT INTO schema_migrations(version) VALUES (3)"); err != nil {
 		t.Fatal(err)
 	}
 	if err := Migrate(ctx, other); err == nil {

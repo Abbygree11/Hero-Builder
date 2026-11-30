@@ -10,27 +10,34 @@ import (
 	"unicode/utf8"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/rest"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 const (
-	SchemaVersion    = 1
-	RulesVersion     = "hb-010d"
+	SchemaVersion    = 2
 	MaxDocumentBytes = 4 << 20
 )
 
 // Document is the versioned internal storage representation, not an HTTP DTO.
 type Document struct {
-	Schema  int        `json:"schema"`
-	Rules   string     `json:"rules"`
-	ID      string     `json:"id"`
-	Name    string     `json:"name"`
-	Config  Input      `json:"config"`
-	Session rest.State `json:"session"`
+	Schema  int         `json:"schema"`
+	Profile ruleset.Ref `json:"profile"`
+	ID      string      `json:"id"`
+	Name    string      `json:"name"`
+	Config  Input       `json:"config"`
+	Session rest.State  `json:"session"`
 }
 
 func (d Document) Validate() error {
-	if d.Schema != SchemaVersion || d.Rules != RulesVersion {
+	if d.Schema != SchemaVersion {
 		return fmt.Errorf("unsupported document version")
+	}
+	if _, err := ruleset.RequireEngine(d.Profile); err != nil {
+		return err
+	}
+	// The current validator implements only the alpha development engine.
+	if d.Profile != ruleset.DevelopmentRef() {
+		return ruleset.ErrUnavailable
 	}
 	if d.ID == "" || strings.TrimSpace(d.ID) != d.ID || len(d.ID) > 256 || !utf8.ValidString(d.ID) || strings.TrimSpace(d.Name) == "" || len(d.Name) > 512 || !utf8.ValidString(d.Name) {
 		return fmt.Errorf("invalid character identity")

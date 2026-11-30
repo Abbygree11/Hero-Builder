@@ -49,10 +49,10 @@ var (
 )
 
 // Profiles returns a fresh, deterministic list. The legacy identity is
-// reserved for compatibility; the other entries are development targets.
+// reserved for development; the other entries are development targets.
 func Profiles() []Profile {
 	return []Profile{
-		{Ref: Ref{System: DnD5e, Edition: Legacy, Version: LegacyVersion}, Status: LegacyOnly},
+		{Ref: DevelopmentRef(), Status: LegacyOnly},
 		{Ref: Ref{System: DnD5e, Edition: DnD2014, Version: InitialVersion}, Status: Planned},
 		{Ref: Ref{System: DnD5e, Edition: DnD2024, Version: InitialVersion}, Status: Planned},
 	}
@@ -81,11 +81,7 @@ func RequireEngine(ref Ref) (Profile, error) {
 	return p, nil
 }
 
-// FromLegacyRules recognizes the exact historical rules field. This is a
-// classification, not a document migration or an assertion of edition fidelity.
-func FromLegacyRules(version string) (Ref, error) {
-	if version != string(LegacyVersion) {
-		return Ref{}, ErrUnknownProfile
-	}
-	return Ref{System: DnD5e, Edition: Legacy, Version: LegacyVersion}, nil
+// DevelopmentRef identifies the incomplete engine used during alpha.
+func DevelopmentRef() Ref {
+	return Ref{System: DnD5e, Edition: Legacy, Version: LegacyVersion}
 }

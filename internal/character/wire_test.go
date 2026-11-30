@@ -25,14 +25,14 @@ func wireFixture(t *testing.T) Document {
 	return d
 }
 
-func TestWireV1RoundTrip(t *testing.T) {
+func TestWireV2RoundTrip(t *testing.T) {
 	d := wireFixture(t)
-	b, err := EncodeWireV1(d)
+	b, err := EncodeWireV2(d)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`"version":1`, `"policy":"standard"`, `"temporary":"9007199254740993"`,
+		`"version":2`, `"profile":{"systemId":"dnd5e","editionId":"legacy","rulesetVersion":"hb-010d"}`, `"policy":"standard"`, `"temporary":"9007199254740993"`,
 		`"baseCapacities":{"wind":"2"}`, `"quantity":"1"`, `"weightMilliLb":"123"`,
 		`"valueCp":"0"`, `"amount":"9007199254740993"`, `"amount":"1"`,
 		`"bonus":"-1"`, `"constitutionModifier":"3"`, `"remaining":"1"`,
@@ -41,7 +41,7 @@ func TestWireV1RoundTrip(t *testing.T) {
 			t.Fatalf("missing %s", want)
 		}
 	}
-	out, err := DecodeWireV1(b)
+	out, err := DecodeWireV2(b)
 	if err != nil || !reflect.DeepEqual(d, out) {
 		t.Fatal(out, err)
 	}
@@ -55,21 +55,25 @@ func TestWireV1RoundTrip(t *testing.T) {
 	if err := json.Indent(&pretty, b, "", "  "); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := DecodeWireV1(pretty.Bytes()); err != nil {
+	if _, err := DecodeWireV2(pretty.Bytes()); err != nil {
 		t.Fatal(err)
 	}
 }
 
-func TestWireV1Rejects(t *testing.T) {
-	b, err := EncodeWireV1(wireFixture(t))
+func TestWireV2Rejects(t *testing.T) {
+	b, err := EncodeWireV2(wireFixture(t))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, pair := range [][2]string{
-		{`"version":1`, `"version":2`},
-		{`"version":1`, `"version":1,"version":1`},
-		{`"version":1`, `"version":1,"extra":false`},
+		{`"version":2`, `"version":1`},
+		{`"version":2`, `"version":2,"version":2`},
+		{`"version":2`, `"version":2,"extra":false`},
 		{`"policy":"standard"`, `"policy":"bad"`},
+		{`"editionId":"legacy"`, `"editionId":"legacy","editionId":"legacy"`},
+		{`"editionId":"legacy",`, ""},
+		{`"editionId":"legacy"`, `"editionId":"2024"`},
+		{`"rulesetVersion":"hb-010d"`, `"rulesetVersion":"latest"`},
 		{`"temporary":"9007199254740993"`, `"temporary":9007199254740993`},
 		{`"temporary":"9007199254740993"`, `"temporary":"092"`},
 		{`"temporary":"9007199254740993"`, `"temporary":"9223372036854775808"`},
@@ -82,12 +86,12 @@ func TestWireV1Rejects(t *testing.T) {
 			t.Fatalf("missing fixture field %s", pair[0])
 		}
 		x := bytes.Replace(b, []byte(pair[0]), []byte(pair[1]), 1)
-		if d, err := DecodeWireV1(x); err == nil || !reflect.DeepEqual(d, Document{}) {
+		if d, err := DecodeWireV2(x); err == nil || !reflect.DeepEqual(d, Document{}) {
 			t.Fatalf("accepted %s", pair[1])
 		}
 	}
 	for _, x := range [][]byte{nil, {255}, []byte("null"), append(bytes.Clone(b), []byte(" {}")...), make([]byte, MaxDocumentBytes+1), bytes.Repeat([]byte("["), 66)} {
-		if _, err := DecodeWireV1(x); err == nil {
+		if _, err := DecodeWireV2(x); err == nil {
 			t.Fatal("accepted invalid wire bytes")
 		}
 	}
