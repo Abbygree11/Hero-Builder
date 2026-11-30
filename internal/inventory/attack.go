@@ -26,6 +26,7 @@ type Attack struct {
 	Description        string         `json:"description,omitempty"`
 	Notes              string         `json:"notes,omitempty"`
 	InheritDescription bool           `json:"inheritDescription,omitempty"`
+	Spec               *ActionSpec    `json:"spec,omitempty"`
 }
 
 func cloneDamage(f damage.Formula) damage.Formula {
@@ -44,6 +45,11 @@ func validateAttacks(attacks []Attack, base damage.Formula) error {
 		seen[a.ID] = true
 		if err := a.validateText(); err != nil {
 			return err
+		}
+		if a.Spec != nil {
+			if err := a.Spec.Validate(); err != nil {
+				return err
+			}
 		}
 		switch a.Mode {
 		case InheritDamage:
