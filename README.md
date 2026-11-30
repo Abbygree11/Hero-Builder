@@ -73,3 +73,5 @@ HB-012D1 завершен, CI прошел, PR #35 влит. HB-012D2: точк�
 HB-013R1: реестр идентичностей профилей правил, см. [ADR-004](docs/architecture/adr/004-rulesets.md) и [реестр](docs/modules/ruleset-registry.md). Обе редакции planned; текущее ядро legacy, без изменения сохранений. CI ожидается. Главный лист согласован, PR #41 влит.
 
 HB-013R1: PR #42 влит. HB-013R2: [единый актуальный альфа-контракт](docs/modules/ruleset-alpha-contract.md), schema/wire/API v2, свежая baseline PostgreSQL 2; старые форматы не поддерживаются. Реальные редакции planned; CI ожидается.
+
+HB-013R3C5: текущий [контракт хранения lifecycle](docs/modules/lifecycle-storage.md) — schema/wire/API v3, PostgreSQL baseline 3. Старые форматы не поддерживаются, новая dev БД, без автоматического удаления. CI ожидается.

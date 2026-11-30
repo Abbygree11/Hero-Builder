@@ -86,7 +86,7 @@ func TestServerAssembly(t *testing.T) {
 		{"GET", "/readyz", "app.example", 204},
 		{"GET", "/", "app.example", 200},
 		{"GET", "/auth/me", "app.example", 401},
-		{"GET", "/api/v2/characters/char", "app.example", 401},
+		{"GET", "/api/v3/characters/char", "app.example", 401},
 		{"POST", "/auth/login", "app.example", 403},
 		{"GET", "/healthz", "other.example", 400},
 		{"GET", "/unknown", "app.example", 404},

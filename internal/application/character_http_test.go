@@ -36,13 +36,13 @@ func TestStrictAPIJSON(t *testing.T) {
 }
 
 func TestAPICommandDecimal(t *testing.T) {
-	raw := `{"operationId":"op","expectedRevision":"1","version":2,"profile":{"systemId":"dnd5e","editionId":"legacy","rulesetVersion":"hb-010d"},"kind":"set_temporary_hp","value":"9007199254740993"}`
+	raw := `{"operationId":"op","expectedRevision":"1","version":3,"profile":{"systemId":"dnd5e","editionId":"legacy","rulesetVersion":"hb-010d"},"kind":"set_temporary_hp","value":"9007199254740993"}`
 	c, err := decodeAPICommand([]byte(raw))
 	if err != nil || c.Value != 9007199254740993 {
 		t.Fatal(c, err)
 	}
 	for _, bad := range []string{
-		strings.Replace(raw, `"version":2`, `"version":1`, 1),
+		strings.Replace(raw, `"version":3`, `"version":2`, 1),
 		strings.Replace(raw, `"editionId":"legacy"`, `"editionId":"2024"`, 1),
 		strings.Replace(raw, `"editionId":"legacy"`, `"editionId":"legacy","editionId":"legacy"`, 1),
 		strings.Replace(raw, `"editionId":"legacy",`, "", 1),
@@ -100,12 +100,12 @@ func TestCharacterHTTP(t *testing.T) {
 		mux.ServeHTTP(w, r)
 		return w
 	}
-	doc, err := character.EncodeWireV2(testDocument())
+	doc, err := character.EncodeWireV3(testDocument())
 	if err != nil {
 		t.Fatal(err)
 	}
 	create := `{"operationId":"create","document":` + string(doc) + "}"
-	const base = "/api/v2/characters"
+	const base = "/api/v3/characters"
 	const origin = "https://app.example"
 	check := func(w *httptest.ResponseRecorder, status int, fragment string) {
 		t.Helper()
@@ -118,7 +118,7 @@ func TestCharacterHTTP(t *testing.T) {
 	check(call("POST", base, create, origin, first), 200, `"revision":"1"`)
 	check(call("GET", base+"/char", "", "", second), 404, "not_found")
 	check(call("GET", base+"/char", "", "", first), 200, `"revision":"1"`)
-	cmd := `{"operationId":"spend","expectedRevision":"1","version":2,"profile":{"systemId":"dnd5e","editionId":"legacy","rulesetVersion":"hb-010d"},"kind":"spend_resource","poolId":"pool","value":"1"}`
+	cmd := `{"operationId":"spend","expectedRevision":"1","version":3,"profile":{"systemId":"dnd5e","editionId":"legacy","rulesetVersion":"hb-010d"},"kind":"spend_resource","poolId":"pool","value":"1"}`
 	path := base + "/char/commands"
 	check(call("POST", path, cmd, origin, second), 404, "not_found")
 	check(call("POST", path, cmd, origin, first), 200, `"revision":"2"`)

@@ -44,7 +44,7 @@ CREATE TABLE characters (
     rules_version text GENERATED ALWAYS AS (document#>>'{profile,rulesetVersion}') STORED NOT NULL,
     CHECK (jsonb_typeof(document) = 'object'),
     CHECK (document->>'id' IS NOT NULL AND document->>'id' = character_id),
-    CHECK (schema_version = 2),
+    CHECK (schema_version = 3),
     CHECK (length(system_id) > 0 AND length(edition_id) > 0),
     CHECK (length(rules_version) > 0)
 );

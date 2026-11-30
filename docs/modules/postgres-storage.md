@@ -22,3 +22,5 @@ HB-012C прошел CI, PR #31 влит. HB-012C1A использует нач�
 HB-012D2: сервер открывает пул, выполняет ping и Migrate перед приемом запросов; readiness проверяет доступность БД. Настройки пула рабочие, отдельные миграционные роли и production стратегия остаются открытыми. См. server.md.
 
 HB-013R2: новая начальная alpha baseline 2 (файл начальной схемы обновлен). Старая версия 1 и неизвестные версии отклоняются; только новая пустая БД и точная baseline 2 допускаются. Generated columns system_id/edition_id/rules_version из profile, schema_version=2. Ничего не удаляется автоматически. См. ruleset-alpha-contract.md.
+
+HB-013R3C5: baseline 3, CHECK schema_version=3; JSONB хранит lifecycle вместе с остальным документом, квитанции хранят снимок целиком. Старые baseline отклоняются без удаления. См. lifecycle-storage.md.
