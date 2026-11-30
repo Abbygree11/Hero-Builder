@@ -225,3 +225,8 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 ## HB-012C1A
 - Go 1.23.2 в локальной среде; git clone снова не выполнен из-за DNS github.com. psql отсутствует. Локальные gofmt/go test/vet/race не запускались; полный CI ожидается. Три новых Go-файла, четыре тестовые функции, в том числе три PostgreSQL интеграционных. Fake provider проверяет передачу nonce и PKCE challenge, не подменяет реальную криптографическую верификацию. Реальный Google, браузерные cookies и HTTP маршруты не реализованы. Предыдущие исходные файлы сверены по дереву.
+
+## HB-012C1B1
+- HB-012C1A: GitHub Actions Go CI completed/success, PR #32 влит.
+- Добавлены unit-тесты HTTP auth: успешный flow, cookies, отзыв, replay, CSRF, некорректные запросы и ошибка отзыва.
+- Локальные gofmt/go test/go vet/race не выполнены: checkout недоступен из среды, DNS GitHub не разрешается. Полный CI ожидается; не считать тесты пройденными до проверки.

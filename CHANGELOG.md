@@ -76,3 +76,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-012C: PostgreSQL Store, миграция, начальная схема пользователей/сессий и интеграционные тесты, PostgreSQL service CI. Код опубликован, CI ожидается.
 - HB-012C: CI с PostgreSQL прошел, PR #31 влит.
 - HB-012C1A: ядро аутентификации, одноразовые попытки, внутренние аккаунты, сессии и отзыв, тесты с PostgreSQL; CI ожидается. HB-012C1B выделен для реального Google OIDC и HTTP auth.
+
+## HB-012C1B1
+- HTTP auth transport: login/callback/logout/me, защищенные cookies, точный Origin, безопасные ошибки и unit-тесты. CI ожидается; реальный OIDC и запуск сервера еще не реализованы.

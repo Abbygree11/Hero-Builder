@@ -24,3 +24,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 HB-012C: PostgreSQL адаптер, начальная миграция и интеграционные тесты опубликованы. См. ../modules/postgres-storage.md; CI ожидается. Следующий HB-012C1 после CI.
 
 HB-012C завершен, PR #31 влит. HB-012C1 разделен на A (одноразовые попытки, внутренние аккаунты, сессии) и B (реальный OIDC + HTTP auth), следующий B только после CI A. См. ../modules/auth-service.md.
+
+HB-012C1A завершен, PR #32 влит. HB-012C1B разделен на HTTP transport (B1) и Google OIDC adapter (B2). См. ../modules/http-auth.md. HB-012D должен использовать AuthenticateRequest и SameOrigin для мутаций.

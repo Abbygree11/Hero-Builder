@@ -16,3 +16,5 @@ HB-012C добавляет начальную SQL-схему users/identities/se
 
 ## HB-012C1A/B
 Разделен на прикладное ядро с PostgreSQL и fake provider (A) и реальный Google OIDC адаптер/HTTP auth (B). Код A опубликован, CI ожидается. Сроки попытки 10 минут и сессии 24 часа — рабочие значения; проверка и конфигурация реального входа еще предстоят. См. ../../modules/auth-service.md.
+
+HB-012C1A завершен, PR #32 влит, CI прошел. HB-012C1B1: защищенный HTTP transport с точным настроенным HTTPS Origin и POST login/logout, фиксированным redirect /; см. ../../modules/http-auth.md. B2 — реальный Google OIDC, только после CI B1. Вход еще не работает end-to-end.
