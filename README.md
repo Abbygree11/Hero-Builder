@@ -44,6 +44,7 @@ Backend — Go; веб-клиент с адаптивным интерфейсо
 - [Числовые эффекты](docs/rules/effect.md)
 - [Расчетный снимок персонажа](docs/modules/character-snapshot.md)
 - [Внутренний документ персонажа](docs/modules/character-document.md)
+- [Внешний формат v1](docs/modules/character-wire-v1.md)
 - [Ручные и цифровые броски](docs/rules/roll.md)
 - [Пороги критов](docs/rules/critical.md)
 - [Разрешение игровых действий](docs/rules/action-outcome.md)
