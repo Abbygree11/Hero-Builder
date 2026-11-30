@@ -398,3 +398,8 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - PR #68: head 54f7dc299b861608eb8c06b0a319fd3933251840; [Go CI 46527008375](https://github.com/Abbygree11/Hero-Builder/actions/runs/46527008375) success, formatting/vet/tests/race, PostgreSQL service; merge 1f2b26e51cfa002dde4a188a8ea1316e3079197e.
 - Добавлены регрессии SavedStarterBuild: обе редакции, spent resources и Hit Dice, временные HP с точным int64, исчерпанные spell slots, независимость входов, точный набор ID, несовместимые метаданные/максимумы, invalid life/exhaustion, строгий JSON и нулевые HP/счетчики после level-up.
 - Локальная среда текущего чата Go 1.23.2; полная локальная сборка/test/vet не выполнялись, штатный CI нового head обязателен. Не считать тесты успешными до результата.
+
+
+## 2026-12-01 — переходы над сохраненным билдом
+- PR #69: head c146a0845fd145a4582f76cc8079d09fb377207c, [Go CI 46528038210](https://github.com/Abbygree11/Hero-Builder/actions/runs/46528038210) success, formatting/vet/tests/race, PostgreSQL service; merge 338907ba4d0d6e775ffdf6a2a59ecff2a617c33f.
+- Регрессии: saved transition в обеих редакциях, расход action/reaction/bonus и слотов, запрет невыбранного spell, независимость, round-trip, новые book entries с фактическим уровнем и сохранение прежних выборов, ошибки acquisitions, short/long rest и allocation 2014, terminal refusal. Локальная полная сборка/test/vet не выполнялись, текущий Go 1.23.2. Новый CI ожидается.

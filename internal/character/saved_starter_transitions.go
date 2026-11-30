@@ -1,0 +1,197 @@
+package character
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/rest"
+)
+
+// WizardLevelAdditions contains new acquisitions at the actual new wizard
+// level only. Earlier acquisitions and the prepared list are not editable here.
+type WizardLevelAdditions struct {
+	Cantrips []string
+	Book     []string
+}
+
+// AdvanceSavedStarterBuild is a trusted pure transition, not an API command.
+// Eligibility, resize decisions and encounter coordination belong to the
+// caller. Missing supported choices remain visible in the resulting preview.
+func AdvanceSavedStarterBuild(saved SavedStarterBuild, level BuilderLevel, additions WizardLevelAdditions, policies StarterAdvancementPolicies) (SavedStarterBuild, error) {
+	before, err := RestoreStarterBuild(saved)
+	if err != nil {
+		return SavedStarterBuild{}, err
+	}
+	d := saved.Draft
+	step := (BuilderProgression{Steps: []BuilderLevel{level}}).selection().Steps[0]
+	next, err := AdvanceStarterSession(builderInput(d.Base), d.Origin, d.Progression.selection(), step, before.Preview.Starter.Session, before.Conditions, policies)
+	if err != nil {
+		return SavedStarterBuild{}, err
+	}
+	d.Progression.Steps = append(slices.Clone(d.Progression.Steps), level)
+	if len(additions.Cantrips) != 0 || len(additions.Book) != 0 {
+		if level.ClassID != "wizard" {
+			return SavedStarterBuild{}, fmt.Errorf("wizard acquisitions require a new wizard level")
+		}
+		after, err := PreviewBuilderDraft(d)
+		if err != nil {
+			return SavedStarterBuild{}, err
+		}
+		if after.Wizard == nil {
+			return SavedStarterBuild{}, fmt.Errorf("missing wizard acquisition context")
+		}
+		oldLimit := 0
+		if before.Preview.Wizard != nil {
+			oldLimit = before.Preview.Wizard.CantripLimit
+		}
+		if len(additions.Cantrips) > after.Wizard.CantripLimit-oldLimit {
+			return SavedStarterBuild{}, fmt.Errorf("cantrip acquisitions exceed new level allowance")
+		}
+		classLevel := 0
+		for _, c := range next.Preview.Progression.Classes {
+			if c.ClassID == "wizard" {
+				classLevel = c.Level
+			}
+		}
+		w := magic.WizardChoices{CatalogID: after.Wizard.Selection.CatalogID, Version: after.Wizard.Selection.Version}
+		if d.Choices.Wizard != nil {
+			w = *d.Choices.Wizard
+		}
+		w.Cantrips = append(slices.Clone(w.Cantrips), additions.Cantrips...)
+		w.Book = slices.Clone(w.Book)
+		for _, id := range additions.Book {
+			w.Book = append(w.Book, magic.LearnedWizardSpell{SpellID: id, ClassLevel: classLevel})
+		}
+		d.Choices.Wizard = &w
+	}
+	return CaptureStarterBuild(d, next.Session, next.Conditions)
+}
+
+type SavedStarterSecondWindResult struct {
+	Build  SavedStarterBuild
+	Turn   action.State
+	Healed int64
+}
+
+// UseSavedStarterSecondWind returns the updated checkpoint and turn together.
+// The trusted caller must commit both atomically and reject stale revisions.
+func UseSavedStarterSecondWind(saved SavedStarterBuild, turn action.State, face int, eligible bool) (SavedStarterSecondWindResult, error) {
+	view, err := RestoreStarterBuild(saved)
+	if err != nil {
+		return SavedStarterSecondWindResult{}, err
+	}
+	d := saved.Draft
+	next, err := UseStarterSecondWind(builderInput(d.Base), d.Origin, d.Progression.selection(), view.Preview.Starter.Session, turn, face, eligible && view.Conditions.Status == health.ActiveLife)
+	if err != nil {
+		return SavedStarterSecondWindResult{}, err
+	}
+	build, err := CaptureStarterBuild(d, next.Session, view.Conditions)
+	if err != nil {
+		return SavedStarterSecondWindResult{}, err
+	}
+	return SavedStarterSecondWindResult{Build: build, Turn: next.Turn, Healed: next.Healed}, nil
+}
+
+type SavedStarterCastResult struct {
+	Build  SavedStarterBuild
+	Turn   action.State
+	Option magic.SpellOption
+}
+
+// CastSavedStarterSpell derives spell access from the stored choices, not a
+// supplied grant. It spends the actual slot and action budget together, but
+// returns only a formula preview: target effects are not applied here.
+func CastSavedStarterSpell(saved SavedStarterBuild, turn action.State, accessID, poolID string, gate action.Gate) (SavedStarterCastResult, error) {
+	view, err := RestoreStarterBuild(saved)
+	if err != nil {
+		return SavedStarterCastResult{}, err
+	}
+	p := view.Preview
+	if p.Wizard == nil || view.Conditions.Status != health.ActiveLife {
+		return SavedStarterCastResult{}, fmt.Errorf("starter spell unavailable")
+	}
+	mod, err := ability.Modifier(p.Starter.Preview.Snapshot.Abilities.Scores.INT)
+	if err != nil {
+		return SavedStarterCastResult{}, err
+	}
+	session := copySession(p.Starter.Session)
+	var pools []resource.Recoverable
+	for _, r := range session.Resources {
+		if r.Pool.Definition.Kind == resource.SpellSlot || r.Pool.Definition.Kind == resource.PactSlot {
+			pools = append(pools, r)
+		}
+	}
+	next, balances, option, err := action.Cast(turn, p.Wizard.Selection, p.Starter.Preview.Progression.Classes, "", pools, map[check.Stat]int{check.INT: mod}, accessID, poolID, gate.Eligible, gate.ReactionConfirmed)
+	if err != nil {
+		return SavedStarterCastResult{}, err
+	}
+	updated := make(map[string]resource.Recoverable, len(balances))
+	for _, r := range balances {
+		updated[r.Pool.Definition.ID] = r
+	}
+	for i, r := range session.Resources {
+		if v, ok := updated[r.Pool.Definition.ID]; ok {
+			session.Resources[i] = v
+		}
+	}
+	build, err := CaptureStarterBuild(saved.Draft, session, view.Conditions)
+	if err != nil {
+		return SavedStarterCastResult{}, err
+	}
+	return SavedStarterCastResult{Build: build, Turn: next, Option: option}, nil
+}
+
+// ConfirmedStarterRest describes an already confirmed eligible completed
+// rest, not permission to rest or a client request to refill balances.
+type ConfirmedStarterRest struct {
+	Event      resource.Event
+	Rolls      []rest.HitDieRoll
+	Inputs     map[string]resource.RecoveryInput
+	Allocation map[string]int64
+}
+
+type SavedStarterRestResult struct {
+	Build SavedStarterBuild
+	View  rest.View
+}
+
+// CompleteSavedStarterRest selects the edition's existing recovery policy.
+// No lifecycle or turn ledger is present in this intermediate checkpoint.
+func CompleteSavedStarterRest(saved SavedStarterBuild, completed ConfirmedStarterRest) (SavedStarterRestResult, error) {
+	view, err := RestoreStarterBuild(saved)
+	if err != nil {
+		return SavedStarterRestResult{}, err
+	}
+	if view.Conditions.Status == health.TerminalLife {
+		return SavedStarterRestResult{}, fmt.Errorf("rest unavailable in terminal state")
+	}
+	policy, err := rest.PolicyForProfile(saved.Draft.Progression.Profile)
+	if err != nil {
+		return SavedStarterRestResult{}, err
+	}
+	current := view.Preview.Starter.Session
+	plan, err := rest.PreviewWithPolicy(current, policy, completed.Event, completed.Rolls, completed.Inputs, completed.Allocation)
+	if err != nil {
+		return SavedStarterRestResult{}, err
+	}
+	next, err := plan.ConfirmWithPolicy(current, policy)
+	if err != nil {
+		return SavedStarterRestResult{}, err
+	}
+	conditions := view.Conditions
+	if next.HP.Current > 0 {
+		conditions.Status = health.ActiveLife
+		conditions.Successes, conditions.Failures = 0, 0
+	}
+	build, err := CaptureStarterBuild(saved.Draft, next, conditions)
+	if err != nil {
+		return SavedStarterRestResult{}, err
+	}
+	return SavedStarterRestResult{Build: build, View: plan.View}, nil
+}
