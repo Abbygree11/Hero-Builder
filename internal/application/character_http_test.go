@@ -130,4 +130,15 @@ func TestCharacterHTTP(t *testing.T) {
 	check(call("POST", path, strings.Repeat("x", 16385), origin, first), 413, "body_too_large")
 	check(call("POST", base, create, origin, first), 200, `"revision":"1"`)
 	check(call("GET", base+"/char", "", "", first), 200, `"remaining":"2"`)
+	event := `{"operationId":"time","expectedRevision":"2","version":3,"profile":{"systemId":"dnd5e","editionId":"legacy","rulesetVersion":"hb-010d"},"event":{"sequence":"1","kind":"game_seconds","key":"","amount":"60"}}`
+	eventPath := base + "/char/lifecycle-events"
+	check(call("POST", eventPath, event, origin, nil), 401, "")
+	check(call("POST", eventPath, event, "https://other.example", first), 403, "")
+	check(call("POST", eventPath, event, origin, second), 404, "not_found")
+	check(call("POST", eventPath, strings.Repeat("x", 16385), origin, first), 413, "body_too_large")
+	check(call("POST", eventPath, event, origin, first), 200, `"sequence":"1"`)
+	check(call("POST", eventPath, event, origin, first), 200, `"revision":"3"`)
+	check(call("POST", eventPath, strings.Replace(event, `"amount":"60"`, `"amount":"61"`, 1), origin, first), 409, "operation_reuse")
+	check(call("POST", eventPath, strings.Replace(event, `"time"`, `"new"`, 1), origin, first), 409, "revision_conflict")
+	check(call("GET", base+"/char", "", "", first), 200, `"revision":"3"`)
 }

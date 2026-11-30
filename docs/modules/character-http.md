@@ -13,3 +13,5 @@ HB-012D1: CI прошел, PR #35 влит. HB-012D2 регистрирует AP
 HB-013R2: активные пути /api/v2/characters, /api/v2/characters/{id}, /api/v2/characters/{id}/commands. Документы и команды version=2, profile вместо rules; v1 больше не поддерживается. Команда проверяет профиль относительно сохраненного. Остальные контракты авторизации/ревизий/ошибок сохраняются. См. ruleset-alpha-contract.md.
 
 HB-013R3C5: действующие пути /api/v3/characters, /api/v3/characters/{id}, /api/v3/characters/{id}/commands. Документы и команды version=3. Существующие виды команд не меняют lifecycle; новых команд lifecycle нет. См. lifecycle-storage.md.
+
+HB-013R3C6B: POST /api/v3/characters/{id}/lifecycle-events защищен AuthHTTP.Require, strict DTO и 16 KiB. Поддерживаются ручное продвижение времени/раундов и прекращение временного экземпляра, если не требуется неизвестная resize-политика. См. lifecycle-command.md. API v3 и формат хранения неизменны. Остальные события пока не доступны.

@@ -32,6 +32,7 @@ func (h *CharacterHTTP) Register(mux *http.ServeMux) {
 	mux.Handle("POST /api/v3/characters", h.auth.Require(http.HandlerFunc(h.create)))
 	mux.Handle("GET /api/v3/characters/{id}", h.auth.Require(http.HandlerFunc(h.load)))
 	mux.Handle("POST /api/v3/characters/{id}/commands", h.auth.Require(http.HandlerFunc(h.execute)))
+	mux.Handle("POST /api/v3/characters/{id}/lifecycle-events", h.auth.Require(http.HandlerFunc(h.executeLifecycleEvent)))
 }
 
 func apiError(w http.ResponseWriter, status int, code, revision string) {
