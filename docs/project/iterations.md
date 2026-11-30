@@ -103,3 +103,5 @@ HB-013R3G saved transitions: PR #69 влит после Go CI 46528038210 succes
 HB-013R3G spell catalog v2: PR #70 влит после Go CI 46528832609 success. Добавлены 10 определений, ManualEffect, pinning при первом wizard level, регрессии v1/v2 и квот. Новый CI ожидается; G и профили не завершены.
 
 HB-013R3G wizard preparation: PR #71 влит после Go CI 46529835803 success. Ordinary long-rest preparation, pinned book/quotas, 2014 study time, atomic candidate, регрессии. Новый CI ожидается; профили planned.
+
+PR #72 влит после Go CI 46532158538 success. Уточнение пользователя о типе кампании закреплено в RULESET-01/02, CAMP-01, ADR-004/005 и AGENTS. Документационный пакет без изменения механик; текущий план D&D 2014/2024 сохраняется.
