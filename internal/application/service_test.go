@@ -16,10 +16,11 @@ import (
 
 func testDocument() character.Document {
 	return character.Document{
-		Schema:  character.SchemaVersion,
-		Profile: ruleset.DevelopmentRef(),
-		ID:      "char",
-		Name:    "Example",
+		Schema:     character.SchemaVersion,
+		Profile:    ruleset.DevelopmentRef(),
+		ID:         "char",
+		Name:       "Example",
+		Conditions: character.Conditions{Status: health.ActiveLife},
 		Config: character.Input{
 			Base:           ability.Scores{STR: 10, DEX: 10, CON: 14, INT: 10, WIS: 10, CHA: 10},
 			History:        health.History{{ClassID: "class", HitDie: 10, Mode: health.First, Constitution: 14}},

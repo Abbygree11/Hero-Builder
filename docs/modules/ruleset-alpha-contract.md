@@ -9,3 +9,5 @@ Document: schema=2, profile={systemId,editionId,rulesetVersion}, id,name,config,
 Тесты обновлены: точность, round-trip, отклонение старых и planned/unknown профилей, дубликаты и пропуски, атомарность, ownership/replay, baseline. Полный CI еще не подтвержден. Следующий шаг — выделять различающиеся политики D&D 2014/2024, затем конструктор с выбором редакции; не показывать planned как готовые.
 
 HB-013R3C5: этот первоначальный контракт 2 заменен единым контрактом 3 с lifecycle; см. lifecycle-storage.md. API /api/v3, PostgreSQL baseline 3. Не мигрировать и не удалять данные автоматически; запуск на новой dev БД. Профили правил не меняются.
+
+R3C10: единый актуальный alpha contract 4; условия и life-state, см. condition-storage.md. API v4, PostgreSQL baseline 4, без автоматического удаления или миграции. Профили 2014/2024 остаются planned.

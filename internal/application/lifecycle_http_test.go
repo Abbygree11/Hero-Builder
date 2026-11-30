@@ -12,13 +12,13 @@ import (
 )
 
 func TestDecodeLifecycleEvent(t *testing.T) {
-	raw := `{"operationId":"time","expectedRevision":"1","version":3,"profile":{"systemId":"dnd5e","editionId":"legacy","rulesetVersion":"hb-010d"},"event":{"sequence":"1","kind":"game_seconds","key":"","amount":"9007199254740993"}}`
+	raw := `{"operationId":"time","expectedRevision":"1","version":4,"profile":{"systemId":"dnd5e","editionId":"legacy","rulesetVersion":"hb-010d"},"event":{"sequence":"1","kind":"game_seconds","key":"","amount":"9007199254740993"}}`
 	c, err := decodeLifecycleEvent([]byte(raw))
 	if err != nil || c.Event.Amount != 9007199254740993 {
 		t.Fatal(c, err)
 	}
 	for _, pair := range [][2]string{
-		{`"version":3`, `"version":2`},
+		{`"version":4`, `"version":3`},
 		{`"sequence":"1"`, `"sequence":1`},
 		{`"sequence":"1"`, `"sequence":"0"`},
 		{`"amount":"9007199254740993"`, `"amount":"01"`},

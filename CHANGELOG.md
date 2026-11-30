@@ -134,3 +134,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 - HB-013R3C7/C8: CI success, PR #54 влит.
 - HB-013R3C9: condition-aware расчет, life-state, чистая композиция истощения/отдыха/истечения, тесты; CI ожидается.
+
+- HB-013R3C9: CI success, PR #55 влит.
+- HB-013R3C10: alpha contract 4, сохраняемые состояния, согласованные ручные HP/life-events, защищенный API завершенного отдыха, тесты; CI ожидается.

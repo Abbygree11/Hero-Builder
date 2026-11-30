@@ -16,7 +16,7 @@ func documentFixture(t *testing.T) Document {
 	s.HP = health.State{Maximum: 24, Current: 10, Temporary: 9007199254740993}
 	s.ConstitutionModifier = 3
 	s.Resources[0].Pool.State.Capacity = 3
-	return Document{Schema: SchemaVersion, Profile: ruleset.DevelopmentRef(), ID: "character-1", Name: "Example", Config: in, Session: s}
+	return Document{Schema: SchemaVersion, Profile: ruleset.DevelopmentRef(), ID: "character-1", Name: "Example", Config: in, Session: s, Conditions: Conditions{Status: health.ActiveLife}}
 }
 
 func TestDocumentRoundTrip(t *testing.T) {
@@ -74,9 +74,9 @@ func TestDocumentDecoder(t *testing.T) {
 		nil, []byte("null"), []byte("{"), []byte{255},
 		make([]byte, MaxDocumentBytes+1),
 		append(bytes.Clone(b), []byte(" {}")...),
-		bytes.Replace(b, []byte("\"schema\":3"), []byte("\"schema\":3,\"Schema\":3"), 1),
-		bytes.Replace(b, []byte("\"schema\":3"), []byte("\"schema\":3,\"unknown\":true"), 1),
-		bytes.Replace(b, []byte(`"schema":3`), []byte(`"schema":2`), 1),
+		bytes.Replace(b, []byte("\"schema\":4"), []byte("\"schema\":4,\"Schema\":4"), 1),
+		bytes.Replace(b, []byte("\"schema\":4"), []byte("\"schema\":4,\"unknown\":true"), 1),
+		bytes.Replace(b, []byte(`"schema":4`), []byte(`"schema":3`), 1),
 		bytes.Replace(b, []byte(`"editionId":"legacy"`), []byte(`"editionId":"legacy","editionId":"legacy"`), 1),
 		bytes.Replace(b, []byte(`"editionId":"legacy",`), nil, 1),
 		bytes.Replace(b, []byte(`"editionId":"legacy"`), []byte(`"editionId":null`), 1),

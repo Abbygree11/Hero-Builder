@@ -15,19 +15,20 @@ import (
 )
 
 const (
-	SchemaVersion    = 3
+	SchemaVersion    = 4
 	MaxDocumentBytes = 4 << 20
 )
 
 // Document is the versioned internal storage representation, not an HTTP DTO.
 type Document struct {
-	Schema    int           `json:"schema"`
-	Profile   ruleset.Ref   `json:"profile"`
-	ID        string        `json:"id"`
-	Name      string        `json:"name"`
-	Config    Input         `json:"config"`
-	Session   rest.State    `json:"session"`
-	Lifecycle LifecycleData `json:"lifecycle"`
+	Schema     int           `json:"schema"`
+	Profile    ruleset.Ref   `json:"profile"`
+	ID         string        `json:"id"`
+	Name       string        `json:"name"`
+	Config     Input         `json:"config"`
+	Session    rest.State    `json:"session"`
+	Lifecycle  LifecycleData `json:"lifecycle"`
+	Conditions Conditions    `json:"conditions"`
 }
 
 // LifecycleData stores the active instances and all contribution bindings.
@@ -49,6 +50,13 @@ func (d Document) Validate() error {
 	}
 	if d.ID == "" || strings.TrimSpace(d.ID) != d.ID || len(d.ID) > 256 || !utf8.ValidString(d.ID) || strings.TrimSpace(d.Name) == "" || len(d.Name) > 512 || !utf8.ValidString(d.Name) {
 		return fmt.Errorf("invalid character identity")
+	}
+	if err := d.Conditions.Validate(d.Session.HP); err != nil {
+		return err
+	}
+	// The development profile has no exhaustion rule. Do not silently ignore it.
+	if d.Conditions.Exhaustion != 0 {
+		return fmt.Errorf("exhaustion unavailable in development profile")
 	}
 	// Reuse strict validation and require no change to maxima or pool capacities.
 	target, err := CalculateWithLifecycle(d.Config, d.Lifecycle.State, d.Lifecycle.Bindings)

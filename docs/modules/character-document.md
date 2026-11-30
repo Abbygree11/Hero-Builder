@@ -18,3 +18,5 @@ HB-013R1: Document.LegacyRuleset классифицирует schema=1/rules=hb-
 HB-013R2 (уточнение альфа): описанный выше формат v1 исторический, заменен единственным Document/schema=2 с profile. Нет миграции, v1 и неизвестные профили отклоняются. См. ruleset-alpha-contract.md.
 
 HB-013R3C5: текущий формат schema=3, обязательный объект lifecycle со state и bindings. Проверка итогов выполняется по активным экземплярам, завершенные привязки сохраняются. См. lifecycle-storage.md; старые форматы не поддерживаются.
+
+R3C10: текущий schema=4, обязательный conditions={status,successes,failures,exhaustion}; HP хранится только в session. Статус и счетчики проверяются по HP, exhaustion=0 для development. Старые форматы отклоняются. См. condition-storage.md.

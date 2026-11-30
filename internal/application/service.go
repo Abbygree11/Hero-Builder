@@ -170,8 +170,7 @@ func (s *Service) Execute(ctx context.Context, owner, id string, c Command) (Res
 func applyCommand(d *character.Document, c Command) error {
 	switch c.Kind {
 	case SetCurrentHP:
-		d.Session.HP.Current = c.Value
-		return d.Session.HP.Validate()
+		return d.SetManualHP(c.Value)
 	case SetTemporaryHP:
 		d.Session.HP.Temporary = c.Value
 		return d.Session.HP.Validate()

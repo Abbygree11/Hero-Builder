@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/rest"
@@ -104,6 +105,9 @@ type CompletedRest struct {
 func CompleteRestWithLifecycle(d Document, r CompletedRest) (Document, error) {
 	if err := d.Validate(); err != nil {
 		return Document{}, err
+	}
+	if d.Conditions.Status == health.TerminalLife {
+		return Document{}, fmt.Errorf("rest unavailable in terminal state")
 	}
 	var kind lifecycle.Kind
 	switch r.Event {

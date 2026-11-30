@@ -13,7 +13,7 @@ import (
 //go:embed migrations/001_initial.sql
 var initialMigration string
 
-const databaseVersion = 3
+const databaseVersion = 4
 
 // Migrate initializes the current alpha baseline atomically under an advisory lock.
 // Call explicitly before serving requests; never downgrade an unknown schema.

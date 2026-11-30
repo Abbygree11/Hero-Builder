@@ -11,3 +11,5 @@ ExecuteActivation/ExecuteCompletedRest — внутренние доверенн
 Тесты: активация/завершение/повторное применение с новыми ID, запрещенное повторное использование ID, сохранение независимых вкладов, конфликт явной группы, resize, исходные данные не изменяются, отдых и истечение, отказ при неоднозначном порядке, memory/PostgreSQL replay/ownership/rollback. Полный локальный CI не выполнен.
 
 R3C9: дополнительно [condition-aware расчет](condition-integration.md) для planned профилей 2014/2024, вне Document/API. Существующие trusted ExecuteActivation/ExecuteCompletedRest не изменены; полный переход состояния сохраняется как отдельная будущая задача.
+
+R3C10: завершенный отдых доступен владельцу через защищенный /api/v4/characters/{id}/rests с явными roll faces/choices; прежние ограничения порядка resize и CON сохранены. Terminal отдых запрещен. Активация пока internal trusted. См. condition-storage.md.
