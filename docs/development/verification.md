@@ -225,3 +225,9 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 ## HB-012C1A
 - Go 1.23.2 в локальной среде; git clone снова не выполнен из-за DNS github.com. psql отсутствует. Локальные gofmt/go test/vet/race не запускались; полный CI ожидается. Три новых Go-файла, четыре тестовые функции, в том числе три PostgreSQL интеграционных. Fake provider проверяет передачу nonce и PKCE challenge, не подменяет реальную криптографическую верификацию. Реальный Google, браузерные cookies и HTTP маршруты не реализованы. Предыдущие исходные файлы сверены по дереву.
+
+## HB-012C1A — подтверждение
+- PR #32: [run 46434475181](https://github.com/Abbygree11/Hero-Builder/actions/runs/46434475181), success; head 45169c65fc26e179f118e3911373049a33d4bd77, merge 8894f72722c0c7616558ae4aa7d514ef7b9ee6ae.
+
+## HB-012C1B
+- Локальная среда Go 1.23.2, git ls-remote не работает из-за DNS github.com. Полное локальное форматирование/компиляция/vet/race не запускались. Добавлены четыре Go-файла, три тестовые функции; go.mod поднят до 1.25.0 по upstream, go.sum обновлен по upstream go.sum и опубликованным зависимостям. CI проверяет загрузку/verify и полную регрессию. Герметичный OIDC test с подписанными токенами, HTTP test с PostgreSQL и fake provider, origin test. Живой Google и браузер не тестировались; credentials отсутствуют. Все прежние Go-файлы и SQL миграции сверены по дереву.
