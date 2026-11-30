@@ -10,13 +10,15 @@ import (
 )
 
 func lifecycleFixture() (lifecycle.State, []EffectBinding) {
-	return lifecycle.State{Active: []lifecycle.Effect{
+	state := lifecycle.State{Active: []lifecycle.Effect{
 		{ID: "dex-effect", SourceID: "feat", Triggers: []lifecycle.Trigger{{Kind: lifecycle.GameSeconds, Remaining: 60}}},
 		{ID: "hp-effect", SourceID: "feat", Triggers: []lifecycle.Trigger{{Kind: lifecycle.LongRest}}},
-	}}, []EffectBinding{
+	}}
+	bindings := []EffectBinding{
 		{InstanceID: "dex-effect", SourceID: "feat", EffectID: "dex"},
 		{InstanceID: "hp-effect", SourceID: "feat", EffectID: "hp"},
 	}
+	return state, bindings
 }
 
 func TestLifecycleRecalculation(t *testing.T) {
