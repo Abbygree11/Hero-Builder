@@ -96,3 +96,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 - HB-013A: PR #41 влит.
 - HB-013R1: статический реестр точных профилей, legacy классификация, planned 2014/2024 и тесты; CI ожидается.
+
+- HB-013R1: PR #42 влит.
+- HB-013R2A: отдельный DocumentV2, явный profile, строгий кодек, lossless legacy migration/export и тесты; CI ожидается.

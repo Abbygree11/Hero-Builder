@@ -262,3 +262,7 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 ## HB-013R1
 - PR #41: run 46451322054 success, merge d8945697131d277abcb96c4794b307d46c50db24.
 - Добавлены unit tests registry, JSON identity, unknown/planned, legacy mapping и Document.LegacyRuleset. Локальные gofmt/test/vet/race всего модуля не выполнены; CI ожидается. Форматы и механики не менялись.
+
+## HB-013R2A
+- PR #42: Go CI success, run 46452565325; merge e38b1fdc1c892a118b4e48ec6a3ca6d22f864ac0.
+- Добавлены тесты migration/round-trip/legacy equality/independence, strict schema/profile/JSON и invalid state. Локальный полный gofmt/vet/test/race не выполнен, CI ожидается. БД/HTTP не изменены.

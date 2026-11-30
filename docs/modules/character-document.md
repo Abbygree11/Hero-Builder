@@ -14,3 +14,5 @@ HB-012A разделен на внутренний документ (этот PR
 RULESET-01: существующие schema/wire/rules значения не являются выбором редакции. Предлагается отдельно systemId/editionId/rulesetVersion, миграция legacy без молчаливого пересчета и явная версия DTO. См. ../architecture/adr/004-rulesets.md. Реализация пока отсутствует.
 
 HB-013R1: Document.LegacyRuleset классифицирует schema=1/rules=hb-010d как dnd5e/legacy/hb-010d; не изменяет структуру/валидацию или JSON. Не считать документ редакцией 2014/2024. См. ruleset-registry.md.
+
+HB-013R2A: отдельный [DocumentV2](character-document-v2.md) и явное преобразование legacy добавлены без изменения v1. Серверное хранилище пока использует v1.
