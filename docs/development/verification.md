@@ -91,3 +91,10 @@
 ## HB-010
 - Go 1.23.2, локальная копия /tmp/hb010 из /tmp/hb009b. Red: тесты armor и equipment не компилировались до появления соответствующих типов. Green: go test -count=1 -cover ./..., go vet ./..., go test -race -count=1 ./..., gofmt -l . (пустой вывод) успешно для девяти пакетов. Пять новых тестовых функций; всего 65. armor 90.3%, inventory 95.5%, damage 98.7%, resource/rest 97.3%, остальные четыре 100% statement coverage. Покрытие не гарантия корректности.
 - SHA: armor.go 914478e7b00111af421ef4c96fd0ca7da2e00098; armor_test.go 0775f3d48fd3df2b3098f30119ea6848b50015e8; equipment.go 3fa57c9619ee457080b135f3838686cf8779dedb; equipment_test.go 9709853c7340bb7a9a4bc8cdcc21dd63aa09e3bf; item.go f1e0ad88a58e1cdbfdab76d437a1b8de2e7a5369. 34 исходных blobs (33 .go и go.mod) сверены перед публикацией. CI ожидается.
+
+## HB-010 — подтверждение
+- GitHub Actions PR #12: [run 46327958248](https://github.com/Abbygree11/Hero-Builder/actions/runs/46327958248), success; head 1e319c2489e6d9fa871d2b2f8ded0cfe1d58369b, merge 25b34ce19676ebdb6d453210921cf73eff03bf94.
+
+## HB-010A
+- Go 1.23.2, локальная копия /tmp/hb010a из /tmp/hb010. Red: тесты check не компилировались до появления типов. Green: go test -count=1 -cover ./..., go vet ./..., go test -race -count=1 ./..., gofmt -l . (пустой вывод) успешны для всех десяти пакетов. Пять новых тестовых функций, всего 70. check 100% statement coverage; покрытие не доказывает отсутствие ошибок. Проверены все 18 навыков, ранги, ручные бонусы, альтернативная характеристика, инструменты, преимущество/помеха, пассивные значения, спасброски, JSON и ошибки.
+- SHA check.go 1f1276987beee9d81a3b4e8dab1edf382af9508d, check_test.go f55755f36fbedbeca84b080e7a2eb4e36925be87. Все 36 исходных файлов сверены перед публикацией. Удаленный CI ожидается.
