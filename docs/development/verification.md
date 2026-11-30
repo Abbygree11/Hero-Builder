@@ -126,3 +126,10 @@
 ## HB-010B2A
 - Go 1.23.2, локальная копия /tmp/hb010b2a из /tmp/hb010b2. Red: go test ./internal/rules/effect не компилировался до появления DerivedFact/ResolveFacts. Green: go test -count=1 -cover ./..., go vet ./..., go test -race -count=1 ./..., проверка пустого вывода gofmt -l . успешны для всех 11 пакетов. 87 тестовых функций, три новые; effect 99.2% statement coverage. Проверены зависимые условия, строгая проверка отсутствующих фактов даже в неактивной ветви, самоссылка и цикл, детерминированность, JSON, дубли, границы, отсутствие мутации внешнего снимка, интеграция с обоими видами эффектов. Покрытие не гарантия корректности.
 - SHA: facts.go 63d95b7b1ead8dc1ee6c85418a6497d7afbc0599; facts_test.go f0f153e07ca51bd7bab5898d00f63637a4361a27. Все 44 исходных файла сверяются при публикации. CI ожидается.
+
+## HB-010B2A — подтверждение
+- GitHub Actions PR #17: [run 46331399279](https://github.com/Abbygree11/Hero-Builder/actions/runs/46331399279), success; head 74bf09daf5807f92fdb51c6557dd203fe409cf1b, merge 4f6c259eab22b8445e1dba846f78f6fb7636bc9c.
+
+## HB-010B3
+- Go 1.23.2, локальная копия /tmp/hb010b3 из /tmp/hb010b2a. Red: go test ./internal/character не компилировался до Input/Calculate/Snapshot. Green: gofmt, go test -count=1 -cover ./..., go vet ./..., go test -race -count=1 ./... успешны для всех 12 пакетов; gofmt -l . пуст. 89 тестовых функций, две новые (вторая проверяет девять ошибочных конфигураций); character 88.1% statement coverage. Проверены общий пересчет, повторяемость, независимость исходников, снятие источника, ошибки без частичного результата. Покрытие не гарантия корректности.
+- SHA snapshot.go 3219c9a8aa3649b60566082cfda374ac7ba507fb; snapshot_test.go b7abf736d6faaa4f8329ae318b8fc68e28457f64. Все 46 исходных файлов сверяются при публикации. CI ожидается.
