@@ -41,6 +41,7 @@ type ActionView struct {
 	Reason    action.Block
 	Damage    damage.Formula
 	Item      *inventory.PreparedAction
+	ItemSpec  *inventory.ActionSpec
 	Spell     *action.SpellActionView
 }
 
@@ -135,6 +136,23 @@ func BuildActionViews(in Input, state lifecycle.State, bindings []EffectBinding,
 	if len(ctx.Grants) > 1000 || ctx.MovementDistance < 0 || ctx.MovementDistance > 1000000 {
 		return ActionList{}, fmt.Errorf("invalid action view context")
 	}
+	// Nonmagical capacity comes from the same character calculation. Magic
+	// pools are derived and validated by the pinned class layout below.
+	seenPools := map[string]bool{}
+	for _, p := range ctx.Pools {
+		id := p.Pool.Definition.ID
+		capacity, exists := snapshot.Capacities[id]
+		isMagic := p.Pool.Definition.Kind == resource.SpellSlot || p.Pool.Definition.Kind == resource.PactSlot
+		if (!exists && !isMagic) || (exists && capacity != p.Pool.State.Capacity) {
+			return ActionList{}, fmt.Errorf("resource capacity differs from snapshot")
+		}
+		seenPools[id] = true
+	}
+	for id := range snapshot.Capacities {
+		if !seenPools[id] {
+			return ActionList{}, fmt.Errorf("missing character resource")
+		}
+	}
 	out := ActionList{Snapshot: snapshot}
 	row := ActionView{Key: ActionKey{Kind: CommonAction, ID: "attack"}, Name: "Attack"}
 	if err := viewUse(&row, ctx, action.Use{Cost: action.BeginAttack, Eligible: ctx.CommonEligible}); err != nil {
@@ -162,9 +180,19 @@ func BuildActionViews(in Input, state lifecycle.State, bindings []EffectBinding,
 				Damage: formulas[key].Clone(),
 			}
 			if a.Spec == nil {
+				if _, present := ctx.Items[key]; present {
+					return ActionList{}, fmt.Errorf("context for unspecified item action")
+				}
 				row.Reason = action.BlockUnspecified
 				out.Actions = append(out.Actions, row)
 				continue
+			}
+			// Details.Clone owns a deep copy of the range and requirements.
+			for _, copy := range item.Details.Clone().Attacks {
+				if copy.ID == a.ID {
+					row.ItemSpec = copy.Spec
+					break
+				}
 			}
 			cost, err := itemCost(a.Spec.Cost)
 			if err != nil {
