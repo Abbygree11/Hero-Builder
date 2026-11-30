@@ -1,0 +1,188 @@
+package character
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"reflect"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/Abbygree11/Hero-Builder/internal/rules/rest"
+)
+
+const (
+	SchemaVersion    = 1
+	RulesVersion     = "hb-010d"
+	MaxDocumentBytes = 4 << 20
+)
+
+// Document is the versioned internal storage representation, not an HTTP DTO.
+type Document struct {
+	Schema  int        `json:"schema"`
+	Rules   string     `json:"rules"`
+	ID      string     `json:"id"`
+	Name    string     `json:"name"`
+	Config  Input      `json:"config"`
+	Session rest.State `json:"session"`
+}
+
+func (d Document) Validate() error {
+	if d.Schema != SchemaVersion || d.Rules != RulesVersion {
+		return fmt.Errorf("unsupported document version")
+	}
+	if d.ID == "" || strings.TrimSpace(d.ID) != d.ID || len(d.ID) > 256 || !utf8.ValidString(d.ID) || strings.TrimSpace(d.Name) == "" || len(d.Name) > 512 || !utf8.ValidString(d.Name) {
+		return fmt.Errorf("invalid character identity")
+	}
+	// Reuse strict validation and require no change to maxima or pool capacities.
+	p, err := PreviewReconcile(d.Session, d.Config, ResizePolicies{})
+	if err != nil {
+		return err
+	}
+	if p.View.After.ConstitutionModifier != d.Session.ConstitutionModifier {
+		return fmt.Errorf("session Constitution modifier differs from configuration")
+	}
+	return nil
+}
+
+// inspectJSON rejects duplicate keys, excessive nesting and trailing values.
+// Exact spelling of struct fields is enforced by canonical shape validation.
+func inspectJSON(dec *json.Decoder, depth int) error {
+	if depth > 64 {
+		return fmt.Errorf("document nesting limit")
+	}
+	t, err := dec.Token()
+	if err != nil {
+		return err
+	}
+	switch t {
+	case json.Delim('{'):
+		seen := map[string]bool{}
+		for dec.More() {
+			key, err := dec.Token()
+			if err != nil {
+				return err
+			}
+			k, ok := key.(string)
+			if !ok {
+				return fmt.Errorf("invalid object key")
+			}
+			if seen[k] {
+				return fmt.Errorf("duplicate object key: %s", k)
+			}
+			seen[k] = true
+			if err := inspectJSON(dec, depth+1); err != nil {
+				return err
+			}
+		}
+		_, err = dec.Token()
+		return err
+	case json.Delim('['):
+		for dec.More() {
+			if err := inspectJSON(dec, depth+1); err != nil {
+				return err
+			}
+		}
+		_, err = dec.Token()
+		return err
+	}
+	return nil
+}
+
+// checkText rejects invalid UTF-8 before encoding/json can replace it.
+func checkText(v reflect.Value) bool {
+	switch v.Kind() {
+	case reflect.Pointer, reflect.Interface:
+		return v.IsNil() || checkText(v.Elem())
+	case reflect.String:
+		return utf8.ValidString(v.String())
+	case reflect.Struct:
+		for i := 0; i < v.NumField(); i++ {
+			if !checkText(v.Field(i)) {
+				return false
+			}
+		}
+	case reflect.Map:
+		it := v.MapRange()
+		for it.Next() {
+			if !checkText(it.Key()) || !checkText(it.Value()) {
+				return false
+			}
+		}
+	case reflect.Slice, reflect.Array:
+		for i := 0; i < v.Len(); i++ {
+			if !checkText(v.Index(i)) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// sameShape compares JSON values without float conversion, allowing whitespace
+// and object key ordering but rejecting missing required fields or aliases.
+func sameShape(a, b []byte) bool {
+	parse := func(data []byte) (any, error) {
+		dec := json.NewDecoder(bytes.NewReader(data))
+		dec.UseNumber()
+		var value any
+		err := dec.Decode(&value)
+		return value, err
+	}
+	x, err := parse(a)
+	if err != nil {
+		return false
+	}
+	y, err := parse(b)
+	return err == nil && reflect.DeepEqual(x, y)
+}
+
+func EncodeDocument(d Document) ([]byte, error) {
+	if !checkText(reflect.ValueOf(d)) {
+		return nil, fmt.Errorf("invalid document text")
+	}
+	if err := d.Validate(); err != nil {
+		return nil, err
+	}
+	b, err := json.Marshal(d)
+	if err != nil {
+		return nil, err
+	}
+	if len(b) > MaxDocumentBytes {
+		return nil, fmt.Errorf("document too large")
+	}
+	// Verify that the canonical representation is accepted by the decoder.
+	if _, err := DecodeDocument(b); err != nil {
+		return nil, err
+	}
+	return b, nil
+}
+
+func DecodeDocument(b []byte) (Document, error) {
+	if len(b) == 0 || len(b) > MaxDocumentBytes || !utf8.Valid(b) {
+		return Document{}, fmt.Errorf("invalid document bytes")
+	}
+	scan := json.NewDecoder(bytes.NewReader(b))
+	scan.UseNumber()
+	if err := inspectJSON(scan, 0); err != nil {
+		return Document{}, err
+	}
+	if _, err := scan.Token(); err != io.EOF {
+		return Document{}, fmt.Errorf("trailing document content")
+	}
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields()
+	var d Document
+	if err := dec.Decode(&d); err != nil {
+		return Document{}, err
+	}
+	if err := d.Validate(); err != nil {
+		return Document{}, err
+	}
+	canonical, err := json.Marshal(d)
+	if err != nil || !sameShape(b, canonical) {
+		return Document{}, fmt.Errorf("noncanonical document fields")
+	}
+	return d, nil
+}
