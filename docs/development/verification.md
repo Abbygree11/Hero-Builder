@@ -252,3 +252,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 ## HB-013A — уточнения
 - PR #38: Go CI success (run 46445102259), merge 0a1cbcdb7c4a4b0e1001af2f5d89ed16a031d8fa. Проверены docs/rules/effect.md, docs/modules/character-snapshot.md, internal/character/snapshot.go: sources вида species предусмотрены, автоматическая выдача из каталога отсутствует. Уточнения ORIGIN-01/UI-01/UI-02 только документация; макеты не являются production UI, браузерный аудит не выполнен.
+
+## HB-013A — уточнение главного листа и редакций
+- PR #39: [run 46447053500](https://github.com/Abbygree11/Hero-Builder/actions/runs/46447053500), success; merge 5168cc28a30bb7e1ec9e402f0679310539c13e8b. Правила 2014/2024 сверены с публичными Basic Rules D&D Beyond, ссылки в docs/modules/main-sheet-actions-spells.md. Long Story Short доступен в текстовом виде; визуальный UI не проверен. Новые требования и ADR-004 только документация; нет реализации/браузерного аудита/тестов новых механик.
