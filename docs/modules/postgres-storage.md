@@ -18,3 +18,5 @@ PostgresStore реализует application.Store и принимает гот�
 Следующий шаг после зеленого CI — HB-012C1, Google OIDC и управление аккаунтами/сессиями, затем защищенный HTTP API. Деплой, рабочие OAuth credentials и реальные входы пока отсутствуют.
 
 HB-012C прошел CI, PR #31 влит. HB-012C1A использует начальную identity/session схему через PostgresAuthStore, см. [auth-service.md](auth-service.md). CI A ожидается.
+
+HB-012D2: сервер открывает пул, выполняет ping и Migrate перед приемом запросов; readiness проверяет доступность БД. Настройки пула рабочие, отдельные миграционные роли и production стратегия остаются открытыми. См. server.md.
