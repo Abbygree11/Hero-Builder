@@ -11,3 +11,5 @@
 Уточнение пользователя SYS-03: Google login включить в ближайший серверный блок; ADR-003 описывает OIDC, собственный user ID и серверные сессии. Живой вход еще не проверен; PostgreSQL прошел CI и влит (PR #31); необходима настройка OAuth в Google Cloud вне репозитория.
 
 HB-012C завершен, CI прошел, PR #31 влит. HB-012C1A: AuthService/PostgresAuthStore, одноразовые попытки входа, внутренние аккаунты и сессии; CI прошел, PR #32 влит. См. ../modules/auth-service.md. HB-012C1B: Google OIDC адаптер, HTTP auth, cookies и middleware, тесты опубликованы; CI ожидается. Go 1.25.0 минимум. См. ../modules/google-oidc.md. Серверный запуск, защищенные endpoints персонажей и конфигурация Google Cloud еще предстоят.
+
+HB-012C1B завершен, Go CI success (run 46436218146), PR #33 влит. PR #34 закрыт без слияния как дублирующий HTTP transport. HB-012D1: защищенные endpoints и тесты опубликованы, CI ожидается. См. ../modules/character-http.md. HB-012D2: запуск сервера после CI D1; живой Google, frontend и production конфигурация не готовы.
