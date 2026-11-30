@@ -156,3 +156,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 - HB-013R3F: PR #61 CI success, влит.
 - HB-013R3F: общий ActionView, причины блокировки, preview/use parity, исчерпанные варианты магии, item action preparation, тесты; CI ожидается.
+
+- HB-013R3F: PR #62 CI success, влит; базовая модель действий завершена в ограниченном объеме.
+- HB-013R3G: ordered class history, starter classes and advancement choices, prerequisites, HP and magic layout, future plan and origin preview, тесты; CI ожидается.

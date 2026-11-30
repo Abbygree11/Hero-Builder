@@ -360,3 +360,8 @@ PR #59: run 46490270023 снова остановился на форматир�
 PR #62: CI run 46495009224 остановился на gofmt action_view.go и action_view_test.go; зависимости success, vet/test/race skipped. Локальным gofmt проверены точные фрагменты литералов, исправлены выравнивание Key и отступы fixture. Повторный CI ожидается.
 
 PR #62: повторный CI run 46495294259 остановился на форматировании action_view_test.go. Локальный gofmt 1.23.2 на точном блоке TestActionViewInvalidContext показал необходимость многострочного function literal; исправлено. Тесты не запускались, повторный CI ожидается.
+
+## HB-013R3G — прогрессия
+- PR #62: после исправлений форматирования Go CI run 46496745467 success, merge 899dacf4780a9dcda615f4f1c7e217dd45859845.
+- Сверены публичные официальные правила о multiclass prerequisites, wizard subclass timing 2014/2024, ASI и Extra Attack, Tough 2024 и ретроактивном CON. Источники в progression-core.md. Реализован ограниченный набор механических фактов, без описательной прозы.
+- Тесты: различия редакций, обязательные/преждевременные выборы, cap 20, ordered prerequisites, explicit multiclass restriction, варианты следующего уровня, неверные HP modes/rolls, масштабирование Tough, immutable actual/future, HP/slots/Extra Attack, объединение origin и progression, повторный расчет и замена выбора. Полный локальный CI не выполнен, GitHub CI ожидается. Нет изменений Document/wire/API и доступности профилей.

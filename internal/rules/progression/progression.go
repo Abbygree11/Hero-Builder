@@ -1,0 +1,266 @@
+// Package progression replays an ordered, version-pinned class history.
+// The starter subset is not a full character creation validator.
+package progression
+
+import (
+	"fmt"
+	"slices"
+	"strconv"
+
+	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+type Step struct {
+	ClassID    string
+	SubclassID string
+	HPMode     health.GainMode
+	HPRaw      int
+	ASI        []Increase
+	FeatID     string
+}
+
+type Increase struct {
+	Stat   effect.Stat
+	Amount int
+}
+
+type Selection struct {
+	Profile         ruleset.Ref
+	CatalogID       string
+	Version         string
+	AllowMulticlass bool
+	Steps           []Step
+}
+
+type Definition struct {
+	ID            string
+	HitDie        int
+	SubclassLevel int
+	Subclasses    []string
+	ASILevels     []int
+}
+
+type Feature struct {
+	ClassID        string
+	SubclassID     string
+	ID             string
+	ClassLevel     int
+	CharacterLevel int
+}
+
+type Result struct {
+	Profile          ruleset.Ref
+	Scores           ability.Scores
+	Classes          []magic.ClassLevel
+	History          health.History
+	Sources          []effect.Source
+	Features         []Feature
+	AttacksPerAction int
+	Slots            magic.Layout
+	HP               health.Summary
+}
+
+func StarterClasses(profile ruleset.Ref, id, version string) ([]Definition, error) {
+	if _, err := ruleset.Resolve(profile); err != nil {
+		return nil, err
+	}
+	if id != "srd-progression" || version != "v1" {
+		return nil, fmt.Errorf("unknown progression catalog")
+	}
+	wizardSubclass, wizardLevel := "evocation", 2
+	switch profile.Edition {
+	case ruleset.DnD2014:
+	case ruleset.DnD2024:
+		wizardSubclass, wizardLevel = "evoker", 3
+	default:
+		return nil, ruleset.ErrUnavailable
+	}
+	return []Definition{
+		{ID: "fighter", HitDie: 10, SubclassLevel: 3, Subclasses: []string{"champion"}, ASILevels: []int{4, 6, 8, 12, 14, 16, 19}},
+		{ID: "wizard", HitDie: 6, SubclassLevel: wizardLevel, Subclasses: []string{wizardSubclass}, ASILevels: []int{4, 8, 12, 16, 19}},
+	}, nil
+}
+
+func qualifies(id string, s ability.Scores) bool {
+	switch id {
+	case "fighter":
+		return s.STR >= 13 || s.DEX >= 13
+	case "wizard":
+		return s.INT >= 13
+	default:
+		return false
+	}
+}
+
+func score(s *ability.Scores, stat effect.Stat) *int {
+	switch stat {
+	case effect.STR:
+		return &s.STR
+	case effect.DEX:
+		return &s.DEX
+	case effect.CON:
+		return &s.CON
+	case effect.INT:
+		return &s.INT
+	case effect.WIS:
+		return &s.WIS
+	case effect.CHA:
+		return &s.CHA
+	}
+	return nil
+}
+
+func improvement(s ability.Scores, increases []Increase, level int) (effect.Source, error) {
+	if len(increases) < 1 || len(increases) > 2 {
+		return effect.Source{}, fmt.Errorf("invalid ability improvement allocation")
+	}
+	src := effect.Source{ID: "progression:asi:" + strconv.Itoa(level), Name: "Ability Score Improvement", Kind: effect.Class}
+	seen := map[effect.Stat]bool{}
+	total := 0
+	for _, a := range increases {
+		v := score(&s, a.Stat)
+		if v == nil || seen[a.Stat] || a.Amount < 1 || a.Amount > 2 || *v > 20-a.Amount {
+			return effect.Source{}, fmt.Errorf("invalid ability improvement")
+		}
+		total += a.Amount
+		seen[a.Stat] = true
+		cap := 20
+		src.Effects = append(src.Effects, effect.AbilityEffect{
+			ID: "asi-" + string(a.Stat), Stat: a.Stat, Amount: a.Amount, Cap: &cap, Priority: level,
+		})
+	}
+	if total != 2 {
+		return effect.Source{}, fmt.Errorf("ability improvement must allocate two points")
+	}
+	return src, nil
+}
+
+// Resolve replays decisions in order from permanent starting scores (after
+// origin, before class improvements). Temporary item or spell effects cannot
+// establish a multiclass prerequisite. HP records CON before this step's ASI;
+// later CON changes are handled by the existing health history calculation.
+func Resolve(start ability.Scores, s Selection) (Result, error) {
+	definitions, err := StarterClasses(s.Profile, s.CatalogID, s.Version)
+	if err != nil {
+		return Result{}, err
+	}
+	if err := start.Validate(ability.Standard); err != nil {
+		return Result{}, err
+	}
+	if len(s.Steps) < 1 || len(s.Steps) > 20 {
+		return Result{}, fmt.Errorf("invalid progression length")
+	}
+	defs := map[string]Definition{}
+	for _, d := range definitions {
+		defs[d.ID] = d
+	}
+	out := Result{Profile: s.Profile, Scores: start, AttacksPerAction: 1}
+	index := map[string]int{}
+	tough := false
+	for i, step := range s.Steps {
+		d, ok := defs[step.ClassID]
+		if !ok {
+			return Result{}, fmt.Errorf("unsupported class: %q", step.ClassID)
+		}
+		n, exists := index[d.ID]
+		if !exists {
+			if i > 0 {
+				if !s.AllowMulticlass || !qualifies(d.ID, out.Scores) {
+					return Result{}, fmt.Errorf("new class prerequisite not met")
+				}
+				for _, c := range out.Classes {
+					if !qualifies(c.ClassID, out.Scores) {
+						return Result{}, fmt.Errorf("existing class prerequisite not met")
+					}
+				}
+			}
+			n = len(out.Classes)
+			index[d.ID] = n
+			out.Classes = append(out.Classes, magic.ClassLevel{ClassID: d.ID})
+		}
+		class := &out.Classes[n]
+		class.Level++
+		if class.Level == d.SubclassLevel {
+			if !slices.Contains(d.Subclasses, step.SubclassID) {
+				return Result{}, fmt.Errorf("required or unsupported subclass selection")
+			}
+			class.SubclassID = step.SubclassID
+			out.Features = append(out.Features, Feature{ClassID: d.ID, SubclassID: class.SubclassID, ID: "subclass", ClassLevel: class.Level, CharacterLevel: i + 1})
+		} else if step.SubclassID != "" {
+			return Result{}, fmt.Errorf("subclass selection at wrong level")
+		}
+		if i == 0 && step.HPMode != health.First || i > 0 && step.HPMode != health.Fixed && step.HPMode != health.Rolled {
+			return Result{}, fmt.Errorf("unsupported HP acquisition mode")
+		}
+		out.History = append(out.History, health.Level{ClassID: d.ID, HitDie: d.HitDie, Mode: step.HPMode, Raw: step.HPRaw, Constitution: out.Scores.CON})
+		if slices.Contains(d.ASILevels, class.Level) {
+			switch {
+			case step.FeatID == "" && len(step.ASI) > 0:
+				src, err := improvement(out.Scores, step.ASI, i+1)
+				if err != nil {
+					return Result{}, err
+				}
+				out.Sources = append(out.Sources, src)
+			case s.Profile.Edition == ruleset.DnD2024 && step.FeatID == "tough" && len(step.ASI) == 0 && !tough:
+				tough = true
+				out.Sources = append(out.Sources, effect.Source{
+					ID: "progression:feat:tough", Name: "Tough", Kind: effect.Feat,
+					Bonuses: []effect.NumericEffect{{ID: "hp", Target: effect.Target{Kind: effect.MaximumHP}, PerLevel: 2}},
+				})
+			default:
+				return Result{}, fmt.Errorf("required or unsupported advancement choice")
+			}
+		} else if len(step.ASI) != 0 || step.FeatID != "" {
+			return Result{}, fmt.Errorf("advancement choice at wrong class level")
+		}
+		if class.Level == 1 {
+			id := "spellcasting"
+			if d.ID == "fighter" {
+				id = "second-wind"
+			}
+			out.Features = append(out.Features, Feature{ClassID: d.ID, ID: id, ClassLevel: 1, CharacterLevel: i + 1})
+		}
+		if d.ID == "fighter" {
+			switch class.Level {
+			case 5, 11, 20:
+				out.AttacksPerAction++
+				out.Features = append(out.Features, Feature{ClassID: d.ID, ID: "extra-attack", ClassLevel: class.Level, CharacterLevel: i + 1})
+			}
+		}
+		resolved, err := effect.ResolveAbilities(start, ability.Standard, out.Sources, nil)
+		if err != nil {
+			return Result{}, err
+		}
+		out.Scores = resolved.Scores
+	}
+	adjustment := 0
+	if tough {
+		adjustment = 2 * len(s.Steps)
+	}
+	out.HP, err = out.History.Maximum(out.Scores.CON, ability.Standard, adjustment)
+	if err != nil {
+		return Result{}, err
+	}
+	out.Slots, err = magic.ResolveSlots(s.Profile, out.Classes, "")
+	if err != nil {
+		return Result{}, err
+	}
+	return out, nil
+}
+
+// PreviewPlan validates a future suffix without rewriting the actual prefix.
+// It is not a search, and an invalid suffix never changes actual progression.
+func PreviewPlan(start ability.Scores, actual Selection, future []Step) (Result, error) {
+	if _, err := Resolve(start, actual); err != nil {
+		return Result{}, err
+	}
+	if len(future) > 20-len(actual.Steps) {
+		return Result{}, fmt.Errorf("plan exceeds maximum level")
+	}
+	actual.Steps = append(slices.Clone(actual.Steps), future...)
+	return Resolve(start, actual)
+}
