@@ -11,15 +11,16 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/rest"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 func testDocument() character.Document {
 	return character.Document{
-		Schema: character.SchemaVersion,
-		Rules:  character.RulesVersion,
-		ID:     "char",
-		Name:   "Example",
-		Config: character.Input{
+		Schema:  character.SchemaVersion,
+		Profile: ruleset.DevelopmentRef(),
+		ID:      "char",
+		Name:    "Example",
+		Config:  character.Input{
 			Base:           ability.Scores{STR: 10, DEX: 10, CON: 14, INT: 10, WIS: 10, CHA: 10},
 			History:        health.History{{ClassID: "class", HitDie: 10, Mode: health.First, Constitution: 14}},
 			SelectedAC:     "equipment:unarmored",
@@ -30,7 +31,7 @@ func testDocument() character.Document {
 }
 
 func command(id string, rev int64, kind CommandKind, pool string, value int64) Command {
-	return Command{OperationID: id, ExpectedRevision: rev, Schema: character.SchemaVersion, Rules: character.RulesVersion, Kind: kind, PoolID: pool, Value: value}
+	return Command{OperationID: id, ExpectedRevision: rev, Schema: character.SchemaVersion, Profile: ruleset.DevelopmentRef(), Kind: kind, PoolID: pool, Value: value}
 }
 
 func TestServiceReceipts(t *testing.T) {
@@ -48,7 +49,7 @@ func testServiceReceipts(t *testing.T, store Store) {
 	}
 	c := command("spend", 1, SpendResource, "pool", 1)
 	r, err = s.Execute(ctx, "owner", d.ID, c)
-	if err != nil || r.Revision != 2 || r.Document.Session.Resources[0].Pool.State.Remaining != 2 {
+	if err != nil || r.Revision != 2 || r.Document.Profile != d.Profile || r.Document.Session.Resources[0].Pool.State.Remaining != 2 {
 		t.Fatal(r, err)
 	}
 	r.Document.Session.Resources[0].Pool.State.Remaining = 0
@@ -94,6 +95,11 @@ func testServiceRejectsAndOwnership(t *testing.T, store Store) {
 		if _, err := s.Execute(ctx, "owner", d.ID, c); !errors.Is(err, ErrInvalid) {
 			t.Fatal(c, err)
 		}
+	}
+	badProfile := command("bad-profile", 1, SetCurrentHP, "", 1)
+	badProfile.Profile = ruleset.Ref{System: ruleset.DnD5e, Edition: ruleset.DnD2024, Version: ruleset.InitialVersion}
+	if _, err := s.Execute(ctx, "owner", d.ID, badProfile); !errors.Is(err, ErrInvalid) {
+		t.Fatal("planned profile command accepted", err)
 	}
 	if _, err := s.Load(ctx, "other", d.ID); !errors.Is(err, ErrNotFound) {
 		t.Fatal(err)

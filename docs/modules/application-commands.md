@@ -14,3 +14,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 PostgresStore реализует тот же Store контракт с транзакциями и блокировкой строки, тесты общих сценариев используются на обоих адаптерах. См. [postgres-storage.md](postgres-storage.md). CI ожидается.
 
 HB-012D1: HTTP create/load/commands с отдельным DTO и точными десятичными строками, поверх Service и AuthHTTP.Require. См. character-http.md; CI ожидается.
+
+HB-013R2: Command.Profile заменяет Rules; Schema=2, profile входит в hash команды, проверяется против документа внутри транзакции. Старые форматы и квитанции не мигрируются в альфе. См. ruleset-alpha-contract.md.

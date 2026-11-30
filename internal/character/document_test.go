@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 func documentFixture(t *testing.T) Document {
@@ -15,7 +16,7 @@ func documentFixture(t *testing.T) Document {
 	s.HP = health.State{Maximum: 24, Current: 10, Temporary: 9007199254740993}
 	s.ConstitutionModifier = 3
 	s.Resources[0].Pool.State.Capacity = 3
-	return Document{Schema: SchemaVersion, Rules: RulesVersion, ID: "character-1", Name: "Example", Config: in, Session: s}
+	return Document{Schema: SchemaVersion, Profile: ruleset.DevelopmentRef(), ID: "character-1", Name: "Example", Config: in, Session: s}
 }
 
 func TestDocumentRoundTrip(t *testing.T) {
@@ -42,7 +43,10 @@ func TestDocumentRoundTrip(t *testing.T) {
 func TestDocumentValidation(t *testing.T) {
 	for _, change := range []func(*Document){
 		func(d *Document) { d.Schema++ },
-		func(d *Document) { d.Rules = "future" },
+		func(d *Document) { d.Profile.Version = "future" },
+		func(d *Document) { d.Profile = ruleset.Ref{} },
+		func(d *Document) { d.Profile.Edition = ruleset.DnD2014; d.Profile.Version = ruleset.InitialVersion },
+		func(d *Document) { d.Profile.Edition = ruleset.DnD2024; d.Profile.Version = ruleset.InitialVersion },
 		func(d *Document) { d.ID = "" },
 		func(d *Document) { d.Name = " " },
 		func(d *Document) { d.Config.Items[0].Details.Description = string([]byte{255}) },
@@ -70,8 +74,12 @@ func TestDocumentDecoder(t *testing.T) {
 		nil, []byte("null"), []byte("{"), []byte{255},
 		make([]byte, MaxDocumentBytes+1),
 		append(bytes.Clone(b), []byte(" {}")...),
-		bytes.Replace(b, []byte("\"schema\":1"), []byte("\"schema\":1,\"Schema\":1"), 1),
-		bytes.Replace(b, []byte("\"schema\":1"), []byte("\"schema\":1,\"unknown\":true"), 1),
+		bytes.Replace(b, []byte("\"schema\":2"), []byte("\"schema\":2,\"Schema\":2"), 1),
+		bytes.Replace(b, []byte("\"schema\":2"), []byte("\"schema\":2,\"unknown\":true"), 1),
+		bytes.Replace(b, []byte(`"schema":2`), []byte(`"schema":1`), 1),
+		bytes.Replace(b, []byte(`"editionId":"legacy"`), []byte(`"editionId":"legacy","editionId":"legacy"`), 1),
+		bytes.Replace(b, []byte(`"editionId":"legacy",`), nil, 1),
+		bytes.Replace(b, []byte(`"editionId":"legacy"`), []byte(`"editionId":null`), 1),
 		bytes.Replace(b, []byte("\"current\":10,"), nil, 1),
 		bytes.Replace(b, []byte("\"current\":10"), []byte("\"current\":null"), 1),
 		bytes.Replace(b, []byte("9007199254740993"), []byte("9223372036854775808"), 1),

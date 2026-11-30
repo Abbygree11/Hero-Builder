@@ -2,7 +2,6 @@ package application
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -37,10 +36,20 @@ func TestStrictAPIJSON(t *testing.T) {
 }
 
 func TestAPICommandDecimal(t *testing.T) {
-	raw := `{"operationId":"op","expectedRevision":"1","version":1,"rules":` + strconvQuote(character.RulesVersion) + `,"kind":"set_temporary_hp","value":"9007199254740993"}`
+	raw := `{"operationId":"op","expectedRevision":"1","version":2,"profile":{"systemId":"dnd5e","editionId":"legacy","rulesetVersion":"hb-010d"},"kind":"set_temporary_hp","value":"9007199254740993"}`
 	c, err := decodeAPICommand([]byte(raw))
 	if err != nil || c.Value != 9007199254740993 {
 		t.Fatal(c, err)
+	}
+	for _, bad := range []string{
+		strings.Replace(raw, `"version":2`, `"version":1`, 1),
+		strings.Replace(raw, `"editionId":"legacy"`, `"editionId":"2024"`, 1),
+		strings.Replace(raw, `"editionId":"legacy"`, `"editionId":"legacy","editionId":"legacy"`, 1),
+		strings.Replace(raw, `"editionId":"legacy",`, "", 1),
+	} {
+		if _, err := decodeAPICommand([]byte(bad)); err == nil {
+			t.Fatal("accepted invalid profile", bad)
+		}
 	}
 	for _, value := range []string{`9007199254740993`, `"01"`, `"-0"`, `"9223372036854775808"`, `null`} {
 		bad := strings.Replace(raw, `"9007199254740993"`, value, 1)
@@ -48,11 +57,6 @@ func TestAPICommandDecimal(t *testing.T) {
 			t.Fatal("accepted invalid value", value)
 		}
 	}
-}
-
-func strconvQuote(s string) string {
-	b, _ := json.Marshal(s)
-	return string(b)
 }
 
 func TestCharacterHTTP(t *testing.T) {
@@ -96,12 +100,12 @@ func TestCharacterHTTP(t *testing.T) {
 		mux.ServeHTTP(w, r)
 		return w
 	}
-	doc, err := character.EncodeWireV1(testDocument())
+	doc, err := character.EncodeWireV2(testDocument())
 	if err != nil {
 		t.Fatal(err)
 	}
 	create := `{"operationId":"create","document":` + string(doc) + "}"
-	const base = "/api/v1/characters"
+	const base = "/api/v2/characters"
 	const origin = "https://app.example"
 	check := func(w *httptest.ResponseRecorder, status int, fragment string) {
 		t.Helper()
@@ -114,7 +118,7 @@ func TestCharacterHTTP(t *testing.T) {
 	check(call("POST", base, create, origin, first), 200, `"revision":"1"`)
 	check(call("GET", base+"/char", "", "", second), 404, "not_found")
 	check(call("GET", base+"/char", "", "", first), 200, `"revision":"1"`)
-	cmd := `{"operationId":"spend","expectedRevision":"1","version":1,"rules":` + strconvQuote(character.RulesVersion) + `,"kind":"spend_resource","poolId":"pool","value":"1"}`
+	cmd := `{"operationId":"spend","expectedRevision":"1","version":2,"profile":{"systemId":"dnd5e","editionId":"legacy","rulesetVersion":"hb-010d"},"kind":"spend_resource","poolId":"pool","value":"1"}`
 	path := base + "/char/commands"
 	check(call("POST", path, cmd, origin, second), 404, "not_found")
 	check(call("POST", path, cmd, origin, first), 200, `"revision":"2"`)

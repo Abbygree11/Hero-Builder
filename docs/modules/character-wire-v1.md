@@ -13,3 +13,5 @@ character.EncodeWireV1(Document) / DecodeWireV1([]byte) используют о�
 HB-012D1: HTTP-граница дополнительно отклоняет невалидные экранированные UTF-16 суррогаты и U+0000 до DecodeWireV1, см. character-http.md. Это не изменение автономного codec; отдельное усиление offline/import остается открытым.
 
 RULESET-01: существующие schema/wire/rules значения не являются выбором редакции. Предлагается отдельно systemId/editionId/rulesetVersion, миграция legacy без молчаливого пересчета и явная версия DTO. См. ../architecture/adr/004-rulesets.md. Реализация пока отсутствует.
+
+HB-013R2: этот документ описывает исторический формат v1, не поддерживаемый текущим альфа-контрактом. Wire v2 сохраняет точные int64 и строгие зеркала, profile заменяет rules. См. ruleset-alpha-contract.md.

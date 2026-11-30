@@ -1,4 +1,4 @@
-// Version 1 mirrors are explicit: domain additions do not silently change the wire format.
+// Version 2 mirrors are explicit: domain additions do not silently change the wire format.
 package character
 
 import (

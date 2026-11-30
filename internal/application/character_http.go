@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/Abbygree11/Hero-Builder/internal/character"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 // CharacterHTTP only exposes the currently implemented character commands.
@@ -28,9 +29,9 @@ func NewCharacterHTTP(service *Service, auth *AuthHTTP) (*CharacterHTTP, error) 
 }
 
 func (h *CharacterHTTP) Register(mux *http.ServeMux) {
-	mux.Handle("POST /api/v1/characters", h.auth.Require(http.HandlerFunc(h.create)))
-	mux.Handle("GET /api/v1/characters/{id}", h.auth.Require(http.HandlerFunc(h.load)))
-	mux.Handle("POST /api/v1/characters/{id}/commands", h.auth.Require(http.HandlerFunc(h.execute)))
+	mux.Handle("POST /api/v2/characters", h.auth.Require(http.HandlerFunc(h.create)))
+	mux.Handle("GET /api/v2/characters/{id}", h.auth.Require(http.HandlerFunc(h.load)))
+	mux.Handle("POST /api/v2/characters/{id}/commands", h.auth.Require(http.HandlerFunc(h.execute)))
 }
 
 func apiError(w http.ResponseWriter, status int, code, revision string) {
@@ -167,27 +168,45 @@ func decodeCreate(b []byte) (string, character.Document, error) {
 	if err != nil || !validID(op) {
 		return "", character.Document{}, ErrInvalid
 	}
-	d, err := character.DecodeWireV1(fields["document"])
+	d, err := character.DecodeWireV2(fields["document"])
 	if err != nil || !apiCharacterID(d.ID) {
 		return "", character.Document{}, ErrInvalid
 	}
 	return op, d, nil
 }
 
+func decodeAPIProfile(raw json.RawMessage) (ruleset.Ref, error) {
+	f, err := apiObject(raw, "systemId", "editionId", "rulesetVersion")
+	if err != nil {
+		return ruleset.Ref{}, ErrInvalid
+	}
+	system, e1 := apiString(f["systemId"])
+	edition, e2 := apiString(f["editionId"])
+	version, e3 := apiString(f["rulesetVersion"])
+	if e1 != nil || e2 != nil || e3 != nil {
+		return ruleset.Ref{}, ErrInvalid
+	}
+	ref := ruleset.Ref{System: ruleset.SystemID(system), Edition: ruleset.EditionID(edition), Version: ruleset.Version(version)}
+	if _, err := ruleset.RequireEngine(ref); err != nil {
+		return ruleset.Ref{}, ErrInvalid
+	}
+	return ref, nil
+}
+
 func decodeAPICommand(b []byte) (Command, error) {
-	f, err := apiObject(b, "operationId", "expectedRevision", "version", "rules", "kind", "poolId", "value")
-	if err != nil || string(f["version"]) != "1" {
+	f, err := apiObject(b, "operationId", "expectedRevision", "version", "profile", "kind", "poolId", "value")
+	if err != nil || string(f["version"]) != strconv.Itoa(character.WireVersion) {
 		return Command{}, ErrInvalid
 	}
 	op, e1 := apiString(f["operationId"])
 	rev, e2 := apiDecimal(f["expectedRevision"])
-	rules, e3 := apiString(f["rules"])
+	profile, e3 := decodeAPIProfile(f["profile"])
 	kind, e4 := apiString(f["kind"])
 	value, e5 := apiDecimal(f["value"])
 	if e1 != nil || e2 != nil || e3 != nil || e4 != nil || e5 != nil {
 		return Command{}, ErrInvalid
 	}
-	c := Command{OperationID: op, ExpectedRevision: rev, Schema: character.SchemaVersion, Rules: rules, Kind: CommandKind(kind), Value: value}
+	c := Command{OperationID: op, ExpectedRevision: rev, Schema: character.SchemaVersion, Profile: profile, Kind: CommandKind(kind), Value: value}
 	if f["poolId"] != nil {
 		pool, err := apiString(f["poolId"])
 		if err != nil || pool == "" {
@@ -221,7 +240,7 @@ func readAPIBody(w http.ResponseWriter, r *http.Request, max int64) ([]byte, boo
 }
 
 func writeAPIResult(w http.ResponseWriter, result Result) {
-	doc, err := character.EncodeWireV1(result.Document)
+	doc, err := character.EncodeWireV2(result.Document)
 	if err != nil {
 		apiError(w, 503, "service_unavailable", "")
 		return

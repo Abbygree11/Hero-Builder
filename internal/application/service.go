@@ -12,6 +12,7 @@ import (
 
 	"github.com/Abbygree11/Hero-Builder/internal/character"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 var (
@@ -108,14 +109,17 @@ type Command struct {
 	OperationID      string
 	ExpectedRevision int64
 	Schema           int
-	Rules            string
+	Profile          ruleset.Ref
 	Kind             CommandKind
 	PoolID           string
 	Value            int64
 }
 
 func (c Command) validate() error {
-	if !validID(c.OperationID) || c.ExpectedRevision < 1 || c.Schema != character.SchemaVersion || c.Rules != character.RulesVersion || c.Value < 0 {
+	if !validID(c.OperationID) || c.ExpectedRevision < 1 || c.Schema != character.SchemaVersion || c.Value < 0 {
+		return ErrInvalid
+	}
+	if _, err := ruleset.RequireEngine(c.Profile); err != nil {
 		return ErrInvalid
 	}
 	switch c.Kind {
@@ -152,6 +156,9 @@ func (s *Service) Execute(ctx context.Context, owner, id string, c Command) (Res
 		}
 		if d.ID != id {
 			return nil, fmt.Errorf("stored character identity mismatch")
+		}
+		if d.Profile != c.Profile {
+			return nil, ErrInvalid
 		}
 		if err := applyCommand(&d, c); err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
