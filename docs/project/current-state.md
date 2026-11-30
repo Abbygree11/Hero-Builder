@@ -107,3 +107,7 @@ PR #67: head 911a963e0350fbbf414419cc13a053ab4124f5ee, Go CI 46522453002 success
 
 ## Сохранение starter-билда (2026-12-01)
 PR #68: head 54f7dc299b861608eb8c06b0a319fd3933251840, Go CI 46527008375 success, влит (1f2b26e51cfa002dde4a188a8ea1316e3079197e). SavedStarterBuild v1 — внутренний checkpoint исходных выборов и фактических HP/временных HP/остатков/Conditions, с восстановлением метаданных и spell views из pinned catalog; строгий кодек. См. ../modules/saved-starter-build.md. Код и тесты опубликованы, новый CI ожидается. Не меняет основной gameplay Document/schema 4 и не активирует профили. Далее — переходы над сохраненным билдом, обязательный starter-контент, интеграция Document/Store/API.
+
+
+## Переходы над сохраненным starter-билдом (2026-12-01)
+PR #69: head c146a0845fd145a4582f76cc8079d09fb377207c, Go CI 46528038210 success, влит (338907ba4d0d6e775ffdf6a2a59ecff2a617c33f). Добавлены AdvanceSavedStarterBuild с новыми приобретениями wizard, UseSavedStarterSecondWind, CastSavedStarterSpell и CompleteSavedStarterRest над сохраненными остатками; trusted turn/eligibility, без полной gameplay persistence. См. ../modules/saved-starter-transitions.md. Новый CI ожидается. Далее — обязательные class/origin/catalog choices, подготовка, интеграция основного Document/Store/API и ledger. Профили planned.

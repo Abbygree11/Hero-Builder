@@ -97,3 +97,5 @@ HB-013R3G choices: initial class skill choices, Wizard acquisition/preparation �
 HB-013R3G builder draft: PR #67 влит, Go CI 46522453002 success. BuilderDraft v1, выбор-only DTO, общий расчет и проверки round-trip/недоверенных полей опубликованы на ветке; CI ожидается. Не считать G завершенной: игровое хранение/API и готовность профилей отдельно.
 
 HB-013R3G saved starter build: PR #68 влит после Go CI 46527008375 success. Реализован versioned checkpoint выборов/текущих остатков с trusted replay и фактическими spell views, регрессии round-trip/level-up/подмены данных; новый CI ожидается. Полная G и gameplay persistence/API остаются открытыми.
+
+HB-013R3G saved transitions: PR #69 влит после Go CI 46528038210 success. Реализованы pure переходы уровня, новых приобретений wizard, расхода действия/ресурса и подтвержденного отдыха; CI нового пакета ожидается. Full profile readiness, ledger persistence, подготовка и обязательные origin/class choices открыты.
