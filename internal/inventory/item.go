@@ -96,7 +96,7 @@ func (d Details) Validate() error {
 		seen[tag] = true
 	}
 	if len(d.Damage) > 0 {
-		if _, err := d.Damage.Summarize(); err != nil {
+		if err := d.Damage.Validate(); err != nil {
 			return err
 		}
 	}
