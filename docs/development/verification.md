@@ -105,3 +105,10 @@
 ## HB-010B
 - Go 1.23.2, локальная копия /tmp/hb010b из /tmp/hb010a. Red: тесты effect не компилировались до появления типов. Green: go test -count=1 -cover ./..., go vet ./..., go test -race -count=1 ./..., gofmt -l . (пустой вывод) успешно для 11 пакетов. Пять новых тестовых функций, всего 75. effect 98.4% statement coverage. Проверены повторный расчет, снятие источника, условия, cap, неоднозначность приоритета, независимость порядка, все характеристики, JSON, ошибки, ограничения и передача эффективных статов в расчет навыков, КБ, урона и HP. Покрытие не гарантия корректности.
 - SHA ability.go 1213d070323a1be2a6ee04ecaca980a0b94ebe0e, ability_test.go ecc16ad718ece524e21895fa0994f2f255bf7499. Все 38 исходных файлов сверены по локальным git hash-object перед публикацией. Удаленный CI ожидается.
+
+## HB-010B — подтверждение
+- GitHub Actions PR #14: [run 46329498350](https://github.com/Abbygree11/Hero-Builder/actions/runs/46329498350), success; head b19b7d7e31f52127df366aed728b5dfa13d49744, merge 435479c5c956b46a1812101ca3b0d5a33c45b515.
+
+## HB-010B1
+- Go 1.23.2, локальная копия /tmp/hb010b1 из /tmp/hb010b; 38 исходных хешей до изменения совпали с деревом main. Red: go test ./internal/rules/effect не компилировался до добавления NumericEffect, Target и Source.Bonuses. Green: go test -count=1 -cover ./..., go vet ./..., go test -race -count=1 ./... успешны, gofmt -l . пуст. Все 11 пакетов; 80 тестовых функций, 5 новых; effect 100% statement coverage. Проверены масштабирование, снятие источника, порядок, JSON, отрицательные значения, ошибочные цели, дубли ID между видами эффектов и интеграционные примеры HP, навыков, КБ и ресурсов. Покрытие не гарантия корректности.
+- SHA ability.go a419d92e0fff976ddd7f9771bcd63c38cd6b08f8; numeric.go 3be52dae1c92ad223c763ba7a7e090134dc09add; numeric_test.go 12e708227905c0a56836aaadc25383657f4f209d. 40 исходных файлов сверяются при публикации. CI ожидается.
