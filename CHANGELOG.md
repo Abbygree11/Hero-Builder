@@ -147,3 +147,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 - HB-013R3D: PR #58 CI success, влит; базовый контракт происхождения завершен в ограниченном объеме.
 - HB-013R3E: ordinary/Pact Magic slot progression, class spell access, preview/spend/recovery, simple scaling, edition-specific turn checks, тесты; CI ожидается.
+
+- HB-013R3E: PR #59 CI success, влит.
+- HB-013R3E: starter SRD spell catalog, grouped source modes, typed formulas and pure spending, тесты; CI ожидается.

@@ -344,3 +344,7 @@ PR #58: CI run 46482840291, зависимости success, Formatting failure (
 PR #59: Go CI run 46489453661 остановился на gofmt internal/rules/magic/slots.go, зависимости success, vet/tests/race skipped. Локальный gofmt 1.23.2 на точных выражениях показал формат (c.Level + 1) / 2 для +=; исправлено. Повторный CI ожидается.
 
 PR #59: run 46490270023 снова остановился на форматировании. Проверен весь slots.go локальным gofmt 1.23.2, diff содержит только пробелы в двух выражениях += c.Level / 2 и / 3; исправлены оба. Новый CI ожидается, семантика не менялась.
+
+## HB-013R3E — starter spell catalog
+- PR #59: Go CI success run 46490584785, merge 2121911aba67f0a50b4744aca7c28c7841f0f3e7.
+- Проверены официальные SRD 5.1/5.2.1 и публичные Basic Rules, включая страницы Cure Wounds/Fire Bolt, лицензирование CC BY 4.0. Добавлены тесты различий Cure Wounds, группировки классов/источников, source ability/DC, upcast, cantrip scaling, Shield preview, расход pact и turn restrictions, неизменности каталога, invalid/missing/duplicate grants, исчерпанных ячеек. Полный локальный CI не выполнен, GitHub CI ожидается. Не изменены Document/wire/API.
