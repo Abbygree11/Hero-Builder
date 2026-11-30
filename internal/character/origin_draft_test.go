@@ -15,7 +15,7 @@ import (
 func starterDraft(edition ruleset.EditionID) OriginDraft {
 	s := origin.Selection{
 		CatalogID: "srd-origin", CatalogVersion: "v1",
-		Profile: ruleset.Ref{System: ruleset.DnD5e, Edition: edition, Version: ruleset.InitialVersion},
+		Profile:   ruleset.Ref{System: ruleset.DnD5e, Edition: edition, Version: ruleset.InitialVersion},
 		SpeciesID: "dwarf", BackgroundID: "acolyte",
 	}
 	if edition == ruleset.DnD2014 {
