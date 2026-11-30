@@ -159,3 +159,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 - HB-013R3F: PR #62 CI success, влит; базовая модель действий завершена в ограниченном объеме.
 - HB-013R3G: ordered class history, starter classes and advancement choices, prerequisites, HP and magic layout, future plan and origin preview, тесты; CI ожидается.
+
+- HB-013R3G: PR #63 CI success, влит.
+- HB-013R3G: fixed class grants, starter session templates, edition-specific Second Wind, pure resource/action/HP transition, тесты; CI ожидается.

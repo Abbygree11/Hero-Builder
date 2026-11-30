@@ -365,3 +365,7 @@ PR #62: повторный CI run 46495294259 остановился на фор
 - PR #62: после исправлений форматирования Go CI run 46496745467 success, merge 899dacf4780a9dcda615f4f1c7e217dd45859845.
 - Сверены публичные официальные правила о multiclass prerequisites, wizard subclass timing 2014/2024, ASI и Extra Attack, Tough 2024 и ретроактивном CON. Источники в progression-core.md. Реализован ограниченный набор механических фактов, без описательной прозы.
 - Тесты: различия редакций, обязательные/преждевременные выборы, cap 20, ordered prerequisites, explicit multiclass restriction, варианты следующего уровня, неверные HP modes/rolls, масштабирование Tough, immutable actual/future, HP/slots/Extra Attack, объединение origin и progression, повторный расчет и замена выбора. Полный локальный CI не выполнен, GitHub CI ожидается. Нет изменений Document/wire/API и доступности профилей.
+
+## HB-013R3G — starter session
+- PR #63: Go CI run 46498213894 success, merge 4c204f860c6fd1ab94a796b67c643fea5664a123.
+- Сверены публичные таблицы Fighter 2014/2024, восстановление Second Wind и спасброски первого класса. Добавлены тесты инициализации hit dice/slots/class pool, сохранения независимых потраченных ресурсов, расхода bonus, подтвержденного лечения с cap, short rest, отказа при подмене метаданных/неверной грани/недоступности, различия порядка классов. Полный локальный CI не выполнен, GitHub CI ожидается. Нет изменения schema/wire/API или доступности профилей.

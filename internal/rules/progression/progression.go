@@ -62,6 +62,7 @@ type Result struct {
 	AttacksPerAction int
 	Slots            magic.Layout
 	HP               health.Summary
+	Capabilities     Capabilities
 }
 
 func StarterClasses(profile ruleset.Ref, id, version string) ([]Definition, error) {
@@ -249,6 +250,7 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
+	out.Capabilities = deriveCapabilities(out)
 	return out, nil
 }
 
