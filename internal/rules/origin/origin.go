@@ -56,8 +56,8 @@ type ChoiceGroup struct {
 }
 
 type Increase struct {
-	Stat   effect.Stat
-	Amount int
+	Stat   effect.Stat `json:"stat"`
+	Amount int         `json:"amount"`
 }
 
 type Definition struct {
@@ -83,14 +83,14 @@ type Catalog struct {
 }
 
 type Selection struct {
-	CatalogID      string
-	CatalogVersion string
-	Profile        ruleset.Ref
-	SpeciesID      string
-	VariantID      string
-	BackgroundID   string
-	BackgroundASI  []Increase
-	Choices        map[string]map[string][]string
+	CatalogID      string                         `json:"catalogId"`
+	CatalogVersion string                         `json:"catalogVersion"`
+	Profile        ruleset.Ref                    `json:"profile"`
+	SpeciesID      string                         `json:"speciesId"`
+	VariantID      string                         `json:"variantId"`
+	BackgroundID   string                         `json:"backgroundId"`
+	BackgroundASI  []Increase                     `json:"backgroundAsi"`
+	Choices        map[string]map[string][]string `json:"choices"`
 }
 
 type Entitlement struct {

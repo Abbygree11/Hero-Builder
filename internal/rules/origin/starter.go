@@ -1,0 +1,137 @@
+package origin
+
+import (
+	"fmt"
+
+	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+// StarterCatalog returns fresh, version-pinned data from a small verified SRD
+// subset. It is not a complete creation catalog; unresolved features and
+// equipment are tracked in the catalog documentation.
+func StarterCatalog(profile ruleset.Ref, catalogID, version string) (Catalog, error) {
+	if _, err := ruleset.Resolve(profile); err != nil {
+		return Catalog{}, err
+	}
+	if catalogID != "srd-origin" || version != "v1" {
+		return Catalog{}, fmt.Errorf("unknown starter origin catalog version")
+	}
+	c := Catalog{
+		ID: catalogID, Version: version, Profile: profile, License: "CC-BY-4.0",
+	}
+	switch profile.Edition {
+	case ruleset.DnD2014:
+		c.Source = "https://media.dndbeyond.com/compendium-images/srd/5.1/SRD_CC_v5.1.pdf"
+		c.Definitions = starter2014()
+	case ruleset.DnD2024:
+		c.Source = "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf"
+		c.Definitions = starter2024()
+	default:
+		return Catalog{}, ruleset.ErrUnavailable
+	}
+	return c, nil
+}
+
+func dwarfHP() effect.NumericEffect {
+	return effect.NumericEffect{ID: "dwarven-toughness", Target: effect.Target{Kind: effect.MaximumHP}, PerLevel: 1}
+}
+
+func starter2014() []Definition {
+	return []Definition{
+		{
+			ID: "dwarf", Name: "Dwarf", Kind: Species, RequiresVariant: true,
+			FixedASI: []Increase{{Stat: effect.CON, Amount: 2}},
+			Grants: []Grant{
+				{ID: "medium", Kind: Size, Target: "medium"},
+				{ID: "walk", Kind: Movement, Target: "walk", Value: 25},
+				{ID: "darkvision", Kind: Sense, Target: "darkvision", Value: 60},
+				{ID: "poison-resistance", Kind: Resistance, Target: "poison"},
+				{ID: "resilience", Kind: Feature, Target: "dwarven-resilience-2014"},
+				{ID: "armor-speed", Kind: Feature, Target: "dwarven-armor-speed-2014"},
+				{ID: "training", Kind: Feature, Target: "dwarven-combat-training-2014"},
+				{ID: "stonecunning", Kind: Feature, Target: "stonecunning-2014"},
+				{ID: "common", Kind: Language, Target: "common"},
+				{ID: "dwarvish", Kind: Language, Target: "dwarvish"},
+			},
+			Choices: []ChoiceGroup{{ID: "artisan-tool", Count: 1, Options: []Grant{
+				{ID: "smith", Kind: Tool, Target: "smith-tools"},
+				{ID: "brewer", Kind: Tool, Target: "brewer-supplies"},
+				{ID: "mason", Kind: Tool, Target: "mason-tools"},
+			}}},
+		},
+		{
+			ID: "hill-dwarf", Name: "Hill Dwarf", Kind: Variant, Parent: "dwarf",
+			FixedASI: []Increase{{Stat: effect.WIS, Amount: 1}},
+			Bonuses:  []effect.NumericEffect{dwarfHP()},
+		},
+		{
+			ID: "acolyte", Name: "Acolyte", Kind: Background,
+			Grants: []Grant{
+				{ID: "insight", Kind: Skill, Target: "insight"},
+				{ID: "religion", Kind: Skill, Target: "religion"},
+				{ID: "shelter", Kind: Feature, Target: "shelter-of-the-faithful"},
+				{ID: "equipment", Kind: Feature, Target: "acolyte-equipment-2014"},
+			},
+			// This starter subset offers the standard languages not already
+			// supplied by its sole species. Campaign-specific languages await
+			// the general language catalog and replacement policy.
+			Choices: []ChoiceGroup{{ID: "languages", Count: 2, Options: []Grant{
+				{ID: "elvish", Kind: Language, Target: "elvish"},
+				{ID: "giant", Kind: Language, Target: "giant"},
+				{ID: "gnomish", Kind: Language, Target: "gnomish"},
+				{ID: "goblin", Kind: Language, Target: "goblin"},
+				{ID: "halfling", Kind: Language, Target: "halfling"},
+				{ID: "orc", Kind: Language, Target: "orc"},
+			}}},
+		},
+	}
+}
+
+func starter2024() []Definition {
+	return []Definition{
+		{
+			ID: "dwarf", Name: "Dwarf", Kind: Species,
+			Bonuses: []effect.NumericEffect{dwarfHP()},
+			Grants: []Grant{
+				{ID: "medium", Kind: Size, Target: "medium"},
+				{ID: "walk", Kind: Movement, Target: "walk", Value: 30},
+				{ID: "darkvision", Kind: Sense, Target: "darkvision", Value: 120},
+				{ID: "poison-resistance", Kind: Resistance, Target: "poison"},
+				{ID: "resilience", Kind: Feature, Target: "dwarven-resilience-2024"},
+				{ID: "stonecunning", Kind: Feature, Target: "stonecunning-2024"},
+				{ID: "stonecunning-action", Kind: Action, Target: "stonecunning-2024"},
+				{ID: "stonecunning-resource", Kind: Resource, Target: "stonecunning-2024"},
+			},
+		},
+		{
+			ID: "acolyte", Name: "Acolyte", Kind: Background,
+			AllowedASI: []effect.Stat{effect.INT, effect.WIS, effect.CHA},
+			Grants: []Grant{
+				{ID: "insight", Kind: Skill, Target: "insight"},
+				{ID: "religion", Kind: Skill, Target: "religion"},
+				{ID: "tool", Kind: Tool, Target: "calligrapher-supplies"},
+				{ID: "feat", Kind: Feat, Target: "magic-initiate-cleric"},
+			},
+			Choices: equipmentChoice("acolyte"),
+		},
+		{
+			ID: "sage", Name: "Sage", Kind: Background,
+			AllowedASI: []effect.Stat{effect.CON, effect.INT, effect.WIS},
+			Grants: []Grant{
+				{ID: "arcana", Kind: Skill, Target: "arcana"},
+				{ID: "history", Kind: Skill, Target: "history"},
+				{ID: "tool", Kind: Tool, Target: "calligrapher-supplies"},
+				{ID: "feat", Kind: Feat, Target: "magic-initiate-wizard"},
+			},
+			Choices: equipmentChoice("sage"),
+		},
+	}
+}
+
+func equipmentChoice(background string) []ChoiceGroup {
+	return []ChoiceGroup{{ID: "equipment", Count: 1, Options: []Grant{
+		{ID: "package", Kind: Feature, Target: background + "-equipment-2024"},
+		{ID: "gold", Kind: Feature, Target: "background-gold-50-2024"},
+	}}}
+}
