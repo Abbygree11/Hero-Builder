@@ -12,3 +12,5 @@ HB-012A разделен на внутренний документ (этот PR
 Внешний кодек v1 отделен от внутреннего: [character-wire-v1.md](character-wire-v1.md). Все int64 передаются десятичными строками; обратное преобразование проверяется, старый внутренний формат не меняется. Статус проверок — ../development/verification.md.
 
 RULESET-01: существующие schema/wire/rules значения не являются выбором редакции. Предлагается отдельно systemId/editionId/rulesetVersion, миграция legacy без молчаливого пересчета и явная версия DTO. См. ../architecture/adr/004-rulesets.md. Реализация пока отсутствует.
+
+HB-013R1: Document.LegacyRuleset классифицирует schema=1/rules=hb-010d как dnd5e/legacy/hb-010d; не изменяет структуру/валидацию или JSON. Не считать документ редакцией 2014/2024. См. ruleset-registry.md.
