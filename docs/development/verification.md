@@ -411,3 +411,7 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 ## 2026-12-01 — подготовка wizard после отдыха
 - PR #71: head 742790d1f858191dedb410f24913feea3ceb0537, [Go CI 46529835803](https://github.com/Abbygree11/Hero-Builder/actions/runs/46529835803) success; merge 94ae597df5c1441f06efbeb2ecf865c15c9d5a34. Formatting/vet/tests/race, PostgreSQL service.
 - Проверены официальные Basic Rules 2014/2024 (Wizard preparation). Добавлены тесты обеих редакций, квот, времени, неизменности книги, short rest refusal, ошибок без восстановления, реального spell access после замены, round-trip. Локальные test/vet нового пакета не выполнены, CI ожидается.
+
+## 2026-12-01 — уточнение границ профиля
+- PR #72: head fbb26d7728cde5050f467882e4e027d7429e57fa, [Go CI 46532158538](https://github.com/Abbygree11/Hero-Builder/actions/runs/46532158538) completed/success; merge c0b9bfac75496f91e2ee70970a50b052b5ff96b0.
+- Текущий пакет меняет только документацию, новые тесты механик локально не запускались. Не является реализацией кампаний или новых систем.
