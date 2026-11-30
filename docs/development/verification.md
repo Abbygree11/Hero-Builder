@@ -348,3 +348,7 @@ PR #59: run 46490270023 снова остановился на форматир�
 ## HB-013R3E — starter spell catalog
 - PR #59: Go CI success run 46490584785, merge 2121911aba67f0a50b4744aca7c28c7841f0f3e7.
 - Проверены официальные SRD 5.1/5.2.1 и публичные Basic Rules, включая страницы Cure Wounds/Fire Bolt, лицензирование CC BY 4.0. Добавлены тесты различий Cure Wounds, группировки классов/источников, source ability/DC, upcast, cantrip scaling, Shield preview, расход pact и turn restrictions, неизменности каталога, invalid/missing/duplicate grants, исчерпанных ячеек. Полный локальный CI не выполнен, GitHub CI ожидается. Не изменены Document/wire/API.
+
+## HB-013R3F — экономика действий
+- PR #60: Go CI success run 46491502343, merge dc9929d0b588119f86be9347084689bafede16d7.
+- Проверены публичные правила 2014/2024 о действиях и реакциях (см. action-economy.md). Добавлены тесты отдельной цены Attack action/attack parts, бюджета движения/bonus, смены собственного и чужого хода, подтверждения реакции, отказа при нехватке ресурса без частичного перехода, запрета общего расхода spell slots, независимости данных, ограничения 2024 при касте и untracked режима. Полные локальные проверки не выполнены, CI ожидается. Нет серверного ledger и активации профилей.

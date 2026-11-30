@@ -150,3 +150,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 - HB-013R3E: PR #59 CI success, влит.
 - HB-013R3E: starter SRD spell catalog, grouped source modes, typed formulas and pure spending, тесты; CI ожидается.
+
+- HB-013R3E: PR #60 CI success, влит.
+- HB-013R3F: pure action ledger, бюджеты хода, затраты ресурсов, интеграция каталога магии, тесты; CI ожидается.
