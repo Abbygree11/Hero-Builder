@@ -419,3 +419,7 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 ## 2026-12-01 — независимый контент типа кампании
 - PR #73: head 443f31a02ec287a89f8db805f13efbf0082877bb, [Go CI 46534219219](https://github.com/Abbygree11/Hero-Builder/actions/runs/46534219219) completed/success; merge 51d39e7cc3ac0eeff806d9b133c447b178e7a9e0.
 - Новый пакет только документационный. Не является проверкой полной изоляции существующих каталогов, реализацией наследования или редактора. Новые тесты механик локально не запускались.
+
+## 2026-12-01 — классовые владения и Scholar
+- PR #74: head fb09d6095291c3a3bd71256003d87c7eb680fba9, [Go CI 46534700287](https://github.com/Abbygree11/Hero-Builder/actions/runs/46534700287) success; merge b1cb3d990e5e28e9bab41321a59304e7afd0c0a3.
+- Источники: официальные Basic Rules 2014/2024, class traits, multiclassing, Scholar. Регрессии: edition/order grants, independent slices, Scholar timing/ownership, числовая expertise, codec, level-up without refill. Локальные test/vet не запускались; новый CI ожидается.

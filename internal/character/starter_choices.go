@@ -7,6 +7,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 )
@@ -44,6 +45,30 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 	initial, err := InitialStarterSession(next, d, s)
 	if err != nil {
 		return StarterChoicePreview{}, err
+	}
+	// Scholar must be based on an actual class or origin proficiency,
+	// not on a rank asserted by a calculation request. Recalculate rather
+	// than adding another proficiency bonus to the existing result.
+	scholar := initial.Preview.Progression.Scholar
+	if scholar != "" {
+		trained := slices.Contains(choices.Skills, scholar)
+		for _, e := range initial.Preview.Origin.Entitlements {
+			if e.Grant.Kind == origin.Skill && e.Grant.Target == string(scholar) {
+				trained = true
+			}
+		}
+		if !trained {
+			return StarterChoicePreview{}, fmt.Errorf("scholar requires an acquired skill proficiency")
+		}
+		for i := range next.Checks {
+			if next.Checks[i].Kind == check.SkillCheck && next.Checks[i].Skill == scholar {
+				next.Checks[i].Rank = check.Expertise
+			}
+		}
+		initial, err = InitialStarterSession(next, d, s)
+		if err != nil {
+			return StarterChoicePreview{}, err
+		}
 	}
 	out := StarterChoicePreview{Starter: initial, MissingSkills: missing}
 	hasWizard := false

@@ -19,6 +19,7 @@ type SecondWindSpec struct {
 // Capabilities contains the supported fixed class grants and initial pool
 // templates. Initial balances are for creation only, never for loading.
 type Capabilities struct {
+	Training         []TrainingGrant
 	SavingThrows     []check.Stat
 	InitialHitDice   []rest.HitDicePool
 	InitialResources []resource.Recoverable
@@ -26,7 +27,7 @@ type Capabilities struct {
 }
 
 func deriveCapabilities(r Result) Capabilities {
-	out := Capabilities{InitialResources: magic.InitialPools(r.Slots)}
+	out := Capabilities{Training: classTraining(r), InitialResources: magic.InitialPools(r.Slots)}
 	if r.Classes[0].ClassID == "fighter" {
 		out.SavingThrows = []check.Stat{check.STR, check.CON}
 	} else {
