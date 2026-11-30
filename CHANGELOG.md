@@ -182,3 +182,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 ### HB-013R3G — переходы над сохраненным билдом
 - Pure повышение уровня с новыми wizard acquisitions, Second Wind, расход магических ячеек/действий, завершенный отдых; trusted replay и фактические остатки, без активации профилей и изменения gameplay schema.
+
+### HB-013R3G — starter spell catalog v2
+- 10 новых SRD spell definitions, сохраненный v1, явные manual effects, pinning версии при первом wizard level, проверка стартовых квот.

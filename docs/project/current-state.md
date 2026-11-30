@@ -111,3 +111,6 @@ PR #68: head 54f7dc299b861608eb8c06b0a319fd3933251840, Go CI 46527008375 success
 
 ## Переходы над сохраненным starter-билдом (2026-12-01)
 PR #69: head c146a0845fd145a4582f76cc8079d09fb377207c, Go CI 46528038210 success, влит (338907ba4d0d6e775ffdf6a2a59ecff2a617c33f). Добавлены AdvanceSavedStarterBuild с новыми приобретениями wizard, UseSavedStarterSecondWind, CastSavedStarterSpell и CompleteSavedStarterRest над сохраненными остатками; trusted turn/eligibility, без полной gameplay persistence. См. ../modules/saved-starter-transitions.md. Новый CI ожидается. Далее — обязательные class/origin/catalog choices, подготовка, интеграция основного Document/Store/API и ledger. Профили planned.
+
+## Расширение стартового каталога (2026-12-01)
+PR #70: head a90eba84f1676a3152ab3e1d156d5766fce1c4bb, Go CI 46528832609 success, merge 4440ffd343cd8e28983394b5e452180b3fe6c9c5. Добавлен отдельный srd-spells/v2: начальная книга wizard на уровнях 1–2, ручные эффекты с RuleRef, фиксация версии при первом уровне wizard. Новый CI ожидается. Далее доверенный переход подготовки после long rest, обязательные class/origin choices, интеграция Document/Store/API и ledger. Профили planned.

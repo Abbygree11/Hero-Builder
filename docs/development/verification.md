@@ -403,3 +403,7 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 ## 2026-12-01 — переходы над сохраненным билдом
 - PR #69: head c146a0845fd145a4582f76cc8079d09fb377207c, [Go CI 46528038210](https://github.com/Abbygree11/Hero-Builder/actions/runs/46528038210) success, formatting/vet/tests/race, PostgreSQL service; merge 338907ba4d0d6e775ffdf6a2a59ecff2a617c33f.
 - Регрессии: saved transition в обеих редакциях, расход action/reaction/bonus и слотов, запрет невыбранного spell, независимость, round-trip, новые book entries с фактическим уровнем и сохранение прежних выборов, ошибки acquisitions, short/long rest и allocation 2014, terminal refusal. Локальная полная сборка/test/vet не выполнялись, текущий Go 1.23.2. Новый CI ожидается.
+
+## 2026-12-01 — стартовый каталог v2
+- PR #70: head a90eba84f1676a3152ab3e1d156d5766fce1c4bb, [Go CI 46528832609](https://github.com/Abbygree11/Hero-Builder/actions/runs/46528832609) success; merge 4440ffd343cd8e28983394b5e452180b3fe6c9c5.
+- Списки wizard сверены с SRD 5.1 (spell lists) и SRD 5.2.1 (wizard spell list), лицензии CC BY 4.0; тесты обеих редакций, квот уровней 1–2, неизменности v1, ручного эффекта и версии в переходе. Полные локальные test/vet не выполнялись (Go 1.23.2); CI нового head ожидается.
