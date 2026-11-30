@@ -2,9 +2,11 @@ package character
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
@@ -22,6 +24,10 @@ type ProgressionPreview struct {
 // other ability effects: their precedence and permanent prerequisites need
 // an explicit policy before they can be composed safely.
 func PreviewProgression(in Input, d OriginDraft, selection progression.Selection) (ProgressionPreview, error) {
+	return previewProgression(in, d, selection, false)
+}
+
+func previewProgression(in Input, d OriginDraft, selection progression.Selection, initialPools bool) (ProgressionPreview, error) {
 	if len(in.History) != 0 || in.Policy != ability.Standard || d.Selection.Profile != selection.Profile {
 		return ProgressionPreview{}, fmt.Errorf("invalid constructor progression input")
 	}
@@ -49,6 +55,25 @@ func PreviewProgression(in Input, d OriginDraft, selection progression.Selection
 	}
 	next := in
 	next.History = p.History
+	next.Checks = slices.Clone(in.Checks)
+	for i := range next.Checks {
+		q := &next.Checks[i]
+		if q.Kind == check.SavingThrow && slices.Contains(p.Capabilities.SavingThrows, q.Stat) && (q.Rank == check.None || q.Rank == check.Half) {
+			q.Rank = check.Proficient
+		}
+	}
+	if initialPools {
+		if len(in.BaseCapacities) != 0 {
+			return ProgressionPreview{}, fmt.Errorf("starter session requires unmaterialized pools")
+		}
+		next.BaseCapacities = map[string]int64{}
+		for _, pool := range p.Capabilities.InitialResources {
+			next.BaseCapacities[pool.Pool.Definition.ID] = pool.Pool.State.Capacity
+		}
+		for _, pool := range p.Capabilities.InitialHitDice {
+			next.BaseCapacities[pool.Pool.Definition.ID] = pool.Pool.State.Capacity
+		}
+	}
 	next.Sources = append(append([]effect.Source(nil), in.Sources...), p.Sources...)
 	combined, err := CalculateWithOrigin(next, lifecycle.State{}, nil, catalog, d.Selection)
 	if err != nil {
