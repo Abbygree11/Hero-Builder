@@ -157,10 +157,11 @@ func CastSavedStarterSpell(saved SavedStarterBuild, turn action.State, accessID,
 // ConfirmedStarterRest describes an already confirmed eligible completed
 // rest, not permission to rest or a client request to refill balances.
 type ConfirmedStarterRest struct {
-	Event      resource.Event
-	Rolls      []rest.HitDieRoll
-	Inputs     map[string]resource.RecoveryInput
-	Allocation map[string]int64
+	Event       resource.Event
+	Rolls       []rest.HitDieRoll
+	Inputs      map[string]resource.RecoveryInput
+	Allocation  map[string]int64
+	Preparation *magic.WizardPreparation
 }
 
 type SavedStarterRestResult struct {
@@ -178,7 +179,19 @@ func CompleteSavedStarterRest(saved SavedStarterBuild, completed ConfirmedStarte
 	if view.Conditions.Status == health.TerminalLife {
 		return SavedStarterRestResult{}, fmt.Errorf("rest unavailable in terminal state")
 	}
-	policy, err := rest.PolicyForProfile(saved.Draft.Progression.Profile)
+	d := saved.Draft
+	if completed.Preparation != nil {
+		if completed.Event != resource.LongRest || d.Choices.Wizard == nil || view.Preview.Wizard == nil {
+			return SavedStarterRestResult{}, fmt.Errorf("ordinary wizard preparation requires a long rest and a stored spellbook")
+		}
+		p := view.Preview.Starter.Preview
+		choices, err := magic.PrepareWizardAfterLongRest(d.Progression.Profile, p.Progression.Classes, p.Snapshot.Abilities.Scores.INT, *d.Choices.Wizard, *completed.Preparation)
+		if err != nil {
+			return SavedStarterRestResult{}, err
+		}
+		d.Choices.Wizard = &choices
+	}
+	policy, err := rest.PolicyForProfile(d.Progression.Profile)
 	if err != nil {
 		return SavedStarterRestResult{}, err
 	}
@@ -196,7 +209,7 @@ func CompleteSavedStarterRest(saved SavedStarterBuild, completed ConfirmedStarte
 		conditions.Status = health.ActiveLife
 		conditions.Successes, conditions.Failures = 0, 0
 	}
-	build, err := CaptureStarterBuild(saved.Draft, next, conditions)
+	build, err := CaptureStarterBuild(d, next, conditions)
 	if err != nil {
 		return SavedStarterRestResult{}, err
 	}

@@ -13,3 +13,5 @@
 Источники: [SRD 5.1](https://media.dndbeyond.com/compendium-images/srd/5.1/SRD_CC_v5.1.pdf), fighter/wizard pp. 24–25, 52–53; [SRD 5.2.1](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf), pp. 47, 77–78; [официальный текст 2014](https://www.dndbeyond.com/sources/dnd/basic-rules-2014/classes). Механические факты адаптированы без описательной прозы; атрибуция CC BY 4.0 в ../licenses/srd-origin.md. Нестандартные разрешения мастера не угадываются и требуют отдельного typed override.
 
 Продолжение R3G: явный srd-spells/v2 позволяет заполнить обычную книгу wizard на класс-уровнях 1–2, не понижая квоты. Дефицит более высоких кругов, полные class features, замена/копирование и подготовка после отдыха остаются открытыми; v1 не меняется.
+
+Обычная подготовка после long rest теперь выполняется в одном trusted переходе CompleteSavedStarterRest; см. saved-starter-transitions.md. Отличия 2014/2024 проверены по официальным Basic Rules. Остальные перечисленные варианты подготовки и приобретения остаются открытыми.
