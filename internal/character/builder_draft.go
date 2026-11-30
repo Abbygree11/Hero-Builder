@@ -47,6 +47,7 @@ type BuilderLevel struct {
 	HPRaw      int               `json:"hpRaw"`
 	ASI        []BuilderIncrease `json:"asi"`
 	FeatID     string            `json:"featId"`
+	Scholar    check.Skill       `json:"scholar,omitempty"`
 }
 
 type BuilderIncrease struct {
@@ -63,7 +64,7 @@ func (p BuilderProgression) selection() progression.Selection {
 		Steps:           make([]progression.Step, len(p.Steps)),
 	}
 	for i, v := range p.Steps {
-		step := progression.Step{ClassID: v.ClassID, SubclassID: v.SubclassID, HPMode: v.HPMode, HPRaw: v.HPRaw, FeatID: v.FeatID}
+		step := progression.Step{ClassID: v.ClassID, SubclassID: v.SubclassID, HPMode: v.HPMode, HPRaw: v.HPRaw, FeatID: v.FeatID, Scholar: v.Scholar}
 		for _, a := range v.ASI {
 			step.ASI = append(step.ASI, progression.Increase{Stat: a.Stat, Amount: a.Amount})
 		}

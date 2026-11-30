@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
@@ -21,6 +22,7 @@ type Step struct {
 	HPRaw      int
 	ASI        []Increase
 	FeatID     string
+	Scholar    check.Skill
 }
 
 type Increase struct {
@@ -63,6 +65,8 @@ type Result struct {
 	Slots            magic.Layout
 	HP               health.Summary
 	Capabilities     Capabilities
+	Scholar          check.Skill
+	MissingScholar   bool
 }
 
 func StarterClasses(profile ruleset.Ref, id, version string) ([]Definition, error) {
@@ -185,6 +189,14 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 		}
 		class := &out.Classes[n]
 		class.Level++
+		if err := validateScholar(s.Profile, d.ID, class.Level, step.Scholar); err != nil {
+			return Result{}, err
+		}
+		if s.Profile.Edition == ruleset.DnD2024 && d.ID == "wizard" && class.Level == 2 {
+			out.Scholar = step.Scholar
+			out.MissingScholar = step.Scholar == ""
+			out.Features = append(out.Features, Feature{ClassID: d.ID, ID: "scholar", ClassLevel: 2, CharacterLevel: i + 1})
+		}
 		if class.Level == d.SubclassLevel {
 			if !slices.Contains(d.Subclasses, step.SubclassID) {
 				return Result{}, fmt.Errorf("required or unsupported subclass selection")
