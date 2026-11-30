@@ -144,3 +144,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 - HB-013R3D: PR #57 CI success, влит.
 - HB-013R3D: version-pinned starter SRD 5.1/5.2.1, строгий OriginDraft и вычислительный preview, 2024 ASI limit, тесты и атрибуция; CI ожидается.
+
+- HB-013R3D: PR #58 CI success, влит; базовый контракт происхождения завершен в ограниченном объеме.
+- HB-013R3E: ordinary/Pact Magic slot progression, class spell access, preview/spend/recovery, simple scaling, edition-specific turn checks, тесты; CI ожидается.
