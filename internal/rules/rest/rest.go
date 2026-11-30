@@ -47,6 +47,7 @@ type HitDiceChange struct {
 }
 
 type View struct {
+	Policy    Policy                    `json:"policy"`
 	Event     resource.Event            `json:"event"`
 	BeforeHP  health.State              `json:"beforeHp"`
 	AfterHP   health.State              `json:"afterHp"`
@@ -82,6 +83,18 @@ func cloneView(v View) View {
 // Preview computes a completed rest without modifying the input. Each supplied
 // hit die is an explicit expenditure, even when its healing is capped.
 func Preview(s State, event resource.Event, rolls []HitDieRoll, inputs map[string]resource.RecoveryInput) (Plan, error) {
+	return PreviewWithPolicy(s, developmentPolicy(), event, rolls, inputs, nil)
+}
+
+// PreviewWithPolicy evaluates a completed rest using a trusted resolved policy.
+// allocation contains the number of hit dice to restore in each chosen pool.
+func PreviewWithPolicy(s State, policy Policy, event resource.Event, rolls []HitDieRoll, inputs map[string]resource.RecoveryInput, allocation map[string]int64) (Plan, error) {
+	if err := policy.validate(); err != nil {
+		return Plan{}, err
+	}
+	if event != resource.LongRest && len(allocation) != 0 {
+		return Plan{}, fmt.Errorf("hit dice recovery allocation requires a long rest")
+	}
 	if event != resource.ShortRest && event != resource.LongRest {
 		return Plan{}, fmt.Errorf("not a rest event: %q", event)
 	}
@@ -131,12 +144,12 @@ func Preview(s State, event resource.Event, rolls []HitDieRoll, inputs map[strin
 	if err != nil {
 		return Plan{}, err
 	}
-	v := View{Event: event, BeforeHP: s.HP, Rolls: make([]RollResult, 0, len(rolls)), HitDice: make([]HitDiceChange, 0, len(s.HitDice)), Resources: slices.Clone(rp.Changes)}
+	v := View{Policy: policy, Event: event, BeforeHP: s.HP, Rolls: make([]RollResult, 0, len(rolls)), HitDice: make([]HitDiceChange, 0, len(s.HitDice)), Resources: slices.Clone(rp.Changes)}
 	if event == resource.LongRest {
 		next.HP.Current = next.HP.Maximum
 		next.HP.Temporary = 0
-		for i := range next.HitDice {
-			next.HitDice[i].Pool.State.Remaining = next.HitDice[i].Pool.State.Capacity
+		if err := restoreHitDice(next.HitDice, policy.HitDiceRecovery, allocation); err != nil {
+			return Plan{}, err
 		}
 	} else {
 		for _, r := range rolls {
@@ -172,6 +185,14 @@ func Preview(s State, event resource.Event, rolls []HitDieRoll, inputs map[strin
 // Confirm returns an independent result only for the exact previewed state.
 // The storage layer must check revisions and event IDs atomically.
 func (p Plan) Confirm(current State) (State, error) {
+	return p.ConfirmWithPolicy(current, developmentPolicy())
+}
+
+// ConfirmWithPolicy also rejects a change to the trusted resolved policy.
+func (p Plan) ConfirmWithPolicy(current State, policy Policy) (State, error) {
+	if policy != p.expected.Policy {
+		return State{}, fmt.Errorf("stale rest policy")
+	}
 	if !p.valid || !reflect.DeepEqual(current, p.original) {
 		return State{}, fmt.Errorf("invalid or stale rest preview")
 	}
