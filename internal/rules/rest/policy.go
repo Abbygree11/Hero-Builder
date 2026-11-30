@@ -16,20 +16,29 @@ const (
 	RecoverHalf HitDiceRecovery = "half_total_min_one"
 )
 
+// ShortRestRule describes only the minimum healing and starting HP rule.
+// Source identifies the base rule or a trusted versioned override.
+type ShortRestRule struct {
+	MinimumHealing     int64  `json:"minimumHealing"`
+	RequiresPositiveHP bool   `json:"requiresPositiveHp"`
+	Source             string `json:"source"`
+}
+
 // Policy is the resolved policy of this family of mechanics, not a complete
-// edition implementation. Source is a stable provenance label.
+// edition implementation. Source identifies the hit-dice recovery rule.
 type Policy struct {
 	Profile         ruleset.Ref     `json:"profile"`
 	HitDiceRecovery HitDiceRecovery `json:"hitDiceRecovery"`
 	Source          string          `json:"source"`
+	ShortRest       ShortRestRule   `json:"shortRest"`
 }
 
 func developmentPolicy() Policy {
-	return Policy{Profile: ruleset.DevelopmentRef(), HitDiceRecovery: RecoverAll, Source: "base"}
+	return Policy{Profile: ruleset.DevelopmentRef(), HitDiceRecovery: RecoverAll, Source: "base", ShortRest: ShortRestRule{MinimumHealing: 1, RequiresPositiveHP: true, Source: "base"}}
 }
 
-// PolicyForProfile resolves only the long-rest hit-dice rule. Planned
-// profiles remain unavailable to the full character engine.
+// PolicyForProfile resolves the implemented rest rules. Planned profiles
+// remain unavailable to the full character engine.
 func PolicyForProfile(ref ruleset.Ref) (Policy, error) {
 	if _, err := ruleset.Resolve(ref); err != nil {
 		return Policy{}, err
@@ -38,9 +47,9 @@ func PolicyForProfile(ref ruleset.Ref) (Policy, error) {
 	case ruleset.Legacy:
 		return developmentPolicy(), nil
 	case ruleset.DnD2014:
-		return Policy{Profile: ref, HitDiceRecovery: RecoverHalf, Source: "base"}, nil
+		return Policy{Profile: ref, HitDiceRecovery: RecoverHalf, Source: "base", ShortRest: ShortRestRule{Source: "base"}}, nil
 	case ruleset.DnD2024:
-		return Policy{Profile: ref, HitDiceRecovery: RecoverAll, Source: "base"}, nil
+		return Policy{Profile: ref, HitDiceRecovery: RecoverAll, Source: "base", ShortRest: ShortRestRule{MinimumHealing: 1, RequiresPositiveHP: true, Source: "base"}}, nil
 	default:
 		return Policy{}, ruleset.ErrUnavailable
 	}
@@ -54,13 +63,39 @@ func (p Policy) validate() error {
 	if p.HitDiceRecovery != RecoverAll && p.HitDiceRecovery != RecoverHalf {
 		return fmt.Errorf("unknown hit dice recovery policy")
 	}
-	if strings.TrimSpace(p.Source) != p.Source || p.Source == "" || len(p.Source) > 256 {
+	if !validSource(p.Source) || !validSource(p.ShortRest.Source) {
 		return fmt.Errorf("invalid policy source")
 	}
-	if p.Source == "base" && p != base {
-		return fmt.Errorf("policy differs from base profile")
+	if p.Source == "base" && p.HitDiceRecovery != base.HitDiceRecovery {
+		return fmt.Errorf("hit dice recovery differs from base profile")
+	}
+	if p.ShortRest.MinimumHealing < 0 {
+		return fmt.Errorf("negative short rest minimum healing")
+	}
+	if p.ShortRest.Source == "base" && p.ShortRest != base.ShortRest {
+		return fmt.Errorf("short rest rule differs from base profile")
 	}
 	return nil
+}
+
+func validSource(source string) bool {
+	return strings.TrimSpace(source) == source && source != "" && len(source) <= 256
+}
+
+// WithShortRestRule replaces this rule independently of long-rest recovery.
+// The trusted caller supplies provenance; conflicting overrides are rejected.
+func (p Policy) WithShortRestRule(rule ShortRestRule) (Policy, error) {
+	if err := p.validate(); err != nil {
+		return Policy{}, err
+	}
+	if rule.Source == "base" || (p.ShortRest.Source != "base" && p.ShortRest != rule) {
+		return Policy{}, fmt.Errorf("conflicting short rest override")
+	}
+	p.ShortRest = rule
+	if err := p.validate(); err != nil {
+		return Policy{}, err
+	}
+	return p, nil
 }
 
 // WithHitDiceRecovery is a trusted caller's explicit typed override. It

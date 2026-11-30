@@ -87,7 +87,9 @@ func Preview(s State, event resource.Event, rolls []HitDieRoll, inputs map[strin
 }
 
 // PreviewWithPolicy evaluates a completed rest using a trusted resolved policy.
-// allocation contains the number of hit dice to restore in each chosen pool.
+// The caller confirms the creature is alive and eligible and the rest completed;
+// this snapshot has no life-state or timeline. allocation contains the number
+// of hit dice to restore in each chosen pool.
 func PreviewWithPolicy(s State, policy Policy, event resource.Event, rolls []HitDieRoll, inputs map[string]resource.RecoveryInput, allocation map[string]int64) (Plan, error) {
 	if err := policy.validate(); err != nil {
 		return Plan{}, err
@@ -101,7 +103,7 @@ func PreviewWithPolicy(s State, policy Policy, event resource.Event, rolls []Hit
 	if err := s.HP.Validate(); err != nil {
 		return Plan{}, err
 	}
-	if s.HP.Current == 0 {
+	if s.HP.Current == 0 && (event == resource.LongRest || policy.ShortRest.RequiresPositiveHP) {
 		return Plan{}, fmt.Errorf("rest requires at least one HP at start")
 	}
 	if s.ConstitutionModifier < -1000000 || s.ConstitutionModifier > 1000000 {
@@ -165,7 +167,7 @@ func PreviewWithPolicy(s State, policy Policy, event resource.Event, rolls []Hit
 			if err != nil {
 				return Plan{}, fmt.Errorf("%s: %w", r.PoolID, err)
 			}
-			potential := max(int64(1), int64(r.Face)+s.ConstitutionModifier)
+			potential := max(policy.ShortRest.MinimumHealing, int64(r.Face)+s.ConstitutionModifier)
 			before := next.HP.Current
 			next.HP, err = next.HP.Heal(potential)
 			if err != nil {
