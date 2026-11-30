@@ -188,11 +188,11 @@ func ResolveSlots(profile ruleset.Ref, classes []ClassLevel, rounding RoundingPo
 			if modern {
 				perClass += (c.Level + 1) / 2
 			} else {
-				perClass += c.Level/2
+				perClass += c.Level / 2
 			}
 		case 3:
 			third += c.Level
-			perClass += c.Level/3
+			perClass += c.Level / 3
 		}
 	}
 	group := full + half/2 + third/3
