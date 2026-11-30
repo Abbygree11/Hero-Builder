@@ -11,9 +11,10 @@ import (
 type EffectKind string
 
 const (
-	Damage     EffectKind = "damage"
-	Healing    EffectKind = "healing"
-	ArmorClass EffectKind = "armor_class"
+	Damage       EffectKind = "damage"
+	Healing      EffectKind = "healing"
+	ArmorClass   EffectKind = "armor_class"
+	ManualEffect EffectKind = "manual"
 )
 
 // Effect describes one preview component, not an applied game outcome.
@@ -57,7 +58,7 @@ func StarterSpellCatalog(profile ruleset.Ref, id, version string) (SpellCatalog,
 	if _, err := ruleset.Resolve(profile); err != nil {
 		return SpellCatalog{}, err
 	}
-	if id != "srd-spells" || version != "v1" {
+	if id != "srd-spells" || (version != "v1" && version != "v2") {
 		return SpellCatalog{}, fmt.Errorf("unknown spell catalog")
 	}
 	c := SpellCatalog{
@@ -99,6 +100,9 @@ func StarterSpellCatalog(profile ruleset.Ref, id, version string) (SpellCatalog,
 			Range: "self", Components: "VS", Classes: []string{"sorcerer", "wizard"},
 			Effects: []Effect{{Kind: ArmorClass, Flat: 5, RuleRef: "shield-trigger-duration-and-immunity"}},
 		},
+	}
+	if version == "v2" {
+		c.Spells = append(c.Spells, starterSpellV2(profile.Edition)...)
 	}
 	return c, nil
 }

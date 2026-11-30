@@ -16,8 +16,9 @@ import (
 // WizardLevelAdditions contains new acquisitions at the actual new wizard
 // level only. Earlier acquisitions and the prepared list are not editable here.
 type WizardLevelAdditions struct {
-	Cantrips []string
-	Book     []string
+	CatalogVersion string
+	Cantrips       []string
+	Book           []string
 }
 
 // AdvanceSavedStarterBuild is a trusted pure transition, not an API command.
@@ -35,9 +36,15 @@ func AdvanceSavedStarterBuild(saved SavedStarterBuild, level BuilderLevel, addit
 		return SavedStarterBuild{}, err
 	}
 	d.Progression.Steps = append(slices.Clone(d.Progression.Steps), level)
-	if len(additions.Cantrips) != 0 || len(additions.Book) != 0 {
+	if additions.CatalogVersion != "" || len(additions.Cantrips) != 0 || len(additions.Book) != 0 {
 		if level.ClassID != "wizard" {
 			return SavedStarterBuild{}, fmt.Errorf("wizard acquisitions require a new wizard level")
+		}
+		if additions.CatalogVersion != "" {
+			if before.Preview.Wizard != nil {
+				return SavedStarterBuild{}, fmt.Errorf("wizard catalog is already pinned")
+			}
+			d.Choices.Wizard = &magic.WizardChoices{CatalogID: "srd-spells", Version: additions.CatalogVersion}
 		}
 		after, err := PreviewBuilderDraft(d)
 		if err != nil {

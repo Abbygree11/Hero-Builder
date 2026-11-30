@@ -87,3 +87,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - R3G SavedStarterBuild: внутренний checkpoint не является основным Document и не разрешает запись остатков из клиента. Нет lifecycle/ledger/identity/revision/receipts/equipment и автоматических игровых переходов выбора; ненулевое exhaustion отклоняется. Требуется интеграция в основной Store/API и проверка полноты supported profile, не поддержка второго постоянного формата. См. ../modules/saved-starter-build.md.
 
 - R3G saved transitions: pure, не API/Store, caller обязан проверять identity/revision/eligibility и атомарно сохранять Build/Turn. Новый wizard level не меняет подготовку и не заполняет пробелы прежних уровней; нужны отдельные переходы подготовки/копирования/замены. Нет lifecycle expiration, target effects, сохраненного ledger и полноты starter-каталога. Профили planned.
+
+- R3G srd-spells/v2: достаточен для обычной книги wizard уровней 1–2, не полный каталог. ManualEffect/RuleRef не применяют эффекты автоматически; отдельные переходы нужны для подготовки, копирования, ритуалов, концентрации и durations. Миграция закрепленного каталога не реализована.
