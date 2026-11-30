@@ -20,7 +20,7 @@ func testDocument() character.Document {
 		Profile: ruleset.DevelopmentRef(),
 		ID:      "char",
 		Name:    "Example",
-		Config:  character.Input{
+		Config: character.Input{
 			Base:           ability.Scores{STR: 10, DEX: 10, CON: 14, INT: 10, WIS: 10, CHA: 10},
 			History:        health.History{{ClassID: "class", HitDie: 10, Mode: health.First, Constitution: 14}},
 			SelectedAC:     "equipment:unarmored",

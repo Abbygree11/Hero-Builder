@@ -266,3 +266,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 ## HB-013R2 — альфа
 - PR #42: Go CI success (run 46452565325), merge e38b1fdc1c892a118b4e48ec6a3ca6d22f864ac0. PR #43: run 46453588530 success, не влит, заменен по уточнению пользователя.
 - Обновлены существующие тесты document/wire/service/HTTP/Postgres, добавлены отклонение отсутствующего, planned, неизвестного/дублированного профиля и старой baseline. Полные локальные проверки не выполнены, новый CI ожидается. Реальная БД не сбрасывалась. Механики 2014/2024 отсутствуют.
+
+- PR #44 run 46455064074: dependencies success, Formatting failure (internal/application/service_test.go); vet/tests/race skipped. Исправлен отступ Config в testDocument; проверка фрагмента gofmt локально выявила точную разницу. Полный CI повторно ожидается. RULESET-02/CAMP-01 — только требования и ADR-005, без новых исполняемых механизмов кампаний.
