@@ -73,3 +73,5 @@ HB-013R3D starter/draft: Go CI run 46488206143 success, PR #58 влит (a1b53c5
 PR #59: CI run 46489453661 остановился на форматировании slots.go; исправлено форматирование выражения без изменения семантики. Повторный CI ожидается.
 
 PR #59: повторный CI run 46490270023 выявил еще два выражения gofmt. Весь slots.go проверен локальным gofmt, оставшиеся два выражения исправлены. CI ожидается.
+
+HB-013R3E magic core: Go CI run 46490584785 success, PR #59 влит (2121911aba67f0a50b4744aca7c28c7841f0f3e7). Продолжение E: StarterSpellCatalog exact profile/version, Fire Bolt/Burning Hands/Cure Wounds/Shield, trusted class/feature/item/origin access, единый список с отдельными modes, source ability, базовый attack/DC и типизированный preview формул, расход выбранного пула с проверкой хода. Код и тесты опубликованы, CI ожидается. Не реализованы автоматическая выдача grants, полные определения, бесплатные leveled/item/ritual modes, активация эффектов и persistence/UI. См. ../modules/spell-catalog.md.
