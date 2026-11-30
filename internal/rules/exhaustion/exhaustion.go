@@ -51,8 +51,8 @@ type Result struct {
 }
 
 func (p Policy) Profile() ruleset.Ref { return p.profile }
-func (p Policy) Source() string      { return p.source }
-func (p Policy) Rule() Rule          { return p.rule }
+func (p Policy) Source() string       { return p.source }
+func (p Policy) Rule() Rule           { return p.rule }
 
 func PolicyForProfile(ref ruleset.Ref) (Policy, error) {
 	if _, err := ruleset.Resolve(ref); err != nil {

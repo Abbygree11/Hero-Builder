@@ -280,3 +280,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 ## HB-013R3C1
 - PR #46: Go CI success run 46460041517, merge 83322c7bc7ec9c1f2452100f20c6b48c179de68a.
 - Истощение: сверены публичные правила 2014/2024 (ссылки в docs/rules/exhaustion.md); тесты всех уровней, граничной скорости, восстановления, неизвестных профилей, конфликтов override. Локальный полный CI не выполнен, CI ожидается. Нет интеграции Calculate/Document/HTTP/rest transaction.
+
+- PR #47 run 46460794484: dependencies success, Formatting failure (internal/rules/exhaustion/exhaustion.go); vet/tests/race skipped. Выравнивание методов доступа исправлено по локальному gofmt фрагмента, полный повторный CI ожидается.
