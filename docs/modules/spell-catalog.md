@@ -13,3 +13,5 @@ SpendCatalogCast повторно вычисляет список, выбира�
 Лицензирование: механические данные адаптированы из SRD 5.1 и SRD 5.2.1 by Wizards of the Coast LLC, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/legalcode). Идентификаторы, типизированные структуры и числовые формулы — адаптация; описательная проза не импортируется. Общая атрибуция и источники в ../licenses/srd-origin.md.
 
 Далее: trusted acquisition/known/prepared и автоматическая выдача от конкретных источников, больше определений и компонентов, бесплатные/ritual/item modes, action economy и концентрация, сохранение/команды/UI и применение к рекомендательной системе. Полный локальный CI не выполнен.
+
+R3F: PreviewSpellListAllSlots сохраняет исчерпанные совместимые ячейки для отображения формул; прежний PreviewSpellList и SpendCatalogCast по-прежнему используют только доступные варианты. action.PreviewSpells добавляет причины блокировки с учетом бюджета хода. См. action-view.md.

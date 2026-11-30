@@ -38,16 +38,16 @@ func actionViewFixture(t *testing.T) (Input, ActionViewContext) {
 		Definition: resource.Definition{ID: "wind", SourceID: "fighter", Name: "Wind", Kind: resource.ClassFeature},
 		State:      resource.State{Capacity: 3, Remaining: 1},
 	}})
-	return in, ActionViewContext{
-		Turn: s, Pools: pools, CommonEligible: true, MovementDistance: 5,
-		Items: map[ItemActionKey]ItemActionContext{{ItemID: "axe", AttackID: "normal"}: {Gate: action.Gate{Eligible: true}, Trained: true}},
-		Grants: []ActionGrant{{ID: "wind", SourceID: "fighter", Name: "Wind", Use: action.Use{Cost: action.Bonus, Eligible: true, Resources: []action.ResourceCost{{PoolID: "wind", Amount: 1}}}}},
-		Spells: &magic.SpellSelection{Profile: p, CatalogID: "srd-spells", Version: "v1", Access: []magic.SpellAccess{
+	ctx := ActionViewContext{Turn: s, Pools: pools, CommonEligible: true, MovementDistance: 5}
+	ctx.Items = map[ItemActionKey]ItemActionContext{{ItemID: "axe", AttackID: "normal"}: {Gate: action.Gate{Eligible: true}, Trained: true}}
+	ctx.Grants = []ActionGrant{{ID: "wind", SourceID: "fighter", Name: "Wind", Use: action.Use{Cost: action.Bonus, Eligible: true, Resources: []action.ResourceCost{{PoolID: "wind", Amount: 1}}}}}
+	ctx.Spells = &magic.SpellSelection{Profile: p, CatalogID: "srd-spells", Version: "v1", Access: []magic.SpellAccess{
 			{ID: "bolt", SpellID: "fire-bolt", Source: magic.ClassSource, SourceID: "wizard"},
 			{ID: "shield", SpellID: "shield", Source: magic.ClassSource, SourceID: "wizard"},
-		}},
-		Classes: classes, SpellGates: map[string]action.Gate{"bolt": {Eligible: true}, "shield": {Eligible: true}},
-	}
+	}}
+	ctx.Classes = classes
+	ctx.SpellGates = map[string]action.Gate{"bolt": {Eligible: true}, "shield": {Eligible: true}}
+	return in, ctx
 }
 
 func TestUnifiedActionView(t *testing.T) {

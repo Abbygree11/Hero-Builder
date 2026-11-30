@@ -172,7 +172,7 @@ func BuildActionViews(in Input, state lifecycle.State, bindings []EffectBinding,
 	}
 	known := map[ItemActionKey]bool{}
 	for _, item := range in.Items {
-		for _, a := range item.Details.Attacks {
+		for _, a := range item.Details.Clone().Attacks {
 			key := ItemActionKey{ItemID: item.ID, AttackID: a.ID}
 			known[key] = true
 			row = ActionView{
@@ -187,13 +187,7 @@ func BuildActionViews(in Input, state lifecycle.State, bindings []EffectBinding,
 				out.Actions = append(out.Actions, row)
 				continue
 			}
-			// Details.Clone owns a deep copy of the range and requirements.
-			for _, copy := range item.Details.Clone().Attacks {
-				if copy.ID == a.ID {
-					row.ItemSpec = copy.Spec
-					break
-				}
-			}
+			row.ItemSpec = a.Spec
 			cost, err := itemCost(a.Spec.Cost)
 			if err != nil {
 				return ActionList{}, err

@@ -115,6 +115,29 @@ func (s State) Validate() error {
 		} else if s.AttacksPerAction < 1 || s.MainAvailable && s.AttacksRemaining > 0 {
 			return fmt.Errorf("invalid attack action budget")
 		}
+		castCosts := map[magic.Timing]bool{}
+		for _, cast := range s.Casts {
+			if castCosts[cast.Timing] {
+				return fmt.Errorf("duplicate cast budget")
+			}
+			castCosts[cast.Timing] = true
+			switch cast.Timing {
+			case magic.Action:
+				if s.MainAvailable || s.AttacksRemaining != 0 {
+					return fmt.Errorf("cast history conflicts with main budget")
+				}
+			case magic.Bonus:
+				if s.BonusAvailable {
+					return fmt.Errorf("cast history conflicts with bonus budget")
+				}
+			case magic.Reaction:
+				if s.ReactionAvailable {
+					return fmt.Errorf("cast history conflicts with reaction budget")
+				}
+			default:
+				return fmt.Errorf("unsupported cast timing in ledger")
+			}
+		}
 		if len(s.Casts) > 0 {
 			last := len(s.Casts) - 1
 			if err := magic.CheckTurnCasting(s.Profile, s.Casts[:last], s.Casts[last]); err != nil {

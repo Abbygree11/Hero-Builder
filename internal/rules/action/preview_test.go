@@ -14,7 +14,7 @@ func TestPreviewUseParity(t *testing.T) {
 	s := ownTurn(t, ruleset.DnD2024)
 	pools := []resource.Recoverable{testPool("a", 0)}
 	for _, tc := range []struct {
-		use Use
+		use  Use
 		want Block
 	}{
 		{Use{Cost: Main, Eligible: true}, ""},
