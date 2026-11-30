@@ -42,8 +42,8 @@ func actionViewFixture(t *testing.T) (Input, ActionViewContext) {
 	ctx.Items = map[ItemActionKey]ItemActionContext{{ItemID: "axe", AttackID: "normal"}: {Gate: action.Gate{Eligible: true}, Trained: true}}
 	ctx.Grants = []ActionGrant{{ID: "wind", SourceID: "fighter", Name: "Wind", Use: action.Use{Cost: action.Bonus, Eligible: true, Resources: []action.ResourceCost{{PoolID: "wind", Amount: 1}}}}}
 	ctx.Spells = &magic.SpellSelection{Profile: p, CatalogID: "srd-spells", Version: "v1", Access: []magic.SpellAccess{
-			{ID: "bolt", SpellID: "fire-bolt", Source: magic.ClassSource, SourceID: "wizard"},
-			{ID: "shield", SpellID: "shield", Source: magic.ClassSource, SourceID: "wizard"},
+		{ID: "bolt", SpellID: "fire-bolt", Source: magic.ClassSource, SourceID: "wizard"},
+		{ID: "shield", SpellID: "shield", Source: magic.ClassSource, SourceID: "wizard"},
 	}}
 	ctx.Classes = classes
 	ctx.SpellGates = map[string]action.Gate{"bolt": {Eligible: true}, "shield": {Eligible: true}}

@@ -266,7 +266,7 @@ func BuildActionViews(in Input, state lifecycle.State, bindings []EffectBinding,
 	for _, v := range spells {
 		spell := v
 		row = ActionView{
-			Key: ActionKey{Kind: SpellAction, SourceID: ctx.Spells.CatalogID, ID: v.Definition.ID},
+			Key:  ActionKey{Kind: SpellAction, SourceID: ctx.Spells.CatalogID, ID: v.Definition.ID},
 			Name: v.Definition.Name, Cost: v.Cost, Spell: &spell,
 		}
 		for _, mode := range v.Modes {

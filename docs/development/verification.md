@@ -356,3 +356,5 @@ PR #59: run 46490270023 снова остановился на форматир�
 ## HB-013R3F — единый ActionView
 - PR #61: Go CI success run 46493094635, merge 189e75e6e2c0a8756ae7965b726c9b90e87ab3fa.
 - Добавлены тесты parity PreviewUse/Apply и PreviewSpells/Cast для обеих редакций, недоступных/исчерпанных вариантов, нескольких источников, отсутствующей реакции/условия, расхода бюджета, единого списка с item ActionSpec и trusted grants, согласованности class history/ресурсов, сохранения legacy без цены, независимости результатов. Полный локальный CI не выполнен, GitHub CI ожидается. Не изменены Document/wire/API и доступность профилей.
+
+PR #62: CI run 46495009224 остановился на gofmt action_view.go и action_view_test.go; зависимости success, vet/test/race skipped. Локальным gofmt проверены точные фрагменты литералов, исправлены выравнивание Key и отступы fixture. Повторный CI ожидается.
