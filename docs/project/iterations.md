@@ -87,3 +87,7 @@ R3D backlog: полный лицензированный каталог и Homeb
 | HB-013R3F | Экономика действий | Turn budget, ресурсы, отдельные атаки, spell catalog, общий ActionView | Базовый пакет завершен; PR #62 влит |
 
 | HB-013R3G | Прогрессия | Ordered history, prerequisites, ASI/feat, HP/slots, future plan, origin preview, fixed class grants и starter session | PR #63 влит; starter session ожидает CI |
+
+HB-013R3G продолжение 2026-12-01: PR #64 и дизайн PR #65 влиты после подтвержденного зеленого CI. Переход фактического повышения AdvanceStarterSession реализован с явными политиками и сохранением остатков/Conditions; CI нового пакета ожидается. См. ../modules/starter-advancement.md. Полная группа G остается открытой: обязательные выборы, подготовка заклинаний и gameplay persistence еще не реализованы.
+
+Пакет перехода уровня опубликован в PR #66; код f00cf545 прошел Go CI 46518486621. Это проверенный ограниченный пакет внутри G, не завершение обязательных выборов/магии/хранения. Перед слиянием проверить CI последнего head.

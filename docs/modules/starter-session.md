@@ -13,3 +13,5 @@ UseStarterSecondWind принимает исходную конфигураци�
 Источники: [2014 классы](https://www.dndbeyond.com/sources/dnd/basic-rules-2014/classes), [2014 мультикласс](https://www.dndbeyond.com/sources/dnd/basic-rules-2014/customization-options), [2024 классы](https://www.dndbeyond.com/sources/dnd/br-2024/character-classes), [2024 создание](https://www.dndbeyond.com/sources/dnd/br-2024/creating-a-character). Использованы механические факты, без описательного текста; общая атрибуция SRD в ../licenses/srd-origin.md.
 
 Далее: обязательные классовые выборы и подтвержденная подготовка заклинаний, интеграция в версионированный черновик/игровой профиль, level-up session transition с explicit policies, автоматическое разрешение остальных способностей. Полный локальный CI не выполнен.
+
+2026-12-01: переход повышения уровня теперь реализован отдельно как [AdvanceStarterSession](starter-advancement.md), сохраняя текущие остатки по явным политикам; начальные шаблоны не заменяют игровое состояние. Прочие перечисленные ограничения сохраняются.
