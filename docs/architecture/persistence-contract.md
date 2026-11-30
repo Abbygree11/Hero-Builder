@@ -26,3 +26,5 @@ HB-012C: PostgreSQL адаптер, начальная миграция и ин�
 HB-012C завершен, PR #31 влит. HB-012C1 разделен на A (одноразовые попытки, внутренние аккаунты, сессии) и B (реальный OIDC + HTTP auth), следующий B только после CI A. См. ../modules/auth-service.md.
 
 HB-012C1A завершен. HB-012C1B: OIDC и HTTP auth, Require/OwnerFromContext для защищенных endpoint; CI ожидается. См. ../modules/google-oidc.md. HB-012D должен подключить настоящий server main с явным origin/credentials/DB, безопасным bind, DTO и owner из context.
+
+HB-012C1B завершен, PR #33 влит; HB-012D1: защищенные endpoints с wire DTO и Require, см. ../modules/character-http.md. D2 — запуск сервера и конфигурация после CI D1.

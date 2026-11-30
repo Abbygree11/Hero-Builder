@@ -34,3 +34,5 @@ HB-012B завершен, CI прошел, PR #30 влит. HB-012C: PostgreSQL 
 HB-012C завершен, CI с PostgreSQL прошел, PR #31 влит. HB-012C1A: AuthService и PostgresAuthStore опубликованы, CI ожидается. Реальный Google OIDC и HTTP auth выделены в HB-012C1B перед защищенным API HB-012D.
 
 HB-012C1A завершен, CI прошел, PR #32 влит. HB-012C1B: OIDC адаптер, HTTP auth и middleware опубликованы, тесты с локальным провайдером и PostgreSQL, CI ожидается. Следующий HB-012D; живой Google login требует отдельной OAuth-конфигурации и серверного запуска.
+
+HB-012C1B завершен, PR #33 влит. HB-012D разделен на D1 (защищенные endpoints персонажей) и D2 (запуск и конфигурация сервера). D1 опубликован, CI ожидается; D2 после успешного CI.
