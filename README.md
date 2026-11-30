@@ -16,6 +16,8 @@ Backend — Go; веб-клиент с адаптивным интерфейсо
 - [Архитектура](docs/architecture/overview.md)
 - [ADR-001: хранение и команды](docs/architecture/adr/001-persistence.md)
 - [ADR-002: offline и общее ядро](docs/architecture/adr/002-offline.md)
+- [ADR-003: вход через Google](docs/architecture/adr/003-google-identity.md)
+- [Прикладные команды](docs/modules/application-commands.md)
 - [План API и хранения](docs/architecture/persistence-contract.md)
 - [C4 DSL](docs/architecture/workspace.dsl)
 - [Игровая сессия и ресурсы](docs/modules/session.md)
