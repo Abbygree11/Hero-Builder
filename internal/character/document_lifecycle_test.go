@@ -31,7 +31,7 @@ func TestLifecycleDocumentRoundTrip(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(d, out) {
 		t.Fatal(out, err)
 	}
-	w, err := EncodeWireV3(d)
+	w, err := EncodeWireV4(d)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +40,7 @@ func TestLifecycleDocumentRoundTrip(t *testing.T) {
 			t.Fatal("missing", expected)
 		}
 	}
-	out, err = DecodeWireV3(w)
+	out, err = DecodeWireV4(w)
 	if err != nil || !reflect.DeepEqual(d, out) {
 		t.Fatal(out, err)
 	}
@@ -70,7 +70,7 @@ func TestLifecycleDocumentRejects(t *testing.T) {
 			t.Fatal("accepted inconsistent lifecycle")
 		}
 	}
-	w, err := EncodeWireV3(lifecycleDocument(t))
+	w, err := EncodeWireV4(lifecycleDocument(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,18 +85,18 @@ func TestLifecycleDocumentRejects(t *testing.T) {
 		if !bytes.Contains(w, []byte(pair[0])) {
 			t.Fatal("missing fixture field", pair[0])
 		}
-		if d, err := DecodeWireV3(bytes.Replace(w, []byte(pair[0]), []byte(pair[1]), 1)); err == nil || !reflect.DeepEqual(d, Document{}) {
+		if d, err := DecodeWireV4(bytes.Replace(w, []byte(pair[0]), []byte(pair[1]), 1)); err == nil || !reflect.DeepEqual(d, Document{}) {
 			t.Fatal("accepted", pair)
 		}
 	}
 	// The zero lifecycle is valid for characters without active effects.
 	d := documentFixture(t)
 	d.Lifecycle = LifecycleData{State: lifecycle.State{Active: []lifecycle.Effect{}}, Bindings: []EffectBinding{}}
-	w, err = EncodeWireV3(d)
+	w, err = EncodeWireV4(d)
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, err := DecodeWireV3(w)
+	out, err := DecodeWireV4(w)
 	if err != nil || !reflect.DeepEqual(d, out) {
 		t.Fatal("empty list shape", out, err)
 	}

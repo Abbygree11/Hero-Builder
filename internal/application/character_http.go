@@ -29,10 +29,12 @@ func NewCharacterHTTP(service *Service, auth *AuthHTTP) (*CharacterHTTP, error) 
 }
 
 func (h *CharacterHTTP) Register(mux *http.ServeMux) {
-	mux.Handle("POST /api/v3/characters", h.auth.Require(http.HandlerFunc(h.create)))
-	mux.Handle("GET /api/v3/characters/{id}", h.auth.Require(http.HandlerFunc(h.load)))
-	mux.Handle("POST /api/v3/characters/{id}/commands", h.auth.Require(http.HandlerFunc(h.execute)))
-	mux.Handle("POST /api/v3/characters/{id}/lifecycle-events", h.auth.Require(http.HandlerFunc(h.executeLifecycleEvent)))
+	mux.Handle("POST /api/v4/characters", h.auth.Require(http.HandlerFunc(h.create)))
+	mux.Handle("GET /api/v4/characters/{id}", h.auth.Require(http.HandlerFunc(h.load)))
+	mux.Handle("POST /api/v4/characters/{id}/commands", h.auth.Require(http.HandlerFunc(h.execute)))
+	mux.Handle("POST /api/v4/characters/{id}/lifecycle-events", h.auth.Require(http.HandlerFunc(h.executeLifecycleEvent)))
+	mux.Handle("POST /api/v4/characters/{id}/life-events", h.auth.Require(http.HandlerFunc(h.executeLifeEvent)))
+	mux.Handle("POST /api/v4/characters/{id}/rests", h.auth.Require(http.HandlerFunc(h.executeRest)))
 }
 
 func apiError(w http.ResponseWriter, status int, code, revision string) {
@@ -169,7 +171,7 @@ func decodeCreate(b []byte) (string, character.Document, error) {
 	if err != nil || !validID(op) {
 		return "", character.Document{}, ErrInvalid
 	}
-	d, err := character.DecodeWireV3(fields["document"])
+	d, err := character.DecodeWireV4(fields["document"])
 	if err != nil || !apiCharacterID(d.ID) {
 		return "", character.Document{}, ErrInvalid
 	}
@@ -241,7 +243,7 @@ func readAPIBody(w http.ResponseWriter, r *http.Request, max int64) ([]byte, boo
 }
 
 func writeAPIResult(w http.ResponseWriter, result Result) {
-	doc, err := character.EncodeWireV3(result.Document)
+	doc, err := character.EncodeWireV4(result.Document)
 	if err != nil {
 		apiError(w, 503, "service_unavailable", "")
 		return

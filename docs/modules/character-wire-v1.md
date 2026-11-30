@@ -17,3 +17,5 @@ RULESET-01: существующие schema/wire/rules значения не я�
 HB-013R2: этот документ описывает исторический формат v1, не поддерживаемый текущим альфа-контрактом. Wire v2 сохраняет точные int64 и строгие зеркала, profile заменяет rules. См. ruleset-alpha-contract.md.
 
 HB-013R3C5: текущий wire version=3, см. lifecycle-storage.md. Кодек v2 также заменен; исторические контракты не принимаются.
+
+R3C10: текущий wire version=4, explicit wireConditions, обязательные поля, int32 для счетчиков/уровня, int64 HP по-прежнему decimal strings. См. condition-storage.md.

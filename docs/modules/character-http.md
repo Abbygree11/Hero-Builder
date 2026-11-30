@@ -15,3 +15,5 @@ HB-013R2: активные пути /api/v2/characters, /api/v2/characters/{id},
 HB-013R3C5: действующие пути /api/v3/characters, /api/v3/characters/{id}, /api/v3/characters/{id}/commands. Документы и команды version=3. Существующие виды команд не меняют lifecycle; новых команд lifecycle нет. См. lifecycle-storage.md.
 
 HB-013R3C6B: POST /api/v3/characters/{id}/lifecycle-events защищен AuthHTTP.Require, strict DTO и 16 KiB. Поддерживаются ручное продвижение времени/раундов и прекращение временного экземпляра, если не требуется неизвестная resize-политика. См. lifecycle-command.md. API v3 и формат хранения неизменны. Остальные события пока не доступны.
+
+R3C10: текущий API /api/v4/characters и все прежние маршруты v4; новые защищенные POST /api/v4/characters/{id}/life-events и /rests. Strict JSON, auth/CSRF, 16 KiB, revision/operation receipts. См. condition-storage.md. API v3 больше не принимается.

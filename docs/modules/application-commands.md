@@ -18,3 +18,5 @@ HB-012D1: HTTP create/load/commands с отдельным DTO и точными 
 HB-013R2: Command.Profile заменяет Rules; Schema=2, profile входит в hash команды, проверяется против документа внутри транзакции. Старые форматы и квитанции не мигрируются в альфе. См. ruleset-alpha-contract.md.
 
 HB-013R3C6A: отдельный внутренний ExecuteLifecycle использует тот же Store.Execute и пространство operation ID, но отдельный domain hash с событием и доверенными resize-политиками. Сохраняет lifecycle и session одной транзакцией; см. lifecycle-command.md. Обычные команды не изменены, HTTP пока не расширен.
+
+R3C10: SetCurrentHP использует SetManualHP и обновляет life metadata согласованно; ExecuteLifeEvent и публичное завершение отдыха используют Store.Execute/TransitionMeta, отдельные hash domains и прежние гарантии revision/receipt. См. condition-storage.md.
