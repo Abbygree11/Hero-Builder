@@ -112,6 +112,16 @@ func spellOption(def SpellDefinition, charLevel int, pool PoolSpec, remaining in
 // Modifiers are already resolved ability modifiers; other attack/DC bonuses
 // and actual eligibility/target checks belong to later action integration.
 func PreviewSpellList(selection SpellSelection, classes []ClassLevel, rounding RoundingPolicy, pools []resource.Recoverable, modifiers map[check.Stat]int) ([]SpellView, error) {
+	return previewSpellList(selection, classes, rounding, pools, modifiers, false)
+}
+
+// PreviewSpellListAllSlots retains compatible exhausted pools for display.
+// SpendCatalogCast still accepts only available options.
+func PreviewSpellListAllSlots(selection SpellSelection, classes []ClassLevel, rounding RoundingPolicy, pools []resource.Recoverable, modifiers map[check.Stat]int) ([]SpellView, error) {
+	return previewSpellList(selection, classes, rounding, pools, modifiers, true)
+}
+
+func previewSpellList(selection SpellSelection, classes []ClassLevel, rounding RoundingPolicy, pools []resource.Recoverable, modifiers map[check.Stat]int, includeExhausted bool) ([]SpellView, error) {
 	catalog, err := StarterSpellCatalog(selection.Profile, selection.CatalogID, selection.Version)
 	if err != nil {
 		return nil, err
@@ -163,7 +173,7 @@ func PreviewSpellList(selection SpellSelection, classes []ClassLevel, rounding R
 			mode.Options = []SpellOption{spellOption(def, layout.CharacterLevel, PoolSpec{}, 0, modifier)}
 		} else {
 			for _, p := range layout.Pools {
-				if p.Level >= def.Level && states[p.ID].Remaining > 0 {
+				if p.Level >= def.Level && (includeExhausted || states[p.ID].Remaining > 0) {
 					mode.Options = append(mode.Options, spellOption(def, layout.CharacterLevel, p, states[p.ID].Remaining, modifier))
 				}
 			}

@@ -173,8 +173,19 @@ func spendBudget(s State, u Use) (State, error) {
 	if err := s.Validate(); err != nil {
 		return State{}, err
 	}
-	if !u.Eligible || (u.Cost == Reaction) != u.ReactionConfirmed || (u.Cost == Move) != (u.Distance > 0) || u.Distance < 0 {
-		return State{}, fmt.Errorf("action conditions not satisfied")
+	switch u.Cost {
+	case Main, Bonus, Reaction, BeginAttack, AttackPart, Move, Free:
+	default:
+		return State{}, fmt.Errorf("unsupported action cost")
+	}
+	if u.Cost != Reaction && u.ReactionConfirmed || (u.Cost == Move) != (u.Distance > 0) || u.Distance < 0 {
+		return State{}, fmt.Errorf("invalid action cost parameters")
+	}
+	if !u.Eligible {
+		return State{}, BlockIneligible
+	}
+	if u.Cost == Reaction && !u.ReactionConfirmed {
+		return State{}, BlockReactionTrigger
 	}
 	next := s
 	next.Casts = slices.Clone(s.Casts)
@@ -183,17 +194,17 @@ func spendBudget(s State, u Use) (State, error) {
 		case Main, Bonus, Reaction, Free:
 			return next, nil
 		default:
-			return State{}, fmt.Errorf("action requires tracked turn")
+			return State{}, BlockTracking
 		}
 	}
 	if s.Sequence == 0 {
-		return State{}, fmt.Errorf("no active turn")
+		return State{}, BlockNoTurn
 	}
 	own := s.TurnOwner == s.Actor
 	switch u.Cost {
 	case Main, BeginAttack:
 		if !own || !s.MainAvailable {
-			return State{}, fmt.Errorf("main action unavailable")
+			return State{}, BlockMain
 		}
 		next.MainAvailable = false
 		if u.Cost == BeginAttack {
@@ -201,22 +212,22 @@ func spendBudget(s State, u Use) (State, error) {
 		}
 	case Bonus:
 		if !own || !s.BonusAvailable {
-			return State{}, fmt.Errorf("bonus action unavailable")
+			return State{}, BlockBonus
 		}
 		next.BonusAvailable = false
 	case Reaction:
 		if !s.ReactionAvailable {
-			return State{}, fmt.Errorf("reaction unavailable")
+			return State{}, BlockReaction
 		}
 		next.ReactionAvailable = false
 	case AttackPart:
 		if !own || s.AttacksRemaining == 0 {
-			return State{}, fmt.Errorf("attack action allowance unavailable")
+			return State{}, BlockAttack
 		}
 		next.AttacksRemaining--
 	case Move:
 		if !own || u.Distance > s.MovementRemaining {
-			return State{}, fmt.Errorf("movement unavailable")
+			return State{}, BlockMovement
 		}
 		next.MovementRemaining -= u.Distance
 	case Free:
@@ -229,8 +240,7 @@ func spendBudget(s State, u Use) (State, error) {
 // Apply validates the complete cost before returning independent state and
 // resource balances. Errors return no partial transition.
 func Apply(s State, pools []resource.Recoverable, u Use) (State, []resource.Recoverable, error) {
-	next, err := spendBudget(s, u)
-	if err != nil {
+	if err := s.Validate(); err != nil {
 		return State{}, nil, err
 	}
 	out := slices.Clone(pools)
@@ -265,6 +275,16 @@ func Apply(s State, pools []resource.Recoverable, u Use) (State, []resource.Reco
 		kind := out[i].Pool.Definition.Kind
 		if kind == resource.SpellSlot || kind == resource.PactSlot {
 			return State{}, nil, fmt.Errorf("spell slot requires casting operation")
+		}
+	}
+	next, err := spendBudget(s, u)
+	if err != nil {
+		return State{}, nil, err
+	}
+	for _, c := range u.Resources {
+		i := ids[c.PoolID]
+		if c.Amount > out[i].Pool.State.Remaining {
+			return State{}, nil, BlockResource
 		}
 		out[i].Pool.State, err = out[i].Pool.State.Spend(c.Amount)
 		if err != nil {
