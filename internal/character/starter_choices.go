@@ -1,0 +1,85 @@
+package character
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+)
+
+type StarterChoices struct {
+	Skills []check.Skill        `json:"skills"`
+	Wizard *magic.WizardChoices `json:"wizard"`
+}
+
+type StarterChoicePreview struct {
+	Starter       StarterSession
+	MissingSkills int
+	Wizard        *magic.WizardAcquisition
+	Spells        []magic.SpellView
+}
+
+// PreviewStarterChoices derives class skill ranks and spell access from choices.
+// Other class features remain unsupported; an empty gap list is not play readiness.
+func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, choices StarterChoices) (StarterChoicePreview, error) {
+	if len(s.Steps) == 0 {
+		return StarterChoicePreview{}, fmt.Errorf("missing actual progression")
+	}
+	missing, err := progression.ValidateStarterSkills(s.Profile, s.Steps[0].ClassID, choices.Skills)
+	if err != nil {
+		return StarterChoicePreview{}, err
+	}
+	next := in
+	next.Checks = slices.Clone(in.Checks)
+	for i := range next.Checks {
+		q := &next.Checks[i]
+		if q.Kind == check.SkillCheck && slices.Contains(choices.Skills, q.Skill) && (q.Rank == check.None || q.Rank == check.Half) {
+			q.Rank = check.Proficient
+		}
+	}
+	initial, err := InitialStarterSession(next, d, s)
+	if err != nil {
+		return StarterChoicePreview{}, err
+	}
+	out := StarterChoicePreview{Starter: initial, MissingSkills: missing}
+	hasWizard := false
+	for _, c := range initial.Preview.Progression.Classes {
+		if c.ClassID == "wizard" {
+			hasWizard = true
+		}
+	}
+	if !hasWizard {
+		if choices.Wizard != nil {
+			return StarterChoicePreview{}, fmt.Errorf("wizard choices without wizard class")
+		}
+		return out, nil
+	}
+	w := magic.WizardChoices{CatalogID: "srd-spells", Version: "v1"}
+	if choices.Wizard != nil {
+		w = *choices.Wizard
+	}
+	acquired, err := magic.ResolveWizardChoices(s.Profile, initial.Preview.Progression.Classes, initial.Preview.Snapshot.Abilities.Scores.INT, w)
+	if err != nil {
+		return StarterChoicePreview{}, err
+	}
+	out.Wizard = &acquired
+	mod, err := ability.Modifier(initial.Preview.Snapshot.Abilities.Scores.INT)
+	if err != nil {
+		return StarterChoicePreview{}, err
+	}
+	var pools []resource.Recoverable
+	for _, p := range initial.Session.Resources {
+		if p.Pool.Definition.Kind == resource.SpellSlot || p.Pool.Definition.Kind == resource.PactSlot {
+			pools = append(pools, p)
+		}
+	}
+	out.Spells, err = magic.PreviewSpellList(acquired.Selection, initial.Preview.Progression.Classes, "", pools, map[check.Stat]int{check.INT: mod})
+	if err != nil {
+		return StarterChoicePreview{}, err
+	}
+	return out, nil
+}
