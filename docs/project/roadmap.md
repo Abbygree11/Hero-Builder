@@ -114,3 +114,5 @@ R3G: PR #63 влит после зеленого CI. Следующий паке
 2026-12-01: PR #78 влит после исправления регрессии и зеленого CI. Профильный обычный weapon attack preview опубликован; CI ожидается. Далее исполнение dice policies и интеграция item/action view, mastery effects, origin choices и основное gameplay хранение/API. Не считать предпросмотр разрешением на атаку.
 
 2026-12-01: PR #79 влит после зеленого CI. Сводный weapon combat block: GWF/damage distribution, Champion critical, mastery candidates, Light/Nick/Loading and owned item/ammo transitions. CI ожидается. Следом target effect resolution/coordination, обязательные origin choices и основное gameplay хранение/API. Не создавать параллельный постоянный inventory/ledger; сохранять профильную изоляцию.
+
+2026-12-01: PR #80 влит после зеленого CI. Сводный target effects block опубликован: mitigation/zero HP, lifecycle mastery, owned attack + target candidate; CI ожидается. Далее обязательные origin choices и основное profile-scoped Document/Store/API; не строить кабинет мастера/постоянный encounter store до согласованного этапа. Не считать candidate транзакцией.
