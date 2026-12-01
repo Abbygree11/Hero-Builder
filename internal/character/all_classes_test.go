@@ -7,6 +7,7 @@ import (
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
@@ -49,6 +50,26 @@ func TestNewCoreClassCreators(t *testing.T) {
 				} else {
 					d.Draft.Origin.Selection.Choices["acolyte"]["equipment"] = []string{"gold"}
 					d.Draft.Choices.Equipment = &StarterEquipmentChoices{ClassPackage: klass.GoldPackage}
+				}
+				if klass.ClassMagic != nil {
+					pre, err := PreviewBuilderDraft(*d.Draft)
+					if err != nil {
+						t.Fatal(err)
+					}
+					limit := pre.ClassMagic.Limits[klass.ID]
+					picks := magic.ClassSpellChoices{ClassID: klass.ID}
+					for _, s := range c.Spells {
+						if !slices.Contains(s.Classes, klass.ID) {
+							continue
+						}
+						if s.Level == 0 && len(picks.Cantrips) < limit.Cantrips {
+							picks.Cantrips = append(picks.Cantrips, s.ID)
+						}
+						if s.Level == 1 && len(picks.Spells) < limit.Spells {
+							picks.Spells = append(picks.Spells, s.ID)
+						}
+					}
+					d.Draft.Choices.ClassSpells = []magic.ClassSpellChoices{picks}
 				}
 				preview, _, err := PrepareCreator(d.ID, d.Name, *d.Draft, PersonalDetails{})
 				if err != nil || !preview.Ready || preview.Candidate == nil {

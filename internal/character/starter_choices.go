@@ -15,6 +15,7 @@ import (
 type StarterChoices struct {
 	Skills               []check.Skill               `json:"skills"`
 	Wizard               *magic.WizardChoices        `json:"wizard"`
+	ClassSpells          []magic.ClassSpellChoices   `json:"classSpells,omitempty"`
 	Languages            []string                    `json:"languages,omitempty"`
 	SkillReplacements    map[check.Skill]check.Skill `json:"skillReplacements,omitempty"`
 	MagicInitiate        *magic.MagicInitiateChoices `json:"magicInitiate,omitempty"`
@@ -31,6 +32,8 @@ type StarterChoicePreview struct {
 	MissingLanguages     int
 	Wizard               *magic.WizardAcquisition
 	Spells               []magic.SpellView
+	ClassMagic           magic.ClassSpellAcquisition
+	ClassSpellViews      []magic.SpellView
 	MagicInitiate        *magic.MagicInitiateAcquisition
 	MissingMagicInitiate bool
 	OriginSpells         []magic.SpellView
@@ -101,6 +104,9 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 		return StarterChoicePreview{}, err
 	}
 	if err := projectMagicInitiate(&out, choices.MagicInitiate, choices.MagicInitiateChanges, len(s.Steps)); err != nil {
+		return StarterChoicePreview{}, err
+	}
+	if err := projectOrdinaryClassSpells(&out, choices.ClassSpells); err != nil {
 		return StarterChoicePreview{}, err
 	}
 	hasWizard := false
