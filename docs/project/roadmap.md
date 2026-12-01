@@ -180,3 +180,5 @@ HB-UI media preprocessing implemented; next separate owner-scoped binary aggrega
 HB-013M: #103 merged green; private PostgreSQL binary aggregate with independent revision and slots (CI pending), then authenticated HTTP and portrait header controls. Secondary tab layouts await approval.
 
 HB-013M authenticated media HTTP implemented, portrait UI next in same group; CI pending.
+
+HB-013M main header portrait integration with upload/replace/delete and independent media receipt handling (CI pending). Next design-approved personal tabs and attachment management, then creator/library design. No local/manual testing yet.

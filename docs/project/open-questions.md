@@ -149,3 +149,5 @@ Initial image policy: JPEG/PNG only, 8 MiB input/output, side <=4096, <=8 Mi pix
 Media first storage policy: PostgreSQL bytea, 32 MiB per character, portrait slot 0 plus four fixed ordered slots per text section. No per-owner quota, retention cleanup of database backups, alt/caption/reordering UI, thumbnails, offline/export or cross-character reuse yet. Media receipts retain only hash/revision, no binary snapshots. Independent media revision starts at 0. CI pending.
 
 Media API uses raw JPEG/PNG or octet-stream PUT, no client-provided path/remote URL, concurrent upload cap 2 per process. Image normalization runs inside owner row transaction after receipt/revision check (can briefly serialize with gameplay writes; independent revisions avoid logical conflicts). Per-owner quota and production operational tuning remain open.
+
+Portrait preview displays aspect-preserving cover in header; no manual crop/orientation correction or thumbnail. Blob preview is local and revoked on close/change; pending immutable binary retained only in tab memory (closing/reload can lose retry ID). Text-section slots have API storage, no editor/reorder/caption yet. No PWA or export.

@@ -75,6 +75,29 @@ try{
     assert.equal(start.profile.editionId,edition);
     assert.equal(start.baseSpeed,edition==="2014"?25:30);
     assert.ok(start.training.length);
+    await wait("document.querySelector('.portrait:not(:disabled)')","portrait controls ready");
+    const getMedia=()=>js(`fetch("/api/v5/characters/"+${JSON.stringify(hero)}+"/starter-preview/media").then(r=>r.json())`);
+    const selectPortrait=async color=>{
+      await js("document.querySelector('.portrait').click()");
+      await js(`(async()=>{const c=document.createElement('canvas');c.width=8;c.height=6;const x=c.getContext('2d');x.fillStyle=${JSON.stringify(color)};x.fillRect(0,0,8,6);const blob=await new Promise(r=>c.toBlob(r,'image/png'));const d=new DataTransfer();d.items.add(new File([blob],"portrait.png",{type:"image/png"}));const input=document.querySelector('[name=portrait]');input.files=d.files;input.dispatchEvent(new Event('change'));})()`);
+      await wait("document.querySelector('.portrait-preview')?.naturalWidth===8","local image preview");
+      await submit();await closed();
+      await wait("document.querySelector('.portrait img')?.naturalWidth===8","stored portrait loaded");
+    };
+    await selectPortrait("#ff0000");
+    const firstMedia=await getMedia();
+    assert.equal(firstMedia.revision,"1");assert.equal(firstMedia.assets.length,1);
+    // Reopen the sheet from the server, not from an optimistic local portrait.
+    await js("document.querySelector('#open').requestSubmit()");
+    await wait("document.querySelector('.portrait:not(:disabled) img')?.naturalWidth===8","portrait survives sheet reload");
+    await selectPortrait("#0000ff");
+    const replaced=await getMedia();
+    assert.equal(replaced.revision,"2");assert.notEqual(replaced.assets[0].id,firstMedia.assets[0].id);
+    await js("document.querySelector('.portrait').click()");
+    await click("Remove portrait");await submit();await closed();
+    await wait("document.querySelector('.portrait:not(:disabled)')&&!document.querySelector('.portrait img')","portrait removed");
+    assert.equal((await getMedia()).revision,"3");
+    assert.equal((await api(hero)).revision,start.revision);
     await js("document.querySelector('#theme').value='dark';document.querySelector('#theme').dispatchEvent(new Event('change'))");
     assert.equal(await js("getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()"),"#161b24");
     assert.equal(await js("JSON.parse(localStorage.getItem('hb.theme.v1')).id"),"dark");

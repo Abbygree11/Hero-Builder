@@ -276,3 +276,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-013M: private binary media storage, migration 6, independent revisions, quota and replay-safe metadata-only receipts. HTTP/UI pending.
 
 - HB-013M: authenticated preview-only media manifest, binary reads and raw PUT/DELETE slots, bounded concurrent upload handling and security headers. CI pending.
+
+- HB-013M: main-header portrait upload/preview/replace/remove with private media controller and binary receipt retry; CI pending. No secondary editor or offline/export yet.
