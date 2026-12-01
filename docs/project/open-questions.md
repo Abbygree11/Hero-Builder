@@ -141,3 +141,5 @@ HB-UI progression: starter catalogs may be insufficient at higher wizard levels;
 HB-UI details: walking speed is base origin entitlement only; contextual armor/conditions/speed effects not yet calculated. Initiative uses currently supported DEX check calculation, no global order or encounter. Spell remaining-use filter is not contextual cast eligibility; server still validates. Full class/origin descriptions, portrait, user-defined themes and notes not yet wired. No claim of local/manual browser check.
 
 Theme synchronization across devices not implemented; user-custom palettes use four base colors and derived supporting colors. Checks cover selected pairs, not full WCAG or visual audit. Invalid custom colors leave last applied palette; reset and preset alternatives available.
+
+Personal text is bounded to 8 KiB UTF-8 combined during starter preview; literal strings only. No migration, no media bytes in documents, no client editor yet. Existing receipts contain historical text snapshots; clearing current text does not purge old receipts/backups. Retention policy remains open.

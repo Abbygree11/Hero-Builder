@@ -36,6 +36,7 @@ type StarterState struct {
 	LastWeaponAttack *StarterAttackRecord    `json:"lastWeaponAttack,omitempty"`
 
 	RollHistory []StarterRollEntry `json:"rollHistory,omitempty"`
+	Personal    *PersonalDetails   `json:"personal,omitempty"`
 }
 
 type StarterDocumentView struct {
@@ -170,6 +171,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, err
 	}
 	if err := validateStarterAttack(d.Profile, d.ID, s.LastWeaponAttack); err != nil {
+		return StarterDocumentView{}, err
+	}
+	if err := validatePersonalDetails(s.Personal); err != nil {
 		return StarterDocumentView{}, err
 	}
 	if err := validateStarterRollHistory(d.Profile, d.ID, s.RollHistory); err != nil {

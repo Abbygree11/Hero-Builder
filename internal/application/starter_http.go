@@ -260,6 +260,14 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 			return Result{}, ErrInvalid
 		}
 		return s.executeStarterPersonal(ctx, owner, id, starterPersonalCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, Check: &input}, roll.RandomFace)
+	case "edit_personal_text":
+		p = previewPayload(c.Payload, "confirmed", "field", "text")
+		p.confirm()
+		input := starterTextChange{Field: p.str("field"), Text: p.str("text")}
+		if p.err != nil {
+			return Result{}, ErrInvalid
+		}
+		return s.executeStarterPersonal(ctx, owner, id, starterPersonalCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, Text: &input}, nil)
 	case "correct_resource":
 		p = previewPayload(c.Payload, "confirmed", "poolId", "remaining")
 		p.confirm()

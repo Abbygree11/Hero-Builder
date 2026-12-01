@@ -213,5 +213,16 @@ func TestStarterPreviewHTTP(t *testing.T) {
 		check(call("POST", previewPath, preview("15"), origin, first), 200, `"available":true`)
 		check(call("POST", previewPath, preview("15"), origin, first), 200, `"available":true`)
 		check(call("GET", sheet, "", "", first), 200, `"revision":"15"`)
+		textCommand := cmd("bio", "15", "edit_personal_text", `{"confirmed":true,"field":"biography","text":"История героя\n<literal>"}`)
+		check(call("POST", path, textCommand, origin, second), 404, "not_found")
+		check(call("POST", path, textCommand, origin, first), 200, `"revision":"16"`)
+		check(call("POST", path, textCommand, origin, first), 200, `"revision":"16"`)
+		check(call("POST", path, cmd("stale-note", "15", "edit_personal_text", `{"confirmed":true,"field":"notes","text":"note"}`), origin, first), 409, "revision_conflict")
+		check(call("POST", path, cmd("bad-text", "16", "edit_personal_text", `{"confirmed":true,"field":"unknown","text":"note"}`), origin, first), 400, "invalid_request")
+		check(call("POST", path, cmd("note", "16", "edit_personal_text", `{"confirmed":true,"field":"notes","text":"Quest"}`), origin, first), 200, `"notes":"Quest"`)
+		check(call("GET", sheet, "", "", first), 200, "История героя")
+		check(call("GET", sheet, "", "", second), 404, "not_found")
+		check(call("POST", path, cmd("clear-note", "17", "edit_personal_text", `{"confirmed":true,"field":"notes","text":""}`), origin, first), 200, `"notes":""`)
+		check(call("GET", sheet, "", "", first), 200, `"revision":"18"`)
 	}
 }

@@ -55,6 +55,7 @@ type StarterSheet struct {
 	BaseSpeed     *wireInt            `json:"baseSpeed,omitempty"`
 	ACDetails     []SheetContribution `json:"acDetails"`
 	Training      []SheetTraining     `json:"training"`
+	Personal      PersonalDetails     `json:"personal"`
 }
 
 // SheetTraining is a resolved grant reference, not an extra numeric bonus.
@@ -334,6 +335,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Equipment: toWireEquipment(v.Equipment), CoinsCP: wireDecimal(s.CoinsCP), FocusItemID: s.FocusItemID,
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
 		RollHistory: wireSlice(s.RollHistory, sheetRoll),
+	}
+	if s.Personal != nil {
+		out.Personal = *s.Personal
 	}
 	out.ACDetails = append(out.ACDetails, SheetContribution{ID: v.AC.Base.ID, Value: wireDecimal(v.AC.Base.Value)})
 	for _, b := range v.AC.Bonuses {

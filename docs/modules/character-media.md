@@ -10,3 +10,6 @@
 
 ## Приемка
 Портрет появляется в шапке, сохраняется после перезагрузки, заменяется и удаляется без потери игровых данных. Несколько изображений в описаниях сохраняют привязки и порядок. Некорректный формат/размер отклоняется без потери прежнего файла. Другой владелец не получает доступ к файлу через угаданный ID. Экспорт/импорт и offline проверять при соответствующей реализации. Изображения не влияют на расчет правил. Детализировать контракт и тесты отдельной итерацией HB-013M.
+
+## First text foundation
+Biography, appearance and notes are optional literal text in initialized starter document. Combined 8 KiB UTF-8, no control characters except tab/CR/LF, exact field edit through existing command receipt guard. No markup interpretation, no automatic translation; empty fields collapse to omitted storage. Text is present in historical operation receipts, so clearing current text does not purge older receipts/backups. Media binaries will not be encoded in these fields. UI secondary tab layout awaits approval. CI pending.

@@ -172,3 +172,5 @@ HB-UI progression: localized staged advancement and long-rest preparation/master
 HB-UI: #100 merged green; personal initiative, origin base speed, AC/check explanations, training and spell search/filter. CI pending. Next theme preferences and remaining main-sheet completeness; user manual checks when sufficiently complete, then agreed new screen designs.
 
 HB-UI themes: five preset palettes and custom validated colors, device-local preference, no sheet mutation. CI pending. Remaining UI work includes real character library/creation, portrait/notes and full content descriptions.
+
+HB-UI personal text storage/commands (CI pending); binary media validation/storage and secondary tab design follow. #102 green/merged. Creator and library design approval remains required.
