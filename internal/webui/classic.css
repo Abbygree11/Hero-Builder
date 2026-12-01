@@ -8,3 +8,24 @@
 :root[data-theme=dark]{color-scheme:dark}#custom-theme{margin-bottom:12px}#custom-theme input[type=color]{width:48px;padding:3px}#custom-theme .toolbar{margin-bottom:4px}
 
 .portrait{padding:0;overflow:hidden}.portrait img{width:100%;height:100%;object-fit:cover;min-width:0;min-height:0}.portrait-preview{max-width:100%;max-height:300px;object-fit:contain;justify-self:center}.portrait-status{margin-top:4px}.portrait-status:empty{display:none}
+
+
+/* Only the level-up dialog uses the creator-style workspace. */
+dialog.advance-dialog{width:min(1040px,calc(100% - 24px))}
+.advance-workspace,.advance-form,.advance-context,.advance-section{display:grid;gap:12px;min-width:0}
+.advance-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;list-style:none;padding:0;margin:0}
+.advance-steps li{border:1px solid var(--border);border-radius:8px;padding:8px;overflow-wrap:anywhere;color:var(--muted)}
+.advance-steps li[aria-current=step]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
+.advance-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.35fr);gap:12px;align-items:start}
+.advance-form,.advance-context{padding:12px;border:1px solid var(--border);border-radius:var(--radius)}
+.advance-context{position:sticky;top:0}.advance-level{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.advance-section{margin:0;padding:8px;border:1px solid var(--border);border-radius:8px}
+.advance-section legend{padding:0 4px;font-weight:700;max-width:100%;overflow-wrap:anywhere}
+.advance-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.advance-card{display:flex;gap:8px;align-items:center;min-height:54px;border:1px solid var(--border);border-radius:8px;padding:8px;cursor:pointer;overflow-wrap:anywhere}
+.advance-card input{width:20px;min-height:20px;flex-shrink:0;accent-color:var(--accent)}
+.advance-card span{min-width:0}.advance-card small{display:block}
+.advance-card:has(input:checked){border-color:var(--accent);outline:2px solid var(--accent);outline-offset:-2px}
+.advance-card:has(input:disabled){opacity:.6;cursor:not-allowed}
+.advance-back{justify-self:start}
+@media(max-width:650px){.advance-layout,.advance-cards{grid-template-columns:minmax(0,1fr)}.advance-context{position:static}.advance-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
