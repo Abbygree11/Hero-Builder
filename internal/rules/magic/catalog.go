@@ -58,7 +58,7 @@ func StarterSpellCatalog(profile ruleset.Ref, id, version string) (SpellCatalog,
 	if _, err := ruleset.Resolve(profile); err != nil {
 		return SpellCatalog{}, err
 	}
-	if id != "srd-spells" || (version != "v1" && version != "v2") {
+	if id != "srd-spells" || (version != "v1" && version != "v2" && !(version == "v3" && profile.Edition == ruleset.DnD2024)) {
 		return SpellCatalog{}, fmt.Errorf("unknown spell catalog")
 	}
 	c := SpellCatalog{
@@ -101,8 +101,11 @@ func StarterSpellCatalog(profile ruleset.Ref, id, version string) (SpellCatalog,
 			Effects: []Effect{{Kind: ArmorClass, Flat: 5, RuleRef: "shield-trigger-duration-and-immunity"}},
 		},
 	}
-	if version == "v2" {
+	if version == "v2" || version == "v3" {
 		c.Spells = append(c.Spells, starterSpellV2(profile.Edition)...)
+	}
+	if version == "v3" {
+		c.Spells = append(c.Spells, starterSpellV3()...)
 	}
 	return c, nil
 }

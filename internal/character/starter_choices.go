@@ -17,17 +17,21 @@ type StarterChoices struct {
 	Wizard            *magic.WizardChoices        `json:"wizard"`
 	Languages         []string                    `json:"languages,omitempty"`
 	SkillReplacements map[check.Skill]check.Skill `json:"skillReplacements,omitempty"`
+	MagicInitiate     *magic.MagicInitiateChoices `json:"magicInitiate,omitempty"`
 }
 
 type StarterChoicePreview struct {
-	Starter          StarterSession
-	MissingSkills    int
-	SkillOverlaps    []check.Skill
-	ClassSkills      []check.Skill
-	Languages        []string
-	MissingLanguages int
-	Wizard           *magic.WizardAcquisition
-	Spells           []magic.SpellView
+	Starter              StarterSession
+	MissingSkills        int
+	SkillOverlaps        []check.Skill
+	ClassSkills          []check.Skill
+	Languages            []string
+	MissingLanguages     int
+	Wizard               *magic.WizardAcquisition
+	Spells               []magic.SpellView
+	MagicInitiate        *magic.MagicInitiateAcquisition
+	MissingMagicInitiate bool
+	OriginSpells         []magic.SpellView
 }
 
 // PreviewStarterChoices derives class skill ranks and spell access from choices.
@@ -89,6 +93,9 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 		}
 	}
 	out := StarterChoicePreview{Starter: initial, MissingSkills: missing, SkillOverlaps: overlaps, ClassSkills: skills, Languages: languages, MissingLanguages: missingLanguages}
+	if err := projectMagicInitiate(&out, choices.MagicInitiate); err != nil {
+		return StarterChoicePreview{}, err
+	}
 	hasWizard := false
 	for _, c := range initial.Preview.Progression.Classes {
 		if c.ClassID == "wizard" {

@@ -7,6 +7,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/proficiency"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
@@ -14,7 +15,7 @@ import (
 )
 
 const StonecunningPoolID = "origin:dwarf:stonecunning"
-const MagicInitiatePoolID = "origin:magic-initiate"
+const MagicInitiatePoolID = magic.MagicInitiatePoolID
 
 func starterOriginPools(o origin.Result, level int) ([]resource.Recoverable, error) {
 	if o.Profile.Edition != ruleset.DnD2024 || o.CatalogVersion != "v2" {
