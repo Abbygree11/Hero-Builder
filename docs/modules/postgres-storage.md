@@ -26,3 +26,5 @@ HB-013R2: новая начальная alpha baseline 2 (файл началь�
 HB-013R3C5: baseline 3, CHECK schema_version=3; JSONB хранит lifecycle вместе с остальным документом, квитанции хранят снимок целиком. Старые baseline отклоняются без удаления. См. lifecycle-storage.md.
 
 R3C10: baseline 4, CHECK schema_version=4, Conditions сохраняется в JSONB документа и квитанции. Старые baseline отклоняются без удаления. Новые таблицы не нужны. См. condition-storage.md.
+
+HB-013M: schema history 4 -> 5 -> 6, migration 6 creates character_media_state, character_media_assets and character_media_receipts; FK cascade from character, bytea outside document, separate media revision. Existing DB4/DB5/DB6 histories accepted only if complete; unknown/gapped versions fail closed. No old rows rewritten. See character-media.md; CI pending.

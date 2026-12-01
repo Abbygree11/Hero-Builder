@@ -16,9 +16,12 @@ var initialMigration string
 //go:embed migrations/005_builder_documents.sql
 var builderMigration string
 
-const databaseVersion = 5
+//go:embed migrations/006_character_media.sql
+var mediaMigration string
 
-// Migrate initializes baseline 4 and upgrades it to 5 atomically under an advisory lock.
+const databaseVersion = 6
+
+// Migrate initializes baseline 4 and upgrades it through 5 and 6 atomically under an advisory lock.
 // Existing documents and receipts remain untouched; unknown histories fail closed.
 func Migrate(ctx context.Context, db *sql.DB) error {
 	tx, err := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
@@ -33,10 +36,10 @@ func Migrate(ctx context.Context, db *sql.DB) error {
 		return err
 	}
 	var count, latest, known int
-	if err := tx.QueryRowContext(ctx, "SELECT count(*), coalesce(max(version), 0), count(*) FILTER (WHERE version IN (4,5)) FROM schema_migrations").Scan(&count, &latest, &known); err != nil {
+	if err := tx.QueryRowContext(ctx, "SELECT count(*), coalesce(max(version), 0), count(*) FILTER (WHERE version IN (4,5,6)) FROM schema_migrations").Scan(&count, &latest, &known); err != nil {
 		return err
 	}
-	if count != known || !((latest == 0 && count == 0) || (latest == 4 && count == 1) || (latest == databaseVersion && count == 2)) {
+	if count != known || !((latest == 0 && count == 0) || (latest == 4 && count == 1) || (latest == 5 && count == 2) || (latest == databaseVersion && count == 3)) {
 		return fmt.Errorf("unsupported database schema history (latest %d)", latest)
 	}
 	if latest == 0 {
@@ -50,6 +53,15 @@ func Migrate(ctx context.Context, db *sql.DB) error {
 	}
 	if latest == 4 {
 		if _, err := tx.ExecContext(ctx, builderMigration); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "INSERT INTO schema_migrations(version) VALUES (5)"); err != nil {
+			return err
+		}
+		latest = 5
+	}
+	if latest == 5 {
+		if _, err := tx.ExecContext(ctx, mediaMigration); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, "INSERT INTO schema_migrations(version) VALUES ($1)", databaseVersion); err != nil {
