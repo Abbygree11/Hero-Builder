@@ -18,7 +18,7 @@ type StarterChoices struct {
 	Languages         []string                    `json:"languages,omitempty"`
 	SkillReplacements map[check.Skill]check.Skill `json:"skillReplacements,omitempty"`
 	MagicInitiate     *magic.MagicInitiateChoices `json:"magicInitiate,omitempty"`
-	Equipment         *StarterEquipmentChoices   `json:"equipment,omitempty"`
+	Equipment         *StarterEquipmentChoices    `json:"equipment,omitempty"`
 }
 
 type StarterChoicePreview struct {

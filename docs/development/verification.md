@@ -468,3 +468,4 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - Третий коммит: Magic Initiate background list/ability/choices, 2024 spell catalog v3, free cast and slot cast in same action ledger, restore and recovery, fighter without slots, rejection tests. Общий CI ожидается.
 
 - Четвертый коммит: creation-only equipment and gold entitlements from first class/background, 2024 packages, 2014 Acolyte prayer choice, explicit Pending/Missing, codec and quantities tests. Локальные полные проверки не запускались; общий CI ожидается.
+- Initial integrated CI 46646209410 failure at Formatting (starter_choices.go); corrected equipment field alignment using local gofmt snippet. Vet/tests not run in that attempt; retry required.
