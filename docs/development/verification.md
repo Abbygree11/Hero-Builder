@@ -497,3 +497,7 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - Tests: temp HP absorption, zero/instant death, natural death save 1/20, tracked duplicate rejection, stored evidence validation; Memory/Postgres weapon miss/critical ammo spend, failed damage faces atomicity, replay/ownership and life persistence. Full local checks unavailable; integrated CI pending.
 - Initial integrated CI 46657177762 stopped at Formatting (starter_combat_command_test.go); corrected field alignment using local gofmt snippet. Vet/tests not run in that attempt; retry required.
 - Retry CI 46657391378 passed formatting/vet and character tests, failed Memory/Postgres combat fixture 2024: DEX 12 + Heavy longbow correctly requires two d20. Updated fixture to confirm disadvantage and supply both faces (including two natural 20s for critical); no rules change. Retry required.
+
+## 2026-12-01 — scope clarification
+- #89 corrected head 277d804adae585527348ba23ba7f57e95110683f, CI 46657789011 completed/success, merge 8e58e12d21440020350cb0d3839689a82e9b0cc7.
+- Documentation-only scope update: user-confirmed smart sheet, no VTT/encounter dependency. Existing tests and code preserved; no new runtime behavior claimed. CI pending.
