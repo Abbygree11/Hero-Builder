@@ -161,3 +161,6 @@ PR #85: head e30629a09d0b4b5499fb5da6319102b34bea7461, Go CI 46649328532 success
 
 ## HB-013R4C — сохраненные игровые операции
 PR #86: head 5ddc9b0342dc09cf9e9434fb13a748737f1f6e0d, Go CI 46650411053 success, merge 441f3ff26999ed5aca6e38d8cfb3d8ee17061680. New group: persisted tracked/untracked transitions, ordered turns/explicit seconds, Stonecunning and completed rest, wizard/MI spell spending, shared receipt-guarded internal session commands. CI pending. No public activation, no automatic spell effects or combat scheduler. Next equipment acquisition/selection and advancement, durable attack integration.
+
+## HB-013R4D — фактический инвентарь и повышение уровня
+PR #87: head 798ce4f109d251c41a78f49b41174f11f73f2c4f, Go CI 46653261944 success, merge 0330fe4e310c96ada571e9ea1a9154ede1b8d1eb. New group: canonical profile-specific acquisition with confirmed total CP, removal and armor/shield selection, persisted one-level advancement with trusted resize policies and spell choices, owner/revision/receipt guards. CI pending. No public activation or market. Next persisted weapon attacks with durable result/target boundary, life-state commands and gameplay wire/readiness.

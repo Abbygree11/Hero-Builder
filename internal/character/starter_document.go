@@ -138,7 +138,7 @@ func (d Document) savedStarter() SavedStarterBuild {
 
 // ProjectStarterDocument reconstructs the trusted session and actual AC from
 // current owned items. Initial grants are used only to validate provenance
-// in this bounded initial-inventory subset, never to fill missing items.
+// for issued items; acquired items use their exact profile template. Never refills.
 func ProjectStarterDocument(d Document) (StarterDocumentView, error) {
 	if d.Schema != BuilderDocumentSchema || d.Starter == nil {
 		return StarterDocumentView{}, fmt.Errorf("initialized starter document required")
@@ -176,18 +176,22 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 			return StarterDocumentView{}, err
 		}
 	}
-	// Until acquisition/purchase is implemented, current inventory is a
-	// subset of the issued starting instances, with independent quantities.
 	issued := map[string]inventory.Instance{}
 	for _, item := range v.Preview.CreationEquipment.Items {
 		issued[item.ID] = item
 	}
 	owned := map[string]bool{}
 	for _, item := range s.Items {
+		if err := item.Validate(); err != nil || owned[item.ID] {
+			return StarterDocumentView{}, fmt.Errorf("invalid or duplicate starter item")
+		}
 		original, ok := issued[item.ID]
-		if err := item.Validate(); err != nil || !ok || owned[item.ID] || item.Quantity > original.Quantity ||
-			!reflect.DeepEqual(item.Origin, original.Origin) || item.Customized || !reflect.DeepEqual(item.Details, original.Details) {
-			return StarterDocumentView{}, fmt.Errorf("invalid or unissued starter item")
+		if ok {
+			if item.Quantity > original.Quantity || !reflect.DeepEqual(item.Origin, original.Origin) || item.Customized || !reflect.DeepEqual(item.Details, original.Details) {
+				return StarterDocumentView{}, fmt.Errorf("invalid issued starter item")
+			}
+		} else if err := validateAcquiredStarterItem(d.Profile, item); err != nil {
+			return StarterDocumentView{}, err
 		}
 		owned[item.ID] = true
 	}

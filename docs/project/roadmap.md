@@ -128,3 +128,5 @@ HB-013R4: #84 green/merged; первый блок постоянной инте�
 HB-013R4B: #85 green/merged; actual starter state in the same schema5 record, one-time initialization and internal receipt-guarded transitions. CI pending. Public API v5 remains draft-only; profile activation waits for actual supported rules and strict gameplay API. No parallel store.
 
 HB-013R4C: #86 green/merged; persisted session commands for time, turn, rest, Stonecunning and spell costs, CI pending. Next actual inventory and advancement, weapon transactions and readiness/wire/API.
+
+HB-013R4D: #87 green/merged; actual canonical inventory and level-up transactions with preserved balances/initial history, CI pending. Next durable weapon outcomes, remaining life operations and gameplay wire/readiness. I18N before first working UI.

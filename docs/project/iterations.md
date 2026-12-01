@@ -133,3 +133,5 @@ HB-013R4A: persistent builder drafts, three commits (Document variant, additive 
 HB-013R4B: schema5 optional initialized starter state + internal verification transaction with manual HP and Second Wind, original choices once, creation gaps, actual resources/coins/inventory, replay and guards. CI pending; no public gameplay.
 
 HB-013R4C: two functional commits: document time/turn/rest/origin transitions; cast costs and shared internal session command transaction with Memory/Postgres replay tests. CI pending. Planned profiles unchanged.
+
+HB-013R4D: two commits (canonical acquisition/removal/equipment, level advancement with prepared additions), Memory/Postgres tests, rules checked 2014/2024. CI pending; no public gameplay.

@@ -1,0 +1,88 @@
+package application
+
+import (
+	"context"
+	"errors"
+	"reflect"
+	"testing"
+
+	"github.com/Abbygree11/Hero-Builder/internal/character"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+func testStarterInventory(t *testing.T, store Store) {
+	t.Helper()
+	ctx := context.Background()
+	s := New(store)
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		id := "inventory-" + string(edition)
+		d := completeApplicationDraft(edition)
+		p := d.Progression.Profile
+		if _, err := s.CreateBuilderDraft(ctx, "owner", "create", id, "Hero", d); err != nil {
+			t.Fatal(err)
+		}
+		initial, err := s.ExecuteStarterForVerification(ctx, "owner", id, StarterVerificationCommand{OperationID: "init", ExpectedRevision: 1, Profile: p, Kind: InitializeStarter})
+		if err != nil {
+			t.Fatal(err)
+		}
+		buy := StarterInventoryCommand{OperationID: "buy", ExpectedRevision: 2, Profile: p, Change: character.StarterInventoryChange{Acquire: &character.StarterItemAcquisition{CatalogID: "srd-starter-gear", ItemID: "chain-mail", Quantity: 1, TotalCP: 7500}}}
+		r, err := s.ExecuteStarterInventoryForVerification(ctx, "owner", id, buy)
+		if err != nil || r.Revision != 3 || r.Document.Starter.CoinsCP != initial.Document.Starter.CoinsCP-7500 || len(r.Document.Starter.Items) != len(initial.Document.Starter.Items)+1 {
+			t.Fatal(r, err)
+		}
+		armorID := r.Document.Starter.Items[len(r.Document.Starter.Items)-1].ID
+		if replay, err := s.ExecuteStarterInventoryForVerification(ctx, "owner", id, buy); err != nil || !reflect.DeepEqual(replay, r) {
+			t.Fatal(replay, err)
+		}
+		equip := StarterInventoryCommand{OperationID: "equip", ExpectedRevision: 3, Profile: p, Change: character.StarterInventoryChange{Equip: &character.StarterEquipmentSelection{ArmorID: armorID}}}
+		r, err = s.ExecuteStarterInventoryForVerification(ctx, "owner", id, equip)
+		if err != nil {
+			t.Fatal(err)
+		}
+		v, err := character.ProjectStarterDocument(r.Document)
+		if err != nil || v.AC.AC != 17 {
+			t.Fatal(v, err)
+		}
+		bad := buy
+		bad.OperationID, bad.ExpectedRevision = "too-expensive", 4
+		bad.Change.Acquire = &character.StarterItemAcquisition{CatalogID: "srd-weapons", ItemID: "longsword", Quantity: 1, TotalCP: r.Document.Starter.CoinsCP + 1}
+		if _, err := s.ExecuteStarterInventoryForVerification(ctx, "owner", id, bad); !errors.Is(err, ErrInvalid) {
+			t.Fatal(err)
+		}
+		remove := StarterInventoryCommand{OperationID: "remove", ExpectedRevision: 4, Profile: p, Change: character.StarterInventoryChange{Remove: &character.StarterItemRemoval{InstanceID: armorID, Quantity: 1}}}
+		if _, err := s.ExecuteStarterInventoryForVerification(ctx, "other", id, remove); !errors.Is(err, ErrNotFound) {
+			t.Fatal(err)
+		}
+		r, err = s.ExecuteStarterInventoryForVerification(ctx, "owner", id, remove)
+		if err != nil || r.Document.Starter.ArmorID != "" || r.Document.Starter.CoinsCP != initial.Document.Starter.CoinsCP-7500 || !reflect.DeepEqual(r.Document.Starter.Items, initial.Document.Starter.Items) {
+			t.Fatal(r, err)
+		}
+		ammo := StarterInventoryCommand{OperationID: "ammo", ExpectedRevision: 5, Profile: p, Change: character.StarterInventoryChange{Acquire: &character.StarterItemAcquisition{CatalogID: "srd-ammunition", ItemID: "arrow", Quantity: 20, TotalCP: 100}}}
+		r, err = s.ExecuteStarterInventoryForVerification(ctx, "owner", id, ammo)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ammoID := r.Document.Starter.Items[len(r.Document.Starter.Items)-1].ID
+		spend := StarterInventoryCommand{OperationID: "spend-ammo", ExpectedRevision: 6, Profile: p, Change: character.StarterInventoryChange{Remove: &character.StarterItemRemoval{InstanceID: ammoID, Quantity: 2}}}
+		r, err = s.ExecuteStarterInventoryForVerification(ctx, "owner", id, spend)
+		if err != nil || r.Document.Starter.Items[len(r.Document.Starter.Items)-1].Quantity != 18 {
+			t.Fatal(r, err)
+		}
+		if _, err := s.ExecuteStarterInventoryForVerification(ctx, "owner", id, buy); err != nil {
+			t.Fatal(err)
+		}
+		current, err := s.LoadStarterForVerification(ctx, "owner", id)
+		if err != nil || !reflect.DeepEqual(current, r) {
+			t.Fatal(current, err)
+		}
+	}
+}
+
+func TestStarterInventoryMemory(t *testing.T) {
+	testStarterInventory(t, NewMemoryStore())
+}
+
+func TestStarterInventoryPostgres(t *testing.T) {
+	db, _ := postgresFixture(t)
+	testStarterInventory(t, NewPostgresStore(db))
+}
