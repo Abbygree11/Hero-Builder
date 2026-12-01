@@ -57,6 +57,10 @@ func testPersistedCombat(t *testing.T, store Store) {
 			Mode:   weapon.Ranged, Hands: 2, Distance: 20, Eligible: true,
 			Attack: roll.Faces{D20: []int{1}},
 		}}
+		if edition == ruleset.DnD2024 {
+			// DEX 12 incurs the 2024 Heavy ranged weapon disadvantage.
+			attack.Weapon.Attack.D20 = []int{1, 15}
+		}
 		run := func(c StarterCombatCommand) Result {
 			t.Helper()
 			out, err := s.ExecuteStarterCombatForVerification(ctx, "owner", id, c)
@@ -67,7 +71,7 @@ func testPersistedCombat(t *testing.T, store Store) {
 		}
 		r = run(attack)
 		miss := r
-		if r.Document.Starter.LastWeaponAttack.Outcome.Kind != inventory.AttackMiss || r.Document.Starter.Items[len(r.Document.Starter.Items)-1].Quantity != 1 || r.Document.Starter.Turn.MainAvailable {
+		if r.Document.Starter.LastWeaponAttack.Outcome.Kind != inventory.AttackMiss || r.Document.Starter.LastWeaponAttack.Outcome.Roll.Disadvantage != (edition == ruleset.DnD2024) || r.Document.Starter.Items[len(r.Document.Starter.Items)-1].Quantity != 1 || r.Document.Starter.Turn.MainAvailable {
 			t.Fatal(r)
 		}
 		if replay := run(attack); !reflect.DeepEqual(replay, miss) {
@@ -81,6 +85,9 @@ func testPersistedCombat(t *testing.T, store Store) {
 		session(StarterSessionCommand{OperationID: "turn2", Turn: &StarterTurnCommand{Sequence: 2, Owner: id, Movement: 25}})
 		attack.OperationID, attack.ExpectedRevision = "critical", r.Revision
 		attack.Weapon.Attack.D20 = []int{20}
+		if edition == ruleset.DnD2024 {
+			attack.Weapon.Attack.D20 = []int{20, 20}
+		}
 		attack.Weapon.Target.AC = 15
 		if _, err := s.ExecuteStarterCombatForVerification(ctx, "owner", id, attack); !errors.Is(err, ErrInvalid) {
 			t.Fatal("missing damage faces accepted", err)
