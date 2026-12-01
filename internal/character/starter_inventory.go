@@ -136,6 +136,9 @@ func ApplyStarterInventory(d Document, change StarterInventoryChange, acquisitio
 		}
 		if r.Quantity == s.Items[at].Quantity {
 			s.Items = slices.Delete(s.Items, at, at+1)
+			if len(s.Items) == 0 {
+				s.Items = nil
+			}
 			if s.ArmorID == r.InstanceID {
 				s.ArmorID = ""
 			}
