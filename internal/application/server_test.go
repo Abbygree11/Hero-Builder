@@ -59,6 +59,18 @@ func TestServerConfig(t *testing.T) {
 	}
 }
 
+func TestStarterPreviewConfig(t *testing.T) {
+	c := testServerConfig()
+	c.StarterPreview = true
+	if c.Validate() == nil {
+		t.Fatal("preview enabled outside development")
+	}
+	c.Development = true
+	if err := c.Validate(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestServerAssembly(t *testing.T) {
 	db, _ := postgresFixture(t)
 	c := testServerConfig()
@@ -87,6 +99,7 @@ func TestServerAssembly(t *testing.T) {
 		{"GET", "/", "app.example", 200},
 		{"GET", "/auth/me", "app.example", 401},
 		{"GET", "/api/v4/characters/char", "app.example", 401},
+		{"GET", "/api/v5/characters/char/starter-preview", "app.example", 404},
 		{"POST", "/auth/login", "app.example", 403},
 		{"GET", "/healthz", "other.example", 400},
 		{"GET", "/unknown", "app.example", 404},

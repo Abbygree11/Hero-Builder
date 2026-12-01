@@ -1,0 +1,126 @@
+package application
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/Abbygree11/Hero-Builder/internal/character"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+func TestPreviewStrictPayload(t *testing.T) {
+	for _, raw := range []string{
+		`{"d20":true,"advantage":false,"disadvantage":false,"count":0,"sides":0,"flat":"0","extra":1}`,
+		`{"d20":true,"advantage":false,"disadvantage":false,"count":0,"sides":0,"flat":0}`,
+		`{"d20":true,"advantage":false,"disadvantage":false,"count":0,"sides":0,"flat":"0","d20Faces":[null]}`,
+		`{"d20":true,"advantage":false,"disadvantage":false,"count":0,"sides":0,"flat":"0","d20Faces":[1.0]}`,
+	} {
+		if _, _, err := previewFreeRoll(json.RawMessage(raw)); err == nil {
+			t.Fatal("accepted malformed roll", raw)
+		}
+	}
+	if _, _, err := previewWeapon(json.RawMessage(`{"confirmed":true,"itemId":"x","mode":"melee","hands":1,"distance":5,"advantage":false,"disadvantage":false,"targetId":"other"}`)); err == nil {
+		t.Fatal("accepted target identity")
+	}
+}
+
+func TestStarterPreviewHTTP(t *testing.T) {
+	db, _ := postgresFixture(t)
+	ctx := context.Background()
+	p := &fakeIdentity{subject: "first"}
+	auth := NewAuthService(NewPostgresAuthStore(db), p, time.Now)
+	login := func(subject string) *http.Cookie {
+		t.Helper()
+		p.subject = subject
+		a, err := auth.Start(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := auth.Complete(ctx, p.state, a.BrowserToken, "valid")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return &http.Cookie{Name: "__Host-hb_session", Value: res.Token}
+	}
+	first, second := login("first"), login("second")
+	h, err := NewAuthHTTP(auth, "https://app.example", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	api, err := NewCharacterHTTP(New(NewPostgresStore(db)), h)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	api.Register(mux)
+	api.RegisterStarterPreview(mux)
+	call := func(method, path, body, origin string, c *http.Cookie) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, "https://app.example"+path, strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Origin", origin)
+		r.Header.Set("X-Owner-ID", "other")
+		if c != nil {
+			r.AddCookie(c)
+		}
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		return w
+	}
+	check := func(w *httptest.ResponseRecorder, status int, fragment string) {
+		t.Helper()
+		if w.Code != status || !strings.Contains(w.Body.String(), fragment) {
+			t.Fatalf("status %d want %d, body %s", w.Code, status, w.Body.String())
+		}
+	}
+	const origin = "https://app.example"
+	const base = "/api/v5/characters"
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		id := "preview-" + string(edition)
+		d := completeApplicationDraft(edition)
+		draft, err := character.EncodeBuilderDraft(d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		profile, err := json.Marshal(d.Progression.Profile)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd := func(op, rev, kind, payload string) string {
+			return `{"version":1,"operationId":"` + op + `","expectedRevision":"` + rev + `","profile":` + string(profile) + `,"kind":"` + kind + `","payload":` + payload + `}`
+		}
+		create := `{"version":5,"operationId":"create","id":"` + id + `","name":"Hero","draft":` + string(draft) + `}`
+		check(call("POST", base, create, origin, first), 200, `"revision":"1"`)
+		sheet := base + "/" + id + "/starter-preview"
+		path := sheet + "/commands"
+		init := cmd("init", "1", "initialize", `{"confirmed":true}`)
+		check(call("GET", sheet, "", "", first), 404, "not_found")
+		check(call("POST", path, init, origin, nil), 401, "")
+		check(call("POST", path, init, "https://other.example", first), 403, "")
+		check(call("POST", path, init, origin, second), 404, "not_found")
+		check(call("POST", path, init, origin, first), 200, `"coverage":"starter_partial"`)
+		check(call("GET", sheet, "", "", second), 404, "not_found")
+		check(call("GET", sheet, "", "", first), 200, `"revision":"2"`)
+		check(call("POST", path, init, origin, first), 200, `"revision":"2"`)
+		free := cmd("roll", "2", "free_roll", `{"d20":true,"advantage":false,"disadvantage":false,"count":0,"sides":0,"flat":"3"}`)
+		rolled := call("POST", path, free, origin, first)
+		check(rolled, 200, `"source":"digital"`)
+		replay := call("POST", path, free, origin, first)
+		if replay.Code != 200 || replay.Body.String() != rolled.Body.String() {
+			t.Fatal("replay changed digital result", replay.Body.String())
+		}
+		check(call("POST", path, strings.Replace(free, `"flat":"3"`, `"flat":"4"`, 1), origin, first), 409, "operation_reuse")
+		check(call("POST", path, cmd("stale", "2", "tracking", `{"confirmed":true,"mode":"tracked"}`), origin, first), 409, `"currentRevision":"3"`)
+		check(call("POST", path, cmd("track", "3", "tracking", `{"confirmed":true,"mode":"tracked"}`), origin, first), 200, `"phase":"not_started"`)
+		check(call("POST", path, cmd("bad", "4", "start_turn", `{"confirmed":true,"sequence":"1","movement":25,"owner":"other"}`), origin, first), 400, "invalid_request")
+		check(call("POST", path, cmd("turn", "4", "start_turn", `{"confirmed":true,"sequence":"1","movement":25}`), origin, first), 200, `"phase":"own_turn"`)
+		check(call("POST", path, cmd("spend", "5", "spend_action", `{"confirmed":true,"cost":"attack_part","distance":0}`), origin, first), 200, `"attacksRemaining":0`)
+		check(call("POST", path, cmd("end", "6", "end_turn", `{"confirmed":true}`), origin, first), 200, `"phase":"between_turns"`)
+		check(call("POST", path, strings.Repeat("x", 65537), origin, first), 413, "body_too_large")
+		check(call("GET", sheet, "", "", first), 200, `"revision":"7"`)
+	}
+}

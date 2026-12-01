@@ -1,0 +1,34 @@
+# Starter preview HTTP v1
+
+Limited development integration, not production-ready or full D&D. HB_STARTER_PREVIEW=true requires HB_DEVELOPMENT=true; default false. NewServer registers the routes only in that case, loopback and existing Host/auth/Origin controls remain. Exact registered 2014/2024 v1 profiles remain planned, response coverage starter_partial. No campaign, external target entity or network combat. No schema migration.
+
+GET /api/v5/characters/{id}/starter-preview returns StarterSheet v1 at current revision, 404 for a draft or another owner. POST /api/v5/characters/{id}/starter-preview/commands accepts JSON {version:1,operationId,expectedRevision,profile,kind,payload}; exact profile triple, revision decimal string, owner from session, URL-safe id, 64 KiB. Each operation has an exact case-sensitive key allowlist; no null/duplicate/unknown fields. All fields required unless noted; int64 decimal strings, small counts/distances/faces JSON integer. Each operation except free_roll requires confirmed:true. This is manual confirmation of outside-table facts, not permission to override trusted catalogs or maxima. Receipt replay returns original revision and sheet, not new RNG; clients refresh after stale replay. Existing error codes and CSRF middleware. HTTP error status 503 on unexpected post-commit projection failure; retry original operation.
+
+Operations (payload keys besides confirmed):
+
+| kind | fields |
+|---|---|
+| initialize | none |
+| set_current_hp | value decimal |
+| second_wind | face integer |
+| tracking | mode tracked/untracked |
+| start_turn | sequence decimal, movement integer (confirmed actual allowance) |
+| end_turn | none |
+| spend_action | cost, distance integer (0 except movement) |
+| advance_time | sequence, seconds decimal |
+| stonecunning | none |
+| cast | accessId, poolId (empty for at-will), reactionConfirmed bool |
+| damage | amount decimal, critical bool (already mitigated) |
+| heal | amount decimal |
+| temporary_hp | amount decimal, replace bool |
+| stabilize | none |
+| death_save | advantage, disadvantage bool, flat decimal, optional faces array (absent digital) |
+| free_roll | d20, advantage, disadvantage bool, count, sides integer (both 0 for no extra dice), flat decimal, optional d20Faces/diceFaces arrays (neither present means digital); no confirmed key |
+| weapon_attack | itemId, mode, hands, distance, advantage, disadvantage; optional otherItemId, ammunitionItemId, stat, closeEnemy, lightExtra, useNick, applyStyle, useMastery, tacticalReplace, targetAc positive decimal, attackFaces, damageFaces, rerolls. No target ID or target creature properties. Absent attackFaces means digital (no manual damage/rerolls). Manual attack faces d20 only; damage/rerolls validated by existing rules. |
+| acquire_item | catalogId, itemId, quantity, totalCp decimal |
+| remove_item | instanceId, quantity decimal |
+| equip | armorId, shieldId (empty means unequip) |
+
+Free roll supports one extra dice pool plus a flat modifier and optional d20, not the full internal arbitrary formula. Confirmed movement and externally resolved modifiers remain user input; full conditional effects not inferred. No new resource grants except confirmed canonical item acquisition. Spell cast confirms cost, not applied effects. No target mutation. Weapon execution currently requires tracked own turn. Known AC 1..1000 or omitted; no external creature-only mastery effects inferred. Rest, advancement, contextual previews, automatic checks from sheet IDs, generic manual resource correction and further catalog coverage still pending. No new production readiness claim.
+
+Tests: strict malformed payload, both editions Postgres real-session HTTP auth/CSRF/owner/replay/revision/turn/body limit; default disabled server route. CI pending.

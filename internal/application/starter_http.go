@@ -1,0 +1,413 @@
+package application
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"strconv"
+
+	"github.com/Abbygree11/Hero-Builder/internal/character"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/dice"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/weapon"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+const starterPreviewWireVersion = 1
+
+// RegisterStarterPreview is deliberately separate from Register. Only an
+// explicitly enabled development server exposes this partial rules slice.
+func (h *CharacterHTTP) RegisterStarterPreview(mux *http.ServeMux) {
+	mux.Handle("GET /api/v5/characters/{id}/starter-preview", h.auth.Require(http.HandlerFunc(h.loadStarterPreview)))
+	mux.Handle("POST /api/v5/characters/{id}/starter-preview/commands", h.auth.Require(http.HandlerFunc(h.executeStarterPreview)))
+}
+
+type previewCommand struct {
+	OperationID string
+	Revision    int64
+	Profile     ruleset.Ref
+	Kind        string
+	Payload     json.RawMessage
+}
+
+func decodePreviewProfile(raw json.RawMessage) (ruleset.Ref, error) {
+	f, err := apiObject(raw, "systemId", "editionId", "rulesetVersion")
+	if err != nil {
+		return ruleset.Ref{}, ErrInvalid
+	}
+	system, e1 := apiString(f["systemId"])
+	edition, e2 := apiString(f["editionId"])
+	version, e3 := apiString(f["rulesetVersion"])
+	p := ruleset.Ref{System: ruleset.SystemID(system), Edition: ruleset.EditionID(edition), Version: ruleset.Version(version)}
+	if _, err := ruleset.Resolve(p); e1 != nil || e2 != nil || e3 != nil || err != nil || (p.Edition != ruleset.DnD2014 && p.Edition != ruleset.DnD2024) {
+		return ruleset.Ref{}, ErrInvalid
+	}
+	return p, nil
+}
+
+func decodePreviewCommand(b []byte) (previewCommand, error) {
+	f, err := apiObject(b, "version", "operationId", "expectedRevision", "profile", "kind", "payload")
+	if err != nil || len(f) != 6 || string(f["version"]) != strconv.Itoa(starterPreviewWireVersion) {
+		return previewCommand{}, ErrInvalid
+	}
+	op, e1 := apiString(f["operationId"])
+	rev, e2 := apiDecimal(f["expectedRevision"])
+	profile, e3 := decodePreviewProfile(f["profile"])
+	kind, e4 := apiString(f["kind"])
+	if e1 != nil || e2 != nil || e3 != nil || e4 != nil || !builderID(op) || rev < 1 {
+		return previewCommand{}, ErrInvalid
+	}
+	return previewCommand{OperationID: op, Revision: rev, Profile: profile, Kind: kind, Payload: f["payload"]}, nil
+}
+
+// Strict helpers reject null, noncanonical numbers, unknown fields and
+// duplicate keys. Every operation defines its own allowed and required keys.
+type previewFields struct {
+	f   map[string]json.RawMessage
+	err error
+}
+
+func previewPayload(raw json.RawMessage, keys ...string) *previewFields {
+	f, err := apiObject(raw, keys...)
+	return &previewFields{f: f, err: err}
+}
+
+func (p *previewFields) has(key string) bool { return p.f[key] != nil }
+
+func (p *previewFields) str(key string) string {
+	v, err := apiString(p.f[key])
+	if err != nil {
+		p.err = ErrInvalid
+	}
+	return v
+}
+
+func (p *previewFields) decimal(key string) int64 {
+	v, err := apiDecimal(p.f[key])
+	if err != nil {
+		p.err = ErrInvalid
+	}
+	return v
+}
+
+func (p *previewFields) integer(key string) int {
+	raw := string(p.f[key])
+	v, err := strconv.ParseInt(raw, 10, 32)
+	if err != nil || strconv.FormatInt(v, 10) != raw {
+		p.err = ErrInvalid
+	}
+	return int(v)
+}
+
+func (p *previewFields) boolean(key string) bool {
+	switch string(p.f[key]) {
+	case "true":
+		return true
+	case "false":
+		return false
+	default:
+		p.err = ErrInvalid
+		return false
+	}
+}
+
+func (p *previewFields) faces(key string) []int {
+	raw := p.f[key]
+	var values []json.RawMessage
+	if len(raw) == 0 || raw[0] != '[' || json.Unmarshal(raw, &values) != nil || len(values) > roll.MaxDice {
+		p.err = ErrInvalid
+		return nil
+	}
+	var out []int
+	for _, v := range values {
+		n, err := strconv.ParseInt(string(v), 10, 32)
+		if err != nil || strconv.FormatInt(n, 10) != string(v) || n < 1 || n > dice.MaxSides {
+			p.err = ErrInvalid
+			return nil
+		}
+		out = append(out, int(n))
+	}
+	return out
+}
+
+func (p *previewFields) confirm() {
+	if !p.boolean("confirmed") {
+		p.err = ErrInvalid
+	}
+}
+
+func previewFreeRoll(raw json.RawMessage) (roll.Request, *roll.Faces, error) {
+	p := previewPayload(raw, "d20", "advantage", "disadvantage", "count", "sides", "flat", "d20Faces", "diceFaces")
+	q := roll.Request{D20: p.boolean("d20"), Advantage: p.boolean("advantage"), Disadvantage: p.boolean("disadvantage")}
+	flat := p.decimal("flat")
+	count, sides := p.integer("count"), p.integer("sides")
+	term := roll.Term{ID: "manual-modifier", Name: "Modifier", Flat: flat}
+	if count != 0 || sides != 0 {
+		term.ID, term.Name = "manual-dice", "Dice"
+		term.Dice = &dice.Pool{Count: count, Sides: sides}
+	}
+	if term.Dice != nil || flat != 0 || !q.D20 {
+		q.Terms = []roll.Term{term}
+	}
+	var faces *roll.Faces
+	if p.has("d20Faces") || p.has("diceFaces") {
+		faces = &roll.Faces{}
+		if q.D20 || p.has("d20Faces") {
+			faces.D20 = p.faces("d20Faces")
+		}
+		if term.Dice != nil || p.has("diceFaces") {
+			faces.Terms = map[string][]int{term.ID: p.faces("diceFaces")}
+		}
+	}
+	if p.err != nil || q.Validate() != nil {
+		return roll.Request{}, nil, ErrInvalid
+	}
+	return q, faces, nil
+}
+
+func previewWeapon(raw json.RawMessage) (character.StarterWeaponChange, bool, error) {
+	p := previewPayload(raw, "confirmed", "itemId", "otherItemId", "ammunitionItemId", "mode", "hands", "stat", "distance", "closeEnemy", "advantage", "disadvantage", "lightExtra", "useNick", "applyStyle", "useMastery", "tacticalReplace", "targetAc", "attackFaces", "damageFaces", "rerolls")
+	p.confirm()
+	c := character.StarterWeaponChange{
+		ItemID: p.str("itemId"), Mode: weapon.Kind(p.str("mode")), Hands: p.integer("hands"),
+		Distance: p.integer("distance"), Eligible: true,
+		Advantage: p.boolean("advantage"), Disadvantage: p.boolean("disadvantage"),
+	}
+	for key, dst := range map[string]*string{"otherItemId": &c.OtherItemID, "ammunitionItemId": &c.AmmunitionItemID} {
+		if p.has(key) {
+			*dst = p.str(key)
+		}
+	}
+	for key, dst := range map[string]*bool{"closeEnemy": &c.CloseEnemy, "lightExtra": &c.LightExtra, "useNick": &c.UseNick, "applyStyle": &c.Choice.ApplyStyle, "useMastery": &c.Choice.UseMastery} {
+		if p.has(key) {
+			*dst = p.boolean(key)
+		}
+	}
+	if p.has("stat") {
+		c.Stat = check.Stat(p.str("stat"))
+	}
+	if p.has("tacticalReplace") {
+		c.Choice.TacticalReplace = weapon.Mastery(p.str("tacticalReplace"))
+	}
+	c.Target.UnknownAC = true
+	if p.has("targetAc") {
+		ac := p.decimal("targetAc")
+		if ac <= 0 {
+			p.err = ErrInvalid
+		}
+		c.Target = character.WeaponTarget{AC: ac}
+	}
+	digital := !p.has("attackFaces")
+	if !digital {
+		c.Attack.D20 = p.faces("attackFaces")
+		if p.has("damageFaces") {
+			c.Damage = &character.WeaponDamageFaces{Initial: p.faces("damageFaces")}
+			if p.has("rerolls") {
+				c.Damage.Rerolls = p.faces("rerolls")
+			}
+		} else if p.has("rerolls") {
+			p.err = ErrInvalid
+		}
+	} else if p.has("damageFaces") || p.has("rerolls") {
+		p.err = ErrInvalid
+	}
+	if p.err != nil {
+		return character.StarterWeaponChange{}, false, ErrInvalid
+	}
+	return c, digital, nil
+}
+
+// The preview adapter only translates explicit player confirmations into
+// existing typed transitions. It never accepts a storage document, actor
+// identity, arbitrary grants, trusted rule formulas or a target entity.
+func (s *Service) executePreview(ctx context.Context, owner, id string, c previewCommand) (Result, error) {
+	v := StarterVerificationCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile}
+	session := StarterSessionCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile}
+	combat := StarterCombatCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile}
+	inv := StarterInventoryCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile}
+	var p *previewFields
+	switch c.Kind {
+	case "initialize":
+		p = previewPayload(c.Payload, "confirmed")
+		p.confirm()
+		v.Kind = InitializeStarter
+	case "set_current_hp":
+		p = previewPayload(c.Payload, "confirmed", "value")
+		p.confirm()
+		v.Kind, v.Value = StarterManualHP, p.decimal("value")
+	case "second_wind":
+		p = previewPayload(c.Payload, "confirmed", "face")
+		p.confirm()
+		v.Kind, v.Face, v.Eligible = StarterSecondWind, p.integer("face"), true
+	case "tracking":
+		p = previewPayload(c.Payload, "confirmed", "mode")
+		p.confirm()
+		mode := action.Mode(p.str("mode"))
+		session.Tracking = &mode
+	case "start_turn":
+		p = previewPayload(c.Payload, "confirmed", "sequence", "movement")
+		p.confirm()
+		session.Turn = &StarterTurnCommand{Sequence: p.decimal("sequence"), Movement: p.integer("movement")}
+	case "end_turn":
+		p = previewPayload(c.Payload, "confirmed")
+		p.confirm()
+		yes := true
+		session.EndTurn = &yes
+	case "spend_action":
+		p = previewPayload(c.Payload, "confirmed", "cost", "distance")
+		p.confirm()
+		session.ManualSpend = &character.StarterManualSpend{Cost: action.Cost(p.str("cost")), Distance: p.integer("distance"), Confirmed: true}
+	case "advance_time":
+		p = previewPayload(c.Payload, "confirmed", "sequence", "seconds")
+		p.confirm()
+		session.Time = &StarterTimeCommand{Sequence: p.decimal("sequence"), Seconds: p.decimal("seconds")}
+	case "stonecunning":
+		p = previewPayload(c.Payload, "confirmed")
+		p.confirm()
+		yes := true
+		session.Stonecunning = &yes
+	case "cast":
+		p = previewPayload(c.Payload, "confirmed", "accessId", "poolId", "reactionConfirmed")
+		p.confirm()
+		session.Cast = &StarterCastCommand{AccessID: p.str("accessId"), PoolID: p.str("poolId"), Gate: action.Gate{Eligible: true, ReactionConfirmed: p.boolean("reactionConfirmed")}}
+	case "damage":
+		p = previewPayload(c.Payload, "confirmed", "amount", "critical")
+		p.confirm()
+		combat.Life = &character.StarterLifeChange{Damage: &character.StarterDamage{Amount: p.decimal("amount"), Critical: p.boolean("critical")}}
+	case "heal":
+		p = previewPayload(c.Payload, "confirmed", "amount")
+		p.confirm()
+		n := p.decimal("amount")
+		combat.Life = &character.StarterLifeChange{Healing: &n}
+	case "temporary_hp":
+		p = previewPayload(c.Payload, "confirmed", "amount", "replace")
+		p.confirm()
+		choice := health.KeepTemporary
+		if p.boolean("replace") {
+			choice = health.ReplaceTemporary
+		}
+		combat.Life = &character.StarterLifeChange{Temporary: &character.StarterTemporary{Amount: p.decimal("amount"), Choice: choice}}
+	case "stabilize":
+		p = previewPayload(c.Payload, "confirmed")
+		p.confirm()
+		combat.Life = &character.StarterLifeChange{Stabilize: true}
+	case "death_save":
+		p = previewPayload(c.Payload, "confirmed", "advantage", "disadvantage", "flat", "faces")
+		p.confirm()
+		q := roll.Request{D20: true, Advantage: p.boolean("advantage"), Disadvantage: p.boolean("disadvantage")}
+		if flat := p.decimal("flat"); flat != 0 {
+			q.Terms = []roll.Term{{ID: "manual-modifier", Name: "Modifier", Flat: flat}}
+		}
+		input := character.StarterDeathSave{Request: q}
+		combat.Digital = !p.has("faces")
+		if !combat.Digital {
+			input.Faces.D20 = p.faces("faces")
+		}
+		combat.Life = &character.StarterLifeChange{DeathSave: &input}
+	case "weapon_attack":
+		input, digital, err := previewWeapon(c.Payload)
+		if err != nil {
+			return Result{}, err
+		}
+		combat.Weapon, combat.Digital = &input, digital
+		return s.ExecuteStarterCombatForVerification(ctx, owner, id, combat)
+	case "free_roll":
+		q, faces, err := previewFreeRoll(c.Payload)
+		if err != nil {
+			return Result{}, err
+		}
+		return s.ExecuteStarterRollForVerification(ctx, owner, id, StarterRollCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, Request: q, Faces: faces})
+	case "acquire_item":
+		p = previewPayload(c.Payload, "confirmed", "catalogId", "itemId", "quantity", "totalCp")
+		p.confirm()
+		inv.Change.Acquire = &character.StarterItemAcquisition{CatalogID: p.str("catalogId"), ItemID: p.str("itemId"), Quantity: p.decimal("quantity"), TotalCP: p.decimal("totalCp")}
+	case "remove_item":
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "quantity")
+		p.confirm()
+		inv.Change.Remove = &character.StarterItemRemoval{InstanceID: p.str("instanceId"), Quantity: p.decimal("quantity")}
+	case "equip":
+		p = previewPayload(c.Payload, "confirmed", "armorId", "shieldId")
+		p.confirm()
+		inv.Change.Equip = &character.StarterEquipmentSelection{ArmorID: p.str("armorId"), ShieldID: p.str("shieldId")}
+	default:
+		return Result{}, ErrInvalid
+	}
+	if p.err != nil {
+		return Result{}, ErrInvalid
+	}
+	switch {
+	case v.Kind != "":
+		return s.ExecuteStarterForVerification(ctx, owner, id, v)
+	case combat.Life != nil:
+		return s.ExecuteStarterCombatForVerification(ctx, owner, id, combat)
+	case inv.Change.Acquire != nil || inv.Change.Remove != nil || inv.Change.Equip != nil:
+		return s.ExecuteStarterInventoryForVerification(ctx, owner, id, inv)
+	default:
+		return s.ExecuteStarterSessionForVerification(ctx, owner, id, session)
+	}
+}
+
+func (h *CharacterHTTP) loadStarterPreview(w http.ResponseWriter, r *http.Request) {
+	owner, ok := OwnerFromContext(r.Context())
+	if !ok {
+		authFailure(w, ErrUnauthenticated)
+		return
+	}
+	id := r.PathValue("id")
+	if !apiCharacterID(id) {
+		apiFailure(w, ErrInvalid)
+		return
+	}
+	v, err := h.service.LoadStarterSheetForVerification(r.Context(), owner, id)
+	if err != nil {
+		apiFailure(w, err)
+		return
+	}
+	writeStarterPreview(w, v)
+}
+
+func writeStarterPreview(w http.ResponseWriter, v character.StarterSheet) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		apiError(w, 503, "service_unavailable", "")
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(b)
+}
+
+func (h *CharacterHTTP) executeStarterPreview(w http.ResponseWriter, r *http.Request) {
+	owner, ok := OwnerFromContext(r.Context())
+	if !ok {
+		authFailure(w, ErrUnauthenticated)
+		return
+	}
+	id := r.PathValue("id")
+	if !apiCharacterID(id) {
+		apiFailure(w, ErrInvalid)
+		return
+	}
+	b, ok := readAPIBody(w, r, 64<<10)
+	if !ok {
+		return
+	}
+	c, err := decodePreviewCommand(b)
+	if err != nil {
+		apiFailure(w, err)
+		return
+	}
+	out, err := h.service.executePreview(r.Context(), owner, id, c)
+	if err != nil {
+		apiFailure(w, err)
+		return
+	}
+	v, err := character.ProjectStarterSheet(out.Document, out.Revision)
+	if err != nil {
+		apiError(w, 503, "service_unavailable", "")
+		return
+	}
+	writeStarterPreview(w, v)
+}

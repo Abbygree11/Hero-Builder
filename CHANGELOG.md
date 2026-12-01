@@ -242,3 +242,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-013R4F: digital weapon/death-save and free rolls with original faces, source and recent personal history (50 entries, 512 KiB); owner/revision/receipt checks before RNG, no public activation. CI pending.
 
 - HB-013R4F: versioned StarterSheet read projection, owner-scoped internal service, actual balances, profile keys, exact decimal int64 and personal history. No public activation; CI pending.
+
+- HB-013R4F: opt-in development-only authenticated starter preview API with strict per-operation payloads, current sheet projection, receipts, life, personal action budget, rolls, cast and inventory. Ruleset status remains planned. CI pending.

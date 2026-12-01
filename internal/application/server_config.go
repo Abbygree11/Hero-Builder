@@ -16,6 +16,8 @@ type ServerConfig struct {
 	ClientID     string
 	ClientSecret string
 	Development  bool
+
+	StarterPreview bool
 }
 
 func LoadServerConfig(getenv func(string) string) (ServerConfig, error) {
@@ -36,6 +38,13 @@ func LoadServerConfig(getenv func(string) string) (ServerConfig, error) {
 	default:
 		return ServerConfig{}, fmt.Errorf("HB_DEVELOPMENT must be true or false")
 	}
+	switch getenv("HB_STARTER_PREVIEW") {
+	case "", "false":
+	case "true":
+		c.StarterPreview = true
+	default:
+		return ServerConfig{}, fmt.Errorf("HB_STARTER_PREVIEW must be true or false")
+	}
 	if err := c.Validate(); err != nil {
 		return ServerConfig{}, err
 	}
@@ -43,6 +52,9 @@ func LoadServerConfig(getenv func(string) string) (ServerConfig, error) {
 }
 
 func (c ServerConfig) Validate() error {
+	if c.StarterPreview && !c.Development {
+		return fmt.Errorf("HB_STARTER_PREVIEW requires HB_DEVELOPMENT=true")
+	}
 	host, port, err := net.SplitHostPort(c.Addr)
 	if err != nil {
 		return fmt.Errorf("HB_ADDR must be a numeric loopback address and port")
