@@ -491,6 +491,11 @@ function advancementPolicies(s,step,plan,option,back){
     const prepared=add("ui.prepare_additions",w.preparedCount,[...known,...book],"learn-prepared-",spell=>known.some(o=>o.id===spell.id)||!!learned?.chosen().includes(spell.id));
     if(learned&&prepared)learned.group.addEventListener("change",prepared.refresh);
   }
+  const ordinary=plan.classMagic;
+  if(ordinary){
+    if(ordinary.cantripCount)fields.push(advanceChecks(t("ui.learn_cantrips",{count:number(ordinary.cantripCount)}),list(ordinary.cantripOptions),"class-cantrip-",ordinary.cantripCount,spell=>spellName(s,ordinary,spell)).group);
+    if(ordinary.spellCount)fields.push(advanceChecks(t("ui.prepare_additions",{count:number(ordinary.spellCount)}),list(ordinary.spellOptions),"class-spell-",ordinary.spellCount,spell=>spellName(s,ordinary,spell)).group);
+  }
   fields.push(checkField("ui.confirm_external","confirmed"));
   const show=()=>advancementStage(s,2,fields,async f=>{
     const payload=advancementPayload(step,plan,f),view=await controller.preview(payload,"advancement");
@@ -499,6 +504,9 @@ function advancementPolicies(s,step,plan,option,back){
       for(const [key,ids,options] of [["spell.cantrip",payload.wizard?.cantrips,list(w.cantripOptions)],["spell.book",payload.wizard?.book,list(w.bookOptions)],["spell.prepared",payload.preparedAdditions,[...list(w.knownBook),...list(w.bookOptions)]]]){
         if(list(ids).length)result.push(append(node("section","","advance-section"),node("h3",t(key)),...ids.map(id=>node("p",spellName(s,w,options.find(o=>o.id===id)||{id,name:id})))));
       }
+    }
+    if(ordinary&&payload.classMagic){
+      for(const [key,ids,options] of [["spell.cantrip",payload.classMagic.cantrips,ordinary.cantripOptions],["nav.spells",payload.classMagic.spells,ordinary.spellOptions]])if(list(ids).length)result.push(append(node("section","","advance-section"),node("h3",t(key)),...ids.map(id=>node("p",spellName(s,ordinary,list(options).find(o=>o.id===id)||{id,name:id})))));
     }
     return advancementStage(s,3,result,()=>command("advance_level",payload),show,option);
   },back,option);

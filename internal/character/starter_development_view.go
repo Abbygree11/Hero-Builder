@@ -194,10 +194,11 @@ type SheetAdvancementChoices struct {
 }
 
 type SheetAdvancementPlan struct {
-	HPBefore wireDecimal              `json:"hpBefore"`
-	HPAfter  wireDecimal              `json:"hpAfter"`
-	Pools    []SheetPoolChange        `json:"pools"`
-	Wizard   *SheetAdvancementChoices `json:"wizard,omitempty"`
+	HPBefore   wireDecimal              `json:"hpBefore"`
+	HPAfter    wireDecimal              `json:"hpAfter"`
+	Pools      []SheetPoolChange        `json:"pools"`
+	Wizard     *SheetAdvancementChoices `json:"wizard,omitempty"`
+	ClassMagic *SheetClassMagicPlan     `json:"classMagic,omitempty"`
 }
 
 // ProjectStarterAdvancementPlan calculates only new maxima and required
@@ -256,6 +257,10 @@ func ProjectStarterAdvancementPlan(d Document, level BuilderLevel) (SheetAdvance
 	}
 	for _, entry := range target.Resources {
 		add(entry.Pool)
+	}
+	out.ClassMagic, err = classMagicPlan(r.Profile, level.ClassID, draft.Choices.ClassSpells, before.Preview.ClassMagic, after.ClassMagic)
+	if err != nil {
+		return SheetAdvancementPlan{}, err
 	}
 	if level.ClassID == "wizard" {
 		w, acquired := draft.Choices.Wizard, after.Wizard

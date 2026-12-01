@@ -153,3 +153,14 @@ func ResolveClassSpellChoices(profile ruleset.Ref, classes []ClassLevel, scores 
 	}
 	return out, nil
 }
+
+// AdditionsLimit uses the next class's actual quotas; a pre-existing 2014
+// daily-preparation list may remain unchanged until its next long rest.
+func AdditionsLimit(profile ruleset.Ref, previous ClassSpellLimit, next ClassSpellLimit, choice ClassSpellChoices) (cantrips, spells int) {
+	cantrips = max(0, next.Cantrips-len(choice.Cantrips))
+	spells = max(0, next.Spells-len(choice.Spells))
+	if profile.Edition == ruleset.DnD2014 && previous.Ability != "" && !next.Known {
+		spells = 0
+	}
+	return
+}

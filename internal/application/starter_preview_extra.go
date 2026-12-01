@@ -112,7 +112,7 @@ func previewRest(raw json.RawMessage) (*StarterRestCommand, error) {
 }
 
 func previewAdvancement(raw json.RawMessage) (character.StarterLevelChange, error) {
-	p := previewPayload(raw, "confirmed", "level", "wizard", "magicInitiate", "preparedAdditions", "hpResize", "resourceResize", "newRemaining")
+	p := previewPayload(raw, "confirmed", "level", "wizard", "magicInitiate", "preparedAdditions", "classMagic", "hpResize", "resourceResize", "newRemaining")
 	p.confirm()
 	q := previewPayload(p.f["level"], "classId", "subclassId", "hpMode", "hpRaw", "asi", "featId", "scholar", "fightingStyle", "replaceFightingStyle", "weaponMastery")
 	level := character.BuilderLevel{ClassID: q.str("classId"), HPMode: health.GainMode(q.str("hpMode")), HPRaw: q.integer("hpRaw")}
@@ -132,6 +132,11 @@ func previewAdvancement(raw json.RawMessage) (character.StarterLevelChange, erro
 	}
 	p.absorb(q)
 	c := character.StarterLevelChange{Level: level, PreparedAdditions: p.strings("preparedAdditions")}
+	if p.has("classMagic") {
+		row := previewPayload(p.f["classMagic"], "classId", "cantrips", "spells")
+		c.ClassMagic = &magic.ClassSpellChoices{ClassID: row.str("classId"), Cantrips: row.strings("cantrips"), Spells: row.strings("spells")}
+		p.absorb(row)
+	}
 	if p.has("wizard") {
 		row := previewPayload(p.f["wizard"], "catalogVersion", "cantrips", "book")
 		if row.has("catalogVersion") {

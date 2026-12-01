@@ -170,6 +170,11 @@ export function advancementPayload(step,plan,form){
     if(w.newCatalog||cantrips.length||book.length)out.wizard={...(w.newCatalog?{catalogVersion:w.catalogVersion}:{}),...(cantrips.length?{cantrips}:{}),...(book.length?{book}:{})};
     if(prepared.length)out.preparedAdditions=prepared;
   }
+  if(plan.classMagic){
+    const m=plan.classMagic,cantrips=selected(form,"class-cantrip-",list(m.cantripOptions)),spells=selected(form,"class-spell-",list(m.spellOptions));
+    if(cantrips.length!==m.cantripCount||spells.length!==m.spellCount)invalid();
+    out.classMagic={classId:m.classId,cantrips,spells};
+  }
   if(!form.has("confirmed"))invalid();
   return out;
 }

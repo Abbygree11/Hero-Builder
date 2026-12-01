@@ -6,6 +6,7 @@ import (
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -17,6 +18,7 @@ type StarterLevelChange struct {
 	Wizard            WizardLevelAdditions
 	MagicInitiate     *MagicInitiateReplacement
 	PreparedAdditions []string
+	ClassMagic        *magic.ClassSpellChoices
 	Policies          StarterAdvancementPolicies
 }
 
@@ -41,6 +43,13 @@ func ApplyStarterAdvancement(d Document, change StarterLevelChange) (Document, e
 		return Document{}, err
 	}
 	p, err := PreviewBuilderDraft(b.Draft)
+	if err != nil {
+		return Document{}, err
+	}
+	if err := applyClassMagicAdditions(&b.Draft, change.Level.ClassID, before.Preview.ClassMagic, p.ClassMagic, change.ClassMagic); err != nil {
+		return Document{}, err
+	}
+	p, err = PreviewBuilderDraft(b.Draft)
 	if err != nil {
 		return Document{}, err
 	}
