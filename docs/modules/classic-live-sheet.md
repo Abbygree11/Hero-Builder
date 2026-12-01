@@ -9,3 +9,5 @@ Controller serializes commands, uses exact decimal strings and fresh operation I
 Tests: Node controller, Go static routes, CI JS syntax; actual browser/keyboard/mobile and real Google login not yet verified. CI required.
 
 Extended interaction API: rest preview is detached and does not replace controller sheet; acquisition rows and weapon context fields support subsequent UI forms. CI pending.
+
+Expanded forms: choose canonical acquisition from server-projected templates, exact total CP, explicit removal/equip by instance ID; available only active untracked. Rest inputs derived from current hit dice and recovery rule modes, 2014 allocation fields, then read-only server candidate and before/after comparison. Actual command repeats same payload. Weapon context supports thrown mode, grip, finesse, nearby enemy, other light weapon/Nick/mastery, ammunition, optional AC; manual attack/damage/reroll faces or digital. Server validates all conditions and outcome, no automatic damage to other creatures. No wizard preparation or mastery rest choice form yet; no advancement UI or full browser audit. CI pending.

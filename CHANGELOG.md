@@ -258,3 +258,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-UI: first Classic v4 live sheet shell, RU/EN, existing draft/character access and real gameplay commands with exact receipt retry. Partial development UI, not production release. CI pending.
 
 - HB-UI: exact-revision rest candidate, canonical acquisition choices and weapon properties/ranges exposed in starter sheet (additive fields). No changes to game transition rules. CI pending.
+
+- HB-UI: canonical inventory edits, server-calculated rest comparison with explicit confirmation, manual weapon faces and expanded context. Partial preview, no production activation. CI pending.

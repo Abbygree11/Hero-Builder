@@ -1,5 +1,6 @@
 import {createLocalizer,loadBundles} from "/api/i18n/v1/client.mjs";
 import {createController,request,APIError,decimal,integer,parseFaces,nextSequence} from "./controller.mjs";
+import {canBookkeep,acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload} from "./sheet-inputs.mjs";
 
 const $ = id => document.getElementById(id);
 let storage;
@@ -66,7 +67,7 @@ function itemName(s,item){
 }
 function inputField(key,name,value="",options={}){
   const label=node("label","","field"+(options.type==="checkbox"?" check":""));
-  const text=node("span",t(key));
+  const text=node("span",options.label??t(key));
   const e=options.choices?node("select"):node("input");
   e.name=name;
   if(options.choices){
@@ -174,17 +175,44 @@ function statsPanel(s){
 }
 function weaponDialog(s,w){
   const ammo=list(s.items).filter(i=>i.origin?.id===w.ammunitionId);
-  const fields=[inputField("ui.distance","distance",w.kind==="ranged"?"30":"5",{numeric:true,required:true}),inputField("ui.hands","hands",w.kind==="ranged"?"2":"1",{choices:[{value:"1",label:t("ui.one_hand")},{value:"2",label:t("ui.two_hands")}]}),checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),inputField("roll.target_ac","targetAc"),checkField("ui.confirm_external","confirmed")];
-  if(w.ammunitionId)fields.push(inputField("ui.ammunition","ammo",ammo[0]?.id||"",{choices:ammo.map(i=>({value:i.id,label:itemName(s,i)+" × "+number(i.quantity)}))}));
+  const properties=list(w.properties), has=x=>properties.includes(x);
+  const modeChoices=[{value:w.kind,label:term(s,"weapon_kind",w.kind,w.kind)}];
+  if(w.kind==="melee"&&has("thrown"))modeChoices.push({value:"ranged",label:t("ui.thrown")});
+  const handChoices=has("two-handed")?[{value:"2",label:t("ui.two_hands")}]:[{value:"1",label:t("ui.one_hand")},...(has("versatile")?[{value:"2",label:t("ui.two_hands")}]:[])];
+  const fields=[
+    inputField("ui.attack_mode","mode",w.kind,{choices:modeChoices}),
+    numField("ui.distance","distance",w.kind==="ranged"?String(w.normalRange||30):"5"),
+    inputField("ui.hands","hands",handChoices[0].value,{choices:handChoices}),
+    checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),
+    checkField("ui.close_enemy","closeEnemy"),
+    inputField("roll.target_ac","targetAc"),checkField("ui.confirm_external","confirmed")];
+  if(has("finesse"))fields.push(inputField("ui.attack_ability","stat","",{choices:[{value:"",label:t("ui.default_ability")},{value:"str",label:term(s,"ability","str")},{value:"dex",label:term(s,"ability","dex")}]}));
+  if(has("light")){
+    const other=list(s.weapons).filter(i=>i.itemId!==w.itemId&&list(i.properties).includes("light"));
+    fields.push(inputField("ui.other_weapon","otherItemId","",{choices:[{value:"",label:t("app.none")},...other.map(i=>({value:i.itemId,label:content(s,i.catalogId,i.catalogVersion,"weapon",i.weaponId,i.name)}))]}),checkField("ui.light_extra","lightExtra"));
+    if(w.mastery==="nick")fields.push(checkField("ui.use_nick","useNick"));
+  }
+  if(w.mastery)fields.push(checkField("ui.use_mastery","useMastery"));
+  if(w.ammunitionId)fields.push(inputField("ui.ammunition","ammo",ammo[0]?.id||"",{choices:[{value:"",label:t("app.none")},...ammo.map(i=>({value:i.id,label:itemName(s,i)+" × "+number(i.quantity)}))]}));
   openDialog("ui.preview_attack",fields,async f=>{
     if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);
     const target=String(formValue(f,"targetAc")).trim();
-    const payload={confirmed:true,itemId:w.itemId,mode:w.kind,hands:small(f,"hands",1,2),distance:small(f,"distance",0,1000000),advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),...(target?{targetAc:decimal(target)}:{}),...(w.ammunitionId&&formValue(f,"ammo")?{ammunitionItemId:formValue(f,"ammo")}:{})};
+    const payload={confirmed:true,itemId:w.itemId,mode:formValue(f,"mode"),hands:small(f,"hands",1,2),distance:small(f,"distance",0,1000000),advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),
+      ...(target?{targetAc:decimal(target)}:{}),...(formValue(f,"ammo")?{ammunitionItemId:formValue(f,"ammo")}:{})};
+    for(const key of ["stat","otherItemId"])if(formValue(f,key))payload[key]=formValue(f,key);
+    for(const key of ["closeEnemy","lightExtra","useNick","useMastery"])if(checked(f,key))payload[key]=true;
     const v=await controller.preview(payload);
-    // Keep the exact confirmed context. Preview itself never spends.
-    $("fields").replaceChildren(node("p",t("ui.attack_bonus")+": "+sign(v.attackBonus)),node("p",t("ui.attack_dice")+": "+number(v.normalDiceCount)+"d"+number(v.diceSides)+" / "+number(v.criticalDiceCount)+"d"+number(v.diceSides)),node("p",v.available?t("sheet.available"):t("block."+v.reason)),node("p",t("ui.no_auto_effects"),"muted"));
-    dialogAction=()=>confirmed("weapon_attack",payload);
-    $("dialog-form").querySelector('[type=submit]').disabled=!v.available;
+    const notes=[node("p",t("ui.attack_bonus")+": "+sign(v.attackBonus)),
+      node("p",t("ui.attack_dice")+": "+number(v.normalDiceCount)+"d"+number(v.diceSides)+" / "+number(v.criticalDiceCount)+"d"+number(v.diceSides)),
+      node("p",t("ui.critical_threshold",{value:number(v.criticalThreshold)})),
+      node("p",v.available?t("sheet.available"):t("block."+v.reason)),node("p",t("ui.no_auto_effects"),"muted")];
+    if(v.cost)notes.push(node("p",term(s,"action",v.cost,v.cost)));
+    if(v.available)notes.push(node("p",t("ui.manual_attack_help"),"muted"),inputField("ui.d20_faces","attackFaces"),inputField("ui.damage_faces","damageFaces"),inputField("ui.reroll_faces","rerolls"));
+    $("fields").replaceChildren(...notes);
+    dialogAction=f=>command("weapon_attack",weaponDicePayload(payload,v,f));
+    const submit=$("dialog-form").querySelector('[type=submit]');
+    submit.disabled=!v.available;
+    submit.dataset.i18n="ui.attack_roll";submit.textContent=t("ui.attack_roll");
     return "keep";
   });
 }
@@ -225,9 +253,43 @@ function spellPanel(s){
   if(!groups.size)p.append(node("p",t("ui.no_spells"),"muted"));
   return p;
 }
+function restDialog(s,event,key,seconds){
+  const spec=restFields(s,event);
+  const fields=[numField("ui.rest_seconds","seconds",seconds)];
+  for(const [i,d] of spec.dice.entries()){
+    fields.push(inputField("ui.hit_die_faces","die-"+i,"",{label:resourceName(s,d.pool)+" · d"+d.sides+" · "+t("ui.hit_die_faces")+" ("+number(d.pool.state.remaining)+")"}));
+  }
+  for(const [i,{pool,rule}] of spec.recovery.entries()){
+    const label=resourceName(s,pool)+" · "+(rule.mode==="rolled"?rule.dice.count+"d"+rule.dice.sides+" · "+t("ui.hit_die_faces"):t("ui.recovery_choice")+" (0–"+number(rule.amount)+")");
+    fields.push(inputField("ui.recovery_choice","recovery-"+i,rule.mode==="choice"?"0":"",{label,required:true}));
+  }
+  if(spec.allocation.length){
+    fields.push(node("p",t("ui.allocate_hit_dice"),"muted"));
+    for(const [i,d] of spec.allocation.entries()){
+      const missing=BigInt(d.pool.state.capacity)-BigInt(d.pool.state.remaining);
+      fields.push(inputField("ui.recovery_choice","allocation-"+i,"0",{label:resourceName(s,d.pool)+" · "+t("ui.recovery_choice")+" (0–"+number(String(missing))+")",numeric:true,required:true}));
+    }
+  }
+  fields.push(checkField("rest.confirmed","confirmed"));
+  openDialog(key,fields,async f=>{
+    const payload=restPayload(s,event,f), view=await controller.preview(payload,"rest");
+    const next=view.candidate, oldHP=s.session.hp, hp=next.session.hp;
+    const rows=[node("p",t("ui.rest_preview_notice"),"muted"),row(node("strong",t("sheet.hit_points")),node("span",number(oldHP.current)+" → "+number(hp.current))),row(node("span",t("sheet.temporary_hp")),node("span",number(oldHP.temporary)+" → "+number(hp.temporary)))];
+    const before=[...list(s.session.hitDice),...list(s.session.resources)];
+    for(const entry of [...list(next.session.hitDice),...list(next.session.resources)]){
+      const pool=entry.pool, prior=before.find(x=>x.pool.definition.id===pool.definition.id)?.pool;
+      if(prior&&prior.state.remaining!==pool.state.remaining)rows.push(row(node("span",resourceName(s,pool)),node("strong",number(prior.state.remaining)+" → "+number(pool.state.remaining))));
+    }
+    $("fields").replaceChildren(...rows);
+    dialogAction=()=>command("rest",payload);
+    const submit=$("dialog-form").querySelector('[type=submit]');
+    submit.dataset.i18n="rest.confirmed";submit.textContent=t("rest.confirmed");submit.disabled=false;
+    return "keep";
+  });
+}
 function restPanel(s){
   const p=panel("rest.recovery");
-  for(const [key,event,seconds] of [["sheet.short_rest","short_rest","3600"],["sheet.long_rest","long_rest","28800"]])p.append(button(key,()=>openDialog(key,[node("p",t("ui.rest_simple")),numField("ui.rest_seconds","seconds",seconds),checkField("rest.confirmed","confirmed")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("rest",{event,sequence:nextSequence(s.lifecycle.sequence),seconds:dec(f,"seconds")});}),blocked()||s.turn.mode==="tracked"));
+  for(const [key,event,seconds] of [["sheet.short_rest","short_rest","3600"],["sheet.long_rest","long_rest","28800"]])p.append(button(key,()=>restDialog(s,event,key,seconds),blocked()||!canBookkeep(s)));
   p.append(button("ui.time",()=>openDialog("ui.time",[numField("ui.rest_seconds","seconds","600")],f=>confirmed("advance_time",{sequence:nextSequence(s.lifecycle.sequence),seconds:dec(f,"seconds")})),blocked()));
   return p;
 }
@@ -241,6 +303,29 @@ function historyPanel(s){
   if(!list(s.rollHistory).length)p.append(node("p",t("ui.no_history"),"muted"));
   return p;
 }
+function acquisitionDialog(s){
+  const items=list(s.acquisitions);
+  const choices=items.map((item,i)=>({value:String(i),label:content(s,item.catalogId,item.catalogVersion,item.catalogId==="srd-weapons"?"weapon":"item",item.id,item.name)}));
+  openDialog("inventory.acquire",[inputField("inventory.acquire","item","0",{choices}),numField("inventory.quantity","quantity","1"),numField("ui.total_price_cp","totalCp","0"),node("p",t("ui.price_confirm"),"muted")],
+    f=>command("acquire_item",acquisitionPayload(s,formValue(f,"item"),formValue(f,"quantity"),formValue(f,"totalCp"))));
+}
+function inventoryPanel(s){
+  const disabled=blocked()||!canBookkeep(s);
+  const p=panel("nav.inventory",node("p",t("inventory.coins")+": "+number(s.coinsCp)+" CP"));
+  if(!canBookkeep(s))p.append(node("p",t("ui.bookkeeping_blocked"),"muted"));
+  p.append(row(button("inventory.acquire",()=>acquisitionDialog(s),disabled||!list(s.acquisitions).length),
+    button("inventory.equip",()=>openDialog("inventory.equip",[
+      inputField("ui.armor","armorId",s.equipment.armorId||"",{choices:[{value:"",label:t("app.none")},...list(s.items).filter(i=>i.details.kind==="armor").map(i=>({value:i.id,label:itemName(s,i)}))]}),
+      inputField("ui.shield","shieldId",s.equipment.shieldId||"",{choices:[{value:"",label:t("app.none")},...list(s.items).filter(i=>i.details.kind==="shield").map(i=>({value:i.id,label:itemName(s,i)}))]})
+    ],f=>command("equip",equipmentPayload(s,formValue(f,"armorId"),formValue(f,"shieldId")))),disabled)));
+  for(const item of list(s.items)){
+    const equipped=[s.equipment.armorId,s.equipment.shieldId].includes(item.id);
+    p.append(row(node("span",itemName(s,item)+(equipped?" · "+t("ui.equipped"):"")),node("strong","× "+number(item.quantity)),
+      button("inventory.remove",()=>openDialog("inventory.remove",[node("p",itemName(s,item)),numField("inventory.quantity","quantity","1")],f=>command("remove_item",removalPayload(s,item.id,formValue(f,"quantity")))),disabled)));
+  }
+  if(!list(s.items).length)p.append(node("p",t("ui.no_items")));
+  return p;
+}
 function secondary(s){
   const box=node("div","","secondary"), tabs=node("nav","","tabs");
   for(const [id,key] of [["features","nav.features"],["inventory","nav.inventory"],["history","nav.history"]]){
@@ -249,10 +334,7 @@ function secondary(s){
   box.append(tabs);
   if(activeTab==="history"){box.append(historyPanel(s));return box;}
   if(activeTab==="inventory"){
-    const p=panel("nav.inventory",node("p",t("inventory.coins")+": "+number(s.coinsCp)+" CP"));
-    for(const item of list(s.items))p.append(row(node("span",itemName(s,item)),node("strong","× "+number(item.quantity))));
-    if(!list(s.items).length)p.append(node("p",t("ui.no_items")));
-    box.append(p);return box;
+    box.append(inventoryPanel(s));return box;
   }
   const p=panel("nav.features");
   for(const f of list(s.features))p.append(row(node("span",feature(s,f.id)),node("small",t("sheet.level",{level:number(f.characterLevel)}))));
@@ -265,6 +347,7 @@ function render(){
   document.documentElement.lang=loc.locale;
   for(const e of document.querySelectorAll("[data-i18n]"))e.textContent=t(e.dataset.i18n);
   $("language").value=loc.locale;
+  $("cancel").disabled=controller.state.busy;
   const st=controller.state;
   $("login").hidden=signedIn;
   $("logout").hidden=!signedIn;$("logout").disabled=st.busy||!!st.pending;
@@ -302,8 +385,9 @@ function render(){
   play.append(resources);
   root.append(append(node("div","","layout"),append(node("div","","stats stack"),statsPanel(s)),play,append(node("div","","magic stack"),slots,spellPanel(s))),secondary(s));
 }
-$("cancel").addEventListener("click",()=>$("dialog").close());
-$("dialog").addEventListener("close",()=>{dialogAction=null;$("dialog-form").querySelector('[type=submit]').disabled=false;});
+$("cancel").addEventListener("click",()=>{if(!controller.state.busy)$("dialog").close();});
+$("dialog").addEventListener("cancel",e=>{if(controller.state.busy)e.preventDefault();});
+$("dialog").addEventListener("close",()=>{dialogAction=null;const submit=$("dialog-form").querySelector('[type=submit]');submit.disabled=false;submit.dataset.i18n="app.confirm";submit.textContent=t("app.confirm");});
 $("dialog-form").addEventListener("submit",async e=>{
   e.preventDefault();
   if(!dialogAction)return;

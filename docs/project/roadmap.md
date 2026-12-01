@@ -160,3 +160,5 @@ HB-I18N: #96 green/merged; localization foundation with separate embedded RU/EN 
 HB-UI: #97 green/merged; first real Classic v4 live sheet preview against existing API (CI pending). Next browser/device/a11y verification and complete sheet interactions (rest choices/advancement, attack context/manual dice, inventory), then separately approved creator/library screens. No production profile activation.
 
 HB-UI: #98 green/merged; rest candidate and canonical acquisition projection, richer weapon context in next interaction group (CI pending).
+
+HB-UI expanded interactions: inventory, two-stage rest preview/confirmation, contextual manual/digital weapon dice. CI pending. Next actual browser smoke and advancement/remaining choice forms, then design-approved library/creator screens.

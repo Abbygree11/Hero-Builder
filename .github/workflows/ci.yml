@@ -38,7 +38,7 @@ jobs:
         with:
           node-version: '22'
       - name: Localization browser module tests
-        run: node --test internal/localization/client.test.mjs internal/webui/controller.test.mjs
+        run: node --test internal/localization/client.test.mjs internal/webui/controller.test.mjs internal/webui/sheet-inputs.test.mjs
       - name: Browser module syntax
         run: node --check internal/webui/classic.mjs
       - name: Verify dependencies

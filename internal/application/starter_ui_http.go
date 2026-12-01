@@ -18,6 +18,7 @@ func registerStarterUI(mux *http.ServeMux) {
 		{"/ui/classic.css", "classic.css", "text/css; charset=utf-8"},
 		{"/ui/classic.mjs", "classic.mjs", "text/javascript; charset=utf-8"},
 		{"/ui/controller.mjs", "controller.mjs", "text/javascript; charset=utf-8"},
+		{"/ui/sheet-inputs.mjs", "sheet-inputs.mjs", "text/javascript; charset=utf-8"},
 	} {
 		mux.HandleFunc("GET "+asset.path, func(w http.ResponseWriter, _ *http.Request) {
 			authHeaders(w)
