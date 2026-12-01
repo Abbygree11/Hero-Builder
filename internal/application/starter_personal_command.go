@@ -16,16 +16,28 @@ type starterResourceCorrection struct {
 	Remaining int64
 }
 
+type starterTextChange struct {
+	Field string
+	Text  string
+}
+
 type starterPersonalCommand struct {
 	OperationID      string
 	ExpectedRevision int64
 	Profile          ruleset.Ref
 	Check            *character.StarterCheckRoll
 	Correction       *starterResourceCorrection
+	Text             *starterTextChange `json:"Text,omitempty"`
 }
 
 func (s *Service) executeStarterPersonal(ctx context.Context, owner, id string, c starterPersonalCommand, rng roll.RNG) (Result, error) {
-	if !builderID(owner) || !builderID(id) || !builderID(c.OperationID) || c.ExpectedRevision < 1 || (c.Check == nil) == (c.Correction == nil) {
+	count := 0
+	for _, present := range []bool{c.Check != nil, c.Correction != nil, c.Text != nil} {
+		if present {
+			count++
+		}
+	}
+	if !builderID(owner) || !builderID(id) || !builderID(c.OperationID) || c.ExpectedRevision < 1 || count != 1 {
 		return Result{}, ErrInvalid
 	}
 	payload, err := json.Marshal(c)
@@ -48,8 +60,10 @@ func (s *Service) executeStarterPersonal(ctx context.Context, owner, id string, 
 		var next character.Document
 		if command.Check != nil {
 			next, err = character.ApplyStarterCheckRoll(d, *command.Check, rng)
-		} else {
+		} else if command.Correction != nil {
 			next, err = character.ApplyStarterResourceCorrection(d, command.Correction.PoolID, command.Correction.Remaining)
+		} else {
+			next, err = character.ApplyStarterPersonalDetails(d, command.Text.Field, command.Text.Text)
 		}
 		if err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrInvalid, err)

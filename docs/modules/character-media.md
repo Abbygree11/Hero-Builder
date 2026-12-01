@@ -10,3 +10,9 @@
 
 ## Приемка
 Портрет появляется в шапке, сохраняется после перезагрузки, заменяется и удаляется без потери игровых данных. Несколько изображений в описаниях сохраняют привязки и порядок. Некорректный формат/размер отклоняется без потери прежнего файла. Другой владелец не получает доступ к файлу через угаданный ID. Экспорт/импорт и offline проверять при соответствующей реализации. Изображения не влияют на расчет правил. Детализировать контракт и тесты отдельной итерацией HB-013M.
+
+## First text foundation
+Biography, appearance and notes are optional literal text in initialized starter document. Combined 8 KiB UTF-8, no control characters except tab/CR/LF, exact field edit through existing command receipt guard. No markup interpretation, no automatic translation; empty fields collapse to omitted storage. Text is present in historical operation receipts, so clearing current text does not purge older receipts/backups. Media binaries will not be encoded in these fields. UI secondary tab layout awaits approval. CI pending.
+
+## Raster preprocessing (first implementation)
+`internal/media.NormalizeRaster` is a pure helper: 8 MiB input and output cap, JPEG/PNG by actual bytes, side <=4096, <=8,388,608 pixels checked before full decode; normalize pixels to NRGBA then re-encode PNG (alpha) or JPEG quality 90. No original metadata, filename, trailing data, EXIF or client MIME retained. EXIF orientation correction and thumbnail generation not yet implemented. No network or filesystem access. Invalid/oversized inputs fail with generic error. Before exposing the helper via HTTP, implement owner-scoped binary storage and per-character quota, bounded concurrent decode and attachment management; do not embed binary data in gameplay JSON or receipts. CI pending.
