@@ -1,0 +1,891 @@
+[
+  {
+    "id": "tob2",
+    "title": "Tome of Beasts 2",
+    "author": "Wolfgang Baur, Celeste Conowitch, Darrin Drader, James Introcaso, Philip Larwood, Jeff Lee, Kelly Pawlik, Brian Suskind, Mike Welham",
+    "publisher": "kobold-press",
+    "publication": "https://koboldpress.com/tome-of-beasts-2/",
+    "gameSystem": "5e-2014",
+    "declaredLicenses": [
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "Creature",
+        "path": "data/v2/kobold-press/tob2/Creature.json",
+        "sha": "886e53a23128f899355274bf516462c8fc12ae67",
+        "bytes": 1054321
+      },
+      {
+        "category": "CreatureAction",
+        "path": "data/v2/kobold-press/tob2/CreatureAction.json",
+        "sha": "a6cc91f6379299ba67bd32ed55bc36934d3d8f9a",
+        "bytes": 782194
+      },
+      {
+        "category": "CreatureActionAttack",
+        "path": "data/v2/kobold-press/tob2/CreatureActionAttack.json",
+        "sha": "453f7adadd6a3b632afca5ab4819b0f34a9ea6c4",
+        "bytes": 419762
+      },
+      {
+        "category": "CreatureTrait",
+        "path": "data/v2/kobold-press/tob2/CreatureTrait.json",
+        "sha": "dbe8ebd801f9ee72909000c3ffdddf10ef332800",
+        "bytes": 444111
+      },
+      {
+        "category": "Document",
+        "path": "data/v2/kobold-press/tob2/Document.json",
+        "sha": "b87567142c39f2bedbf815d2103eabbb297961ce",
+        "bytes": 1098
+      }
+    ]
+  },
+  {
+    "id": "tob3",
+    "title": "Tome of Beasts 3",
+    "author": "Wolfgang Baur, Celeste Conowitch, Darrin Drader, James Introcaso, Philip Larwood, Jeff Lee, Kelly Pawlik, Brian Suskind, Mike Welham",
+    "publisher": "kobold-press",
+    "publication": "https://koboldpress.com/tome-of-beasts-3/",
+    "gameSystem": "5e-2014",
+    "declaredLicenses": [
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "Creature",
+        "path": "data/v2/kobold-press/tob3/Creature.json",
+        "sha": "4e6215a5aabbe2d741e27cc3e8a6eafafae755a1",
+        "bytes": 1080784
+      },
+      {
+        "category": "CreatureAction",
+        "path": "data/v2/kobold-press/tob3/CreatureAction.json",
+        "sha": "cad61929666a0c020a729bee91618dd2662fe251",
+        "bytes": 175304
+      },
+      {
+        "category": "CreatureTrait",
+        "path": "data/v2/kobold-press/tob3/CreatureTrait.json",
+        "sha": "63dff48a77e9a2b87a040c26b0db0ef73ccc69e8",
+        "bytes": 421119
+      },
+      {
+        "category": "Document",
+        "path": "data/v2/kobold-press/tob3/Document.json",
+        "sha": "f9c2769dc9f5222ecb084340e98a91b5e4800ff2",
+        "bytes": 1396
+      }
+    ]
+  },
+  {
+    "id": "toh",
+    "title": "Tome of Heroes",
+    "author": "Kelly Pawlik, Ben Mcfarland, and Briand Suskind",
+    "publisher": "kobold-press",
+    "publication": "https://koboldpress.com/kpstore/product/tome-of-heroes-for-5th-edition/",
+    "gameSystem": "5e-2014",
+    "declaredLicenses": [
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "Background",
+        "path": "data/v2/kobold-press/toh/Background.json",
+        "sha": "5b9bf1c5ad30e8fa4c5b6b9ac4f3ff9a71e0bf68",
+        "bytes": 20780
+      },
+      {
+        "category": "BackgroundBenefit",
+        "path": "data/v2/kobold-press/toh/BackgroundBenefit.json",
+        "sha": "61323460d219bbd97f26d4bd21d2d6cd32a46ab1",
+        "bytes": 100118
+      },
+      {
+        "category": "CharacterClass",
+        "path": "data/v2/kobold-press/toh/CharacterClass.json",
+        "sha": "63ebc48f16b2fb19710ad3abc33ca5d19e34fb63",
+        "bytes": 64645
+      },
+      {
+        "category": "ClassFeature",
+        "path": "data/v2/kobold-press/toh/ClassFeature.json",
+        "sha": "7cb9222540c5c32472e55ea1a1acc393fcf8acdb",
+        "bytes": 333317
+      },
+      {
+        "category": "ClassFeatureItem",
+        "path": "data/v2/kobold-press/toh/ClassFeatureItem.json",
+        "sha": "70ddf6e628f65751471bb0a2774a447172609b5f",
+        "bytes": 88083
+      },
+      {
+        "category": "Document",
+        "path": "data/v2/kobold-press/toh/Document.json",
+        "sha": "36c157757da65ffc67e486e3f1c8c26fe729ca4a",
+        "bytes": 561
+      },
+      {
+        "category": "Feat",
+        "path": "data/v2/kobold-press/toh/Feat.json",
+        "sha": "2667c4d52dbf12a163357813951e85a4a3f0f27d",
+        "bytes": 4529
+      },
+      {
+        "category": "FeatBenefit",
+        "path": "data/v2/kobold-press/toh/FeatBenefit.json",
+        "sha": "9ba6fd3f7415cc4326b60a136eac6aa9f835aad6",
+        "bytes": 11494
+      },
+      {
+        "category": "Species",
+        "path": "data/v2/kobold-press/toh/Species.json",
+        "sha": "71a90d0df4ac44f044b56a0bdce040d74b6da749",
+        "bytes": 19651
+      },
+      {
+        "category": "SpeciesTrait",
+        "path": "data/v2/kobold-press/toh/SpeciesTrait.json",
+        "sha": "357452b6a67c5402bc03cd592871f51331234100",
+        "bytes": 66807
+      },
+      {
+        "category": "Spell",
+        "path": "data/v2/kobold-press/toh/Spell.json",
+        "sha": "3da03ed8c5b282744c884ff9b4ee8fa88185a161",
+        "bytes": 154794
+      },
+      {
+        "category": "SpellCastingOption",
+        "path": "data/v2/kobold-press/toh/SpellCastingOption.json",
+        "sha": "7b5053ca89b36d057859d3bd85ee2da1090557a0",
+        "bytes": 106546
+      }
+    ]
+  },
+  {
+    "id": "vom",
+    "title": "Vault of Magic",
+    "author": "Phillip Larwood, Jeff Lee, and Christopher Lockey",
+    "publisher": "kobold-press",
+    "publication": "https://koboldpress.com/kpstore/product/vault-of-magic-for-5th-edition/",
+    "gameSystem": "5e-2014",
+    "declaredLicenses": [
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "Document",
+        "path": "data/v2/kobold-press/vom/Document.json",
+        "sha": "e7386f852d403ca5932a444b0d65038b9f7f0a54",
+        "bytes": 1560
+      },
+      {
+        "category": "MagicItem",
+        "path": "data/v2/kobold-press/vom/MagicItem.json",
+        "sha": "e0a6d4191d2d88c4b997da097001e34701d40b21",
+        "bytes": 1447555
+      }
+    ]
+  },
+  {
+    "id": "wz",
+    "title": "Warlock Zine",
+    "author": "Woflgang Baur, others.",
+    "publisher": "kobold-press",
+    "publication": "https://koboldpress.com/kpstore/product-category/all-products/warlock-5th-edition-dnd/",
+    "gameSystem": "5e-2014",
+    "declaredLicenses": [
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "Document",
+        "path": "data/v2/kobold-press/wz/Document.json",
+        "sha": "0045f1c901d133caea21deb77ca05269cedfa152",
+        "bytes": 557
+      },
+      {
+        "category": "Spell",
+        "path": "data/v2/kobold-press/wz/Spell.json",
+        "sha": "b704181207c6287ea3ce319a55ff4803a97cd18f",
+        "bytes": 77104
+      },
+      {
+        "category": "SpellCastingOption",
+        "path": "data/v2/kobold-press/wz/SpellCastingOption.json",
+        "sha": "88c1f7565167bfee2f7d2942924a7e949498320a",
+        "bytes": 48561
+      }
+    ]
+  },
+  {
+    "id": "core",
+    "title": "5e Core Concepts",
+    "author": "Mike Mearls, Jeremy Crawford, Chris Perkins, Rodney Thompson, Peter Lee, James Wyatt, Robert J. Schwalb, Bruce R. Cordell, Chris Sims, and Steve Townshend, based on original material by E. Gary Gygax and Dave Arneson.",
+    "publisher": "open5e",
+    "publication": "https://dnd.wizards.com/resources/systems-reference-document",
+    "gameSystem": "5e-2014",
+    "declaredLicenses": [
+      "cc-by-40",
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "Ability",
+        "path": "data/v2/open5e/core/Ability.json",
+        "sha": "406e7b1a9286aa92f0cd77809e835608c9b710c6",
+        "bytes": 978
+      },
+      {
+        "category": "Alignment",
+        "path": "data/v2/open5e/core/Alignment.json",
+        "sha": "6385dbb84cfdb4d8e14c66ee54935eebede1d0a5",
+        "bytes": 1160
+      },
+      {
+        "category": "Condition",
+        "path": "data/v2/open5e/core/Condition.json",
+        "sha": "16156371518b7a527eedd06e1bc22ce945e9ae7e",
+        "bytes": 2378
+      },
+      {
+        "category": "CreatureType",
+        "path": "data/v2/open5e/core/CreatureType.json",
+        "sha": "8c8dad0494c03648192e81e31ca716046ae7c380",
+        "bytes": 1705
+      },
+      {
+        "category": "DamageType",
+        "path": "data/v2/open5e/core/DamageType.json",
+        "sha": "3d62470de4c1561ac10be7944ba2d37871e8f03e",
+        "bytes": 1557
+      },
+      {
+        "category": "Document",
+        "path": "data/v2/open5e/core/Document.json",
+        "sha": "8dca684681233b4c85c6154944fe7afcedd876a7",
+        "bytes": 995
+      },
+      {
+        "category": "Environment",
+        "path": "data/v2/open5e/core/Environment.json",
+        "sha": "d8ae4c45dc42a39d079f8990a1058bad09bdcb91",
+        "bytes": 4148
+      },
+      {
+        "category": "ItemCategory",
+        "path": "data/v2/open5e/core/ItemCategory.json",
+        "sha": "083f478a6e5ab49664a8716c60ffc2506f39aa14",
+        "bytes": 2699
+      },
+      {
+        "category": "ItemRarity",
+        "path": "data/v2/open5e/core/ItemRarity.json",
+        "sha": "2e6651e602b5760457a27cde4b6f2682f9dd8ccd",
+        "bytes": 817
+      },
+      {
+        "category": "Language",
+        "path": "data/v2/open5e/core/Language.json",
+        "sha": "a305b99791ac0691a0e141d6f978c045bc9d2cc7",
+        "bytes": 5035
+      },
+      {
+        "category": "Size",
+        "path": "data/v2/open5e/core/Size.json",
+        "sha": "b78144ac8f5f71b9ecbd2644e7db14bd500910fd",
+        "bytes": 1283
+      },
+      {
+        "category": "Skill",
+        "path": "data/v2/open5e/core/Skill.json",
+        "sha": "68c79e96372b5ee2666b1925080c914823abad32",
+        "bytes": 2559
+      },
+      {
+        "category": "SpellSchool",
+        "path": "data/v2/open5e/core/SpellSchool.json",
+        "sha": "bdd4d0151d823d41a477354f565703ff0d8781ef",
+        "bytes": 3297
+      }
+    ]
+  },
+  {
+    "id": "open5e-2024",
+    "title": "Open5e Originals",
+    "author": "Ean Moody, Various",
+    "publisher": "open5e",
+    "publication": "https://open5e.com/",
+    "gameSystem": "5e-2024",
+    "declaredLicenses": [
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "CharacterClass",
+        "path": "data/v2/open5e/open5e-2024/CharacterClass.json",
+        "sha": "e5b57794568e69a056ed40f9a19526db5c5280a7",
+        "bytes": 1241
+      },
+      {
+        "category": "ClassFeature",
+        "path": "data/v2/open5e/open5e-2024/ClassFeature.json",
+        "sha": "d17ebee6f33a12093a6916786206f25f2ed739aa",
+        "bytes": 3508
+      },
+      {
+        "category": "ClassFeatureItem",
+        "path": "data/v2/open5e/open5e-2024/ClassFeatureItem.json",
+        "sha": "bc55aa36e617674b7d9fe1a1a5b1df8ca9647a16",
+        "bytes": 1133
+      },
+      {
+        "category": "Document",
+        "path": "data/v2/open5e/open5e-2024/Document.json",
+        "sha": "475cbb832fbe6e70ca32b22f44592ebcfdd864ac",
+        "bytes": 452
+      }
+    ]
+  },
+  {
+    "id": "open5e",
+    "title": "Open5e Originals",
+    "author": "Ean Moody, Various",
+    "publisher": "open5e",
+    "publication": "https://open5e.com/",
+    "gameSystem": "5e-2014",
+    "declaredLicenses": [
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "Background",
+        "path": "data/v2/open5e/open5e/Background.json",
+        "sha": "c429d28ab3abf4911673f718f94abbc2ad533a0d",
+        "bytes": 1379
+      },
+      {
+        "category": "BackgroundBenefit",
+        "path": "data/v2/open5e/open5e/BackgroundBenefit.json",
+        "sha": "e4c137f62e5a307a386e37cbcf3d0f551bf897d4",
+        "bytes": 7882
+      },
+      {
+        "category": "CharacterClass",
+        "path": "data/v2/open5e/open5e/CharacterClass.json",
+        "sha": "985253e9ab08780f568e106ca601be0871342935",
+        "bytes": 17386
+      },
+      {
+        "category": "ClassFeature",
+        "path": "data/v2/open5e/open5e/ClassFeature.json",
+        "sha": "e060c24e16cfc9e8651bcb76b7e09550da0e11d2",
+        "bytes": 68882
+      },
+      {
+        "category": "ClassFeatureItem",
+        "path": "data/v2/open5e/open5e/ClassFeatureItem.json",
+        "sha": "f602bc5b56eb6bd5079dabfb61a61ad224c881dc",
+        "bytes": 19953
+      },
+      {
+        "category": "Document",
+        "path": "data/v2/open5e/open5e/Document.json",
+        "sha": "b9aaf85f24c925da95ca9da890a2886bfcdfeceb",
+        "bytes": 447
+      },
+      {
+        "category": "Species",
+        "path": "data/v2/open5e/open5e/Species.json",
+        "sha": "408f4e5624a86af834b55b6ca944ae2da867d224",
+        "bytes": 724
+      },
+      {
+        "category": "SpeciesTrait",
+        "path": "data/v2/open5e/open5e/SpeciesTrait.json",
+        "sha": "94558263f2cb3e6f7028047ea8f499a8b49ad2e4",
+        "bytes": 520
+      },
+      {
+        "category": "Spell",
+        "path": "data/v2/open5e/open5e/Spell.json",
+        "sha": "82503e2add7c1dd4163d06d2f11ffa995074fb03",
+        "bytes": 3423
+      },
+      {
+        "category": "SpellCastingOption",
+        "path": "data/v2/open5e/open5e/SpellCastingOption.json",
+        "sha": "67be067e45eb70230d3d223be875701ff3999af2",
+        "bytes": 3045
+      }
+    ]
+  },
+  {
+    "id": "spells-that-dont-suck",
+    "title": "Spells That Don't Suck",
+    "author": "Ben Somers / somanyrobots, Omega Ankh",
+    "publisher": "somanyrobots",
+    "publication": "https://www.somanyrobots.com/s/Spells-That-Dont-Suck-compressed.pdf",
+    "gameSystem": "5e-2014",
+    "declaredLicenses": [
+      "cc-by-40"
+    ],
+    "files": [
+      {
+        "category": "Document",
+        "path": "data/v2/somanyrobots/spells-that-dont-suck/Document.json",
+        "sha": "7547ed6e12bdc0d07d3105c1a9f16ceb5a8b5a17",
+        "bytes": 1094
+      },
+      {
+        "category": "Spell",
+        "path": "data/v2/somanyrobots/spells-that-dont-suck/Spell.json",
+        "sha": "fe73757a462752b61345b93674bea33dcc4e2a3c",
+        "bytes": 333841
+      },
+      {
+        "category": "SpellCastingOption",
+        "path": "data/v2/somanyrobots/spells-that-dont-suck/SpellCastingOption.json",
+        "sha": "9b969031aad3f6dc53afd7d546f7014383e2cf09",
+        "bytes": 23085
+      }
+    ]
+  },
+  {
+    "id": "srd-2014",
+    "title": "System Reference Document 5.1",
+    "author": "Mike Mearls, Jeremy Crawford, Chris Perkins, Rodney Thompson, Peter Lee, James Wyatt, Robert J. Schwalb, Bruce R. Cordell, Chris Sims, and Steve Townshend, based on original material by E. Gary Gygax and Dave Arneson.",
+    "publisher": "wizards-of-the-coast",
+    "publication": "https://dnd.wizards.com/resources/systems-reference-document",
+    "gameSystem": "5e-2014",
+    "declaredLicenses": [
+      "cc-by-40",
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "AbilityDescription",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/AbilityDescription.json",
+        "sha": "d12206c3b0feede8cf03b7e61b43ac5eb10db3ab",
+        "bytes": 15122
+      },
+      {
+        "category": "AlignmentDescription",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/AlignmentDescription.json",
+        "sha": "04d7db2b941b1d3b13995b8fac509f7ec05c0883",
+        "bytes": 3022
+      },
+      {
+        "category": "Armor",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/Armor.json",
+        "sha": "ef64747f87be165a721d0c7ef54104a22f2dac41",
+        "bytes": 3319
+      },
+      {
+        "category": "Background",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/Background.json",
+        "sha": "694876d68d45fedb73922e93a81494c3bf0b3ac7",
+        "bytes": 1136
+      },
+      {
+        "category": "BackgroundBenefit",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/BackgroundBenefit.json",
+        "sha": "30fa17b1b55f02eee349a51787b60e552f25c01f",
+        "bytes": 5039
+      },
+      {
+        "category": "CharacterClass",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/CharacterClass.json",
+        "sha": "cbdf9830bf32517108ce422d2b1a23b0279669e9",
+        "bytes": 6803
+      },
+      {
+        "category": "ClassFeature",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/ClassFeature.json",
+        "sha": "10184d606bae961ee7e96f192db2ed59f61eef06",
+        "bytes": 170773
+      },
+      {
+        "category": "ClassFeatureItem",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/ClassFeatureItem.json",
+        "sha": "7589ba0742fe1fd6f8dffbca876c69c68d1442b9",
+        "bytes": 317205
+      },
+      {
+        "category": "ConditionDescription",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/ConditionDescription.json",
+        "sha": "34f436bf517c5837832e36aa665d29123bcafd3e",
+        "bytes": 7587
+      },
+      {
+        "category": "Creature",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/Creature.json",
+        "sha": "05fdc1f56a9b3d1af281a9a534629c89d215fe12",
+        "bytes": 840594
+      },
+      {
+        "category": "CreatureAction",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/CreatureAction.json",
+        "sha": "3df1371f78f084c2819e5a36e2cf345c11b8de50",
+        "bytes": 523444
+      },
+      {
+        "category": "CreatureActionAttack",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/CreatureActionAttack.json",
+        "sha": "9ffb59fb6144da3565030f9c79c8bea84972d405",
+        "bytes": 325373
+      },
+      {
+        "category": "CreatureSet",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/CreatureSet.json",
+        "sha": "99cddfded92aff6b98e05f5bc9b87140eb6249cb",
+        "bytes": 356
+      },
+      {
+        "category": "CreatureTrait",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/CreatureTrait.json",
+        "sha": "7294b6ae9e60b90173355322de13d5303205a3da",
+        "bytes": 195132
+      },
+      {
+        "category": "CreatureTypeDescription",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/CreatureTypeDescription.json",
+        "sha": "cb76f58eef184d9c20c62ac6f9421d93ffa5bda5",
+        "bytes": 7283
+      },
+      {
+        "category": "CrossReference",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/CrossReference.json",
+        "sha": "47c4203827f34282ce62e6b56c057b51680101e4",
+        "bytes": 19839
+      },
+      {
+        "category": "DamageTypeDescription",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/DamageTypeDescription.json",
+        "sha": "72dffd47bfddeb3220168227c250e8d56e60593b",
+        "bytes": 3452
+      },
+      {
+        "category": "Document",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/Document.json",
+        "sha": "184a8b602309a79adcc0707a9a64b978ee900fa9",
+        "bytes": 952
+      },
+      {
+        "category": "Environment",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/Environment.json",
+        "sha": "2d718e617f984ab370c6564898f5d7c1f478afc6",
+        "bytes": 8977
+      },
+      {
+        "category": "Feat",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/Feat.json",
+        "sha": "e251e925853d8cb6c688d092dbfcabf0c3f2df2a",
+        "bytes": 327
+      },
+      {
+        "category": "FeatBenefit",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/FeatBenefit.json",
+        "sha": "c7e275306aac2307330eda933f61454c0ef87974",
+        "bytes": 623
+      },
+      {
+        "category": "Item",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/Item.json",
+        "sha": "72e937ba98447c219856f40ab7122223032d5085",
+        "bytes": 174304
+      },
+      {
+        "category": "ItemSet",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/ItemSet.json",
+        "sha": "a39bc9a4b9333f054f39d3087ffcb1f1f70afef5",
+        "bytes": 13772
+      },
+      {
+        "category": "MagicItem",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/MagicItem.json",
+        "sha": "9a664d69f215defef0ddf1739473a4710974eac1",
+        "bytes": 619413
+      },
+      {
+        "category": "Rule",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/Rule.json",
+        "sha": "dadb9b1b9bb07a3afb68dc0b6c5bbab3e63f99f5",
+        "bytes": 282135
+      },
+      {
+        "category": "RuleSet",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/RuleSet.json",
+        "sha": "03150c8b771238ffbe18f78286636c4f59bbf6ba",
+        "bytes": 53003
+      },
+      {
+        "category": "SkillDescription",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/SkillDescription.json",
+        "sha": "15685a585d8645b0843254dc5d1c5321aba6e5d6",
+        "bytes": 8573
+      },
+      {
+        "category": "Species",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/Species.json",
+        "sha": "2c8bfbca6534bf1985e465871b78add8cea62fd3",
+        "bytes": 3835
+      },
+      {
+        "category": "SpeciesTrait",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/SpeciesTrait.json",
+        "sha": "bd0e91f7a7d31973d86ef5b39c935fa0d7fc522e",
+        "bytes": 31442
+      },
+      {
+        "category": "Spell",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/Spell.json",
+        "sha": "9054ffb993eb79774707ff4f5ad2e7fb047e188d",
+        "bytes": 562968
+      },
+      {
+        "category": "SpellCastingOption",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/SpellCastingOption.json",
+        "sha": "ad6c37dc3910f9c948cc1e39f6df1aa5e057c4aa",
+        "bytes": 232155
+      },
+      {
+        "category": "Weapon",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/Weapon.json",
+        "sha": "31bd735322b8f8ef411ff0f788467f768726b6de",
+        "bytes": 11236
+      },
+      {
+        "category": "WeaponProperty",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/WeaponProperty.json",
+        "sha": "f14d8609e709e4cb37a825a6cb3c0b2174e90a5a",
+        "bytes": 5413
+      },
+      {
+        "category": "WeaponPropertyAssignment",
+        "path": "data/v2/wizards-of-the-coast/srd-2014/WeaponPropertyAssignment.json",
+        "sha": "d393d7cf7943c1e80dbef6df368f0e7f62a9a341",
+        "bytes": 12177
+      }
+    ]
+  },
+  {
+    "id": "srd-2024",
+    "title": "System Reference Document 5.2",
+    "author": "Wizards of the Coast",
+    "publisher": "wizards-of-the-coast",
+    "publication": "https://dnd.wizards.com/resources/systems-reference-document",
+    "gameSystem": "5e-2024",
+    "declaredLicenses": [
+      "cc-by-40"
+    ],
+    "files": [
+      {
+        "category": "AbilityDescription",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/AbilityDescription.json",
+        "sha": "5d57bf8bc628153bcafd6068bb992a850ee67eed",
+        "bytes": 1072
+      },
+      {
+        "category": "AlignmentDescription",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/AlignmentDescription.json",
+        "sha": "84430fe9e30fa8ff2b5772220298c80a2a495e87",
+        "bytes": 3287
+      },
+      {
+        "category": "Armor",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/Armor.json",
+        "sha": "e45c019c413ad2c93c7b2783ecac2fec62850899",
+        "bytes": 3741
+      },
+      {
+        "category": "Background",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/Background.json",
+        "sha": "adc05460a18975212d1839dcd5469575c00f940b",
+        "bytes": 594
+      },
+      {
+        "category": "BackgroundBenefit",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/BackgroundBenefit.json",
+        "sha": "496be6195e18125cb38d4cc6d880d54ee9f4681d",
+        "bytes": 5031
+      },
+      {
+        "category": "CharacterClass",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/CharacterClass.json",
+        "sha": "f81bf0725b504c79b4d2c7eb74d895a6e47947ca",
+        "bytes": 11719
+      },
+      {
+        "category": "ClassFeature",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/ClassFeature.json",
+        "sha": "4be76b354304f7558b5e01b6fe328e58cd451eaf",
+        "bytes": 225357
+      },
+      {
+        "category": "ClassFeatureItem",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/ClassFeatureItem.json",
+        "sha": "bcf4cdd272a9b052289c97874c187870db91eba2",
+        "bytes": 393513
+      },
+      {
+        "category": "ConditionDescription",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/ConditionDescription.json",
+        "sha": "f981cf735c5302f50b6392000910e0b6e36c8d25",
+        "bytes": 8446
+      },
+      {
+        "category": "Creature",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/Creature.json",
+        "sha": "92b941f2814f50809f4c23c8c9e90287b2f640ad",
+        "bytes": 866836
+      },
+      {
+        "category": "CreatureAction",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/CreatureAction.json",
+        "sha": "4308b72a6e5dc5b383494b6e58cd0818b983cdc0",
+        "bytes": 525117
+      },
+      {
+        "category": "CreatureActionAttack",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/CreatureActionAttack.json",
+        "sha": "991b00b56d05104d48d30ec613fcc3abe6e19eb8",
+        "bytes": 255295
+      },
+      {
+        "category": "CreatureTrait",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/CreatureTrait.json",
+        "sha": "54c247577bb4a7f633fde3a3c293e0a7738a591d",
+        "bytes": 111122
+      },
+      {
+        "category": "CreatureTypeDescription",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/CreatureTypeDescription.json",
+        "sha": "c310bce37f013dc3c9ff8b44ef2e14dd3a73f7af",
+        "bytes": 3562
+      },
+      {
+        "category": "CrossReference",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/CrossReference.json",
+        "sha": "a578186cbc4dcbcc6ce9a273793fceb76122e253",
+        "bytes": 18640
+      },
+      {
+        "category": "DamageTypeDescription",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/DamageTypeDescription.json",
+        "sha": "1682bda621e37252004646be5ef638cb9cd00d85",
+        "bytes": 2441
+      },
+      {
+        "category": "Document",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/Document.json",
+        "sha": "56ddb1fd03aba4e0268f909229c74cc8c04268bd",
+        "bytes": 607
+      },
+      {
+        "category": "Feat",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/Feat.json",
+        "sha": "0171604cfaeace21a1136be59293c6c32c3cb0f6",
+        "bytes": 4125
+      },
+      {
+        "category": "FeatBenefit",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/FeatBenefit.json",
+        "sha": "17bb0efff8a1ca2be86641bd7175dfdb3557e3d9",
+        "bytes": 11399
+      },
+      {
+        "category": "Item",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/Item.json",
+        "sha": "0f6115b0914b8d1c1107006fe53d4bcee794a89d",
+        "bytes": 147706
+      },
+      {
+        "category": "ItemCategory",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/ItemCategory.json",
+        "sha": "0eca5037d0dab58bddb5b0e349496d65b87e7e8b",
+        "bytes": 291
+      },
+      {
+        "category": "MagicItem",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/MagicItem.json",
+        "sha": "82d52d02ca8d35cf3785092b906b73149a0c8c03",
+        "bytes": 869811
+      },
+      {
+        "category": "Rule",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/Rule.json",
+        "sha": "310837166e15601b7eee9f26a6f2d69d6bc92e21",
+        "bytes": 89732
+      },
+      {
+        "category": "RuleSet",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/RuleSet.json",
+        "sha": "5bed34249b48c05b68e30cecd2688fb82ce25c05",
+        "bytes": 14347
+      },
+      {
+        "category": "Service",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/Service.json",
+        "sha": "be3d072ad09212fd4704ab7fd5cdde47cca5cede",
+        "bytes": 7804
+      },
+      {
+        "category": "Services",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/Services.json",
+        "sha": "2e11d4f59c5f7bebbb592cddf1dfcd7756817467",
+        "bytes": 8472
+      },
+      {
+        "category": "SkillDescription",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/SkillDescription.json",
+        "sha": "69a4fe084aff479f06b4d5bf3d632fd490ac68c3",
+        "bytes": 4058
+      },
+      {
+        "category": "Species",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/Species.json",
+        "sha": "c52f899906e311879c3fe3639805f9dde3400bdc",
+        "bytes": 1541
+      },
+      {
+        "category": "SpeciesTrait",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/SpeciesTrait.json",
+        "sha": "dd20cb9ddeba5b695d25f28f4848ae04e813cbf1",
+        "bytes": 20632
+      },
+      {
+        "category": "Spell",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/Spell.json",
+        "sha": "1fedcace1507d2a3c79d95bf2b64c789e533d9bd",
+        "bytes": 576936
+      },
+      {
+        "category": "SpellCastingOption",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/SpellCastingOption.json",
+        "sha": "1f5aa0dd4acfd818bc9e6c45ed4be2888e48a449",
+        "bytes": 229817
+      },
+      {
+        "category": "Weapon",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/Weapon.json",
+        "sha": "0415bf1b9866f9a12ede7f4f5f0bd0cfd3a8d54e",
+        "bytes": 12720
+      },
+      {
+        "category": "WeaponProperty",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/WeaponProperty.json",
+        "sha": "469ae8fdaa5ffff1206f9aeee8f6a297ea9e038b",
+        "bytes": 6785
+      },
+      {
+        "category": "WeaponPropertyAssignment",
+        "path": "data/v2/wizards-of-the-coast/srd-2024/WeaponPropertyAssignment.json",
+        "sha": "d4a797e8d4a9d8976c1b29359c4cf150f0211c36",
+        "bytes": 24718
+      }
+    ]
+  }
+]

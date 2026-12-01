@@ -37,6 +37,8 @@ type SheetNextClass struct {
 	ClassLevel            wireInt             `json:"classLevel"`
 	HitDie                wireInt             `json:"hitDie"`
 	Subclasses            []string            `json:"subclasses"`
+	SourceID              string              `json:"sourceId"`
+	SubclassSources       map[string]string   `json:"subclassSources"`
 	RequiresASI           bool                `json:"requiresAsi"`
 	Improvements          [][]BuilderIncrease `json:"improvements"`
 	Feats                 []string            `json:"feats"`
@@ -52,6 +54,7 @@ type SheetNextClass struct {
 
 type SheetDevelopment struct {
 	NextClasses    []SheetNextClass `json:"nextClasses"`
+	Sources        []CreatorSource  `json:"sources"`
 	Wizard         *SheetWizardBook `json:"wizard,omitempty"`
 	Mastered       []string         `json:"mastered"`
 	MasteryOptions []string         `json:"masteryOptions"`
@@ -75,7 +78,8 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 		return SheetDevelopment{}, err
 	}
 	r := p.Starter.Preview.Progression
-	out := SheetDevelopment{Mastered: slices.Clone(r.WeaponMastery.Weapons)}
+	source := coreCreatorSource(r.Profile, cat)
+	out := SheetDevelopment{Mastered: slices.Clone(r.WeaponMastery.Weapons), Sources: []CreatorSource{source}}
 	styles, err := progression.StarterFightingStyles(r.Profile)
 	if err != nil {
 		return SheetDevelopment{}, err
@@ -83,8 +87,14 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 	for _, o := range options {
 		row := SheetNextClass{
 			ClassID: o.ClassID, ClassLevel: wireInt(o.ClassLevel), HitDie: wireInt(o.HitDie),
-			Subclasses: o.Subclasses, RequiresASI: o.RequiresASI, Feats: o.Feats,
+			Subclasses: o.Subclasses, SourceID: source.ID, RequiresASI: o.RequiresASI, Feats: o.Feats,
 			WeaponMasteryRequired: wireInt(o.WeaponMasteryRequired), WeaponMasteryOptions: o.WeaponMasteryOptions, Blocked: o.Blocked,
+		}
+		if len(o.Subclasses) != 0 {
+			row.SubclassSources = map[string]string{}
+			for _, id := range o.Subclasses {
+				row.SubclassSources[id] = source.ID
+			}
 		}
 		for _, option := range o.Improvements {
 			row.Improvements = append(row.Improvements, wireSlice(option, func(i progression.Increase) BuilderIncrease {
