@@ -302,7 +302,7 @@ function spellPanel(s){
     const key=spell.catalogId+"/"+spell.catalogVersion;
     if(spellQuery.trim()){
       if(!namespaces.has(key))namespaces.set(key,new Set(loc.search(s.profile,spell.catalogId,spell.catalogVersion,"spell",spellQuery).map(x=>x.id)));
-      if(!namespaces.get(key).has(spell.id))continue;
+      if(!namespaces.get(key).has(spell.id)&&!spell.name.toLocaleLowerCase().includes(spellQuery.trim().toLocaleLowerCase()))continue;
     }
     if(spellFilter==="cantrip"&&spell.level!==0)continue;
     if(spellFilter==="available"&&!list(spell.modes).some(mode=>list(mode.options).some(o=>!o.poolId||BigInt(o.remaining)>0n)))continue;
@@ -313,6 +313,7 @@ function spellPanel(s){
     for(const spell of spells){
       const name=content(s,spell.catalogId,spell.catalogVersion,"spell",spell.id,spell.name);
       const box=append(node("div","","spell"),node("strong",name),node("p",term(s,"action",spell.timing,spell.timing)+" · "+term(s,"school",spell.school,spell.school),"muted"));
+      if(spell.castingTime||spell.duration)box.append(node("p",[spell.castingTime,spell.range,spell.components,spell.duration,spell.concentration?t("ui.spell_concentration"):"",spell.ritual?t("ui.spell_ritual"):""].filter(Boolean).join(" · "),"muted"));
       for(const mode of list(spell.modes)){
         const modes=list(mode.options);
         const info=[term(s,"ability",mode.ability,mode.ability),t("ui.source")+": "+(mode.source==="class"?className(s,mode.sourceId):term(s,"source",mode.source,mode.source))];
@@ -322,7 +323,7 @@ function spellPanel(s){
         for(const o of modes){
           const label=o.poolId?t("ui.cast_level",{level:number(o.level)})+" · "+number(o.remaining):t("ui.no_slot");
           const effects=list(o.effects).map(e=>(e.count?e.count+"d"+e.sides:"")+(e.flat?(e.flat>0?"+":"")+e.flat:"")+(e.type?" "+term(s,"damage",e.type,e.type):"")).filter(Boolean).join(" · ");
-          box.append(row(node("span",label+" "+effects),button("spell.cast",()=>openDialog("spell.cast",[node("p",name+" · "+label),node("p",t("ui.no_auto_effects")),checkField("ui.confirm_external","confirmed"),checkField("ui.reaction_confirmed","reaction")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("cast",{accessId:mode.accessId,poolId:o.poolId,reactionConfirmed:checked(f,"reaction")});}),blocked()||Boolean(o.poolId)&&BigInt(o.remaining)<=0n)));
+          box.append(row(node("span",label+" "+effects),button("spell.cast",()=>openDialog("spell.cast",[node("p",name+" · "+label),node("p",t("ui.no_auto_effects")),checkField("ui.confirm_external","confirmed"),checkField("ui.reaction_confirmed","reaction")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("cast",{accessId:mode.accessId,poolId:o.poolId,reactionConfirmed:checked(f,"reaction")});}),blocked()||spell.timing==="other"&&s.turn.mode==="tracked"||Boolean(o.poolId)&&BigInt(o.remaining)<=0n)));
         }
       }
       results.append(box);
