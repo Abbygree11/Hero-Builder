@@ -505,3 +505,7 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 ## HB-013R4F — первый подэтап
 - #90 Go CI 46664859965 success, merge a1094c409f37f2fd880ca2be5230a9cc1e057521.
 - Added regression coverage for unknown AC (both editions, manual/digital pure roll, optional damage, natural 1/critical, contradictory target), targetless persisted ammo spend/replay and own-turn inference in Memory/Postgres fixtures. No local full test run; integrated CI pending. No public activation.
+
+## HB-013R4F — personal end-turn and manual action budget
+- #91 head 6184bfe5c4b583e3600b508103a0b23cb206e94a, Go CI 46671082840 success, merge 5f3becbdceeaa343af93eb378cdcc9c2c7a63541.
+- Added both-edition tests for closing own turn, preserving/spending/refreshing reactions, invalid/duplicate costs, no actor requirement, document roundtrip, untouched inventory/resources, Memory/Postgres receipts and ownership. Full local checks not run; Go 1.23.2 in sandbox and GitHub DNS unavailable; integrated CI required.

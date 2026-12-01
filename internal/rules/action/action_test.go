@@ -168,3 +168,55 @@ func TestUntrackedMode(t *testing.T) {
 		t.Fatal("untracked state accepted turn")
 	}
 }
+
+func TestPersonalEndOwnTurn(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		s := ownTurn(t, edition)
+		started, _, err := Apply(s, nil, Use{Cost: BeginAttack, Eligible: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		end, err := EndOwnTurn(started)
+		if err != nil || !end.BetweenTurns || end.TurnOwner != "" || end.Sequence != 1 || end.MainAvailable || end.BonusAvailable || end.AttacksRemaining != 0 || end.AttacksPerAction != 0 || end.MovementRemaining != 0 || !end.ReactionAvailable {
+			t.Fatal(end, err)
+		}
+		if _, err := EndOwnTurn(end); err == nil {
+			t.Fatal("duplicate end accepted")
+		}
+		for _, cost := range []Cost{Main, Bonus, AttackPart, BeginAttack} {
+			if _, _, err := Apply(end, nil, Use{Cost: cost, Eligible: true}); err == nil {
+				t.Fatal("own-turn cost outside turn", cost)
+			}
+		}
+		if _, _, err := Apply(end, nil, Use{Cost: Reaction, Eligible: true}); err == nil {
+			t.Fatal("unconfirmed reaction accepted")
+		}
+		reacted, _, err := Apply(end, nil, Use{Cost: Reaction, Eligible: true, ReactionConfirmed: true})
+		if err != nil || reacted.ReactionAvailable || !reacted.BetweenTurns {
+			t.Fatal(reacted, err)
+		}
+		if _, _, err := Apply(reacted, nil, Use{Cost: Reaction, Eligible: true, ReactionConfirmed: true}); err == nil {
+			t.Fatal("duplicate reaction accepted")
+		}
+		next, err := StartTurn(reacted, 2, "hero", Allowance{AttacksPerAction: 2, Movement: 30})
+		if err != nil || next.BetweenTurns || !next.MainAvailable || !next.BonusAvailable || !next.ReactionAvailable {
+			t.Fatal(next, err)
+		}
+		spent, _, err := Apply(next, nil, Use{Cost: Reaction, Eligible: true, ReactionConfirmed: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		closed, err := EndOwnTurn(spent)
+		if err != nil || closed.ReactionAvailable {
+			t.Fatal(closed, err)
+		}
+		if started.AttacksRemaining != 2 || !s.MainAvailable {
+			t.Fatal("input state modified")
+		}
+		invalid := end
+		invalid.TurnOwner = "other"
+		if err := invalid.Validate(); err == nil {
+			t.Fatal("contradictory between-turn state accepted")
+		}
+	}
+}

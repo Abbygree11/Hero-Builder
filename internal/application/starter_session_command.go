@@ -24,6 +24,9 @@ type StarterSessionCommand struct {
 	Rest             *StarterRestCommand
 	Stonecunning     *bool
 	Cast             *StarterCastCommand
+
+	EndTurn     *bool                         `json:"EndTurn,omitempty"`
+	ManualSpend *character.StarterManualSpend `json:"ManualSpend,omitempty"`
 }
 
 type StarterTurnCommand struct {
@@ -57,12 +60,12 @@ func (c StarterSessionCommand) validate() error {
 		return ErrInvalid
 	}
 	count := 0
-	for _, present := range []bool{c.Tracking != nil, c.Turn != nil, c.Time != nil, c.Rest != nil, c.Stonecunning != nil, c.Cast != nil} {
+	for _, present := range []bool{c.Tracking != nil, c.Turn != nil, c.Time != nil, c.Rest != nil, c.Stonecunning != nil, c.Cast != nil, c.EndTurn != nil, c.ManualSpend != nil} {
 		if present {
 			count++
 		}
 	}
-	if count != 1 {
+	if count != 1 || c.EndTurn != nil && !*c.EndTurn {
 		return ErrInvalid
 	}
 	if c.Turn != nil && (c.Turn.Owner != "" && !builderID(c.Turn.Owner) || c.Turn.Sequence < 1 || c.Turn.Movement < 0) {
@@ -111,6 +114,10 @@ func (s *Service) ExecuteStarterSessionForVerification(ctx context.Context, owne
 				turnOwner = d.ID
 			}
 			next, err = character.StartStarterTurn(d, command.Turn.Sequence, turnOwner, command.Turn.Movement)
+		case command.EndTurn != nil:
+			next, err = character.EndStarterOwnTurn(d)
+		case command.ManualSpend != nil:
+			next, err = character.ApplyStarterManualSpend(d, *command.ManualSpend)
 		case command.Time != nil:
 			next, err = character.AdvanceStarterTime(d, command.Time.Sequence, command.Time.Seconds)
 		case command.Rest != nil:

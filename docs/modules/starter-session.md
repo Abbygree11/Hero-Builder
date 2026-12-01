@@ -15,3 +15,7 @@ UseStarterSecondWind принимает исходную конфигураци�
 Далее: обязательные классовые выборы и подтвержденная подготовка заклинаний, интеграция в версионированный черновик/игровой профиль, level-up session transition с explicit policies, автоматическое разрешение остальных способностей. Полный локальный CI не выполнен.
 
 2026-12-01: переход повышения уровня теперь реализован отдельно как [AdvanceStarterSession](starter-advancement.md), сохраняя текущие остатки по явным политикам; начальные шаблоны не заменяют игровое состояние. Прочие перечисленные ограничения сохраняются.
+
+## HB-013R4F — собственный бюджет действий
+
+EndOwnTurn/EndStarterOwnTurn closes the current own turn without introducing a target or other actor. BetweenTurns is an optional persisted marker; sequence remains the same, unused main/bonus/movement/attack budget and turn-local cast/weapon entries expire; reaction availability is preserved until next own turn. No automatic time/lifecycle advance. ManualSpend requires confirmation, tracked mode and active life; supported costs: main, bonus, reaction, begin attack, attack part, movement. An attack part starts Attack when main is available. This is bookkeeping for externally adjudicated actions, not automatic weapon/ammo/spell execution; those operations remain separate. Only a personal balance is changed. Existing receipt/revision/owner checks apply; absent optional fields keep historical receipt payloads unchanged. Public gameplay remains gated.

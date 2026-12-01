@@ -121,6 +121,62 @@ func StartStarterTurn(d Document, sequence int64, owner string, movement int) (D
 	return validatedStarterCandidate(next)
 }
 
+// EndStarterOwnTurn leaves the personal tracker active between own turns.
+func EndStarterOwnTurn(d Document) (Document, error) {
+	next, err := copyInitializedStarter(d)
+	if err != nil {
+		return Document{}, err
+	}
+	next.Starter.Turn, err = action.EndOwnTurn(next.Starter.Turn)
+	if err != nil {
+		return Document{}, err
+	}
+	return validatedStarterCandidate(next)
+}
+
+// StarterManualSpend records an externally adjudicated expenditure, not
+// a spell cast, item attack, or grant of an extra action or resource.
+type StarterManualSpend struct {
+	Cost      action.Cost
+	Distance  int
+	Confirmed bool
+}
+
+// ApplyStarterManualSpend reuses the ordinary budget checks. An attack part
+// starts an Attack action when the main action is still available, exactly
+// as the owned weapon path does. No weapon, ammo or spell ledger is inferred.
+func ApplyStarterManualSpend(d Document, c StarterManualSpend) (Document, error) {
+	next, err := copyInitializedStarter(d)
+	if err != nil {
+		return Document{}, err
+	}
+	s := next.Starter
+	if !c.Confirmed || s.Turn.Mode != action.Tracked || s.Conditions.Status != health.ActiveLife {
+		return Document{}, action.BlockIneligible
+	}
+	switch c.Cost {
+	case action.Main, action.Bonus, action.Reaction, action.BeginAttack, action.AttackPart, action.Move:
+	default:
+		return Document{}, fmt.Errorf("unsupported manual action cost")
+	}
+	if (c.Cost == action.Move) != (c.Distance > 0) || c.Distance < 0 {
+		return Document{}, fmt.Errorf("invalid manual movement")
+	}
+	if c.Cost == action.AttackPart && s.Turn.MainAvailable {
+		s.Turn, _, err = action.Apply(s.Turn, nil, action.Use{Cost: action.BeginAttack, Eligible: true})
+		if err != nil {
+			return Document{}, err
+		}
+	}
+	s.Turn, _, err = action.Apply(s.Turn, nil, action.Use{
+		Cost: c.Cost, Distance: c.Distance, Eligible: true, ReactionConfirmed: c.Cost == action.Reaction,
+	})
+	if err != nil {
+		return Document{}, err
+	}
+	return validatedStarterCandidate(next)
+}
+
 // AdvanceStarterTime accepts explicit game seconds, not wall-clock time.
 // No round-to-seconds conversion or implicit turn scheduling is performed.
 func AdvanceStarterTime(d Document, sequence, seconds int64) (Document, error) {

@@ -99,3 +99,75 @@ func TestPersistedSessionPostgres(t *testing.T) {
 	db, _ := postgresFixture(t)
 	testPersistedSession(t, NewPostgresStore(db))
 }
+
+func testPersonalSessionBudget(t *testing.T, store Store) {
+	t.Helper()
+	ctx := context.Background()
+	s := New(store)
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		id := "personal-" + string(edition)
+		d := completeApplicationDraft(edition)
+		p := d.Progression.Profile
+		if _, err := s.CreateBuilderDraft(ctx, "owner", "create", id, "Hero", d); err != nil {
+			t.Fatal(err)
+		}
+		r, err := s.ExecuteStarterForVerification(ctx, "owner", id, StarterVerificationCommand{OperationID: "init", ExpectedRevision: 1, Profile: p, Kind: InitializeStarter})
+		if err != nil {
+			t.Fatal(err)
+		}
+		run := func(c StarterSessionCommand) Result {
+			t.Helper()
+			c.Profile = p
+			res, err := s.ExecuteStarterSessionForVerification(ctx, "owner", id, c)
+			if err != nil {
+				t.Fatal(c, err)
+			}
+			return res
+		}
+		mode := action.Tracked
+		r = run(StarterSessionCommand{OperationID: "track", ExpectedRevision: r.Revision, Tracking: &mode})
+		r = run(StarterSessionCommand{OperationID: "own", ExpectedRevision: r.Revision, Turn: &StarterTurnCommand{Sequence: 1, Movement: 25}})
+		yes := true
+		end := StarterSessionCommand{OperationID: "end", ExpectedRevision: r.Revision, EndTurn: &yes}
+		r = run(end)
+		if !r.Document.Starter.Turn.BetweenTurns || !r.Document.Starter.Turn.ReactionAvailable {
+			t.Fatal(r)
+		}
+		react := StarterSessionCommand{OperationID: "react", ExpectedRevision: r.Revision, Profile: p, ManualSpend: &character.StarterManualSpend{Cost: action.Reaction, Confirmed: true}}
+		if _, err := s.ExecuteStarterSessionForVerification(ctx, "other", id, react); !errors.Is(err, ErrNotFound) {
+			t.Fatal(err)
+		}
+		r = run(react)
+		if r.Document.Starter.Turn.ReactionAvailable {
+			t.Fatal(r)
+		}
+		if replay := run(react); !reflect.DeepEqual(replay, r) {
+			t.Fatal(replay)
+		}
+		bad := react
+		bad.OperationID, bad.ExpectedRevision = "duplicate", r.Revision
+		if _, err := s.ExecuteStarterSessionForVerification(ctx, "owner", id, bad); !errors.Is(err, ErrInvalid) {
+			t.Fatal(err)
+		}
+		r = run(StarterSessionCommand{OperationID: "next", ExpectedRevision: r.Revision, Turn: &StarterTurnCommand{Sequence: 2, Movement: 25}})
+		if !r.Document.Starter.Turn.ReactionAvailable || r.Document.Starter.Turn.BetweenTurns {
+			t.Fatal(r)
+		}
+		if replay := run(end); !replay.Document.Starter.Turn.BetweenTurns {
+			t.Fatal(replay)
+		}
+		current, err := s.LoadStarterForVerification(ctx, "owner", id)
+		if err != nil || !reflect.DeepEqual(current, r) {
+			t.Fatal(current, err)
+		}
+	}
+}
+
+func TestPersonalSessionBudgetMemory(t *testing.T) {
+	testPersonalSessionBudget(t, NewMemoryStore())
+}
+
+func TestPersonalSessionBudgetPostgres(t *testing.T) {
+	db, _ := postgresFixture(t)
+	testPersonalSessionBudget(t, NewPostgresStore(db))
+}
