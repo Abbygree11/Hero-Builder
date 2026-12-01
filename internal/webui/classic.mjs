@@ -698,6 +698,7 @@ try{sessionChannel=new BroadcastChannel(SESSION_SIGNAL);}catch{}
 async function revokeSession(notify){
   authEpoch++;signedIn=false;sessionOwner="";imageCache.reset();releasePortraitPreview();
   if($("dialog").open)$("dialog").close();
+  $("fields").replaceChildren();$("dialog-feedback").textContent="";
   render();
   if(notify){try{storage?.setItem(SESSION_SIGNAL,crypto.randomUUID());}catch{}try{sessionChannel?.postMessage("changed");}catch{}}
   await imageCache.purge();
@@ -723,7 +724,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 async function boot(){
   try{
     loc=createLocalizer(await loadBundles(fetch.bind(window),storage),{storage,languages:navigator.languages,onMissing:({key})=>console.warn("Missing localization:",key)});
-    try{const epoch=authEpoch,me=await request(fetch,"/auth/me");if(epoch===authEpoch&&typeof me.id==="string"&&me.id){sessionOwner=me.id;signedIn=true;}}catch(err){if(err.status!==401)message=err;else await imageCache.purge();}
+    try{const epoch=authEpoch,me=await request(fetch,"/auth/me");if(epoch===authEpoch&&typeof me.id==="string"&&me.id){sessionOwner=me.id;await imageCache.retainOwner(me.id);if(epoch===authEpoch)signedIn=true;}}catch(err){if(err.status!==401)message=err;else await imageCache.purge();}
     render();
   }catch{ $("feedback").textContent="Language resources unavailable / Языковые ресурсы недоступны"; }
 }

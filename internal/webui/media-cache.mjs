@@ -72,6 +72,11 @@ export function createMediaCache(factory,limit=CACHE_BYTES){
         }
       });
     },
+    retainOwner(owner){
+      return write(async(files,entries)=>{
+        for(const row of await asPromise(entries.getAll()))if(row.owner!==owner)remove(files,entries,row.key);
+      });
+    },
     purge(){return write((files,entries)=>{files.clear();entries.clear();});}
   };
 }
@@ -141,5 +146,6 @@ export function createCachedImages({cache,fetcher,validate=validImage,createURL=
     return entry.promise;
   }
   return {activate,reset,load,url:id=>entries.get(id)?.url||null,error:id=>entries.get(id)?.error||null,
+    async retainOwner(owner){await ignore(cache.retainOwner(owner));},
     async purge(){reset();await ignore(cache.purge());}};
 }

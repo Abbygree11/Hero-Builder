@@ -579,3 +579,5 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - #105 head e025c0624ab8bb82da30a2666f8cd29a9b0d7918 CI 46720885818 success, merge f839d0da0288d41f6a31f1ccdc877e533561261d. Compression tests: synthetic detailed JPEG byte reduction and profiles, premultiplied alpha area reduction, PNG alpha, no upscale, PostgreSQL stored dimensions and replay/read equality. CI pending; no real-photo visual review.
 
 - Node private cache loader tests for manifest gate, cache hit/dedup, replacement/prune, owner mismatch, denied response, unavailable cache fallback, late response cancellation. Actual IndexedDB transaction/eviction and browser reload tests still to be added. CI pending.
+
+- CI 46721719070 (#244) success for compression profiles. Added actual Chromium request counts with page reload and explicit cache purge, replacement/deletion, LRU transaction and logout cleanup. Final CI pending. No claim of full offline or exhaustive cross-tab tests.

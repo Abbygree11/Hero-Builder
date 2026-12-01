@@ -241,3 +241,5 @@ User added MEDIA-01 upload compression and local binary caching on 2026-12-01. D
 PR #105 head e025c0624ab8bb82da30a2666f8cd29a9b0d7918 CI 46720885818 success, merge f839d0da0288d41f6a31f1ccdc877e533561261d. Compression implementation: new uploads select portrait/attachment dimensions, area-weighted alpha-aware fit, JPEG q82/PNG best compression, no upscale or read-time encoding. Tests added. CI pending. Private cache next within group.
 
 Private media cache implemented in existing header: owner-bound manifest and binary header, IndexedDB Blob/LRU metadata 64 MiB, same-origin authenticated miss, decoded dimensions validation, per-scope object URLs, dedup/late response guard, prune, logout and cross-tab notification, server fallback. No full offline access or secondary attachment controls. Node tests; real IDB/browser checks next in same group, CI pending.
+
+Compression-only CI 46721719070 (#244) green. Added Chromium actual binary GET counts on reload/hit, eviction/miss, replacement, deletion; real IndexedDB LRU and logout purge. Authenticated boot retains only current owner namespace. Final CI pending; full multi-tab and real-photo visual review remain.

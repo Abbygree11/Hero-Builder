@@ -27,10 +27,11 @@ try{
   socket=new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((resolve,reject)=>{socket.addEventListener("open",resolve,{once:true});socket.addEventListener("error",reject,{once:true});});
   let id=0;
-  const waiting=new Map(), errors=[];
+  const waiting=new Map(), errors=[], assetRequests=[];
   socket.addEventListener("message",event=>{
     const data=JSON.parse(event.data);
     if(data.method==="Runtime.exceptionThrown")errors.push(data.params.exceptionDetails.text);
+    if(data.method==="Network.requestWillBeSent"&&data.params.request.method==="GET"&&data.params.request.url.includes("/starter-preview/media/assets/"))assetRequests.push(data.params.request.url);
     if(data.id&&waiting.has(data.id)){
       const {resolve,reject}=waiting.get(data.id);waiting.delete(data.id);
       if(data.error)reject(new Error(data.error.message));else resolve(data.result);
@@ -45,7 +46,10 @@ try{
     return r.result.value;
   };
   const wait=async(expression,label)=>{
-    for(let i=0;i<100;i++){if(await js(expression))return;await delay(75);}
+    for(let i=0;i<100;i++){
+      try{if(await js(expression))return;}catch(err){if(!/context|navigat/i.test(String(err)))throw err;}
+      await delay(75);
+    }
     throw Error("Timed out: "+label+"; "+await js("document.querySelector('#feedback')?.textContent+' / '+document.querySelector('#dialog-feedback')?.textContent"));
   };
   const click=async text=>{
@@ -84,19 +88,34 @@ try{
       await submit();await closed();
       await wait("document.querySelector('.portrait img')?.naturalWidth===8","stored portrait loaded");
     };
+    const beforeBinary=assetRequests.length;
     await selectPortrait("#ff0000");
+    assert.equal(assetRequests.length,beforeBinary+1,"initial portrait cache miss");
     const firstMedia=await getMedia();
     assert.equal(firstMedia.revision,"1");assert.equal(firstMedia.assets.length,1);
-    // Reopen the sheet from the server, not from an optimistic local portrait.
-    await js("document.querySelector('#open').requestSubmit()");
-    await wait("document.querySelector('.portrait:not(:disabled) img')?.naturalWidth===8","portrait survives sheet reload");
+    // A real page reload discards all in-memory URLs. The authenticated
+    // manifest is fetched again, but the current binary comes from IndexedDB.
+    const timeOrigin=await js("performance.timeOrigin");
+    await call("Page.reload");
+    await wait(`performance.timeOrigin!==${timeOrigin}&&document.querySelector('#open')&&!document.querySelector('#open').hidden`,"authenticated reload");
+    const reopen=async()=>{
+      await js(`document.querySelector('#character-id').value=${JSON.stringify(hero)};document.querySelector('#open').requestSubmit()`);
+      await wait("document.querySelector('.portrait:not(:disabled) img')?.naturalWidth===8","stored portrait loaded after reopen");
+    };
+    await reopen();
+    assert.equal(assetRequests.length,beforeBinary+1,"IndexedDB hit after reload");
+    await js("import('/ui/media-cache.mjs').then(m=>m.createMediaCache(indexedDB).purge())");
+    await reopen();
+    assert.equal(assetRequests.length,beforeBinary+2,"binary miss after cache eviction");
     await selectPortrait("#0000ff");
+    assert.equal(assetRequests.length,beforeBinary+3,"replacement has new immutable ID");
     const replaced=await getMedia();
     assert.equal(replaced.revision,"2");assert.notEqual(replaced.assets[0].id,firstMedia.assets[0].id);
     await js("document.querySelector('.portrait').click()");
     await click("Remove portrait");await submit();await closed();
     await wait("document.querySelector('.portrait:not(:disabled)')&&!document.querySelector('.portrait img')","portrait removed");
     assert.equal((await getMedia()).revision,"3");
+    await wait("import('/ui/media-cache.mjs').then(async m=>!(await m.createMediaCache(indexedDB).get("+JSON.stringify(firstMedia.ownerId)+","+JSON.stringify(hero)+","+JSON.stringify(replaced.assets[0].id)+")))","deleted asset pruned");
     assert.equal((await api(hero)).revision,start.revision);
     await js("document.querySelector('#theme').value='dark';document.querySelector('#theme').dispatchEvent(new Event('change'))");
     assert.equal(await js("getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()"),"#161b24");
@@ -168,6 +187,26 @@ try{
     assert.equal(advanced.rollHistory.length,old.rollHistory.length);
     console.log("Classic live browser flow "+edition+" passed");
   }
+  // Exercise actual IndexedDB transactions and LRU using a tiny budget,
+  // then leave one disposable cached entry to verify logout cleanup.
+  await js(`(async()=>{
+    const {createMediaCache}=await import('/ui/media-cache.mjs');
+    const cache=createMediaCache(indexedDB,6), blob=new Blob(["abc"],{type:"image/png"});
+    await cache.purge();
+    await cache.put("test-owner","test-character","a",blob);
+    await new Promise(r=>setTimeout(r,10));
+    await cache.put("test-owner","test-character","b",blob);
+    await new Promise(r=>setTimeout(r,10));
+    if(!(await cache.get("test-owner","test-character","a")))throw Error("missing cache entry");
+    await new Promise(r=>setTimeout(r,10));
+    await cache.put("test-owner","test-character","c",blob);
+    if(await cache.get("test-owner","test-character","b"))throw Error("LRU failed");
+    if(!(await cache.get("test-owner","test-character","a"))||!(await cache.get("test-owner","test-character","c")))throw Error("LRU retained wrong entries");
+  })()`);
+  await js("document.querySelector('#logout').click()");
+  await wait("!document.querySelector('#login').hidden","logout complete");
+  await wait("import('/ui/media-cache.mjs').then(async m=>!(await m.createMediaCache(indexedDB).get('test-owner','test-character','a'))&&!(await m.createMediaCache(indexedDB).get('test-owner','test-character','c')))","logout cache purge");
+  assert.ok(await js("!document.querySelector('.portrait img')"));
   assert.deepEqual(errors,[],"uncaught browser exceptions");
 }finally{
   socket?.close();
