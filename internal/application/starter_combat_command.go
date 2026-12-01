@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/Abbygree11/Hero-Builder/internal/character"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -16,13 +17,22 @@ type StarterCombatCommand struct {
 	Profile          ruleset.Ref
 	Life             *character.StarterLifeChange
 	Weapon           *character.StarterWeaponChange
+
+	Digital bool `json:"Digital,omitempty"`
 }
 
 // ExecuteStarterCombatForVerification uses existing aggregate receipts.
 // Neither the caller's target snapshot nor the historical roll authorizes
 // mutation of another aggregate. No public gameplay routes are registered.
 func (s *Service) ExecuteStarterCombatForVerification(ctx context.Context, owner, id string, c StarterCombatCommand) (Result, error) {
+	return s.executeStarterCombat(ctx, owner, id, c, roll.RandomFace)
+}
+
+func (s *Service) executeStarterCombat(ctx context.Context, owner, id string, c StarterCombatCommand, rng roll.RNG) (Result, error) {
 	if !builderID(owner) || !builderID(id) || !builderID(c.OperationID) || c.ExpectedRevision < 1 || (c.Life == nil) == (c.Weapon == nil) {
+		return Result{}, ErrInvalid
+	}
+	if c.Digital && (rng == nil || c.Life != nil && c.Life.DeathSave == nil) {
 		return Result{}, ErrInvalid
 	}
 	payload, err := json.Marshal(c)
@@ -43,9 +53,14 @@ func (s *Service) ExecuteStarterCombatForVerification(ctx context.Context, owner
 			return nil, ErrInvalid
 		}
 		var next character.Document
-		if command.Life != nil {
+		switch {
+		case command.Life != nil && command.Digital:
+			next, err = character.ApplyStarterDigitalDeathSave(d, *command.Life, rng)
+		case command.Life != nil:
 			next, err = character.ApplyStarterLife(d, *command.Life)
-		} else {
+		case command.Digital:
+			next, err = character.ApplyStarterDigitalWeaponAttack(d, *command.Weapon, rng)
+		default:
 			next, err = character.ApplyStarterWeaponAttack(d, *command.Weapon)
 		}
 		if err != nil {

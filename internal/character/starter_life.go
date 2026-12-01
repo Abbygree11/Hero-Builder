@@ -54,7 +54,7 @@ func validateStarterDeathSave(s *StarterState) error {
 	if !record.Input.Request.D20 {
 		return fmt.Errorf("death save requires a d20")
 	}
-	r, err := roll.Manual(record.Input.Request, record.Input.Faces)
+	r, err := roll.Replay(record.Input.Request, record.Input.Faces, record.Result.Source)
 	if err != nil || !reflect.DeepEqual(r, record.Result) {
 		return fmt.Errorf("invalid stored death save roll")
 	}
@@ -62,6 +62,17 @@ func validateStarterDeathSave(s *StarterState) error {
 }
 
 func ApplyStarterLife(d Document, c StarterLifeChange) (Document, error) {
+	return applyStarterLife(d, c, nil)
+}
+
+func ApplyStarterDigitalDeathSave(d Document, c StarterLifeChange, rng roll.RNG) (Document, error) {
+	if rng == nil || c.DeathSave == nil || len(c.DeathSave.Faces.D20) != 0 || len(c.DeathSave.Faces.Terms) != 0 {
+		return Document{}, fmt.Errorf("digital death save requires RNG and no manual faces")
+	}
+	return applyStarterLife(d, c, rng)
+}
+
+func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, error) {
 	next, err := copyInitializedStarter(d)
 	if err != nil {
 		return Document{}, err
@@ -107,18 +118,31 @@ func ApplyStarterLife(d Document, c StarterLifeChange) (Document, error) {
 			}
 			s.DeathSaveTurn = s.Turn.Sequence
 		}
-		r, e := roll.Manual(c.DeathSave.Request, c.DeathSave.Faces)
+		input := *c.DeathSave
+		var r roll.Result
+		var e error
+		if rng != nil {
+			r, e = roll.Digital(input.Request, rng)
+			input.Faces = roll.RecordedFaces(r)
+		} else {
+			r, e = roll.Manual(input.Request, input.Faces)
+		}
 		if e != nil {
 			return Document{}, e
 		}
 		life, err = life.ResolveDeathSave(r.Natural, r.Total)
-		s.LastDeathSave = &StarterDeathSaveRecord{Input: *c.DeathSave, Result: r}
+		s.LastDeathSave = &StarterDeathSaveRecord{Input: input, Result: r}
 	}
 	if err != nil {
 		return Document{}, err
 	}
 	s.CurrentHP, s.TemporaryHP = life.HP.Current, life.HP.Temporary
 	s.Conditions.Status, s.Conditions.Successes, s.Conditions.Failures = life.Status, life.Successes, life.Failures
+	if c.DeathSave != nil {
+		if err := appendStarterRoll(s, StarterRollEntry{DeathSave: s.LastDeathSave}); err != nil {
+			return Document{}, err
+		}
+	}
 	// Return an independent candidate even when the caller supplied slices/maps.
 	b, err := EncodeDocument(next)
 	if err != nil {

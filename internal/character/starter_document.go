@@ -34,6 +34,8 @@ type StarterState struct {
 	LastDeathSave    *StarterDeathSaveRecord `json:"lastDeathSave,omitempty"`
 	DeathSaveTurn    int64                   `json:"deathSaveTurn,omitempty"`
 	LastWeaponAttack *StarterAttackRecord    `json:"lastWeaponAttack,omitempty"`
+
+	RollHistory []StarterRollEntry `json:"rollHistory,omitempty"`
 }
 
 type StarterDocumentView struct {
@@ -168,6 +170,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, err
 	}
 	if err := validateStarterAttack(d.Profile, d.ID, s.LastWeaponAttack); err != nil {
+		return StarterDocumentView{}, err
+	}
+	if err := validateStarterRollHistory(d.Profile, d.ID, s.RollHistory); err != nil {
 		return StarterDocumentView{}, err
 	}
 	p := v.Preview.Starter.Preview
