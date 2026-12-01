@@ -45,6 +45,7 @@ type MediaAsset struct {
 
 type MediaManifest struct {
 	Version  int          `json:"version"`
+	OwnerID  string       `json:"ownerId"`
 	Revision string       `json:"revision"`
 	Assets   []MediaAsset `json:"assets"`
 }
@@ -102,7 +103,7 @@ func (s *CharacterMediaStore) Manifest(ctx context.Context, owner, id string) (M
 	if err := tx.QueryRowContext(ctx, "SELECT COALESCE((SELECT revision FROM character_media_state WHERE character_id=$1),0)", id).Scan(&rev); err != nil {
 		return MediaManifest{}, err
 	}
-	out := MediaManifest{Version: 1, Revision: strconv.FormatInt(rev, 10), Assets: []MediaAsset{}}
+	out := MediaManifest{Version: 1, OwnerID: owner, Revision: strconv.FormatInt(rev, 10), Assets: []MediaAsset{}}
 	rows, err := tx.QueryContext(ctx, "SELECT section,slot_index,asset_id,mime,width,height,octet_length(body) FROM character_media_assets WHERE character_id=$1 ORDER BY section,slot_index", id)
 	if err != nil {
 		return MediaManifest{}, err

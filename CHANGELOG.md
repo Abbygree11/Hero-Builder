@@ -284,3 +284,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - MEDIA-01: plan server compression on upload and private bounded IndexedDB cache-aside for browser/PWA images; immutable asset IDs, authorized manifest, eviction and server fallback. Documentation only; implementation pending.
 
 - MEDIA-01: new portrait/attachment uploads automatically resized and compressed once; existing images unchanged, no additional dependencies. CI pending.
+
+- MEDIA-01: private owner-scoped IndexedDB image cache-aside and bounded LRU, current portrait uses local Blob URL. CI pending; full offline and descriptive tabs remain.

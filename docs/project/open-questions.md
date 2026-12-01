@@ -157,3 +157,5 @@ MEDIA-01 scope clarified 2026-12-01: no manual cropping, captions, user-edited a
 MEDIA-01 compression/cache clarification: user confirmed server-compressed copies and local cache-aside. Proposed default dimensions/quality/cache budget in media contract are implementation choices; measure before release. Existing no-store/private endpoints unchanged; no full offline promise until ADR-002. Pending implementation/test of cache isolation/eviction/manifest refresh and compressed outputs. No extra photo-editing features.
 
 Compression: selected initial profile implemented; synthetic fixtures, no real-photo visual quality evaluation yet. PNG compression itself lossless but resize discards resolution; no guaranteed byte reduction. Existing stored assets unchanged.
+
+Cache 64 MiB initial budget across origin, disposable not durable; cross-tab logout notifications depend on browser delivery, revalidation on visibility return, no cloud offline authorization. Browser persistence/eviction and real-photo quality pending. No claim of complete cross-tab adversarial testing.

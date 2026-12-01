@@ -188,3 +188,5 @@ HB-013M: #104 merged green. User reduced image UX to simple upload/display/repla
 MEDIA-01 additional user decision: server-side upload compression plus private IndexedDB cache-aside with versioned asset IDs, quota/eviction and authenticated manifest; reuse ADR-002, no public HTTP cache of private media, no separate photo editor or full offline promise. Implement bounded compression and cache in a focused next group, alongside personal-tab integration after layout approval; PWA offline/sync remains later.
 
 MEDIA-01 #105 green/merged; server compression implemented for new upload/replace, tests pending CI. IndexedDB cache-aside next within group.
+
+MEDIA-01 private IndexedDB cache-aside for portrait implemented; browser cache hit/miss/eviction/logout validation next. Descriptive tabs use same loader later.

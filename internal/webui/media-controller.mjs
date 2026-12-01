@@ -9,7 +9,7 @@ export function assetURL(id,asset){
   return root(id)+"/assets/"+asset;
 }
 function manifestValue(value){
-  if(value?.version!==1||!Array.isArray(value.assets)||value.assets.length>13)throw new APIError("service_unavailable");
+  if(value?.version!==1||!validID(value.ownerId)||!Array.isArray(value.assets)||value.assets.length>13)throw new APIError("service_unavailable");
   decimal(value.revision);
   const seen=new Set(),ids=new Set();
   let total=0;

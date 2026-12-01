@@ -62,6 +62,7 @@ func (h *characterMediaHTTP) read(w http.ResponseWriter, r *http.Request) {
 		apiFailure(w, err)
 		return
 	}
+	w.Header().Set("X-HB-Media-Owner", owner)
 	w.Header().Set("Content-Type", v.MIME)
 	w.Header().Set("Content-Length", strconv.Itoa(len(v.Bytes)))
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; sandbox")

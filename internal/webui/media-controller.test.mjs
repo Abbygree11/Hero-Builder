@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {assetURL,createMediaController,MAX_IMAGE_BYTES} from "./media-controller.mjs";
 const asset={id:"a".repeat(64),section:"portrait",position:0,mime:"image/png",width:4,height:3,bytes:100};
-const manifest=(revision,assets=[])=>({version:1,revision,assets});
+const manifest=(revision,assets=[])=>({version:1,ownerId:"owner",revision,assets});
 const response=(body,status=200)=>({ok:status<300,status,json:async()=>body});
 test("binary upload replays same immutable body and headers then reloads current media",async()=>{
   let posts=0,ops=0,calls=[];

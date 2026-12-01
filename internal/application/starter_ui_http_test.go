@@ -10,7 +10,7 @@ import (
 func TestStarterUIAssets(t *testing.T) {
 	mux := http.NewServeMux()
 	registerStarterUI(mux)
-	for _, path := range []string{"/", "/ui/classic.css", "/ui/classic.mjs", "/ui/controller.mjs", "/ui/sheet-inputs.mjs", "/ui/theme.mjs", "/ui/media-controller.mjs"} {
+	for _, path := range []string{"/", "/ui/classic.css", "/ui/classic.mjs", "/ui/controller.mjs", "/ui/sheet-inputs.mjs", "/ui/theme.mjs", "/ui/media-controller.mjs", "/ui/media-cache.mjs"} {
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
 		if w.Code != 200 || w.Body.Len() == 0 || !strings.Contains(w.Header().Get("Content-Security-Policy"), "frame-ancestors 'none'") || w.Header().Get("Cache-Control") != "no-store" {
