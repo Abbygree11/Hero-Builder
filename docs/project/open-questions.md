@@ -159,3 +159,5 @@ MEDIA-01 compression/cache clarification: user confirmed server-compressed copie
 Compression: selected initial profile implemented; synthetic fixtures, no real-photo visual quality evaluation yet. PNG compression itself lossless but resize discards resolution; no guaranteed byte reduction. Existing stored assets unchanged.
 
 Cache 64 MiB initial budget across origin, disposable not durable; cross-tab logout notifications depend on browser delivery, revalidation on visibility return, no cloud offline authorization. Browser persistence/eviction and real-photo quality pending. No claim of complete cross-tab adversarial testing.
+
+Design choice required: personal tabs A stack, B split, C disclosures; builder A guided stepper, B accordion, C work panel. Recommend personal B, builder C/A. Prototype docs/design/prototypes/personal-builder-v1/index.html; not approved or real rules. #106 final green; real-photo visual quality/full offline and cross-tab edge checks remain.

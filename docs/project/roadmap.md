@@ -192,3 +192,5 @@ MEDIA-01 #105 green/merged; server compression implemented for new upload/replac
 MEDIA-01 private IndexedDB cache-aside for portrait implemented; browser cache hit/miss/eviction/logout validation next. Descriptive tabs use same loader later.
 
 MEDIA-01 cache integration browser regression added (reload, eviction, replacement, deletion, LRU, logout); final CI pending. Next personal-tab design and basic text/attachment controls.
+
+#106 green/merged; media online compression/cache complete. Personal tabs and character builder v1 interactive variants published for design approval; implementation after explicit choice, then library design. Main sheet unchanged.
