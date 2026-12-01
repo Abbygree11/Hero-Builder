@@ -571,3 +571,5 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - Media storage CI 46717233442 (#236) success. Added Node binary retry/conflict/refresh tests and actual Chromium upload/preview/reopen/replace/remove for both editions, asserting unchanged gameplay revision. Final CI pending; no claim of manual browser check.
 
 - CI 46717581333 (#237) passed authenticated media HTTP integration. Additional browser-client unit test protects exact binary replay after a malformed successful receipt; invalid response is an unknown commit outcome, not a rejected command. Final CI pending.
+
+- #104 final head f0a461331e27769f62a91d8b785a18709f026001, CI 46718464321 (#239) success including Chromium, merge ac88f1604d829d471f8d82a63c0f040fb3fa454b. User scope clarification is documentation-only; no additional media UI implementation or manual local test claimed.
