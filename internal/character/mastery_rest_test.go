@@ -46,7 +46,7 @@ func TestSavedMasteryRestAndSubsequentAcquisition(t *testing.T) {
 	}
 	mode := health.ClampCurrent
 	r.Build.Remaining[progression.SecondWindPoolID] = 0
-	policies := StarterAdvancementPolicies{Resize: ResizePolicies{HP: &mode, Resources: map[string]resource.ResizeMode{"hit-dice:fighter": resource.PreserveSpent}}}
+	policies := StarterAdvancementPolicies{Resize: ResizePolicies{HP: &mode, Resources: map[string]resource.ResizeMode{"hit-dice:fighter": resource.PreserveSpent, progression.SecondWindPoolID: resource.PreserveRemaining}}}
 	step := BuilderLevel{ClassID: "fighter", HPMode: health.Fixed, ASI: []BuilderIncrease{{Stat: effect.STR, Amount: 2}}, WeaponMastery: []string{"dagger"}}
 	next, err := AdvanceSavedStarterBuild(r.Build, step, WizardLevelAdditions{}, policies)
 	if err != nil || next.Remaining[progression.SecondWindPoolID] != 0 || !reflect.DeepEqual(next.Draft.Progression.MasteryChanges, r.Build.Draft.Progression.MasteryChanges) {

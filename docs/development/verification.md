@@ -435,3 +435,4 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 ## 2026-12-01 — замена Weapon Mastery
 - PR #77: head ad3a348050c688d91b9730e571863b22be9577f0, [Go CI 46629959309](https://github.com/Abbygree11/Hero-Builder/actions/runs/46629959309) success; merge 9ec0ca79f175e0dbe31978c419da0ab057326b51.
 - Сверено official Basic Rules 2024 Fighter Weapon Mastery. Добавлены тесты chronological replay/reacquisition, wrong edition/level/duplicate, options, сохранение истории и остатков, совместная подготовка и отказ без частичного восстановления. Локальные проверки не запускались; новый CI ожидается.
+- PR #78 initial CI 46631178641 failure: formatting/vet success, TestSavedMasteryRestAndSubsequentAcquisition omitted explicit Second Wind resize policy at fighter 4 (capacity 2→3). Исправлена тестовая политика PreserveRemaining, чтобы проверить сохранение нулевого остатка; проверки движка не ослаблены. CI исправленного head ожидается.
