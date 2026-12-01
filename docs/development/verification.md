@@ -531,3 +531,5 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - Check identity/total/unchanged state and correction bounds tests for both editions, plus owner/replay HTTP coverage. CI pending.
 
 - Weapon preview HTTP tests: owner, stale revision, blocked untracked, available on own turn, repeated reads keep revision. CI pending.
+
+- CI 46684491090 failed at Formatting (starter_weapon_view.go); reproduced exact file locally with gofmt -d and fixed the reported alignment. Full build/test not run in that attempt; follow-up CI required.

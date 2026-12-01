@@ -75,7 +75,7 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 		Terms: wireSlice(p.Roll.Terms, func(t roll.Term) SheetContribution {
 			return SheetContribution{ID: t.ID, Name: t.Name, Value: wireDecimal(t.Flat)}
 		}),
-		Damage: wireSlice(p.Damage, func(c damage.Component) wireDamageComponent { return toWireDamageComponent(c) }),
+		Damage:            wireSlice(p.Damage, func(c damage.Component) wireDamageComponent { return toWireDamageComponent(c) }),
 		CriticalThreshold: wireInt(p.CriticalThreshold), Mastery: mastery,
 		NormalDiceCount: wireInt(normal.DiceCount()), CriticalDiceCount: wireInt(critical.DiceCount()), DiceSides: wireInt(normal.DiceSides()),
 	}, nil
