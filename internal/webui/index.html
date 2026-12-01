@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hero Builder</title>
+<link rel="stylesheet" href="/ui/classic.css">
+<script type="module" src="/ui/classic.mjs"></script>
+</head>
+<body>
+<main id="frame">
+<header class="toolbar">
+<strong>Hero Builder</strong>
+<label><span data-i18n="app.language"></span> <select id="language"><option value="en">English</option><option value="ru">Русский</option></select></label>
+<button id="login" data-i18n="auth.sign_in" hidden></button>
+<button id="logout" data-i18n="auth.sign_out" hidden></button>
+</header>
+<p id="notice" class="notice" data-i18n="app.partial_rules"></p>
+<form id="open" class="toolbar" hidden>
+<label><span data-i18n="ui.character_id"></span> <input id="character-id" required maxlength="256" pattern="[A-Za-z0-9_\-]+" autocomplete="off"></label>
+<button data-i18n="ui.open_sheet"></button>
+</form>
+<section id="feedback" aria-live="polite" class="notice"></section>
+<div id="recovery" class="toolbar"></div>
+<div id="sheet"></div>
+<dialog id="dialog" aria-labelledby="dialog-title">
+<form id="dialog-form">
+<h2 id="dialog-title"></h2>
+<div id="fields" class="stack"></div>
+<div class="toolbar"><button type="submit" class="primary" data-i18n="app.confirm"></button><button type="button" id="cancel" data-i18n="app.cancel"></button></div>
+<p id="dialog-feedback" aria-live="polite"></p>
+</form>
+</dialog>
+<noscript>Hero Builder requires JavaScript. / Для работы Hero Builder необходим JavaScript.</noscript>
+</main>
+</body>
+</html>

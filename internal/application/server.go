@@ -34,6 +34,7 @@ func NewServer(c ServerConfig, db *sql.DB, provider IdentityProvider) (*http.Ser
 	registerLocalization(mux)
 	if c.StarterPreview {
 		api.RegisterStarterPreview(mux)
+		registerStarterUI(mux)
 	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
@@ -47,10 +48,12 @@ func NewServer(c ServerConfig, db *sql.DB, provider IdentityProvider) (*http.Ser
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		_, _ = io.WriteString(w, "Hero Builder API\n")
-	})
+	if !c.StarterPreview {
+		mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			_, _ = io.WriteString(w, "Hero Builder API\n")
+		})
+	}
 	origin, err := url.Parse(c.Origin)
 	if err != nil {
 		return nil, ErrInvalid

@@ -539,3 +539,7 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - Added catalog name coverage, translation key/parameter parity, exact fallback and detached resource tests, HTTP resource tests and Node browser module tests for preference, cache, formatting, plural and unavailable storage. Full checks not run locally; CI pending. No actual browser/mobile/accessibility verification yet.
 
 - HB-I18N search: client matches English and Russian names in exactly the requested profile/catalog/version/kind, case/whitespace and ё/е tolerant, locale-aware sorting and stable IDs. Tests for cross-edition/version exclusion and translated query after switching locale. Explicit alias resources and full-text description search remain pending. CI required.
+
+## HB-UI Classic v4 live preview
+- #97 head 4a34f2512e54adcf18014e5858cc2d857a7d5e49, CI 46689051716 success, merge dee449f993385f5b48a180091997bc8133eb9741.
+- Added Node controller tests for ambiguous response exact replay, revision conflict, draft initialization, precise decimal values, read-only preview; JS syntax CI step, Go static shell route/security headers test. Full tests and browser/device verification not run locally; CI pending. Static assets gated by development preview configuration.
