@@ -51,15 +51,14 @@ func testPersistedCombat(t *testing.T, store Store) {
 		}
 		session(StarterSessionCommand{OperationID: "track", Tracking: &mode})
 		session(StarterSessionCommand{OperationID: "turn1", Turn: &StarterTurnCommand{Sequence: 1, Owner: id, Movement: 25}})
-		attack := StarterCombatCommand{OperationID: "miss", ExpectedRevision: r.Revision, Profile: p, Weapon: &character.StarterWeaponChange{
-			ItemID: bow, AmmunitionItemID: ammo, TargetID: "external-target",
-			Target: character.WeaponTarget{AC: 100, Creature: true, Size: "medium"},
-			Mode:   weapon.Ranged, Hands: 2, Distance: 20, Eligible: true,
-			Attack: roll.Faces{D20: []int{1}},
+		attack := StarterCombatCommand{OperationID: "unresolved", ExpectedRevision: r.Revision, Profile: p, Weapon: &character.StarterWeaponChange{
+			ItemID: bow, AmmunitionItemID: ammo,
+			Mode: weapon.Ranged, Hands: 2, Distance: 20, Eligible: true,
+			Attack: roll.Faces{D20: []int{10}},
 		}}
 		if edition == ruleset.DnD2024 {
 			// DEX 12 incurs the 2024 Heavy ranged weapon disadvantage.
-			attack.Weapon.Attack.D20 = []int{1, 15}
+			attack.Weapon.Attack.D20 = []int{10, 15}
 		}
 		run := func(c StarterCombatCommand) Result {
 			t.Helper()
@@ -70,11 +69,11 @@ func testPersistedCombat(t *testing.T, store Store) {
 			return out
 		}
 		r = run(attack)
-		miss := r
-		if r.Document.Starter.LastWeaponAttack.Outcome.Kind != inventory.AttackMiss || r.Document.Starter.LastWeaponAttack.Outcome.Roll.Disadvantage != (edition == ruleset.DnD2024) || r.Document.Starter.Items[len(r.Document.Starter.Items)-1].Quantity != 1 || r.Document.Starter.Turn.MainAvailable {
+		unresolved := r
+		if r.Document.Starter.LastWeaponAttack.Outcome.Kind != inventory.AttackUnresolved || r.Document.Starter.LastWeaponAttack.Outcome.Damage != nil || r.Document.Starter.LastWeaponAttack.Outcome.Roll.Disadvantage != (edition == ruleset.DnD2024) || r.Document.Starter.Items[len(r.Document.Starter.Items)-1].Quantity != 1 || r.Document.Starter.Turn.MainAvailable {
 			t.Fatal(r)
 		}
-		if replay := run(attack); !reflect.DeepEqual(replay, miss) {
+		if replay := run(attack); !reflect.DeepEqual(replay, unresolved) {
 			t.Fatal(replay)
 		}
 		again := attack
@@ -88,14 +87,14 @@ func testPersistedCombat(t *testing.T, store Store) {
 		if edition == ruleset.DnD2024 {
 			attack.Weapon.Attack.D20 = []int{20, 20}
 		}
-		attack.Weapon.Target.AC = 15
+		attack.Weapon.Target = character.WeaponTarget{AC: 15, Creature: true, Size: "medium"}
 		if _, err := s.ExecuteStarterCombatForVerification(ctx, "owner", id, attack); !errors.Is(err, ErrInvalid) {
 			t.Fatal("missing damage faces accepted", err)
 		}
 		attack.Weapon.Damage = &character.WeaponDamageFaces{Initial: []int{3, 5}}
 		r = run(attack)
 		hit := r
-		if r.Document.Starter.LastWeaponAttack.Outcome.Kind != inventory.AttackCritical || r.Document.Starter.LastWeaponAttack.Outcome.Damage == nil || len(r.Document.Starter.LastWeaponAttack.Outcome.Damage.Initial) != 2 || len(r.Document.Starter.Items) != len(miss.Document.Starter.Items)-1 {
+		if r.Document.Starter.LastWeaponAttack.Outcome.Kind != inventory.AttackCritical || r.Document.Starter.LastWeaponAttack.Outcome.Damage == nil || len(r.Document.Starter.LastWeaponAttack.Outcome.Damage.Initial) != 2 || len(r.Document.Starter.Items) != len(unresolved.Document.Starter.Items)-1 {
 			t.Fatal(r)
 		}
 		attack.Weapon.Damage.Initial[0] = 4

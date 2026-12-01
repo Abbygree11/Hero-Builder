@@ -37,7 +37,10 @@ func testPersistedSession(t *testing.T, store Store) {
 	}
 	mode := action.Tracked
 	run(StarterSessionCommand{OperationID: "track", ExpectedRevision: 2, Tracking: &mode})
-	run(StarterSessionCommand{OperationID: "turn", ExpectedRevision: 3, Turn: &StarterTurnCommand{Sequence: 1, Owner: id, Movement: 30}})
+	turn := run(StarterSessionCommand{OperationID: "turn", ExpectedRevision: 3, Turn: &StarterTurnCommand{Sequence: 1, Movement: 30}})
+	if turn.Document.Starter.Turn.TurnOwner != id || !turn.Document.Starter.Turn.MainAvailable || !turn.Document.Starter.Turn.ReactionAvailable {
+		t.Fatal(turn)
+	}
 	yes := true
 	stone := StarterSessionCommand{OperationID: "stone", ExpectedRevision: 4, Profile: p, Stonecunning: &yes}
 	r := run(stone)

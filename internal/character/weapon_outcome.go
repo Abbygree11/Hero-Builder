@@ -14,11 +14,13 @@ import (
 )
 
 // WeaponTarget describes a trusted, hypothetical target. Size is required
-// for a creature so Push never assumes an unknown size.
+// for a creature so Push never assumes an unknown size. UnknownAC permits a
+// personal roll without target context, not a creature-state transition.
 type WeaponTarget struct {
-	AC       int64
-	Creature bool
-	Size     string
+	AC        int64
+	Creature  bool
+	Size      string
+	UnknownAC bool `json:"UnknownAC,omitempty"`
 }
 
 type WeaponResolutionChoice struct {
@@ -61,6 +63,9 @@ type WeaponOutcome struct {
 }
 
 func (t WeaponTarget) validate() error {
+	if t.UnknownAC && (t.AC != 0 || t.Creature || t.Size != "") {
+		return fmt.Errorf("unknown AC cannot include target details")
+	}
 	if t.AC < 0 || t.AC > 1000 || (t.Creature && !slices.Contains([]string{"tiny", "small", "medium", "large", "huge", "gargantuan"}, t.Size)) || (!t.Creature && t.Size != "") {
 		return fmt.Errorf("invalid weapon target context")
 	}
@@ -185,11 +190,15 @@ func resolveWeaponOutcome(p WeaponAttackPreview, t WeaponTarget, c WeaponResolut
 	case crit:
 		out.Kind = inventory.AttackCritical
 		plan = extra
+	case t.UnknownAC:
+		out.Kind = inventory.AttackUnresolved
 	case out.Roll.Total >= t.AC:
 		out.Kind = inventory.AttackHit
 	}
-	hit := out.Kind != inventory.AttackMiss
-	if hit {
+	hit := out.Kind == inventory.AttackHit || out.Kind == inventory.AttackCritical
+	// For a targetless roll, damage is hypothetical until the table resolves
+	// the hit. Manual attack-only rolls may omit damage, even on a critical.
+	if (hit || out.Kind == inventory.AttackUnresolved) && (!t.UnknownAC || input.RNG != nil || input.Damage != nil) {
 		var d WeaponDamageResult
 		if input.RNG != nil {
 			d, err = plan.Digital(input.RNG)

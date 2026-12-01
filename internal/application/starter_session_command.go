@@ -28,7 +28,7 @@ type StarterSessionCommand struct {
 
 type StarterTurnCommand struct {
 	Sequence int64
-	Owner    string
+	Owner    string // Empty means the current character's own turn.
 	Movement int
 }
 
@@ -65,7 +65,7 @@ func (c StarterSessionCommand) validate() error {
 	if count != 1 {
 		return ErrInvalid
 	}
-	if c.Turn != nil && (!builderID(c.Turn.Owner) || c.Turn.Sequence < 1 || c.Turn.Movement < 0) {
+	if c.Turn != nil && (c.Turn.Owner != "" && !builderID(c.Turn.Owner) || c.Turn.Sequence < 1 || c.Turn.Movement < 0) {
 		return ErrInvalid
 	}
 	if c.Cast != nil && (!builderID(c.Cast.AccessID) || c.Cast.PoolID != "" && !builderID(c.Cast.PoolID)) {
@@ -106,7 +106,11 @@ func (s *Service) ExecuteStarterSessionForVerification(ctx context.Context, owne
 		case command.Tracking != nil:
 			next, err = character.ApplyStarterTracking(d, *command.Tracking)
 		case command.Turn != nil:
-			next, err = character.StartStarterTurn(d, command.Turn.Sequence, command.Turn.Owner, command.Turn.Movement)
+			turnOwner := command.Turn.Owner
+			if turnOwner == "" {
+				turnOwner = d.ID
+			}
+			next, err = character.StartStarterTurn(d, command.Turn.Sequence, turnOwner, command.Turn.Movement)
 		case command.Time != nil:
 			next, err = character.AdvanceStarterTime(d, command.Time.Sequence, command.Time.Seconds)
 		case command.Rest != nil:

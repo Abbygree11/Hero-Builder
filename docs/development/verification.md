@@ -501,3 +501,7 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 ## 2026-12-01 — scope clarification
 - #89 corrected head 277d804adae585527348ba23ba7f57e95110683f, CI 46657789011 completed/success, merge 8e58e12d21440020350cb0d3839689a82e9b0cc7.
 - Documentation-only scope update: user-confirmed smart sheet, no VTT/encounter dependency. Existing tests and code preserved; no new runtime behavior claimed. CI pending.
+
+## HB-013R4F — первый подэтап
+- #90 Go CI 46664859965 success, merge a1094c409f37f2fd880ca2be5230a9cc1e057521.
+- Added regression coverage for unknown AC (both editions, manual/digital pure roll, optional damage, natural 1/critical, contradictory target), targetless persisted ammo spend/replay and own-turn inference in Memory/Postgres fixtures. No local full test run; integrated CI pending. No public activation.
