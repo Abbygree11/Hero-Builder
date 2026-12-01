@@ -427,3 +427,7 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 ## 2026-12-01 — боевые стили
 - PR #75: head 60963f7b797b5ba704d9346f476570649ff50491, [Go CI 46535233188](https://github.com/Abbygree11/Hero-Builder/actions/runs/46535233188) success; merge eccfaadbee0e74c01ee755edb199d341d16ce303.
 - Сверены official Basic Rules 2014/2024, Fighter/Champion и Fighting Style Feats. Добавлены тесты уровня/редакции, дубликатов, замены, независимости каталога, Defense с/без брони, повторяемости и сохранения spent slots после level-up. Полные локальные проверки не запускались; новый CI ожидается.
+
+## 2026-12-01 — профильное оружие и mastery
+- PR #76: head da978015616f59c36e508792c4b546baa1665689, [Go CI 46536007747](https://github.com/Abbygree11/Hero-Builder/actions/runs/46536007747) success; merge 2d649cacd183271fd6746322b79c8bbdef07785c.
+- Сверены официальные Basic Rules 2014/2024 Equipment и 2024 Fighter. Добавлены тесты exact profile/version, independence, trident edition delta, mastery quota/duplicates/timing, NextOptions, codec and saved advancement. Полные локальные проверки не запускались; CI ожидается.

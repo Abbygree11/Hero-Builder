@@ -25,6 +25,7 @@ type Step struct {
 	Scholar              check.Skill
 	FightingStyle        string
 	ReplaceFightingStyle string
+	WeaponMastery        []string
 }
 
 type Increase struct {
@@ -70,6 +71,7 @@ type Result struct {
 	Scholar          check.Skill
 	MissingScholar   bool
 	FightingStyles   FightingStyleState
+	WeaponMastery    WeaponMasteryState
 }
 
 func StarterClasses(profile ruleset.Ref, id, version string) ([]Definition, error) {
@@ -210,6 +212,9 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 			return Result{}, fmt.Errorf("subclass selection at wrong level")
 		}
 		if err := applyFightingStyle(&out, step, class.SubclassID, class.Level); err != nil {
+			return Result{}, err
+		}
+		if err := applyWeaponMastery(&out, step, class.Level); err != nil {
 			return Result{}, err
 		}
 		if i == 0 && step.HPMode != health.First || i > 0 && step.HPMode != health.Fixed && step.HPMode != health.Rolled {

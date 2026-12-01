@@ -5,18 +5,21 @@ import (
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/weapon"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 type NextOption struct {
-	ClassID      string
-	ClassLevel   int
-	HitDie       int
-	Subclasses   []string
-	RequiresASI  bool
-	Improvements [][]Increase
-	Feats        []string
-	Blocked      string
+	ClassID               string
+	ClassLevel            int
+	HitDie                int
+	Subclasses            []string
+	RequiresASI           bool
+	Improvements          [][]Increase
+	Feats                 []string
+	WeaponMasteryRequired int
+	WeaponMasteryOptions  []string
+	Blocked               string
 }
 
 // NextOptions enumerates starter class and advancement choices at the next
@@ -53,6 +56,20 @@ func NextOptions(start ability.Scores, actual Selection) ([]NextOption, error) {
 					if !qualifies(c.ClassID, r.Scores) {
 						o.Blocked = "existing_class_prerequisite"
 						break
+					}
+				}
+			}
+		}
+		if d.ID == "fighter" {
+			o.WeaponMasteryRequired = newMasteryChoices(actual.Profile, o.ClassLevel)
+			if o.WeaponMasteryRequired > 0 {
+				c, err := weapon.StarterCatalog(actual.Profile, weapon.StarterCatalogID, weapon.StarterVersion)
+				if err != nil {
+					return nil, err
+				}
+				for _, w := range c.Weapons {
+					if w.Mastery != "" && !r.WeaponMastery.Has(w.ID) {
+						o.WeaponMasteryOptions = append(o.WeaponMasteryOptions, w.ID)
 					}
 				}
 			}
