@@ -1,0 +1,129 @@
+package application
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+
+	"github.com/Abbygree11/Hero-Builder/internal/character"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+// StarterSessionCommand is a trusted internal verification contract. Exactly
+// one payload is accepted. A separate hash domain preserves the existing
+// initialization/HP/Second Wind receipt semantics.
+type StarterSessionCommand struct {
+	OperationID      string
+	ExpectedRevision int64
+	Profile          ruleset.Ref
+	Tracking         *action.Mode
+	Turn             *StarterTurnCommand
+	Time             *StarterTimeCommand
+	Rest             *StarterRestCommand
+	Stonecunning     *bool
+	Cast             *StarterCastCommand
+}
+
+type StarterTurnCommand struct {
+	Sequence int64
+	Owner    string
+	Movement int
+}
+
+type StarterTimeCommand struct {
+	Sequence int64
+	Seconds  int64
+}
+
+type StarterRestCommand struct {
+	Completed character.ConfirmedStarterRest
+	Sequence  int64
+	Seconds   int64
+}
+
+type StarterCastCommand struct {
+	AccessID string
+	PoolID   string
+	Gate     action.Gate
+}
+
+func (c StarterSessionCommand) validate() error {
+	if !builderID(c.OperationID) || c.ExpectedRevision < 1 {
+		return ErrInvalid
+	}
+	if _, err := ruleset.Resolve(c.Profile); err != nil || (c.Profile.Edition != ruleset.DnD2014 && c.Profile.Edition != ruleset.DnD2024) {
+		return ErrInvalid
+	}
+	count := 0
+	for _, present := range []bool{c.Tracking != nil, c.Turn != nil, c.Time != nil, c.Rest != nil, c.Stonecunning != nil, c.Cast != nil} {
+		if present {
+			count++
+		}
+	}
+	if count != 1 {
+		return ErrInvalid
+	}
+	if c.Turn != nil && (!builderID(c.Turn.Owner) || c.Turn.Sequence < 1 || c.Turn.Movement < 0) {
+		return ErrInvalid
+	}
+	if c.Cast != nil && (!builderID(c.Cast.AccessID) || c.Cast.PoolID != "" && !builderID(c.Cast.PoolID)) {
+		return ErrInvalid
+	}
+	return nil
+}
+
+// ExecuteStarterSessionForVerification persists only validated transitions.
+// Not an HTTP handler: the caller confirms encounter/rest/cast eligibility.
+func (s *Service) ExecuteStarterSessionForVerification(ctx context.Context, owner, id string, c StarterSessionCommand) (Result, error) {
+	if !builderID(owner) || !builderID(id) {
+		return Result{}, ErrInvalid
+	}
+	if err := c.validate(); err != nil {
+		return Result{}, err
+	}
+	payload, err := json.Marshal(c)
+	if err != nil || len(payload) > 64<<10 || !validAPIJSON(payload) {
+		return Result{}, ErrInvalid
+	}
+	// The same immutable payload drives the hash and the transition.
+	var command StarterSessionCommand
+	if err := json.Unmarshal(payload, &command); err != nil {
+		return Result{}, ErrInvalid
+	}
+	op := Operation{ID: command.OperationID, ExpectedRevision: command.ExpectedRevision, Hash: sha256.Sum256(append([]byte("starter-session:"), payload...))}
+	r, err := s.store.Execute(ctx, owner, id, op, func(data []byte) ([]byte, error) {
+		d, err := character.DecodeDocument(data)
+		if err != nil {
+			return nil, err
+		}
+		if d.Schema != character.BuilderDocumentSchema || d.Starter == nil || d.ID != id || d.Profile != command.Profile {
+			return nil, ErrInvalid
+		}
+		var next character.Document
+		switch {
+		case command.Tracking != nil:
+			next, err = character.ApplyStarterTracking(d, *command.Tracking)
+		case command.Turn != nil:
+			next, err = character.StartStarterTurn(d, command.Turn.Sequence, command.Turn.Owner, command.Turn.Movement)
+		case command.Time != nil:
+			next, err = character.AdvanceStarterTime(d, command.Time.Sequence, command.Time.Seconds)
+		case command.Rest != nil:
+			next, err = character.ApplyStarterRest(d, command.Rest.Completed, command.Rest.Sequence, command.Rest.Seconds)
+		case command.Stonecunning != nil:
+			next, err = character.ApplyStarterStonecunning(d, *command.Stonecunning)
+		case command.Cast != nil:
+			next, err = character.ApplyStarterCast(d, command.Cast.AccessID, command.Cast.PoolID, command.Cast.Gate)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
+		}
+		b, err := character.EncodeDocument(next)
+		if err != nil || !validAPIJSON(b) {
+			return nil, ErrInvalid
+		}
+		return b, nil
+	})
+	return starterVerificationResult(r, err, id)
+}

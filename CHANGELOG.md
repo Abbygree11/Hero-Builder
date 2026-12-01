@@ -227,3 +227,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-013R4A: persistent profile-specific builder drafts in existing character aggregate, non-destructive PostgreSQL migration 4→5, shared Store receipts and authenticated v5 draft API. Legacy v4 unchanged; no gameplay activation. CI pending.
 
 - HB-013R4B: actual starter state in schema5 aggregate, supported level1 creation-gap validation and one-time initial grants, internal transactional HP/Second Wind verification. Draft API rejects initialized state; planned profiles unchanged. CI pending.
+
+- HB-013R4C: persisted internal session transitions for tracking, turns, time, completed rests, Stonecunning and acquired spell costs with revision/receipt guard. No public gameplay activation. CI pending.

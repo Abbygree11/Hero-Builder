@@ -158,3 +158,6 @@ PR #84: head f9925f299490d1383506d8051d03fa7af2ee5300, Go CI 46647472954 success
 
 ## HB-013R4B — фактическое starter state
 PR #85: head e30629a09d0b4b5499fb5da6319102b34bea7461, Go CI 46649328532 success, merge 37c90fc4db5df9c5b6ee8b041493988eeda38df4. New group: optional StarterState within schema5, level-one creation gaps, one-time initial grants, actual inventory/coins/HP/resources/conditions/turn/lifecycle, trusted internal verification transaction and manual HP/Second Wind with receipt. Public draft API rejects initialized records; no gameplay HTTP or profile activation. CI pending. Further actual inventory acquisition/equip, ledger/rest/cast commands, missing rules, wire codec and public readiness gate next.
+
+## HB-013R4C — сохраненные игровые операции
+PR #86: head 5ddc9b0342dc09cf9e9434fb13a748737f1f6e0d, Go CI 46650411053 success, merge 441f3ff26999ed5aca6e38d8cfb3d8ee17061680. New group: persisted tracked/untracked transitions, ordered turns/explicit seconds, Stonecunning and completed rest, wizard/MI spell spending, shared receipt-guarded internal session commands. CI pending. No public activation, no automatic spell effects or combat scheduler. Next equipment acquisition/selection and advancement, durable attack integration.

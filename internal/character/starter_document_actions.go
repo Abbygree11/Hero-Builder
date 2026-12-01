@@ -3,6 +3,7 @@ package character
 import (
 	"fmt"
 	"math"
+	"strings"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
@@ -198,5 +199,30 @@ func ApplyStarterStonecunning(d Document, eligible bool) (Document, error) {
 	}
 	replaceStarterBuild(&next, r.Build)
 	next.Starter.Turn, next.Starter.Lifecycle = r.Turn, r.Lifecycle
+	return validatedStarterCandidate(next)
+}
+
+// ApplyStarterCast persists the acquired spell's action and resource cost.
+// The trusted gate establishes components, targets and reaction eligibility;
+// spell effects and concentration are not automatically applied by this slice.
+func ApplyStarterCast(d Document, accessID, poolID string, gate action.Gate) (Document, error) {
+	next, err := copyInitializedStarter(d)
+	if err != nil {
+		return Document{}, err
+	}
+	var r SavedStarterCastResult
+	switch {
+	case strings.HasPrefix(accessID, "wizard:"):
+		r, err = CastSavedStarterSpell(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate)
+	case strings.HasPrefix(accessID, "origin:magic-initiate:"):
+		r, err = CastSavedMagicInitiate(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate)
+	default:
+		return Document{}, fmt.Errorf("unsupported spell access source")
+	}
+	if err != nil {
+		return Document{}, err
+	}
+	replaceStarterBuild(&next, r.Build)
+	next.Starter.Turn = r.Turn
 	return validatedStarterCandidate(next)
 }
