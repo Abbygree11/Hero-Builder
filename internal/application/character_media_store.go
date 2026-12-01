@@ -198,7 +198,11 @@ func (s *CharacterMediaStore) mediaChange(ctx context.Context, owner, id, op str
 		return MediaMutation{}, ErrInvalid
 	}
 	if kind == "put" {
-		r, err := media.NormalizeRaster(raw)
+		limit := media.AttachmentSide
+		if slot.Section == "portrait" {
+			limit = media.PortraitSide
+		}
+		r, err := media.NormalizeRasterFor(raw, limit)
 		if err != nil {
 			return MediaMutation{}, ErrInvalid
 		}
