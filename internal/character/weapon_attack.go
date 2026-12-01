@@ -51,6 +51,7 @@ type WeaponAttackPreview struct {
 	StyleDamageBonus  int
 	AttackBonus       int64
 	CriticalThreshold int
+	SavageAttacks     bool
 	TacticalMaster    bool
 	CharacterPB       int
 	TwoWeaponFighting bool
@@ -183,6 +184,9 @@ func previewWeaponAttack(p ProgressionPreview, q WeaponAttackRequest) (WeaponAtt
 	}
 	styles := p.Progression.FightingStyles
 	out.CriticalThreshold = 20
+	out.SavageAttacks = profile.Edition == ruleset.DnD2014 && q.Mode == weapon.Melee && slices.ContainsFunc(p.Origin.Entitlements, func(e origin.Entitlement) bool {
+		return e.Grant.Kind == origin.Feature && e.Grant.Target == "savage-attacks-2014"
+	})
 	out.CharacterPB = p.Snapshot.Proficiency
 	out.TwoWeaponFighting = styles.Has("two-weapon-fighting")
 	for _, class := range p.Progression.Classes {

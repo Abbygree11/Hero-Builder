@@ -43,6 +43,7 @@ type StarterAttackEvidence struct {
 	Damage            damage.Formula
 	DiceRule          WeaponDiceRule
 	CriticalThreshold int
+	SavageAttacks     bool `json:"SavageAttacks,omitempty"`
 	Mastery           weapon.Mastery
 	TacticalMaster    bool
 	AbilityModifier   int
@@ -90,7 +91,7 @@ func validateStarterAttack(profile ruleset.Ref, actor string, r *StarterAttackRe
 		(e.Mastery != "" && e.Mastery != w.Mastery) || r.Thrown != (w.Has(weapon.Thrown) && r.Input.Mode == weapon.Ranged) {
 		return fmt.Errorf("invalid historical attack evidence")
 	}
-	p := WeaponAttackPreview{Profile: profile, Weapon: w, Roll: e.Roll, Damage: e.Damage, DiceRule: e.DiceRule, CriticalThreshold: e.CriticalThreshold, Mastery: e.Mastery, TacticalMaster: e.TacticalMaster, AbilityModifier: e.AbilityModifier, CharacterPB: e.CharacterPB}
+	p := WeaponAttackPreview{Profile: profile, Weapon: w, Mode: r.Input.Mode, SavageAttacks: e.SavageAttacks, Roll: e.Roll, Damage: e.Damage, DiceRule: e.DiceRule, CriticalThreshold: e.CriticalThreshold, Mastery: e.Mastery, TacticalMaster: e.TacticalMaster, AbilityModifier: e.AbilityModifier, CharacterPB: e.CharacterPB}
 	resolved, err := resolveWeaponOutcome(p, starterWeaponTarget(r.Input), r.Input.Choice, WeaponResolutionDice{Attack: &r.Input.Attack, Damage: r.Input.Damage})
 	if err != nil {
 		return err
@@ -174,7 +175,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 		Version: 1, TurnSequence: s.Turn.Sequence, Input: c, Outcome: out, Thrown: plan.thrown != nil,
 		Evidence: StarterAttackEvidence{
 			WeaponID: p.Weapon.ID, Roll: p.Roll, Damage: p.Damage, DiceRule: p.DiceRule,
-			CriticalThreshold: p.CriticalThreshold, Mastery: p.Mastery, TacticalMaster: p.TacticalMaster,
+			CriticalThreshold: p.CriticalThreshold, SavageAttacks: p.SavageAttacks, Mastery: p.Mastery, TacticalMaster: p.TacticalMaster,
 			AbilityModifier: p.AbilityModifier, CharacterPB: p.CharacterPB,
 		},
 	}

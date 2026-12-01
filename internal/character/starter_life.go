@@ -21,8 +21,9 @@ type StarterLifeChange struct {
 }
 
 type StarterDamage struct {
-	Amount   int64
-	Critical bool
+	Amount                 int64
+	Critical               bool
+	UseRelentlessEndurance bool `json:"UseRelentlessEndurance,omitempty"`
 }
 
 type StarterTemporary struct {
@@ -97,6 +98,17 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 		r, e := life.DamageLife(c.Damage.Amount, c.Damage.Critical, health.DeathSavesAtZero)
 		if e != nil {
 			return Document{}, e
+		}
+		if c.Damage.UseRelentlessEndurance {
+			// Optional, only on an otherwise nonfatal transition from
+			// positive HP to zero. Never negate instant death or spend a
+			// resource on damage fully absorbed by temporary HP.
+			if life.Status != health.ActiveLife || r.Life.Status != health.UnstableLife || r.Life.HP.Current != 0 || s.Remaining[RelentlessEndurancePoolID] != 1 {
+				return Document{}, fmt.Errorf("Relentless Endurance unavailable for this damage")
+			}
+			r.Life.HP.Current = 1
+			r.Life.Status = health.ActiveLife
+			s.Remaining[RelentlessEndurancePoolID] = 0
 		}
 		life = r.Life
 	case c.Healing != nil:

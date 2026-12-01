@@ -86,6 +86,7 @@ function resourceName(s,pool){
   if(d.kind==="hit_die")return term(s,"resource","hit-dice")+" · "+content(s,"srd-progression","v1","class",d.id.split(":").at(-1),d.name);
   if(d.id.includes("second-wind"))return term(s,"resource","second-wind",d.name);
   if(d.id.includes("stonecunning"))return term(s,"feature","stonecunning",d.name);
+  if(d.id==="origin:half-orc:relentless-endurance")return term(s,"feature","relentless-endurance-2014",d.name);
   if(d.id.includes("magic-initiate"))return term(s,"resource","magic-initiate",d.name);
   return d.name;
 }
@@ -175,9 +176,13 @@ function poolRow(s,pool){
 function healthPanel(s){
   const h=s.session.hp,c=s.conditions;
   const meter=node("progress","","bar");meter.max=Number(h.maximum);meter.value=Number(h.current);meter.setAttribute("aria-label",t("sheet.hit_points"));
+  const endurance=list(s.session.resources).find(x=>x.pool.definition.id==="origin:half-orc:relentless-endurance");
+  const damageFields=[checkField("ui.critical_damage","critical")];
+  const canEndure=endurance&&BigInt(endurance.pool.state.remaining)>0n&&c.status==="active";
+  if(canEndure)damageFields.push(checkField("ui.use_relentless_endurance","endure"));
   const buttons=row(
     button("ui.set_hp",()=>askAmount("ui.set_hp","set_current_hp","value",h.current),blocked()),
-    button("sheet.damage",()=>askAmount("sheet.damage","damage","amount","0",[checkField("ui.critical_damage","critical")],f=>({critical:checked(f,"critical")})),blocked()),
+    button("sheet.damage",()=>askAmount("sheet.damage","damage","amount","0",damageFields,f=>({critical:checked(f,"critical"),...(canEndure?{useRelentlessEndurance:checked(f,"endure")}:{})})),blocked()),
     button("sheet.heal",()=>askAmount("sheet.heal","heal","amount","0"),blocked()),
     button("sheet.temporary_hp",()=>askAmount("sheet.temporary_hp","temporary_hp","amount",h.temporary,[checkField("ui.replace_temporary","replace")],f=>({replace:checked(f,"replace")})),blocked())
   );

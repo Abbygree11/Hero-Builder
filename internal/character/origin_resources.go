@@ -16,9 +16,10 @@ import (
 
 const StonecunningPoolID = "origin:dwarf:stonecunning"
 const MagicInitiatePoolID = magic.MagicInitiatePoolID
+const RelentlessEndurancePoolID = "origin:half-orc:relentless-endurance"
 
 func starterOriginPools(o origin.Result, level int) ([]resource.Recoverable, error) {
-	if o.Profile.Edition != ruleset.DnD2024 || o.CatalogVersion != "v2" {
+	if o.Profile.Edition != ruleset.DnD2014 && (o.Profile.Edition != ruleset.DnD2024 || o.CatalogVersion != "v2") {
 		return nil, nil
 	}
 	pb, err := proficiency.Bonus(level)
@@ -37,9 +38,11 @@ func starterOriginPools(o origin.Result, level int) ([]resource.Recoverable, err
 	}
 	for _, e := range o.Entitlements {
 		switch {
-		case e.Grant.Kind == origin.Resource && e.Grant.Target == "stonecunning-2024":
+		case o.Profile.Edition == ruleset.DnD2014 && e.Grant.Kind == origin.Feature && e.Grant.Target == "relentless-endurance-2014":
+			add(RelentlessEndurancePoolID, e.SourceID, "Relentless Endurance", 1)
+		case o.Profile.Edition == ruleset.DnD2024 && e.Grant.Kind == origin.Resource && e.Grant.Target == "stonecunning-2024":
 			add(StonecunningPoolID, e.SourceID, "Stonecunning", int64(pb))
-		case e.Grant.Kind == origin.Feat && (e.Grant.Target == "magic-initiate-cleric" || e.Grant.Target == "magic-initiate-wizard"):
+		case o.Profile.Edition == ruleset.DnD2024 && e.Grant.Kind == origin.Feat && (e.Grant.Target == "magic-initiate-cleric" || e.Grant.Target == "magic-initiate-wizard"):
 			add(MagicInitiatePoolID, e.SourceID, "Magic Initiate", 1)
 		}
 	}
