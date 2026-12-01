@@ -440,3 +440,7 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 ## 2026-12-01 — предпросмотр атаки оружием
 - PR #78: corrected head 811f9c8f922af409ee4a6854c59c2132bfd1405c, [Go CI 46631982879](https://github.com/Abbygree11/Hero-Builder/actions/runs/46631982879) completed/success; merge 1c8a8bcb43bebc6b6dd8fb9f527a7f7905734992.
 - Сверены official Basic Rules 2014/2024 equipment/combat/class/feat and dwarf training. Добавлены регрессии класса/происхождения, PB once, finesse/thrown, grip/range/heavy, Archery/Dueling, GWF policy, active mastery after rest, invalid contexts, pure preview. Локальные проверки не запускались; новый CI ожидается.
+
+## 2026-12-01 — объединенный боевой блок
+- PR #79: head effbd5af7ad6d216389eac0d16ef9eb616f8a075, [Go CI 46633492251](https://github.com/Abbygree11/Hero-Builder/actions/runs/46633492251) completed/success; merge 781978c6da0c14af12a2f071aaa40b2cd0637293.
+- Первый коммит группы: exact weapon damage distribution, manual/digital GWF, critical dice и floor; добавлены regression tests, CI всей группы ожидается. Локальные тесты не выполнялись.
