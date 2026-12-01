@@ -1,0 +1,1823 @@
+{
+  "version": 1,
+  "asOf": "2026-12-02",
+  "coverage": "initial_inventory_not_exhaustive",
+  "note": "Factual name/source index only. No protected rules text, not runtime options. 2014 book denotes one publication (not necessarily earliest); abbreviated display names may require normalization. Additional post-2024 titles and UA require discovery; no automatic legacy compatibility.",
+  "references": [
+    "https://dnd5e.wikidot.com/",
+    "https://www.dndbeyond.com/posts/1810-updates-in-the-players-handbook-2024",
+    "https://www.dndbeyond.com/posts/2082-weave-your-tale-in-the-forgotten-realms-with-8",
+    "https://www.dndbeyond.com/posts/2235-q4-2026-partnered-content-release-schedule"
+  ],
+  "official": [
+    {
+      "edition": "2014",
+      "classId": "artificer",
+      "name": "Alchemist",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "artificer",
+      "name": "Armorer",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "artificer",
+      "name": "Artillerist",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "artificer",
+      "name": "Battle Smith",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "barbarian",
+      "name": "Berserker",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "barbarian",
+      "name": "Totem Warrior",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "barbarian",
+      "name": "Battlerager",
+      "book": "SCAG-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "barbarian",
+      "name": "Ancestral Guardian",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "barbarian",
+      "name": "Storm Herald",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "barbarian",
+      "name": "Zealot",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "barbarian",
+      "name": "Beast",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "barbarian",
+      "name": "Wild Magic",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "barbarian",
+      "name": "Giant",
+      "book": "BGG-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "bard",
+      "name": "Lore",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "bard",
+      "name": "Valor",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "bard",
+      "name": "Glamour",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "bard",
+      "name": "Swords",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "bard",
+      "name": "Whispers",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "bard",
+      "name": "Creation",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "bard",
+      "name": "Eloquence",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "bard",
+      "name": "Spirits",
+      "book": "VRGR-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "cleric",
+      "name": "Knowledge",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "cleric",
+      "name": "Life",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "cleric",
+      "name": "Light",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "cleric",
+      "name": "Nature",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "cleric",
+      "name": "Tempest",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "cleric",
+      "name": "Trickery",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "cleric",
+      "name": "War",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "cleric",
+      "name": "Death",
+      "book": "DMG-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "cleric",
+      "name": "Arcana",
+      "book": "SCAG-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "cleric",
+      "name": "Forge",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "cleric",
+      "name": "Grave",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "cleric",
+      "name": "Order",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "cleric",
+      "name": "Peace",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "cleric",
+      "name": "Twilight",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "druid",
+      "name": "Land",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "druid",
+      "name": "Moon",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "druid",
+      "name": "Dreams",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "druid",
+      "name": "Shepherd",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "druid",
+      "name": "Spores",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "druid",
+      "name": "Stars",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "druid",
+      "name": "Wildfire",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "fighter",
+      "name": "Champion",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "fighter",
+      "name": "Battle Master",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "fighter",
+      "name": "Eldritch Knight",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "fighter",
+      "name": "Purple Dragon Knight",
+      "book": "SCAG-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "fighter",
+      "name": "Arcane Archer",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "fighter",
+      "name": "Cavalier",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "fighter",
+      "name": "Samurai",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "fighter",
+      "name": "Echo Knight",
+      "book": "EGW-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "fighter",
+      "name": "Psi Warrior",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "fighter",
+      "name": "Rune Knight",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "monk",
+      "name": "Open Hand",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "monk",
+      "name": "Shadow",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "monk",
+      "name": "Four Elements",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "monk",
+      "name": "Long Death",
+      "book": "SCAG-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "monk",
+      "name": "Drunken Master",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "monk",
+      "name": "Kensei",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "monk",
+      "name": "Sun Soul",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "monk",
+      "name": "Mercy",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "monk",
+      "name": "Astral Self",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "monk",
+      "name": "Ascendant Dragon",
+      "book": "FTD-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "paladin",
+      "name": "Devotion",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "paladin",
+      "name": "Ancients",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "paladin",
+      "name": "Vengeance",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "paladin",
+      "name": "Oathbreaker",
+      "book": "DMG-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "paladin",
+      "name": "Crown",
+      "book": "SCAG-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "paladin",
+      "name": "Conquest",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "paladin",
+      "name": "Redemption",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "paladin",
+      "name": "Glory",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "paladin",
+      "name": "Watchers",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "ranger",
+      "name": "Hunter",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "ranger",
+      "name": "Beast Master",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "ranger",
+      "name": "Gloom Stalker",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "ranger",
+      "name": "Horizon Walker",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "ranger",
+      "name": "Monster Slayer",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "ranger",
+      "name": "Fey Wanderer",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "ranger",
+      "name": "Swarmkeeper",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "ranger",
+      "name": "Drakewarden",
+      "book": "FTD-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "rogue",
+      "name": "Thief",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "rogue",
+      "name": "Assassin",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "rogue",
+      "name": "Arcane Trickster",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "rogue",
+      "name": "Inquisitive",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "rogue",
+      "name": "Mastermind",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "rogue",
+      "name": "Scout",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "rogue",
+      "name": "Swashbuckler",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "rogue",
+      "name": "Phantom",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "rogue",
+      "name": "Soulknife",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "sorcerer",
+      "name": "Draconic Bloodline",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "sorcerer",
+      "name": "Wild Magic",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "sorcerer",
+      "name": "Divine Soul",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "sorcerer",
+      "name": "Shadow Magic",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "sorcerer",
+      "name": "Storm Sorcery",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "sorcerer",
+      "name": "Aberrant Mind",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "sorcerer",
+      "name": "Clockwork Soul",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "sorcerer",
+      "name": "Lunar Sorcery",
+      "book": "DSDQ-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "warlock",
+      "name": "Archfey",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "warlock",
+      "name": "Fiend",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "warlock",
+      "name": "Great Old One",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "warlock",
+      "name": "Undying",
+      "book": "SCAG-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "warlock",
+      "name": "Celestial",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "warlock",
+      "name": "Hexblade",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "warlock",
+      "name": "Fathomless",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "warlock",
+      "name": "Genie",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "warlock",
+      "name": "Undead",
+      "book": "VRGR-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "wizard",
+      "name": "Abjuration",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "wizard",
+      "name": "Conjuration",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "wizard",
+      "name": "Divination",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "wizard",
+      "name": "Enchantment",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "wizard",
+      "name": "Evocation",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "wizard",
+      "name": "Illusion",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "wizard",
+      "name": "Necromancy",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "wizard",
+      "name": "Transmutation",
+      "book": "PHB-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "wizard",
+      "name": "War Magic",
+      "book": "XGE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "wizard",
+      "name": "Chronurgy",
+      "book": "EGW-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "wizard",
+      "name": "Graviturgy",
+      "book": "EGW-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "wizard",
+      "name": "Bladesinging",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2014",
+      "classId": "wizard",
+      "name": "Order of Scribes",
+      "book": "TCE-2014",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "barbarian",
+      "name": "Berserker",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "barbarian",
+      "name": "Wild Heart",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "barbarian",
+      "name": "World Tree",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "barbarian",
+      "name": "Zealot",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "bard",
+      "name": "Dance",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "bard",
+      "name": "Glamour",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "bard",
+      "name": "Lore",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "bard",
+      "name": "Valor",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "cleric",
+      "name": "Life",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "cleric",
+      "name": "Light",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "cleric",
+      "name": "Trickery",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "cleric",
+      "name": "War",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "druid",
+      "name": "Land",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "druid",
+      "name": "Moon",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "druid",
+      "name": "Sea",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "druid",
+      "name": "Stars",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "fighter",
+      "name": "Battle Master",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "fighter",
+      "name": "Champion",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "fighter",
+      "name": "Eldritch Knight",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "fighter",
+      "name": "Psi Warrior",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "monk",
+      "name": "Mercy",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "monk",
+      "name": "Shadow",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "monk",
+      "name": "Elements",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "monk",
+      "name": "Open Hand",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "paladin",
+      "name": "Devotion",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "paladin",
+      "name": "Glory",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "paladin",
+      "name": "Ancients",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "paladin",
+      "name": "Vengeance",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "ranger",
+      "name": "Beast Master",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "ranger",
+      "name": "Fey Wanderer",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "ranger",
+      "name": "Gloom Stalker",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "ranger",
+      "name": "Hunter",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "rogue",
+      "name": "Arcane Trickster",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "rogue",
+      "name": "Assassin",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "rogue",
+      "name": "Soulknife",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "rogue",
+      "name": "Thief",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "sorcerer",
+      "name": "Aberrant",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "sorcerer",
+      "name": "Clockwork",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "sorcerer",
+      "name": "Draconic",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "sorcerer",
+      "name": "Wild Magic",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "warlock",
+      "name": "Archfey",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "warlock",
+      "name": "Celestial",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "warlock",
+      "name": "Fiend",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "warlock",
+      "name": "Great Old One",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "wizard",
+      "name": "Abjurer",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "wizard",
+      "name": "Diviner",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "wizard",
+      "name": "Evoker",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "wizard",
+      "name": "Illusionist",
+      "book": "PHB-2024",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "bard",
+      "name": "Moon",
+      "book": "FRHOF-2025",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "cleric",
+      "name": "Knowledge",
+      "book": "FRHOF-2025",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "fighter",
+      "name": "Banneret",
+      "book": "FRHOF-2025",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "paladin",
+      "name": "Noble Genies",
+      "book": "FRHOF-2025",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "ranger",
+      "name": "Winter Walker",
+      "book": "FRHOF-2025",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "rogue",
+      "name": "Scion of the Three",
+      "book": "FRHOF-2025",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "sorcerer",
+      "name": "Spellfire",
+      "book": "FRHOF-2025",
+      "status": "reference_index"
+    },
+    {
+      "edition": "2024",
+      "classId": "wizard",
+      "name": "Bladesinger",
+      "book": "FRHOF-2025",
+      "status": "reference_index"
+    }
+  ],
+  "thirdPartyCandidates": [
+    {
+      "id": "toh",
+      "title": "Tome of Heroes",
+      "edition": "2014",
+      "category": "third_party",
+      "declaredLicenses": [
+        "ogl-10a"
+      ],
+      "publication": "https://koboldpress.com/kpstore/product/tome-of-heroes-for-5th-edition/",
+      "upstream": {
+        "repository": "open5e/open5e-api",
+        "revision": "1253adb7e58dde6cae556c6bd3515dcb521b723e",
+        "directory": "data/v2/kobold-press/toh/"
+      },
+      "status": "license_review_required",
+      "subclasses": [
+        {
+          "id": "toh_ancient-dragons",
+          "name": "Ancient Dragons",
+          "parentSourceId": "srd_warlock"
+        },
+        {
+          "id": "toh_animal-lords",
+          "name": "Animal Lords",
+          "parentSourceId": "srd_warlock"
+        },
+        {
+          "id": "toh_beast-trainer",
+          "name": "Beast Trainer",
+          "parentSourceId": "srd_ranger"
+        },
+        {
+          "id": "toh_cantrip-adept",
+          "name": "Cantrip Adept",
+          "parentSourceId": "srd_wizard"
+        },
+        {
+          "id": "toh_cat-burglar",
+          "name": "Cat Burglar",
+          "parentSourceId": "srd_rogue"
+        },
+        {
+          "id": "toh_chaplain",
+          "name": "Chaplain",
+          "parentSourceId": "srd_fighter"
+        },
+        {
+          "id": "toh_circle-of-ash",
+          "name": "Circle of Ash",
+          "parentSourceId": "srd_druid"
+        },
+        {
+          "id": "toh_circle-of-bees",
+          "name": "Circle of Bees",
+          "parentSourceId": "srd_druid"
+        },
+        {
+          "id": "toh_circle-of-crystals",
+          "name": "Circle of Crystals",
+          "parentSourceId": "srd_druid"
+        },
+        {
+          "id": "toh_circle-of-sand",
+          "name": "Circle of Sand",
+          "parentSourceId": "srd_druid"
+        },
+        {
+          "id": "toh_circle-of-the-green",
+          "name": "Circle of the Green",
+          "parentSourceId": "srd_druid"
+        },
+        {
+          "id": "toh_circle-of-the-shapeless",
+          "name": "Circle of the Shapeless",
+          "parentSourceId": "srd_druid"
+        },
+        {
+          "id": "toh_circle-of-wind",
+          "name": "Circle of Wind",
+          "parentSourceId": "srd_druid"
+        },
+        {
+          "id": "toh_cold-blooded",
+          "name": "Cold-Blooded",
+          "parentSourceId": "srd_sorcerer"
+        },
+        {
+          "id": "toh_college-of-echoes",
+          "name": "College of Echoes",
+          "parentSourceId": "srd_bard"
+        },
+        {
+          "id": "toh_college-of-investigation",
+          "name": "College of Investigation",
+          "parentSourceId": "srd_bard"
+        },
+        {
+          "id": "toh_college-of-shadows",
+          "name": "College of Shadows",
+          "parentSourceId": "srd_bard"
+        },
+        {
+          "id": "toh_college-of-sincerity",
+          "name": "College of Sincerity",
+          "parentSourceId": "srd_bard"
+        },
+        {
+          "id": "toh_college-of-tactics",
+          "name": "College of Tactics",
+          "parentSourceId": "srd_bard"
+        },
+        {
+          "id": "toh_college-of-the-cat",
+          "name": "College of the Cat",
+          "parentSourceId": "srd_bard"
+        },
+        {
+          "id": "toh_courser-mage",
+          "name": "Courser Mage",
+          "parentSourceId": "srd_wizard"
+        },
+        {
+          "id": "toh_dawn-blade",
+          "name": "Dawn Blade",
+          "parentSourceId": "srd_rogue"
+        },
+        {
+          "id": "toh_familiar-master",
+          "name": "Familiar Master",
+          "parentSourceId": "srd_wizard"
+        },
+        {
+          "id": "toh_gravebinding",
+          "name": "Gravebinding",
+          "parentSourceId": "srd_wizard"
+        },
+        {
+          "id": "toh_grove-warden",
+          "name": "Grove Warden",
+          "parentSourceId": "srd_ranger"
+        },
+        {
+          "id": "toh_haunted-warden",
+          "name": "Haunted Warden",
+          "parentSourceId": "srd_ranger"
+        },
+        {
+          "id": "toh_hungering",
+          "name": "Hungering",
+          "parentSourceId": "srd_sorcerer"
+        },
+        {
+          "id": "toh_hunt-domain",
+          "name": "Hunt Domain",
+          "parentSourceId": "srd_cleric"
+        },
+        {
+          "id": "toh_hunter-in-darkness",
+          "name": "Hunter in Darkness",
+          "parentSourceId": "srd_warlock"
+        },
+        {
+          "id": "toh_legionary",
+          "name": "Legionary",
+          "parentSourceId": "srd_fighter"
+        },
+        {
+          "id": "toh_mercy-domain",
+          "name": "Mercy Domain",
+          "parentSourceId": "srd_cleric"
+        },
+        {
+          "id": "toh_oath-of-justice",
+          "name": "Oath of Justice",
+          "parentSourceId": "srd_paladin"
+        },
+        {
+          "id": "toh_oath-of-safeguarding",
+          "name": "Oath of Safeguarding",
+          "parentSourceId": "srd_paladin"
+        },
+        {
+          "id": "toh_oath-of-the-elements",
+          "name": "Oath of the Elements",
+          "parentSourceId": "srd_paladin"
+        },
+        {
+          "id": "toh_oath-of-the-guardian",
+          "name": "Oath of the Guardian",
+          "parentSourceId": "srd_paladin"
+        },
+        {
+          "id": "toh_oath-of-the-hearth",
+          "name": "Oath of the Hearth",
+          "parentSourceId": "srd_paladin"
+        },
+        {
+          "id": "toh_oath-of-the-plaguetouched",
+          "name": "Oath of the Plaguetouched",
+          "parentSourceId": "srd_paladin"
+        },
+        {
+          "id": "toh_old-wood",
+          "name": "Old Wood",
+          "parentSourceId": "srd_warlock"
+        },
+        {
+          "id": "toh_path-of-booming-magnificence",
+          "name": "Path of Booming Magnificence",
+          "parentSourceId": "srd_barbarian"
+        },
+        {
+          "id": "toh_path-of-hellfire",
+          "name": "Path of Hellfire",
+          "parentSourceId": "srd_barbarian"
+        },
+        {
+          "id": "toh_path-of-mistwood",
+          "name": "Path of Mistwood",
+          "parentSourceId": "srd_barbarian"
+        },
+        {
+          "id": "toh_path-of-the-dragon",
+          "name": "Path of the Dragon",
+          "parentSourceId": "srd_barbarian"
+        },
+        {
+          "id": "toh_path-of-the-herald",
+          "name": "Path of the Herald",
+          "parentSourceId": "srd_barbarian"
+        },
+        {
+          "id": "toh_path-of-the-inner-eye",
+          "name": "Path of the Inner Eye",
+          "parentSourceId": "srd_barbarian"
+        },
+        {
+          "id": "toh_path-of-thorns",
+          "name": "Path of Thorns",
+          "parentSourceId": "srd_barbarian"
+        },
+        {
+          "id": "toh_portal-domain",
+          "name": "Portal Domain",
+          "parentSourceId": "srd_cleric"
+        },
+        {
+          "id": "toh_primordial",
+          "name": "Primordial",
+          "parentSourceId": "srd_warlock"
+        },
+        {
+          "id": "toh_pugilist",
+          "name": "Pugilist",
+          "parentSourceId": "srd_fighter"
+        },
+        {
+          "id": "toh_radiant-pikeman",
+          "name": "Radiant Pikeman",
+          "parentSourceId": "srd_fighter"
+        },
+        {
+          "id": "toh_resonant-body",
+          "name": "Resonant Body",
+          "parentSourceId": "srd_sorcerer"
+        },
+        {
+          "id": "toh_rifthopper",
+          "name": "Rifthopper",
+          "parentSourceId": "srd_sorcerer"
+        },
+        {
+          "id": "toh_sapper",
+          "name": "Sapper",
+          "parentSourceId": "srd_rogue"
+        },
+        {
+          "id": "toh_school-of-liminality",
+          "name": "School of Liminality",
+          "parentSourceId": "srd_wizard"
+        },
+        {
+          "id": "toh_serpent-domain",
+          "name": "Serpent Domain",
+          "parentSourceId": "srd_cleric"
+        },
+        {
+          "id": "toh_shadow-domain",
+          "name": "Shadow Domain",
+          "parentSourceId": "srd_cleric"
+        },
+        {
+          "id": "toh_smuggler",
+          "name": "Smuggler",
+          "parentSourceId": "srd_rogue"
+        },
+        {
+          "id": "toh_snake-speaker",
+          "name": "Snake Speaker",
+          "parentSourceId": "srd_ranger"
+        },
+        {
+          "id": "toh_soulspy",
+          "name": "Soulspy",
+          "parentSourceId": "srd_rogue"
+        },
+        {
+          "id": "toh_spear-of-the-weald",
+          "name": "Spear of the Weald",
+          "parentSourceId": "srd_ranger"
+        },
+        {
+          "id": "toh_spellsmith",
+          "name": "Spellsmith",
+          "parentSourceId": "srd_wizard"
+        },
+        {
+          "id": "toh_spore-sorcery",
+          "name": "Spore Sorcery",
+          "parentSourceId": "srd_sorcerer"
+        },
+        {
+          "id": "toh_timeblade",
+          "name": "Timeblade",
+          "parentSourceId": "srd_fighter"
+        },
+        {
+          "id": "toh_tunnel-watcher",
+          "name": "Tunnel Watcher",
+          "parentSourceId": "srd_fighter"
+        },
+        {
+          "id": "toh_underfoot",
+          "name": "Underfoot",
+          "parentSourceId": "srd_rogue"
+        },
+        {
+          "id": "toh_vermin-domain",
+          "name": "Vermin Domain",
+          "parentSourceId": "srd_cleric"
+        },
+        {
+          "id": "toh_wasteland-strider",
+          "name": "Wasteland Strider",
+          "parentSourceId": "srd_ranger"
+        },
+        {
+          "id": "toh_wastelander",
+          "name": "Wastelander",
+          "parentSourceId": "srd_sorcerer"
+        },
+        {
+          "id": "toh_way-of-concordant-motion",
+          "name": "Way of Concordant Motion",
+          "parentSourceId": "srd_monk"
+        },
+        {
+          "id": "toh_way-of-the-dragon",
+          "name": "Way of the Dragon",
+          "parentSourceId": "srd_monk"
+        },
+        {
+          "id": "toh_way-of-the-humble-elephant",
+          "name": "Way of the Humble Elephant",
+          "parentSourceId": "srd_monk"
+        },
+        {
+          "id": "toh_way-of-the-still-waters",
+          "name": "Way of the Still Waters",
+          "parentSourceId": "srd_monk"
+        },
+        {
+          "id": "toh_way-of-the-tipsy-monkey",
+          "name": "Way of the Tipsy Monkey",
+          "parentSourceId": "srd_monk"
+        },
+        {
+          "id": "toh_way-of-the-unerring-arrow",
+          "name": "Way of the Unerring Arrow",
+          "parentSourceId": "srd_monk"
+        },
+        {
+          "id": "toh_way-of-the-wildcat",
+          "name": "Way of the Wildcat",
+          "parentSourceId": "srd_monk"
+        },
+        {
+          "id": "toh_wind-domain",
+          "name": "Wind Domain",
+          "parentSourceId": "srd_cleric"
+        },
+        {
+          "id": "toh_wyrdweaver",
+          "name": "Wyrdweaver",
+          "parentSourceId": "srd_warlock"
+        }
+      ]
+    },
+    {
+      "id": "open5e",
+      "title": "Open5e Originals",
+      "edition": "2014",
+      "category": "third_party",
+      "declaredLicenses": [
+        "ogl-10a"
+      ],
+      "publication": "https://open5e.com/",
+      "upstream": {
+        "repository": "open5e/open5e-api",
+        "revision": "1253adb7e58dde6cae556c6bd3515dcb521b723e",
+        "directory": "data/v2/open5e/open5e/"
+      },
+      "status": "license_review_required",
+      "subclasses": [
+        {
+          "id": "open5e_arcane-warrior",
+          "name": "Arcane Warrior",
+          "parentSourceId": "srd_fighter"
+        },
+        {
+          "id": "open5e_circle-of-the-many",
+          "name": "Circle of the Many",
+          "parentSourceId": "srd_druid"
+        },
+        {
+          "id": "open5e_college-of-skalds",
+          "name": "College of Skalds",
+          "parentSourceId": "srd_bard"
+        },
+        {
+          "id": "open5e_demise-domain",
+          "name": "Demise Domain",
+          "parentSourceId": "srd_cleric"
+        },
+        {
+          "id": "open5e_eldritch-trickster",
+          "name": "Eldritch Trickster",
+          "parentSourceId": "srd_rogue"
+        },
+        {
+          "id": "open5e_mischief-domain",
+          "name": "Mischief Domain",
+          "parentSourceId": "srd_cleric"
+        },
+        {
+          "id": "open5e_oathless-betrayer",
+          "name": "Oathless Betrayer",
+          "parentSourceId": "srd_paladin"
+        },
+        {
+          "id": "open5e_school-of-abjuring-and-warding",
+          "name": "School of Abjuring and Warding",
+          "parentSourceId": "srd_wizard"
+        },
+        {
+          "id": "open5e_school-of-divining-and-soothsaying",
+          "name": "School of Divining and Soothsaying",
+          "parentSourceId": "srd_wizard"
+        },
+        {
+          "id": "open5e_school-of-illusions-and-phantasms",
+          "name": "School of Illusions and Phantasms",
+          "parentSourceId": "srd_wizard"
+        },
+        {
+          "id": "open5e_school-of-necrotic-arts",
+          "name": "School of Necrotic Arts",
+          "parentSourceId": "srd_wizard"
+        },
+        {
+          "id": "open5e_storm-domain",
+          "name": "Storm Domain",
+          "parentSourceId": "srd_cleric"
+        },
+        {
+          "id": "open5e_the-ancient-fey-court",
+          "name": "The Ancient Fey Court",
+          "parentSourceId": "srd_warlock"
+        },
+        {
+          "id": "open5e_the-great-elder-thing",
+          "name": "The Great Elder Thing",
+          "parentSourceId": "srd_warlock"
+        },
+        {
+          "id": "open5e_way-of-shadowdancing",
+          "name": "Way of Shadowdancing",
+          "parentSourceId": "srd_monk"
+        },
+        {
+          "id": "open5e_wyrd-magic",
+          "name": "Wyrd Magic",
+          "parentSourceId": "srd_sorcerer"
+        }
+      ]
+    },
+    {
+      "id": "open5e-2024",
+      "title": "Open5e Originals",
+      "edition": "2024",
+      "category": "third_party",
+      "declaredLicenses": [
+        "ogl-10a"
+      ],
+      "publication": "https://open5e.com/",
+      "upstream": {
+        "repository": "open5e/open5e-api",
+        "revision": "1253adb7e58dde6cae556c6bd3515dcb521b723e",
+        "directory": "data/v2/open5e/open5e-2024/"
+      },
+      "status": "license_review_required",
+      "subclasses": [
+        {
+          "id": "open5e_abjurationist",
+          "name": "Abjurationist",
+          "parentSourceId": "srd-2024_wizard"
+        }
+      ]
+    },
+    {
+      "id": "tdcs",
+      "title": "Tal'dorei Campaign Setting",
+      "edition": "2014",
+      "category": "third_party",
+      "declaredLicenses": [
+        "ogl-10a"
+      ],
+      "publication": "https://en.wikipedia.org/wiki/Critical_Role%3A_Tal'Dorei_Campaign_Setting",
+      "upstream": {
+        "repository": "open5e/open5e-api",
+        "revision": "1253adb7e58dde6cae556c6bd3515dcb521b723e",
+        "directory": "data/v2/green-ronin/tdcs/"
+      },
+      "status": "license_review_required",
+      "subclasses": [
+        {
+          "id": "tdcs_blood-domain",
+          "name": "Blood Domain",
+          "parentSourceId": "srd_cleric"
+        },
+        {
+          "id": "tdcs_path-of-the-juggernaut",
+          "name": "Path of the Juggernaut",
+          "parentSourceId": "srd_barbarian"
+        },
+        {
+          "id": "tdcs_runechild",
+          "name": "Runechild",
+          "parentSourceId": "srd_sorcerer"
+        },
+        {
+          "id": "tdcs_way-of-the-cerulean-spirit",
+          "name": "Way of the Cerulean Spirit",
+          "parentSourceId": "srd_monk"
+        }
+      ]
+    }
+  ],
+  "otherTargets": [
+    {
+      "id": "artificer-2024",
+      "title": "Eberron: Forge of the Artificer",
+      "status": "discovery_required"
+    },
+    {
+      "id": "warcraft-2026",
+      "title": "D&D: World of Warcraft",
+      "status": "discovery_required"
+    },
+    {
+      "id": "ua",
+      "title": "Unearthed Arcana",
+      "status": "discovery_required"
+    },
+    {
+      "id": "plane-shift",
+      "title": "Plane Shift",
+      "status": "discovery_required"
+    },
+    {
+      "id": "midgard",
+      "title": "Midgard Heroes Handbook",
+      "status": "discovery_required"
+    },
+    {
+      "id": "homebrew",
+      "title": "User-supplied Homebrew",
+      "status": "import_contract_required"
+    }
+  ]
+}
