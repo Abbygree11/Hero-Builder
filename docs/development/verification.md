@@ -589,3 +589,5 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - V2 CI 46728234239 (#249) success. V3 design-only prototype; no claim of runtime changes or manual visual verification. CI pending.
 
 - Expanded design-only level-up mock choices and summary. CI pending; no browser verification claimed.
+
+- PR #107 head 2f0e476271f0bd72e1e74383a8ed6c96f5acbada CI 46735175329 (#251) success. PR diff reviewed: documentation and standalone prototypes only; no runtime sheet files changed. Recorded explicit scope clarification preserving Classic v4; new docs-only CI pending.

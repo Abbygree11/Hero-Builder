@@ -165,3 +165,5 @@ Design choice required: personal tabs A stack, B split, C disclosures; builder A
 V2: one personal section in creation and hidden storage slots are user-confirmed. Chose three existing text fields on one page as implementation proposal, one uploader each. Builder layout A/B/C remains to be explicitly selected; C proposed default. Actual class and origin quotas, initial spells, generation and multiclass eligibility must use trusted rules, not prototype demo.
 
 V3 design pending user approval. Empty draft and optional personal stage required; three-region desktop and mobile expandable summary proposed. Advancement demo only illustrative HP, class and policy selection; complete contextual wizard/feat/resource choices remain existing server integration work. Need keyboard/mobile audit and real rule validation; no automatic BG3 rules.
+
+User confirmed main-sheet design is closed: Classic v4 retained. Only detailed creation and advancement choice-screen proposal remains for approval; do not infer approval of v3 specifics from scope clarification.
