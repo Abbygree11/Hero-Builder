@@ -57,3 +57,13 @@ test("preview does not mutate or allocate operation ID",async()=>{
   assert.equal(c.state.sheet.revision,"1");
   assert.equal(c.state.pending,null);
 });
+
+test("rest preview is detached and never an operation receipt", async()=>{
+  const original=sheet("3"), candidate={...sheet("3"),session:{hp:{current:"12"}}};
+  const c=createController({operationID:()=>{throw Error("no mutation");},fetcher:async path=>response(path.endsWith("rest-preview")?{version:1,revision:"3",candidate}:original)});
+  await c.load("hero");
+  const v=await c.preview({confirmed:true,event:"long_rest"},"rest");
+  assert.equal(v.candidate.session.hp.current,"12");
+  assert.equal(c.state.sheet.session.hp.current,"10");
+  assert.equal(c.state.pending,null);
+});

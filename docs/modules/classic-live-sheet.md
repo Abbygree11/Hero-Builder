@@ -7,3 +7,5 @@ UI controls: current/temporary HP, damage/heal, unstable death saves/stabilizati
 Controller serializes commands, uses exact decimal strings and fresh operation ID for each new request; unknown outcome retains identical body in memory, blocks other mutations/character switches, retry refreshes after replay. Revision conflict blocks writes until explicit refresh. No optimistic balances, no local character storage. A tab closure can lose pending operation ID; user should not repeat a new operation after unknown outcome until sheet refreshed. Full durable offline queue/PWA is future work. Public language bundle cache only. Static shell CSP disallows inline script, frames and external resources. API authorization unchanged.
 
 Tests: Node controller, Go static routes, CI JS syntax; actual browser/keyboard/mobile and real Google login not yet verified. CI required.
+
+Extended interaction API: rest preview is detached and does not replace controller sheet; acquisition rows and weapon context fields support subsequent UI forms. CI pending.

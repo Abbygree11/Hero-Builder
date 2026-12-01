@@ -256,3 +256,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-I18N search: client matches English and Russian names in exactly the requested profile/catalog/version/kind, case/whitespace and ё/е tolerant, locale-aware sorting and stable IDs. Tests for cross-edition/version exclusion and translated query after switching locale. Explicit alias resources and full-text description search remain pending. CI required.
 
 - HB-UI: first Classic v4 live sheet shell, RU/EN, existing draft/character access and real gameplay commands with exact receipt retry. Partial development UI, not production release. CI pending.
+
+- HB-UI: exact-revision rest candidate, canonical acquisition choices and weapon properties/ranges exposed in starter sheet (additive fields). No changes to game transition rules. CI pending.
