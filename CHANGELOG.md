@@ -218,3 +218,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 ### План локализации RU/EN
 - Зафиксировано требование переключения языка интерфейса и всего встроенного игрового контента, изоляция переводов по профилям, собственный глоссарий D&D и лицензированные переводы. Реализация запланирована до первого рабочего UI и по мере выпуска контента.
+
+### HB-013R3G — происхождение и стартовые выборы
+- Standard languages 2024, overlapping skills 2014 replacement, origin v2 resource pools, Stonecunning lifecycle, Magic Initiate origin choices and free/slot casting, initial equipment/gold preview with explicit unresolved grants. No persistent inventory or profile activation.

@@ -466,3 +466,5 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - Первый коммит: выбор языков 2024, дубликаты навыков, замена 2014, missing diagnostics, codec tests. Общий CI ожидается.
 - Второй коммит: exact origin v2 pool projection, Stonecunning spend/expiry/recovery/codec and v1 isolation regression tests. Общий CI ожидается.
 - Третий коммит: Magic Initiate background list/ability/choices, 2024 spell catalog v3, free cast and slot cast in same action ledger, restore and recovery, fighter without slots, rejection tests. Общий CI ожидается.
+
+- Четвертый коммит: creation-only equipment and gold entitlements from first class/background, 2024 packages, 2014 Acolyte prayer choice, explicit Pending/Missing, codec and quantities tests. Локальные полные проверки не запускались; общий CI ожидается.

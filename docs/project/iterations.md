@@ -123,3 +123,5 @@ HB-013R3G weapon combat group: PR #79 влит после Go CI 46633492251 succ
 HB-013R3G target effects: PR #80 влит после Go CI 46636305743 success. Три логических коммита: typed defenses and life damage, lifecycle timed mastery, owned attack+target HP/prone/confirmed movement candidate. Regression tests and docs. Новый общий CI ожидается; профили planned.
 
 PR #81 влит после Go CI 46639803916 success. По уточнению пользователя от 2026-12-01 введены I18N-01–04, ADR-006, требования к раздельным RU/EN ресурсам UI и профильного контента, глоссарию, лицензированным переводам и неизменности механики при смене locale. Только документация; реализация до первого рабочего frontend и по мере выпуска контента. CI документационного пакета ожидается.
+
+HB-013R3G origin capabilities: PR #82 влит после Go CI 46642219510 success. Четыре логических коммита: language/skill choices, origin v2 resource projection/Stonecunning, Magic Initiate v3/free-slot cast, creation equipment preview. Regression tests and docs. Общий CI ожидается, профили planned.
