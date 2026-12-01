@@ -15,3 +15,5 @@ R3G: необязательные fightingStyle / replaceFightingStyle в Builde
 R3G: необязательный weaponMastery в BuilderLevel сохраняет только новые приобретения в истории уровня fighter 2024; progression v1 закрепляет srd-weapons/v1. Пропущенный выбор остается диагностикой. См. starter-weapons.md.
 
 R3G: optional progression.masteryChanges — журнал фактических изменений mastery после долгого отдыха, отдельно от Steps, с character level и From/To. Replay в хронологическом порядке, не производный список. Черновик не доказывает разрешение на отдых/изменения; trusted переходы и будущий Store проверяют их.
+
+HB-013R4: BuilderDocumentSchema=5 is the constructor-only variant of the existing character.Document. Storage JSON uses schema/profile/id/name/draft; no legacy Config/Session/Lifecycle/Conditions, derived snapshot, starting gear or balances. Exact profile matches both nested refs; old schema 4 and WireV4 remain unchanged. NewBuilderDocument owns a canonical copy. Planned D&D profiles remain unavailable to gameplay; no activation or conversion from a draft yet. CI pending.

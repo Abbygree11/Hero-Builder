@@ -29,6 +29,9 @@ func NewCharacterHTTP(service *Service, auth *AuthHTTP) (*CharacterHTTP, error) 
 }
 
 func (h *CharacterHTTP) Register(mux *http.ServeMux) {
+	mux.Handle("POST /api/v5/characters", h.auth.Require(http.HandlerFunc(h.createBuilder)))
+	mux.Handle("GET /api/v5/characters/{id}", h.auth.Require(http.HandlerFunc(h.loadBuilder)))
+	mux.Handle("PUT /api/v5/characters/{id}/draft", h.auth.Require(http.HandlerFunc(h.replaceBuilder)))
 	mux.Handle("POST /api/v4/characters", h.auth.Require(http.HandlerFunc(h.create)))
 	mux.Handle("GET /api/v4/characters/{id}", h.auth.Require(http.HandlerFunc(h.load)))
 	mux.Handle("POST /api/v4/characters/{id}/commands", h.auth.Require(http.HandlerFunc(h.execute)))

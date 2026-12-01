@@ -223,3 +223,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - Standard languages 2024, overlapping skills 2014 replacement, origin v2 resource pools, Stonecunning lifecycle, Magic Initiate origin choices and free/slot casting, initial equipment/gold preview with explicit unresolved grants. No persistent inventory or profile activation.
 
 - HB-013R3G: ограниченные стартовые комплекты классов 2014 и альтернатива стартового золота по граням; исторические замены Magic Initiate 2024 при повышении уровня. CI ожидается.
+
+- HB-013R4A: persistent profile-specific builder drafts in existing character aggregate, non-destructive PostgreSQL migration 4→5, shared Store receipts and authenticated v5 draft API. Legacy v4 unchanged; no gameplay activation. CI pending.

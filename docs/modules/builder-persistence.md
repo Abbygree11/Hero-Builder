@@ -1,0 +1,16 @@
+# HB-013R4 — постоянные черновики персонажей
+
+Единая таблица characters и единый Store (Memory/PostgreSQL). Schema 4 — только legacy; schema 5 — только builder draft. Точные profile refs и оригинальные choices обязательны. DB migration 5 меняет CHECK schema_version, не удаляет и не переписывает данные; 4/5 coexist. Legacy WireV4/API не принимает и не возвращает черновики. Профили 2014/2024 остаются planned.
+
+## API v5 (constructor only)
+
+Все маршруты требуют сессии, мутации — same-origin. Owner определяется сервером. Идентификаторы URL-safe. Ответы содержат revision как каноническую decimal string и document {version:5,status:"draft",profile,id,name,draft}. Draft uses BuilderDraftVersion=1, strict nested codec. No HP, current inventory, resource balances, derived values or arbitrary sources accepted.
+
+- POST /api/v5/characters: version=5, operationId, id, name, draft.
+- GET /api/v5/characters/{id}: load only draft for owner, 404 for foreign/legacy.
+- PUT /api/v5/characters/{id}/draft: version=5, operationId, expectedRevision (decimal string), name, draft. Replace only the draft; exact profile unchanged. May change initial choices while a draft. Replay identical operation returns original revision/document, new stale op=409, changed payload same op=409.
+
+Shared id namespace and operation receipts. No new schema for each edition, no cross-profile name/ID resolution. API v5 draft creation does not grant starting equipment; future finalization must be an explicit server transaction that derives verified initial state once and preserves identity, revision and receipts. No client-supplied derived fields.
+
+## Acceptance
+Storage strict codec including legacy roundtrip; PostgreSQL 4→5 with legacy receipt replay and new 2014/2024 rows, Memory+PostgreSQL owner/revision/replay/conflict tests, authenticated HTTP create/load/replace with CSRF guard, wrong route/version/body rejection. Local full tests not run; CI pending.

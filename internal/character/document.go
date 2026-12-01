@@ -29,6 +29,7 @@ type Document struct {
 	Session    rest.State    `json:"session"`
 	Lifecycle  LifecycleData `json:"lifecycle"`
 	Conditions Conditions    `json:"conditions"`
+	Draft      *BuilderDraft `json:"draft,omitempty"`
 }
 
 // LifecycleData stores the active instances and all contribution bindings.
@@ -38,7 +39,10 @@ type LifecycleData struct {
 }
 
 func (d Document) Validate() error {
-	if d.Schema != SchemaVersion {
+	if d.Schema == BuilderDocumentSchema {
+		return d.validateBuilderDocument()
+	}
+	if d.Schema != SchemaVersion || d.Draft != nil {
 		return fmt.Errorf("unsupported document version")
 	}
 	if _, err := ruleset.RequireEngine(d.Profile); err != nil {
@@ -172,7 +176,7 @@ func EncodeDocument(d Document) ([]byte, error) {
 	if err := d.Validate(); err != nil {
 		return nil, err
 	}
-	b, err := json.Marshal(d)
+	b, err := marshalDocument(d)
 	if err != nil {
 		return nil, err
 	}
@@ -198,16 +202,28 @@ func DecodeDocument(b []byte) (Document, error) {
 	if _, err := scan.Token(); err != io.EOF {
 		return Document{}, fmt.Errorf("trailing document content")
 	}
+	var header struct {
+		Schema int `json:"schema"`
+	}
+	if err := json.Unmarshal(b, &header); err != nil {
+		return Document{}, err
+	}
 	dec := json.NewDecoder(bytes.NewReader(b))
 	dec.DisallowUnknownFields()
 	var d Document
-	if err := dec.Decode(&d); err != nil {
+	if header.Schema == BuilderDocumentSchema {
+		var stored builderDocumentStorage
+		if err := dec.Decode(&stored); err != nil {
+			return Document{}, err
+		}
+		d = Document{Schema: stored.Schema, Profile: stored.Profile, ID: stored.ID, Name: stored.Name, Draft: stored.Draft}
+	} else if err := dec.Decode(&d); err != nil {
 		return Document{}, err
 	}
 	if err := d.Validate(); err != nil {
 		return Document{}, err
 	}
-	canonical, err := json.Marshal(d)
+	canonical, err := marshalDocument(d)
 	if err != nil || !sameShape(b, canonical) {
 		return Document{}, fmt.Errorf("noncanonical document fields")
 	}
