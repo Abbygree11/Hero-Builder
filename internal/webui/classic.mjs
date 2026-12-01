@@ -87,6 +87,9 @@ function resourceName(s,pool){
   if(d.id.includes("second-wind"))return term(s,"resource","second-wind",d.name);
   if(d.id.includes("stonecunning"))return term(s,"feature","stonecunning",d.name);
   if(d.id.endsWith(":relentless-endurance"))return term(s,"feature","relentless-endurance-"+s.profile.editionId,d.name);
+  if(d.id==="origin:dragonborn:breath")return term(s,"feature","breath-weapon-"+s.profile.editionId,d.name);
+  if(d.id.startsWith("origin:goliath:")||d.id==="origin:orc:adrenaline-rush"||d.id==="origin:dragonborn:draconic-flight")return term(s,"feature",d.id.split(":").at(-1),d.name);
+  if(d.id==="origin:gnome:speak-with-animals")return term(s,"spell","speak-with-animals",d.name);
   if(d.id.includes("magic-initiate"))return term(s,"resource","magic-initiate",d.name);
   return d.name;
 }

@@ -123,7 +123,7 @@ func starter2014() []Definition {
 // languages need explicit DM permission, not an automatic origin choice.
 func standardLanguages2014() []Grant {
 	var out []Grant
-	for _, id := range []string{"dwarvish", "elvish", "giant", "gnomish", "goblin", "halfling", "orc"} {
+	for _, id := range []string{"dwarvish", "elvish", "giant", "gnomish", "goblin", "halfling", "orc", "draconic"} {
 		out = append(out, Grant{ID: id, Kind: Language, Target: id})
 	}
 	return out
