@@ -40,20 +40,24 @@ const (
 )
 
 type WeaponAttackPreview struct {
-	Profile          ruleset.Ref
-	Weapon           weapon.Definition
-	Mode             weapon.Kind
-	Stat             check.Stat
-	TrainingSources  []string
-	AbilityModifier  int
-	ProficiencyBonus int
-	StyleAttackBonus int
-	StyleDamageBonus int
-	AttackBonus      int64
-	Roll             roll.Request
-	Damage           damage.Formula
-	DiceRule         WeaponDiceRule
-	Mastery          weapon.Mastery
+	Profile           ruleset.Ref
+	Weapon            weapon.Definition
+	Mode              weapon.Kind
+	Stat              check.Stat
+	TrainingSources   []string
+	AbilityModifier   int
+	ProficiencyBonus  int
+	StyleAttackBonus  int
+	StyleDamageBonus  int
+	AttackBonus       int64
+	CriticalThreshold int
+	TacticalMaster    bool
+	CharacterPB       int
+	TwoWeaponFighting bool
+	Roll              roll.Request
+	Damage            damage.Formula
+	DiceRule          WeaponDiceRule
+	Mastery           weapon.Mastery
 }
 
 // PreviewBuilderWeaponAttack reconstructs the numerical character from the
@@ -178,6 +182,21 @@ func previewWeaponAttack(p ProgressionPreview, q WeaponAttackRequest) (WeaponAtt
 		out.ProficiencyBonus = p.Snapshot.Proficiency
 	}
 	styles := p.Progression.FightingStyles
+	out.CriticalThreshold = 20
+	out.CharacterPB = p.Snapshot.Proficiency
+	out.TwoWeaponFighting = styles.Has("two-weapon-fighting")
+	for _, class := range p.Progression.Classes {
+		if class.ClassID != "fighter" {
+			continue
+		}
+		out.TacticalMaster = profile.Edition == ruleset.DnD2024 && class.Level >= 9
+		if class.SubclassID == "champion" && class.Level >= 3 {
+			out.CriticalThreshold = 19
+			if class.Level >= 15 {
+				out.CriticalThreshold = 18
+			}
+		}
+	}
 	if styles.Has("archery") && w.Kind == weapon.Ranged {
 		out.StyleAttackBonus = 2
 	}
