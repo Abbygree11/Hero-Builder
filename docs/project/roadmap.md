@@ -126,3 +126,5 @@ HB-013R3G: #83 влит после CI. Группа стартовых комп�
 HB-013R4: #84 green/merged; первый блок постоянной интеграции — профильный черновик в общем Document/Store, migration 4→5, API v5; CI ожидается. Далее финализация и постоянные игровые переходы с проверкой готовности, выдача стартового имущества единожды. Не вводить отдельное хранилище по редакциям.
 
 HB-013R4B: #85 green/merged; actual starter state in the same schema5 record, one-time initialization and internal receipt-guarded transitions. CI pending. Public API v5 remains draft-only; profile activation waits for actual supported rules and strict gameplay API. No parallel store.
+
+HB-013R4C: #86 green/merged; persisted session commands for time, turn, rest, Stonecunning and spell costs, CI pending. Next actual inventory and advancement, weapon transactions and readiness/wire/API.

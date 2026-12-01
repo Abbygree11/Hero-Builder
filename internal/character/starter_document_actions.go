@@ -2,6 +2,14 @@ package character
 
 import (
 	"fmt"
+	"math"
+	"strings"
+
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 func copyInitializedStarter(d Document) (Document, error) {
@@ -58,4 +66,163 @@ func ApplyStarterSecondWind(d Document, face int, eligible bool) (Document, erro
 		return Document{}, err
 	}
 	return next, nil
+}
+
+// ApplyStarterTracking is an explicit mode transition, not a way to reset
+// a tracked encounter's turn budget. Encounter eligibility is trusted.
+func ApplyStarterTracking(d Document, mode action.Mode) (Document, error) {
+	next, err := copyInitializedStarter(d)
+	if err != nil {
+		return Document{}, err
+	}
+	if next.Starter.Turn.Mode == mode {
+		return Document{}, fmt.Errorf("tracking mode unchanged")
+	}
+	next.Starter.Turn, err = action.NewState(next.Profile, mode, next.ID)
+	if err != nil {
+		return Document{}, err
+	}
+	return validatedStarterCandidate(next)
+}
+
+func validatedStarterCandidate(d Document) (Document, error) {
+	if err := d.Validate(); err != nil {
+		return Document{}, err
+	}
+	return d, nil
+}
+
+// StartStarterTurn uses a trusted encounter controller's ordered actor
+// events. Movement is an already resolved allowance (including terrain
+// and conditions); attack count comes from the actual progression.
+func StartStarterTurn(d Document, sequence int64, owner string, movement int) (Document, error) {
+	next, err := copyInitializedStarter(d)
+	if err != nil {
+		return Document{}, err
+	}
+	var allowance action.Allowance
+	if owner == next.ID {
+		v, err := ProjectStarterDocument(next)
+		if err != nil {
+			return Document{}, err
+		}
+		if next.Starter.Conditions.Status != health.ActiveLife && movement != 0 {
+			return Document{}, fmt.Errorf("inactive character cannot move")
+		}
+		allowance = action.Allowance{AttacksPerAction: v.Build.Preview.Starter.Preview.Progression.AttacksPerAction, Movement: movement}
+	} else if movement != 0 {
+		return Document{}, fmt.Errorf("movement on another actor's turn")
+	}
+	next.Starter.Turn, err = action.StartTurn(next.Starter.Turn, sequence, owner, allowance)
+	if err != nil {
+		return Document{}, err
+	}
+	return validatedStarterCandidate(next)
+}
+
+// AdvanceStarterTime accepts explicit game seconds, not wall-clock time.
+// No round-to-seconds conversion or implicit turn scheduling is performed.
+func AdvanceStarterTime(d Document, sequence, seconds int64) (Document, error) {
+	next, err := copyInitializedStarter(d)
+	if err != nil {
+		return Document{}, err
+	}
+	r, err := lifecycle.Advance(next.Starter.Lifecycle, lifecycle.Event{Sequence: sequence, Kind: lifecycle.GameSeconds, Amount: seconds})
+	if err != nil {
+		return Document{}, err
+	}
+	next.Starter.Lifecycle = r.State
+	return validatedStarterCandidate(next)
+}
+
+func replaceStarterBuild(d *Document, b SavedStarterBuild) {
+	d.Draft = &b.Draft
+	d.Starter.CurrentHP = b.CurrentHP
+	d.Starter.TemporaryHP = b.Temporary
+	d.Starter.Remaining = b.Remaining
+	d.Starter.Conditions = b.Conditions
+}
+
+// ApplyStarterRest is an owner/controller-confirmed completed rest outside
+// tracked combat. The minimum elapsed time is checked and applied together
+// with recovery and choices. It is not a wall-clock scheduler or eligibility
+// proof (sleep, interruption, daily long-rest limit, etc.).
+func ApplyStarterRest(d Document, completed ConfirmedStarterRest, sequence, seconds int64) (Document, error) {
+	next, err := copyInitializedStarter(d)
+	if err != nil {
+		return Document{}, err
+	}
+	if next.Starter.Turn.Mode != action.Untracked || next.Starter.Conditions.Status != health.ActiveLife {
+		return Document{}, fmt.Errorf("rest requires active untracked character")
+	}
+	minimum := int64(3600)
+	kind := lifecycle.ShortRest
+	switch completed.Event {
+	case resource.ShortRest:
+	case resource.LongRest:
+		minimum, kind = 28800, lifecycle.LongRest
+	default:
+		return Document{}, fmt.Errorf("unsupported completed rest")
+	}
+	if seconds < minimum || sequence == math.MaxInt64 {
+		return Document{}, fmt.Errorf("invalid rest duration or sequence")
+	}
+	r, err := CompleteSavedStarterRest(next.savedStarter(), completed)
+	if err != nil {
+		return Document{}, err
+	}
+	elapsed, err := lifecycle.Advance(next.Starter.Lifecycle, lifecycle.Event{Sequence: sequence, Kind: lifecycle.GameSeconds, Amount: seconds})
+	if err != nil {
+		return Document{}, err
+	}
+	ended, err := lifecycle.Advance(elapsed.State, lifecycle.Event{Sequence: sequence + 1, Kind: kind})
+	if err != nil {
+		return Document{}, err
+	}
+	replaceStarterBuild(&next, r.Build)
+	next.Starter.Lifecycle = ended.State
+	return validatedStarterCandidate(next)
+}
+
+// ApplyStarterStonecunning persists use, bonus budget and timed sense together.
+func ApplyStarterStonecunning(d Document, eligible bool) (Document, error) {
+	next, err := copyInitializedStarter(d)
+	if err != nil {
+		return Document{}, err
+	}
+	if next.Profile.Edition != ruleset.DnD2024 {
+		return Document{}, ruleset.ErrUnavailable
+	}
+	r, err := UseSavedStonecunning(next.savedStarter(), next.Starter.Turn, next.Starter.Lifecycle, eligible)
+	if err != nil {
+		return Document{}, err
+	}
+	replaceStarterBuild(&next, r.Build)
+	next.Starter.Turn, next.Starter.Lifecycle = r.Turn, r.Lifecycle
+	return validatedStarterCandidate(next)
+}
+
+// ApplyStarterCast persists the acquired spell's action and resource cost.
+// The trusted gate establishes components, targets and reaction eligibility;
+// spell effects and concentration are not automatically applied by this slice.
+func ApplyStarterCast(d Document, accessID, poolID string, gate action.Gate) (Document, error) {
+	next, err := copyInitializedStarter(d)
+	if err != nil {
+		return Document{}, err
+	}
+	var r SavedStarterCastResult
+	switch {
+	case strings.HasPrefix(accessID, "wizard:"):
+		r, err = CastSavedStarterSpell(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate)
+	case strings.HasPrefix(accessID, "origin:magic-initiate:"):
+		r, err = CastSavedMagicInitiate(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate)
+	default:
+		return Document{}, fmt.Errorf("unsupported spell access source")
+	}
+	if err != nil {
+		return Document{}, err
+	}
+	replaceStarterBuild(&next, r.Build)
+	next.Starter.Turn = r.Turn
+	return validatedStarterCandidate(next)
 }
