@@ -474,3 +474,7 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - Первый коммит: explicit 2014 fighter/wizard standard equipment and alternate confirmed starting wealth, unique item instances, profile guard, codec and validation regression tests. Общий CI ожидается.
 
 - HB-013R3G: CI #83 success, run 46646390546, merge f96387ac. Тесты новой группы: 2014 gear/gold, Magic Initiate replay/level exchange, invalid history, codec round-trip and spent balances. Полный локальный прогон недоступен; GitHub CI ожидается.
+
+## HB-013R4A — постоянные черновики
+- #84 head f9925f299490d1383506d8051d03fa7af2ee5300, CI 46647472954 success, merge ba995f947e77cb0d873bddca184ab86ea324a70c.
+- New tests: strict schema5 builder document, profile isolation, legacy schema4 unchanged; migration 4→5 with original receipt replay; Memory/Postgres draft operations; HTTP v5 auth/CSRF/revision/replay/strict JSON. Full local checks unavailable; integrated Go CI pending.

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Abbygree11/Hero-Builder/internal/character"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 func TestStrictAPIJSON(t *testing.T) {
@@ -163,4 +164,29 @@ func TestCharacterHTTP(t *testing.T) {
 	check(call("POST", restPath, rest, origin, first), 200, `"current":"12"`)
 	check(call("POST", restPath, rest, origin, first), 200, `"revision":"8"`)
 	check(call("GET", base+"/char", "", "", first), 200, `"sequence":"2"`)
+	draft, err := character.EncodeBuilderDraft(applicationBuilderDraft(ruleset.DnD2024))
+	if err != nil {
+		t.Fatal(err)
+	}
+	builder := "/api/v5/characters"
+	creation := `{"version":5,"operationId":"create","id":"draft","name":"Builder","draft":` + string(draft) + "}"
+	replacement := `{"version":5,"operationId":"edit","expectedRevision":"1","name":"Changed","draft":` + string(draft) + "}"
+	check(call("POST", builder, creation, origin, nil), 401, "")
+	check(call("POST", builder, creation, "https://other.example", first), 403, "")
+	check(call("POST", builder, creation, origin, first), 200, `"status":"draft"`)
+	check(call("GET", builder+"/draft", "", "", second), 404, "not_found")
+	check(call("GET", builder+"/draft", "", "", first), 200, `"revision":"1"`)
+	check(call("GET", builder+"/char", "", "", first), 404, "not_found")
+	check(call("GET", base+"/draft", "", "", first), 404, "not_found")
+	check(call("PUT", builder+"/draft/draft", replacement, "https://other.example", first), 403, "")
+	check(call("PUT", builder+"/draft/draft", replacement, origin, second), 404, "not_found")
+	check(call("PUT", builder+"/draft/draft", replacement, origin, first), 200, `"revision":"2"`)
+	check(call("PUT", builder+"/draft/draft", replacement, origin, first), 200, `"revision":"2"`)
+	check(call("PUT", builder+"/draft/draft", strings.Replace(replacement, "Changed", "Different", 1), origin, first), 409, "operation_reuse")
+	check(call("PUT", builder+"/draft/draft", strings.Replace(replacement, `"edit"`, `"stale"`, 1), origin, first), 409, "revision_conflict")
+	check(call("PUT", builder+"/draft/draft", strings.Replace(replacement, `"expectedRevision":"1"`, `"expectedRevision":1`, 1), origin, first), 400, "invalid_request")
+	check(call("POST", builder, strings.Replace(creation, `"id":"draft"`, `"id":"draft","session":{}`, 1), origin, first), 400, "invalid_request")
+	check(call("POST", builder, strings.Repeat("x", character.MaxBuilderDraftBytes+4097), origin, first), 413, "body_too_large")
+	check(call("GET", builder+"/draft", "", "", first), 200, `"name":"Changed"`)
+	check(call("GET", base+"/char", "", "", first), 200, `"revision":"8"`)
 }
