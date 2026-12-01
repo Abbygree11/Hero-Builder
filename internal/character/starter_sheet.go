@@ -217,7 +217,7 @@ func sheetCheck(q check.Request, r check.Result) SheetCheck {
 	}
 	return SheetCheck{
 		Kind: q.Kind, ID: id, Stat: r.Stat, Total: wireDecimal(r.Total),
-		Passive: wirePointer(r.Passive, func(v int64) wireDecimal { return wireDecimal(v) }),
+		Passive:   wirePointer(r.Passive, func(v int64) wireDecimal { return wireDecimal(v) }),
 		Advantage: r.Advantage, Disadvantage: r.Disadvantage,
 		Contributions: wireSlice(r.Contributions, func(v check.Contribution) SheetContribution {
 			return SheetContribution{ID: v.ID, Name: v.Name, Value: wireDecimal(v.Value)}
