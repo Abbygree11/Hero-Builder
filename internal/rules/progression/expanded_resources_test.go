@@ -1,0 +1,59 @@
+package progression
+
+import (
+	"testing"
+
+	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+func TestExpandedClassResourceRecovery(t *testing.T) {
+	for _, tc := range []struct {
+		edition ruleset.EditionID
+		class   string
+		level   int
+		id      string
+		cap     int64
+		short   resource.RecoveryMode
+	}{
+		{ruleset.DnD2014, "monk", 5, "ki", 5, resource.FullRecovery},
+		{ruleset.DnD2024, "monk", 5, "focus", 5, resource.FullRecovery},
+		{ruleset.DnD2024, "barbarian", 6, "rage", 4, resource.FixedRecovery},
+		{ruleset.DnD2024, "druid", 6, "wild-shape", 3, resource.FixedRecovery},
+		{ruleset.DnD2014, "cleric", 6, "channel-divinity", 2, resource.FullRecovery},
+		{ruleset.DnD2024, "cleric", 6, "channel-divinity", 3, resource.FixedRecovery},
+		{ruleset.DnD2014, "paladin", 5, "lay-on-hands", 25, ""},
+		{ruleset.DnD2024, "sorcerer", 4, "sorcery-points", 4, ""},
+		{ruleset.DnD2024, "bard", 5, "bardic-inspiration", 3, resource.FullRecovery},
+	} {
+		r := Result{Profile: starter(tc.edition).Profile, Scores: ability.Scores{CHA: 16}}
+		pools := expandedClassPools(r, magic.ClassLevel{ClassID: tc.class, Level: tc.level})
+		found := false
+		for _, p := range pools {
+			if p.Pool.Definition.ID != "class:"+tc.class+":"+tc.id {
+				continue
+			}
+			found = true
+			if p.Pool.State.Capacity != tc.cap || p.Pool.State.Remaining != tc.cap {
+				t.Fatal(tc, p)
+			}
+			var short resource.RecoveryMode
+			for _, rule := range p.Rules {
+				if err := rule.Validate(); err != nil {
+					t.Fatal(err)
+				}
+				if rule.Event == resource.ShortRest {
+					short = rule.Mode
+				}
+			}
+			if short != tc.short {
+				t.Fatal(tc, p)
+			}
+		}
+		if !found {
+			t.Fatal("missing pool", tc)
+		}
+	}
+}

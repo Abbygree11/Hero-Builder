@@ -1,0 +1,82 @@
+package character
+
+import (
+	"reflect"
+	"slices"
+	"testing"
+
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+func TestNewCoreClassCreators(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		base := completeStarterDocument(t, edition)
+		c, err := ProjectCreatorCatalog(base.Profile)
+		if err != nil || len(c.Classes) != 12 {
+			t.Fatal(c, err)
+		}
+		for _, klass := range c.Classes {
+			if !progression.ManualClass(klass.ID) {
+				continue // Existing fighter and wizard creator tests cover these.
+			}
+			t.Run(string(edition)+"/"+klass.ID, func(t *testing.T) {
+				d := completeStarterDocument(t, edition)
+				d.Draft.Progression.Steps[0] = BuilderLevel{ClassID: klass.ID, HPMode: health.First}
+				if len(klass.FirstSubclasses) > 0 {
+					d.Draft.Progression.Steps[0].SubclassID = klass.FirstSubclasses[0]
+				}
+				d.Draft.Choices.Skills = nil
+				for _, skill := range klass.Skills {
+					if skill == check.Insight || skill == check.Religion {
+						continue // Acolyte already grants these.
+					}
+					d.Draft.Choices.Skills = append(d.Draft.Choices.Skills, skill)
+					if len(d.Draft.Choices.Skills) == klass.SkillCount {
+						break
+					}
+				}
+				wealth := klass.GoldGP + 50
+				if edition == ruleset.DnD2014 {
+					faces := make([]int, klass.GoldDice)
+					for i := range faces {
+						faces[i] = 4
+					}
+					d.Draft.Choices.Equipment = &StarterEquipmentChoices{ClassPackage: "gold", GoldRolls: faces}
+					wealth = int64(4 * klass.GoldDice * klass.GoldMultiplier)
+				} else {
+					d.Draft.Origin.Selection.Choices["acolyte"]["equipment"] = []string{"gold"}
+					d.Draft.Choices.Equipment = &StarterEquipmentChoices{ClassPackage: klass.GoldPackage}
+				}
+				preview, _, err := PrepareCreator(d.ID, d.Name, *d.Draft, PersonalDetails{})
+				if err != nil || !preview.Ready || preview.Candidate == nil {
+					t.Fatal("creator preview", preview, err)
+				}
+				saved, err := InitializeStarterDocument(d)
+				if err != nil {
+					t.Fatal("initialize", err)
+				}
+				b, err := EncodeDocument(saved)
+				if err != nil {
+					t.Fatal(err)
+				}
+				reloaded, err := DecodeDocument(b)
+				if err != nil {
+					t.Fatal(err)
+				}
+				sheet, err := ProjectStarterSheet(reloaded, 1)
+				if err != nil || !reflect.DeepEqual(*preview.Candidate, sheet) || int64(sheet.CoinsCP) != wealth*100 || len(sheet.Classes) != 1 || sheet.Classes[0].ID != klass.ID {
+					t.Fatal("persisted class", err)
+				}
+				if !slices.ContainsFunc(sheet.Features, func(f SheetFeature) bool { return f.ID == "manual-class-mechanics" }) {
+					t.Fatal("manual boundary absent")
+				}
+				if len(klass.FirstSubclasses) > 0 && sheet.Classes[0].SubclassID != klass.FirstSubclasses[0] {
+					t.Fatal("subclass not persisted")
+				}
+			})
+		}
+	}
+}

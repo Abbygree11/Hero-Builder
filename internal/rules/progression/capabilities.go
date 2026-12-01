@@ -47,6 +47,7 @@ func deriveCapabilities(r Result) Capabilities {
 			Sides: sides,
 		})
 		if c.ClassID != "fighter" {
+			out.InitialResources = append(out.InitialResources, expandedClassPools(r, c)...)
 			continue
 		}
 		capacity = 1
