@@ -28,6 +28,9 @@ const (
 	BlockSpellLimit      Block = "spell_turn_limit"
 	BlockLedgerLimit     Block = "turn_ledger_limit"
 	BlockUnspecified     Block = "unspecified_action_cost"
+	BlockLoading         Block = "loading_already_used"
+	BlockLightExtra      Block = "light_extra_unavailable"
+	BlockAmmunition      Block = "ammunition_unavailable"
 )
 
 func (b Block) Error() string { return string(b) }

@@ -446,3 +446,5 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - Первый коммит группы: exact weapon damage distribution, manual/digital GWF, critical dice и floor; добавлены regression tests, CI всей группы ожидается. Локальные тесты не выполнялись.
 - Второй коммит группы: natural roll/critical, Champion thresholds, Tactical Master and typed hit/miss mastery candidates. Добавлены тесты, CI группы ожидается; нет автоматического применения состояния цели.
 - Третий коммит группы: weapon attack ledger в существующем action.State, ordinary/Light/Nick and loading budget tests, 2014 other-hand restrictions. CI группы ожидается; persisted ledger еще не подключен.
+
+- Четвертый коммит группы: canonical owned item refs, compatible ammunition, Light extra damage/TWF and thrown transfer, profile rejection, atomic failed roll, ledger/preview integration tests. Общий CI группы ожидается; локальные test/vet не запускались. Не является полной encounter transaction.

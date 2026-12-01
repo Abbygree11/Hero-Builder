@@ -112,3 +112,5 @@ R3G: PR #63 влит после зеленого CI. Следующий паке
 2026-12-01: PR #77 влит после зеленого CI. Weapon Mastery long-rest replacement и replay между уровнями опубликованы; CI ожидается. Далее trusted attack preview, владения/стили, mastery effects, origin/equipment и основное gameplay хранение/API.
 
 2026-12-01: PR #78 влит после исправления регрессии и зеленого CI. Профильный обычный weapon attack preview опубликован; CI ожидается. Далее исполнение dice policies и интеграция item/action view, mastery effects, origin choices и основное gameplay хранение/API. Не считать предпросмотр разрешением на атаку.
+
+2026-12-01: PR #79 влит после зеленого CI. Сводный weapon combat block: GWF/damage distribution, Champion critical, mastery candidates, Light/Nick/Loading and owned item/ammo transitions. CI ожидается. Следом target effect resolution/coordination, обязательные origin choices и основное gameplay хранение/API. Не создавать параллельный постоянный inventory/ledger; сохранять профильную изоляцию.

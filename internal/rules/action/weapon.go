@@ -17,6 +17,7 @@ type WeaponAttackRecord struct {
 	Light       bool
 	MeleeWeapon bool
 	Loading     bool
+	Thrown      bool
 	Extra       bool
 	Nick        bool
 }
@@ -31,7 +32,7 @@ func (r WeaponAttackRecord) validate(profile ruleset.Ref) error {
 		(r.Extra && !r.Light) || (r.Nick && (!r.Extra || profile.Edition != ruleset.DnD2024)) {
 		return fmt.Errorf("invalid weapon attack record")
 	}
-	if r.Extra && profile.Edition == ruleset.DnD2014 && (!r.MeleeWeapon || r.OtherItemID == "") {
+	if r.Extra && profile.Edition == ruleset.DnD2014 && !r.MeleeWeapon {
 		return fmt.Errorf("2014 extra attack requires held light melee weapons")
 	}
 	return nil
@@ -42,7 +43,7 @@ func extraSource(profile ruleset.Ref, previous []WeaponAttackRecord, r WeaponAtt
 		if a.Extra || !a.Light || a.ItemID == r.ItemID {
 			continue
 		}
-		if profile.Edition == ruleset.DnD2014 && (!a.MeleeWeapon || a.OtherItemID != r.ItemID || r.OtherItemID != a.ItemID) {
+		if profile.Edition == ruleset.DnD2014 && (!a.MeleeWeapon || a.OtherItemID != r.ItemID || (r.OtherItemID != a.ItemID && !(a.Thrown && r.OtherItemID == ""))) {
 			continue
 		}
 		return true
@@ -115,7 +116,7 @@ func ApplyWeaponAttack(s State, pools []resource.Recoverable, u WeaponAttackUse)
 		return State{}, nil, BlockIneligible
 	}
 	if loadingUsed(s.WeaponAttacks, r) {
-		return State{}, nil, fmt.Errorf("loading weapon already fired in this action")
+		return State{}, nil, BlockLoading
 	}
 	next := s
 	var balances []resource.Recoverable
@@ -123,7 +124,7 @@ func ApplyWeaponAttack(s State, pools []resource.Recoverable, u WeaponAttackUse)
 	cost := AttackPart
 	if r.Extra {
 		if slices.ContainsFunc(s.WeaponAttacks, func(a WeaponAttackRecord) bool { return a.Extra }) || !extraSource(s.Profile, s.WeaponAttacks, r) {
-			return State{}, nil, fmt.Errorf("Light extra attack unavailable")
+			return State{}, nil, BlockLightExtra
 		}
 		cost = Bonus
 		if r.Nick {
