@@ -280,3 +280,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-013M: main-header portrait upload/preview/replace/remove with private media controller and binary receipt retry; CI pending. No secondary editor or offline/export yet.
 
 - MEDIA-01 scope clarified: simple bounded photo uploads and automatic fitting only; no manual crop, captions or custom ordering. #104 green/merged. Documentation only.
+
+- MEDIA-01: plan server compression on upload and private bounded IndexedDB cache-aside for browser/PWA images; immutable asset IDs, authorized manifest, eviction and server fallback. Documentation only; implementation pending.

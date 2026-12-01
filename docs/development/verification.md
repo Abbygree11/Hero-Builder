@@ -573,3 +573,5 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - CI 46717581333 (#237) passed authenticated media HTTP integration. Additional browser-client unit test protects exact binary replay after a malformed successful receipt; invalid response is an unknown commit outcome, not a rejected command. Final CI pending.
 
 - #104 final head f0a461331e27769f62a91d8b785a18709f026001, CI 46718464321 (#239) success including Chromium, merge ac88f1604d829d471f8d82a63c0f040fb3fa454b. User scope clarification is documentation-only; no additional media UI implementation or manual local test claimed.
+
+- Docs-only PR #105 CI 46719722032 (#241): non-browser checks passed, Chromium failed before page load (`Chrome did not start: exit=null`). No browser pass claimed. Added compression/cache-aside requirements and acceptance scenarios, no runtime changes; follow-up CI required.

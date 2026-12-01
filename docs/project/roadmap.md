@@ -184,3 +184,5 @@ HB-013M authenticated media HTTP implemented, portrait UI next in same group; CI
 HB-013M main header portrait integration with upload/replace/delete and independent media receipt handling (CI pending). Next design-approved personal tabs and attachment management, then creator/library design. No local/manual testing yet.
 
 HB-013M: #104 merged green. User reduced image UX to simple upload/display/replace/delete and automatic fit with existing limits. No additional image editing/caption/reorder features. Next agreed personal-tab layouts, simple controls, then character creator/library design.
+
+MEDIA-01 additional user decision: server-side upload compression plus private IndexedDB cache-aside with versioned asset IDs, quota/eviction and authenticated manifest; reuse ADR-002, no public HTTP cache of private media, no separate photo editor or full offline promise. Implement bounded compression and cache in a focused next group, alongside personal-tab integration after layout approval; PWA offline/sync remains later.
