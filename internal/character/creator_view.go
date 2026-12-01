@@ -35,12 +35,14 @@ type CreatorCatalog struct {
 // CreatorSource describes the distribution source of supported definitions,
 // independently of the selected ruleset and future campaign settings.
 type CreatorSource struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Kind    string `json:"kind"`
-	World   string `json:"world"`
-	License string `json:"license"`
-	URL     string `json:"url"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Kind      string `json:"kind"`
+	World     string `json:"world"`
+	Group     string `json:"group"`
+	GroupName string `json:"groupName"`
+	License   string `json:"license"`
+	URL       string `json:"url"`
 }
 
 type CreatorGrant struct {
@@ -135,7 +137,7 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 	if err != nil {
 		return CreatorCatalog{}, err
 	}
-	source := CreatorSource{ID: "srd-5-1", Name: "SRD 5.1", Kind: "official", World: "core", License: c.License, URL: c.Source}
+	source := CreatorSource{ID: "srd-5-1", Name: "SRD 5.1", Kind: "official", World: "core", Group: "core", GroupName: "Core D&D", License: c.License, URL: c.Source}
 	if profile.Edition == ruleset.DnD2024 {
 		source.ID, source.Name = "srd-5-2-1", "SRD 5.2.1"
 	}

@@ -1,7 +1,7 @@
 import {createLocalizer,loadBundles} from "/api/i18n/v1/client.mjs";
 import {paletteFor,readTheme} from "./theme.mjs";
 import {request,APIError,integer} from "./controller.mjs";
-import {STATS,ARRAY,POINTS,pointCost,blankCreator,selectedOrigins,selectedClass,fixedSkills,originGrants,abilitySources,abilityTotal,creatorStages,filterBySource,catalogSources,wizardLimits,magicList,originValid,coreValid,createCreatorSession} from "./creator-model.mjs";
+import {STATS,ARRAY,POINTS,pointCost,blankCreator,selectedOrigins,selectedClass,fixedSkills,originGrants,abilitySources,abilityTotal,creatorStages,catalogSourceGroups,filterByCatalogSelection,wizardLimits,magicList,originValid,coreValid,createCreatorSession} from "./creator-model.mjs";
 import {createMediaController,MAX_IMAGE_BYTES} from "./media-controller.mjs";
 const $=id=>document.getElementById(id);
 let storage;try{storage=localStorage;}catch{}
@@ -38,21 +38,21 @@ function refresh(){updateStats();const summary=summaryPanel();for(const e of doc
 function input(title,value,onInput,type="text"){const e=n("input");e.type=type;e.value=value;e.disabled=blocked();e.oninput=()=>{try{edit(x=>onInput(x,e.value));refresh();}catch(err){error=err;}};return label(title,e);}
 function select(title,value,options,fn){const e=n("select");e.disabled=blocked();for(const [id,text] of [["",t("creator.choose")],...options]){const o=n("option",text);o.value=id;e.append(o);}e.value=value;e.onchange=()=>run(()=>edit(x=>fn(x,e.value)));return label(title,e);}
 function sourcePicker(parent,key,items,selectedID){
-  const sources=catalogSources(c(),items),worlds=[...new Set(sources.map(s=>s.world).filter(Boolean))];
-  const oldWorld=sourceFilters.get(key+":world")||"";
-  const world=worlds.includes(oldWorld)?oldWorld:"";
-  const makePicker=(title,choices,value,fn)=>{
-    const picker=n("select");picker.disabled=blocked();picker.setAttribute("aria-label",t(title));
-    for(const [id,name] of choices){const option=n("option",name);option.value=id;picker.append(option);}
-    picker.value=value;picker.onchange=()=>run(()=>fn(picker.value));
-    return label(t(title),picker);
-  };
-  if(worlds.length)parent.append(makePicker("creator.world",[["",t("creator.world_all")],...worlds.map(id=>[id,id==="core"?t("creator.world_core"):id])],world,v=>sourceFilters.set(key+":world",v)));
-  const available=sources.filter(s=>!world||s.world===world);
-  const old=sourceFilters.get(key)||"";
-  const current=available.some(s=>s.id===old)?old:"";
-  parent.append(makePicker("creator.source",[["",t("creator.source_all")],...available.map(s=>[s.id,s.name])],current,v=>sourceFilters.set(key,v)));
-  const visible=filterBySource(items,current,world,c());
+  const groups=catalogSourceGroups(c(),items),choices=new Set([""]);
+  const picker=n("select");picker.disabled=blocked();picker.setAttribute("aria-label",t("creator.source"));
+  function option(container,value,title){const o=n("option",title);o.value=value;choices.add(value);container.append(o);}
+  option(picker,"",t("creator.source_all"));
+  for(const group of groups){
+    const name=group.id==="core"?t("creator.source_core"):group.name;
+    option(picker,"group:"+group.id,name);
+    const section=n("optgroup");section.label=name;
+    for(const s of group.sources)option(section,"source:"+s.id,s.name);
+    picker.append(section);
+  }
+  const old=sourceFilters.get(key)||"",current=choices.has(old)?old:"";
+  picker.value=current;picker.onchange=()=>run(()=>sourceFilters.set(key,picker.value));
+  parent.append(label(t("creator.source"),picker));
+  const visible=filterByCatalogSelection(c(),items,current);
   if(!visible.length)parent.append(n("p",t("creator.source_empty"),"muted"));
   if(selectedID&&!visible.some(o=>o.id===selectedID))parent.append(n("p",t("creator.source_selection_retained"),"muted"));
   return visible;

@@ -39,6 +39,27 @@ export function catalogSources(catalog,items){
   const ids=new Set(list(items).map(item=>item.sourceId));
   return list(catalog?.sources).filter(source=>ids.has(source.id));
 }
+// UI grouping is separate from the website/provider and the rules profile.
+// Multiple books in one source family can be selected as one pool.
+export function catalogSourceGroups(catalog,items){
+  const groups=new Map();
+  for(const source of catalogSources(catalog,items)){
+    const id=source.group||source.id;
+    if(!groups.has(id))groups.set(id,{id,name:source.groupName||source.name,sources:[]});
+    groups.get(id).sources.push(source);
+  }
+  return [...groups.values()];
+}
+export function filterByCatalogSelection(catalog,items,selection=""){
+  if(!selection)return list(items);
+  if(selection.startsWith("source:"))return filterBySource(items,selection.slice(7));
+  if(selection.startsWith("group:")){
+    const group=catalogSourceGroups(catalog,items).find(g=>g.id===selection.slice(6));
+    const ids=new Set(list(group?.sources).map(s=>s.id));
+    return list(items).filter(item=>ids.has(item.sourceId));
+  }
+  return [];
+}
 export function creatorStages(catalog,d){
   return ["creator.rules","builder.species",...(catalog?.origins.some(o=>o.kind==="variant"&&o.parent===d.species)?["builder.variant"]:[]),"builder.background","builder.class","creator.scores","creator.personal","creator.review"];
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {blankCreator,creatorPayload,createCreatorSession,scoresValid,creatorStages,abilityTotal,fixedSkills,filterBySource,catalogSources} from "./creator-model.mjs";
+import {blankCreator,creatorPayload,createCreatorSession,scoresValid,creatorStages,abilityTotal,fixedSkills,filterBySource,catalogSources,catalogSourceGroups,filterByCatalogSelection} from "./creator-model.mjs";
 const profile={systemId:"dnd5e",editionId:"2014",rulesetVersion:"v1"};
 const catalog={version:1,coverage:"starter_partial",profile,originVersion:"v1",wizardSpellVersion:"v2",origins:[
   {id:"dwarf",kind:"species",requiresVariant:true,choices:[{id:"artisan-tool",count:1,options:[{id:"mason"}]}]},
@@ -54,4 +54,20 @@ test("catalog source filter is independent of draft selections",()=>{
   assert.deepEqual(filterBySource(items).map(x=>x.id),["a","b","c"]);
   assert.deepEqual(catalogSources(c,items).map(x=>x.id),["core","extra"]);
   assert.deepEqual(items.map(x=>x.id),["a","b","c"]);
+});
+
+test("one source selector groups different books without conflating worlds or data provider",()=>{
+  const items=[{id:"dwarf",sourceId:"core-book"},{id:"a",sourceId:"ps-a"},{id:"b",sourceId:"ps-b"},{id:"c",sourceId:"midgard"}];
+  const c={sources:[
+    {id:"core-book",group:"core",groupName:"Core D&D",world:"core",name:"Core book"},
+    {id:"ps-a",group:"plane-shift",groupName:"Plane Shift",world:"amonkhet",name:"A"},
+    {id:"ps-b",group:"plane-shift",groupName:"Plane Shift",world:"innistrad",name:"B"},
+    {id:"midgard",group:"midgard",groupName:"Midgard",world:"midgard",name:"Handbook"},
+    {id:"unused",group:"homebrew",groupName:"Homebrew",name:"Uninstalled in this category"}
+  ]};
+  assert.deepEqual(catalogSourceGroups(c,items).map(g=>[g.id,g.sources.map(s=>s.id)]),[["core",["core-book"]],["plane-shift",["ps-a","ps-b"]],["midgard",["midgard"]]]);
+  assert.deepEqual(filterByCatalogSelection(c,items,"group:plane-shift").map(x=>x.id),["a","b"]);
+  assert.deepEqual(filterByCatalogSelection(c,items,"source:ps-b").map(x=>x.id),["b"]);
+  assert.deepEqual(filterByCatalogSelection(c,items,"group:homebrew"),[]);
+  assert.deepEqual(filterByCatalogSelection(c,items).map(x=>x.id),items.map(x=>x.id));
 });
