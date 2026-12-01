@@ -495,3 +495,4 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 ## HB-013R4E
 - #88 corrected head f0c847858db442d88e0f6a12c12a68819f0d1f82, CI 46654547134 success, merge 533283bbd25598433f674ecaf2c4dc96b5e7338b.
 - Tests: temp HP absorption, zero/instant death, natural death save 1/20, tracked duplicate rejection, stored evidence validation; Memory/Postgres weapon miss/critical ammo spend, failed damage faces atomicity, replay/ownership and life persistence. Full local checks unavailable; integrated CI pending.
+- Initial integrated CI 46657177762 stopped at Formatting (starter_combat_command_test.go); corrected field alignment using local gofmt snippet. Vet/tests not run in that attempt; retry required.

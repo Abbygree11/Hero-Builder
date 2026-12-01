@@ -54,7 +54,7 @@ func testPersistedCombat(t *testing.T, store Store) {
 		attack := StarterCombatCommand{OperationID: "miss", ExpectedRevision: r.Revision, Profile: p, Weapon: &character.StarterWeaponChange{
 			ItemID: bow, AmmunitionItemID: ammo, TargetID: "external-target",
 			Target: character.WeaponTarget{AC: 100, Creature: true, Size: "medium"},
-			Mode: weapon.Ranged, Hands: 2, Distance: 20, Eligible: true,
+			Mode:   weapon.Ranged, Hands: 2, Distance: 20, Eligible: true,
 			Attack: roll.Faces{D20: []int{1}},
 		}}
 		run := func(c StarterCombatCommand) Result {
