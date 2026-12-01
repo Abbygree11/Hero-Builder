@@ -235,7 +235,7 @@ func sheetSpell(v magic.SpellView, selection magic.SpellSelection) SheetSpell {
 			return SheetSpellMode{
 				AccessID: m.AccessID, Source: m.Source, SourceID: m.SourceID, Ability: m.Ability,
 				AttackBonus: wirePointer(m.AttackBonus, func(v int) wireInt { return wireInt(v) }),
-				SaveDC: wirePointer(m.SaveDC, func(v int) wireInt { return wireInt(v) }),
+				SaveDC:      wirePointer(m.SaveDC, func(v int) wireInt { return wireInt(v) }),
 				Options: wireSlice(m.Options, func(o magic.SpellOption) SheetSpellOption {
 					return SheetSpellOption{
 						PoolID: o.PoolID, Level: wireInt(o.Level), Remaining: wireDecimal(o.Remaining),
@@ -304,7 +304,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Profile: next.Profile, ProfileStatus: profile.Status, Coverage: "starter_partial",
 		Level: wireInt(snap.Level), Proficiency: wireInt(snap.Proficiency),
 		Abilities: toWireScores(snap.Abilities.Scores), Modifiers: mods,
-		Origin: SheetOrigin{CatalogID: origin.CatalogID, CatalogVersion: origin.CatalogVersion, SpeciesID: origin.SpeciesID, VariantID: origin.VariantID, BackgroundID: origin.BackgroundID},
+		Origin:    SheetOrigin{CatalogID: origin.CatalogID, CatalogVersion: origin.CatalogVersion, SpeciesID: origin.SpeciesID, VariantID: origin.VariantID, BackgroundID: origin.BackgroundID},
 		Languages: p.Languages, ArmorClass: wireDecimal(v.AC.AC), Session: toWireSession(p.Starter.Session),
 		Conditions: toWireConditions(s.Conditions), Items: wireSlice(s.Items, toWireItem),
 		Equipment: toWireEquipment(v.Equipment), CoinsCP: wireDecimal(s.CoinsCP), FocusItemID: s.FocusItemID,
