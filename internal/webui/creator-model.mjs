@@ -13,7 +13,34 @@ export const blankCreator=()=>({
 });
 export const selectedOrigins=(catalog,d)=>[d.species,d.variant,d.background].filter(Boolean).map(id=>catalog?.origins.find(o=>o.id===id)).filter(Boolean);
 export const selectedClass=(catalog,d)=>catalog?.classes.find(c=>c.id===d.classID);
-export const fixedSkills=(catalog,d)=>selectedOrigins(catalog,d).flatMap(o=>list(o.grants).filter(g=>g.kind==="skill").map(g=>g.target));
+export function originGrants(catalog,d){
+  return selectedOrigins(catalog,d).flatMap(o=>[
+    ...list(o.grants),
+    ...list(o.choices).flatMap(g=>list(g.options).filter(p=>list(d.originChoices[o.id]?.[g.id]).includes(p.id)))
+  ].map(grant=>({origin:o,grant})));
+}
+export const fixedSkills=(catalog,d)=>[...new Set(originGrants(catalog,d).filter(x=>x.grant.kind==="skill").map(x=>x.grant.target))];
+export function abilitySources(catalog,d,stat){
+  return selectedOrigins(catalog,d).flatMap(o=>{
+    const fixed=list(o.fixedAsi).filter(x=>x.stat===stat).map(x=>({origin:o,amount:x.amount}));
+    if(o.kind==="background"&&list(o.allowedAsi).includes(stat)&&Number(d.asi[stat]))fixed.push({origin:o,amount:Number(d.asi[stat])});
+    return fixed;
+  });
+}
+export function abilityTotal(catalog,d,stat){
+  const base=d.scores[stat];if(base===""||base==null)return null;
+  try{return integer(base,1,30)+abilitySources(catalog,d,stat).reduce((n,x)=>n+x.amount,0);}catch{return null;}
+}
+export function creatorStages(catalog,d){
+  return ["creator.rules","builder.species",...(catalog?.origins.some(o=>o.kind==="variant"&&o.parent===d.species)?["builder.variant"]:[]),"builder.background","builder.class","creator.scores","creator.personal","creator.review"];
+}
+export function wizardLimits(catalog,d){
+  const w=selectedClass(catalog,d)?.wizard;
+  if(!w)return null;
+  const total=abilityTotal(catalog,d,"int");
+  const values=Object.values(w.preparedByIntelligence||{});
+  return {cantrips:w.cantripLimit,book:w.bookLimit,prepared:total===null?(values.length&&values.every(x=>x===values[0])?values[0]:null):w.preparedByIntelligence[total]??null};
+}
 export const magicList=(catalog,d)=>selectedOrigins(catalog,d).flatMap(o=>list(o.grants)).find(g=>g.kind==="feat"&&g.target.startsWith("magic-initiate-"))?.target.slice("magic-initiate-".length)||"";
 export const pointCost=d=>STATS.reduce((n,k)=>n+(POINTS[d.scores[k]]??0),0);
 export function scoresValid(d){
@@ -48,6 +75,7 @@ export function coreValid(c,d){
 export function creatorPayload(c,d,id){
   if(!validID(id)||!coreValid(c,d))throw invalid();
   const klass=selectedClass(c,d),profile=c.profile;
+  if(d.skills.length>klass.skillCount||new Set(d.skills).size!==d.skills.length||d.skills.some(x=>!klass.skills.includes(x)||fixedSkills(c,d).includes(x)))throw invalid();
   const choices={skills:d.skills.length?d.skills.slice():null,wizard:null};
   if(d.languages.length)choices.languages=d.languages.slice();
   if(d.classID==="wizard")choices.wizard={catalogId:"srd-spells",version:c.wizardSpellVersion,cantrips:d.cantrips.length?d.cantrips.slice():null,

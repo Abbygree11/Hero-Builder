@@ -215,29 +215,34 @@ try{
     assert.ok(await js("!document.querySelector('#creator-root input:not([type=file])')"));
     await choice(edition);await next(1);
     await setField("Character name","Created "+edition);
-    await choice("dwarf");if(edition==="2014")await choice("hill-dwarf");
-    await choice("acolyte");
-    if(edition==="2014"){for(const id of ["mason","elvish","gnomish"])await pick(id);}
-    else await pick("gold");
-    await next(2);await choice(edition==="2014"?"fighter":"wizard");await next(3);await choice("manual");
-    for(const [k,v] of [["Strength","14"],["Dexterity","12"],["Constitution","14"],["Intelligence","14"],["Wisdom","10"],["Charisma","10"]])await setField(k,v);
-    if(edition==="2014"){await pick("athletics");await pick("perception");}
-    else{
-      await setField("Intelligence","2","select");await setField("Wisdom","1","select");
-      for(const id of ["arcana","history","dwarvish","elvish"])await pick(id);
+    await choice("dwarf");
+    if(edition==="2014"){
+      await pick("mason");await next(2);await choice("hill-dwarf");await next(3);
+    }else{
+      await pick("dwarvish");await pick("elvish");await next(2);
     }
-    await next(4);
+    await choice("acolyte");
+    if(edition==="2014"){for(const id of ["elvish","gnomish"])await pick(id);}
+    else{
+      await pick("gold");await setField("Intelligence","2","select");await setField("Wisdom","1","select");
+      await choice("wis");await pick("sacred-flame");await pick("guidance");await choice("bless");
+    }
+    await next(edition==="2014"?4:3);await choice(edition==="2014"?"fighter":"wizard");
     if(edition==="2014"){
       await choice("defense");await choice("gold");await setField("Enter 5 d4 faces separated by spaces","1 2 3 4 4");
     }else{
       for(const id of ["fire-bolt","acid-splash","ray-of-frost","burning-hands","shield","thunderwave","magic-missile","mage-armor","detect-magic"])await pick(id);
-      // Prepared checkboxes share spell IDs with the book; select by group.
-      for(const id of ["burning-hands","shield","thunderwave","magic-missile"])await js(`(()=>{const g=[...document.querySelectorAll('.creator-choice-list')].find(x=>x.querySelector('h3')?.textContent.startsWith('Prepared spells'));const b=[...g.querySelectorAll('input')].find(x=>x.value===${JSON.stringify(id)});if(!b||b.disabled)throw Error('prepared option');b.click()})()`);
-      await choice("wis");await pick("sacred-flame");await pick("guidance");await choice("bless");await choice("b");
+      for(const id of ["burning-hands","shield","thunderwave","magic-missile"])await js("(()=>{const g=[...document.querySelectorAll('.creator-choice-list')].find(x=>x.querySelector('h3')?.textContent.startsWith('Prepared spells'));const b=[...g.querySelectorAll('input')].find(x=>x.value==="+JSON.stringify(id)+");if(!b||b.disabled)throw Error('prepared option');b.click()})()");
+      await choice("b");
     }
-    await next(5);await setField("Notes","Creator note "+edition,"textarea");
+    await next(edition==="2014"?5:4);await choice("manual");
+    for(const [k,v] of [["Strength","14"],["Dexterity","12"],["Constitution","14"],["Intelligence","14"],["Wisdom","10"],["Charisma","10"]])await setField(k,v);
+    if(edition==="2014"){await pick("athletics");await pick("perception");}
+    else{await pick("arcana");await pick("history");}
+    assert.ok(await js("[...document.querySelectorAll('[data-creator-skill] input')].every(x=>x.checked||x.disabled)"),"class skill cap");
+    await next(edition==="2014"?6:5);await setField("Notes","Creator note "+edition,"textarea");
     await js(`(async()=>{const canvas=document.createElement('canvas');canvas.width=8;canvas.height=6;const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));const dt=new DataTransfer();dt.items.add(new File([blob],"portrait.png",{type:"image/png"}));const f=document.querySelector('[data-section=portrait]');f.files=dt.files;f.dispatchEvent(new Event('change'));})()`);
-    await next(6);
+    await next(edition==="2014"?7:6);
     await wait("document.querySelector('.creator-form')?.textContent.includes('All supported mandatory choices are complete')","server-ready creator preview");
     await click("Confirm creation");
     await wait("location.pathname==='/'&&document.querySelector('#sheet h1')?.textContent===" + JSON.stringify("Created "+edition)+"&&document.querySelector('.layout')","created Classic sheet");

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {blankCreator,creatorPayload,createCreatorSession,scoresValid} from "./creator-model.mjs";
+import {blankCreator,creatorPayload,createCreatorSession,scoresValid,creatorStages,abilityTotal,fixedSkills} from "./creator-model.mjs";
 const profile={systemId:"dnd5e",editionId:"2014",rulesetVersion:"v1"};
 const catalog={version:1,coverage:"starter_partial",profile,originVersion:"v1",wizardSpellVersion:"v2",origins:[
   {id:"dwarf",kind:"species",requiresVariant:true,choices:[{id:"artisan-tool",count:1,options:[{id:"mason"}]}]},
@@ -33,4 +33,13 @@ test("confirmation needs unchanged ready preview, ambiguous replay preserves byt
   await s.preview();await assert.rejects(s.confirm(),/network/);
   assert.ok(s.state.pending);assert.throws(()=>s.change(d=>d.name="Other"),/pending/);
   await s.retry();assert.equal(posts[0],posts[1]);assert.equal(s.state.created.id,"hero");
+});
+
+test("conditional origin steps, real ability grants and class quota",()=>{
+  const d=blankCreator();fill(d);d.edition="2014";
+  const c=structuredClone(catalog);c.origins[0].fixedAsi=[{stat:"con",amount:2}];
+  assert.ok(creatorStages(c,d).includes("builder.variant"));
+  assert.equal(abilityTotal(c,d,"con"),16);
+  d.skills.push("third");assert.throws(()=>creatorPayload(c,d,"hero"));
+  d.species="";assert.ok(!creatorStages(c,d).includes("builder.variant"));
 });
