@@ -135,3 +135,6 @@ PR #76: head da978015616f59c36e508792c4b546baa1665689, Go CI 46536007747 success
 
 ## Замена Weapon Mastery после отдыха (2026-12-01)
 PR #77: head ad3a348050c688d91b9730e571863b22be9577f0, Go CI 46629959309 success, merge 9ec0ca79f175e0dbe31978c419da0ab057326b51. Добавлен optional MasteryChanges journal и один trusted replacement при long rest 2024, replay между уровнями, совместная подготовка и восстановление. Новый CI ожидается. Далее trusted attack preview с профильными владениями/стилями, эффекты mastery, origin/equipment и основное Document/Store/API. Профили planned.
+
+## Профильный расчет обычных атак (2026-12-01)
+PR #78: head 811f9c8f922af409ee4a6854c59c2132bfd1405c, Go CI 46631982879 success после исправления тестовой resize policy, merge 1c8a8bcb43bebc6b6dd8fb9f527a7f7905734992. Добавлены PreviewBuilderWeaponAttack / PreviewSavedWeaponAttack: доверенные class/origin proficiency, ability, grip, range, Heavy, Archery/Dueling, GWF dice rule, active mastery. Новый CI ожидается. Не owned item и не исполнение атаки. Далее item/action integration, GWF dice execution, mastery effects, обязательные origin choices и основное Document/Store/API. Профили planned.

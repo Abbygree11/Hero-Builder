@@ -101,3 +101,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - Weapon Mastery: acquisition и профильное разрешение свойства, без применения эффекта. Нужен trusted long-rest replacement одного вида и сохранение фактического выбора отдельно от истории, Tactical Master, attack/item context, proficiency, ammunition/handedness и ledger; каталог частичный. См. ../modules/starter-weapons.md.
 
 - Weapon Mastery long-rest replacement теперь реализован в trusted checkpoint. Остались rest idempotency/drills/time и persistence в основном Store, Tactical Master, фактические эффекты и item ownership. Journal bound 512 plus document size — технический предел промежуточного формата; долговременная история требует дальнейшей модели.
+
+- Weapon attack preview: гипотетический контекст, не owned-item, не eligibility. GWF dice transformation, Two-Weapon Fighting/Light/Nick, critical threshold, target effects, ammunition/loading/ledger и dynamic equipment sources остаются открытыми. Dwarven combat training 2014 разрешается существующим feature без изменения pinned origin catalog. См. ../modules/weapon-attack-preview.md.
