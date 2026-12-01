@@ -124,3 +124,5 @@ R3G: PR #63 влит после зеленого CI. Следующий паке
 HB-013R3G: #83 влит после CI. Группа стартовых комплектов 2014 и замены Magic Initiate 2024 опубликована; CI ожидается. Далее профильная интеграция Document/Store/API; недостающие позиции каталогов остаются явными pending.
 
 HB-013R4: #84 green/merged; первый блок постоянной интеграции — профильный черновик в общем Document/Store, migration 4→5, API v5; CI ожидается. Далее финализация и постоянные игровые переходы с проверкой готовности, выдача стартового имущества единожды. Не вводить отдельное хранилище по редакциям.
+
+HB-013R4B: #85 green/merged; actual starter state in the same schema5 record, one-time initialization and internal receipt-guarded transitions. CI pending. Public API v5 remains draft-only; profile activation waits for actual supported rules and strict gameplay API. No parallel store.

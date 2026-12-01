@@ -40,15 +40,22 @@ func (d *Document) applyLife(life health.LifeState) error {
 // transition to zero enters the unstable game state, not an inferred damage
 // outcome. Terminal recovery and special zero-HP mechanics require other rules.
 func (d *Document) SetManualHP(value int64) error {
-	life := d.Conditions.Life(d.Session.HP)
-	if err := life.Validate(); err != nil {
+	life, err := manualLifeHP(d.Conditions.Life(d.Session.HP), value)
+	if err != nil {
 		return err
 	}
+	return d.applyLife(life)
+}
+
+func manualLifeHP(life health.LifeState, value int64) (health.LifeState, error) {
+	if err := life.Validate(); err != nil {
+		return health.LifeState{}, err
+	}
 	if life.Status == health.TerminalLife {
-		return fmt.Errorf("ordinary HP edit unavailable in terminal state")
+		return health.LifeState{}, fmt.Errorf("ordinary HP edit unavailable in terminal state")
 	}
 	if value < 0 || value > life.HP.Maximum {
-		return fmt.Errorf("invalid current HP")
+		return health.LifeState{}, fmt.Errorf("invalid current HP")
 	}
 	if value > 0 {
 		life.Status = health.ActiveLife
@@ -58,7 +65,10 @@ func (d *Document) SetManualHP(value int64) error {
 		life.Successes, life.Failures = 0, 0
 	}
 	life.HP.Current = value
-	return d.applyLife(life)
+	if err := life.Validate(); err != nil {
+		return health.LifeState{}, err
+	}
+	return life, nil
 }
 
 func (d *Document) ConfirmDeathSave(face int, total int64) error {

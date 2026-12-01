@@ -51,7 +51,7 @@ func decodeBuilderRequest(b []byte, replace bool) (builderRequest, error) {
 
 func writeBuilderResult(w http.ResponseWriter, r Result) {
 	d := r.Document
-	if d.Schema != character.BuilderDocumentSchema || d.Draft == nil {
+	if d.Schema != character.BuilderDocumentSchema || d.Draft == nil || d.Starter != nil {
 		apiFailure(w, ErrNotFound)
 		return
 	}
