@@ -491,3 +491,7 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - #87 head 798ce4f109d251c41a78f49b41174f11f73f2c4f, Go CI 46653261944 success, merge 0330fe4e310c96ada571e9ea1a9154ede1b8d1eb.
 - Tests: inventory/coin atomic purchase, equip/AC, removal, quantity, ownership and replay; persisted level-up across both editions, new wizard pools, spent balance preservation, missing choice rejection, preparation timing. Full local checks unavailable; integrated CI pending.
 - Initial integrated CI 46654202584 failed inventory empty-state regression in Memory/Postgres (non-nil empty slice after last removal). Normalized last-item removal to nil, preserving original empty-inventory representation. Formatting/vet and other tests passed in initial run; retry required.
+
+## HB-013R4E
+- #88 corrected head f0c847858db442d88e0f6a12c12a68819f0d1f82, CI 46654547134 success, merge 533283bbd25598433f674ecaf2c4dc96b5e7338b.
+- Tests: temp HP absorption, zero/instant death, natural death save 1/20, tracked duplicate rejection, stored evidence validation; Memory/Postgres weapon miss/critical ammo spend, failed damage faces atomicity, replay/ownership and life persistence. Full local checks unavailable; integrated CI pending.
