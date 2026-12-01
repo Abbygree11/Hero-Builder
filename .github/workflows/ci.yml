@@ -54,3 +54,7 @@ jobs:
         run: go vet ./...
       - name: Tests and race detector
         run: go test -race -count=1 -cover ./...
+      - name: Classic desktop and mobile browser integration
+        env:
+          HB_BROWSER_TEST: '1'
+        run: go test -count=1 -run '^TestClassicBrowser$' -v ./internal/application

@@ -162,3 +162,5 @@ HB-UI: #97 green/merged; first real Classic v4 live sheet preview against existi
 HB-UI: #98 green/merged; rest candidate and canonical acquisition projection, richer weapon context in next interaction group (CI pending).
 
 HB-UI expanded interactions: inventory, two-stage rest preview/confirmation, contextual manual/digital weapon dice. CI pending. Next actual browser smoke and advancement/remaining choice forms, then design-approved library/creator screens.
+
+HB-UI: real Chromium desktop/mobile smoke test added to interaction PR; pending CI. Comprehensive UX/accessibility and full advancement remain.

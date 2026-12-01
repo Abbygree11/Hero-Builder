@@ -1,0 +1,113 @@
+// No test-only UI route, mock sheet or browser package. The Go test provides
+// the ephemeral origin and cookie. CDP is used only by this test.
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import {mkdtemp,readFile,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {setTimeout as delay} from "node:timers/promises";
+const origin=process.env.HB_BROWSER_ORIGIN, cookie=process.env.HB_BROWSER_SESSION;
+assert.ok(origin&&cookie&&process.env.HB_BROWSER_CHROME);
+const dir=await mkdtemp(join(tmpdir(),"hb-chrome-"));
+const chrome=spawn(process.env.HB_BROWSER_CHROME,["--headless","--no-sandbox","--disable-dev-shm-usage","--disable-background-networking","--remote-debugging-port=0","--user-data-dir="+dir,"about:blank"],{stdio:"ignore"});
+let socket;
+try{
+  let port;
+  for(let i=0;i<100&&!port;i++){
+    try{port=(await readFile(join(dir,"DevToolsActivePort"),"utf8")).split("\n")[0];}catch{await delay(100);}
+  }
+  assert.ok(port,"Chrome did not start");
+  const targets=await (await fetch("http://127.0.0.1:"+port+"/json/list")).json();
+  const page=targets.find(t=>t.type==="page");
+  assert.ok(page);
+  socket=new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((resolve,reject)=>{socket.addEventListener("open",resolve,{once:true});socket.addEventListener("error",reject,{once:true});});
+  let id=0;
+  const waiting=new Map(), errors=[];
+  socket.addEventListener("message",event=>{
+    const data=JSON.parse(event.data);
+    if(data.method==="Runtime.exceptionThrown")errors.push(data.params.exceptionDetails.text);
+    if(data.id&&waiting.has(data.id)){
+      const {resolve,reject}=waiting.get(data.id);waiting.delete(data.id);
+      if(data.error)reject(new Error(data.error.message));else resolve(data.result);
+    }
+  });
+  const call=(method,params={})=>new Promise((resolve,reject)=>{
+    const n=++id;waiting.set(n,{resolve,reject});socket.send(JSON.stringify({id:n,method,params}));
+  });
+  const js=async expression=>{
+    const r=await call("Runtime.evaluate",{expression,awaitPromise:true,returnByValue:true,userGesture:true});
+    if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
+    return r.result.value;
+  };
+  const wait=async(expression,label)=>{
+    for(let i=0;i<100;i++){if(await js(expression))return;await delay(75);}
+    throw Error("Timed out: "+label+"; "+await js("document.querySelector('#feedback')?.textContent+' / '+document.querySelector('#dialog-feedback')?.textContent"));
+  };
+  const click=async text=>{
+    await js(`(()=>{const b=[...document.querySelectorAll("button")].find(x=>x.textContent.trim()===${JSON.stringify(text)}&&!x.disabled&&x.getClientRects().length);if(!b)throw Error("button absent: "+${JSON.stringify(text)});b.click();})()`);
+  };
+  const fill=async(name,value)=>js(`(()=>{const x=document.querySelector('#fields [name='+${JSON.stringify(name)}+']');if(!x)throw Error("missing field "+${JSON.stringify(name)});if(x.type==="checkbox")x.checked=${JSON.stringify(value)};else x.value=${JSON.stringify(value)};})()`);
+  const submit=()=>js("document.querySelector('#dialog-form [type=submit]').click()");
+  const closed=()=>wait("!document.querySelector('#dialog').open","dialog closed");
+  const api=async id=>js(`fetch("/api/v5/characters/"+${JSON.stringify(id)}+"/starter-preview").then(r=>r.json())`);
+  await call("Runtime.enable");
+  await call("Network.enable");
+  await call("Page.enable");
+  await call("Emulation.setDeviceMetricsOverride",{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+  await call("Network.setCookie",{name:"hb_session",value:cookie,url:origin,path:"/",httpOnly:true,sameSite:"Lax"});
+  await call("Page.navigate",{url:origin+"/"});
+  await wait("document.querySelector('#open')&&!document.querySelector('#open').hidden","authenticated UI ready");
+  await js("document.querySelector('#language').value='en';document.querySelector('#language').dispatchEvent(new Event('change'))");
+  for(const edition of ["2014","2024"]){
+    const hero="browser-"+edition;
+    await js(`document.querySelector('#character-id').value=${JSON.stringify(hero)};document.querySelector('#open').requestSubmit()`);
+    await wait("document.querySelector('#sheet h1')?.textContent.startsWith('Browser Hero')&&document.querySelector('#sheet button.primary:not(:disabled)')","draft ready");
+    await click("Finish character");
+    await fill("confirmed",true);await submit();await closed();
+    await wait("document.querySelector('.layout')","live sheet ready");
+    const start=await api(hero);
+    assert.equal(start.revision,"2");
+    assert.equal(start.profile.editionId,edition);
+    assert.ok(await js("getComputedStyle(document.querySelector('.layout')).gridTemplateAreas.includes('stats play magic')"));
+    await click("Damage");await fill("amount","2");await submit();await closed();
+    const hurt=await api(hero);
+    assert.equal(BigInt(hurt.session.hp.current),BigInt(start.session.hp.current)-2n);
+    await click("Long rest");await fill("confirmed",true);await submit();
+    await wait("document.querySelector('#fields')?.textContent.includes('Nothing has been saved yet')","rest candidate");
+    assert.equal((await api(hero)).revision,hurt.revision);
+    await submit();await closed();
+    assert.equal((await api(hero)).session.hp.current,start.session.hp.maximum);
+    await click("Inventory");await click("Add item");
+    // Select the canonical dagger by its server-projected label.
+    await js("(()=>{const s=document.querySelector('#fields [name=item]');s.value=[...s.options].find(o=>o.textContent==='Dagger').value})()");
+    await fill("quantity","1");await fill("totalCp","0");await submit();await closed();
+    const acquired=await api(hero);
+    assert.ok(acquired.weapons.some(w=>w.weaponId==="dagger"));
+    await click("Track actions");await wait("document.querySelector('.play')?.textContent.includes('Start my turn')","tracking");
+    await click("Start my turn");await fill("movement","25");await submit();await closed();
+    await click("Preview attack");await fill("confirmed",true);await submit();
+    await wait("document.querySelector('#fields [name=attackFaces]')!==null","weapon candidate");
+    await fill("attackFaces","1");await submit();await closed();
+    const attacked=await api(hero);
+    assert.equal(attacked.rollHistory.at(-1).outcome,"miss");
+    assert.equal(attacked.turn.mainAvailable,false);
+    await click("End my turn");await wait("document.querySelector('.play')?.textContent.includes('Between turns')","end turn");
+    await js("document.querySelector('#language').value='ru';document.querySelector('#language').dispatchEvent(new Event('change'))");
+    await wait("document.querySelector('#sheet').textContent.includes('Хиты')","Russian view");
+    assert.equal((await api(hero)).revision,String(BigInt(attacked.revision)+1n));
+    await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
+    const geometry=await js("(()=>{const q=s=>document.querySelector(s).getBoundingClientRect().top;return {play:q('.play'),stats:q('.stats'),magic:q('.magic'),width:document.documentElement.scrollWidth,viewport:innerWidth}})()");
+    assert.ok(geometry.play<geometry.stats&&geometry.stats<geometry.magic,"mobile reading order");
+    assert.ok(geometry.width<=geometry.viewport+1,"horizontal overflow");
+    await call("Emulation.setDeviceMetricsOverride",{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    await js("document.querySelector('#language').value='en';document.querySelector('#language').dispatchEvent(new Event('change'))");
+    console.log("Classic live browser flow "+edition+" passed");
+  }
+  assert.deepEqual(errors,[],"uncaught browser exceptions");
+}finally{
+  socket?.close();
+  chrome.kill();
+  await Promise.race([new Promise(resolve=>chrome.once("exit",resolve)),delay(1000)]);
+  await rm(dir,{recursive:true,force:true,maxRetries:3,retryDelay:100});
+}
