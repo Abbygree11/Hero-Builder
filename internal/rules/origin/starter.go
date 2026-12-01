@@ -90,7 +90,7 @@ func starter2014() []Definition {
 		{
 			ID: "lightfoot-halfling", Name: "Lightfoot Halfling", Kind: Variant, Parent: "halfling",
 			FixedASI: []Increase{{Stat: effect.CHA, Amount: 1}},
-			Grants: []Grant{{ID: "stealthy", Kind: Feature, Target: "naturally-stealthy-2014"}},
+			Grants:   []Grant{{ID: "stealthy", Kind: Feature, Target: "naturally-stealthy-2014"}},
 		},
 		{
 			ID: "half-orc", Name: "Half-Orc", Kind: Species,
