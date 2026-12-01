@@ -105,6 +105,7 @@ func TestStarterPreviewHTTP(t *testing.T) {
 		check(call("POST", path, init, origin, first), 200, `"coverage":"starter_partial"`)
 		check(call("GET", sheet, "", "", second), 404, "not_found")
 		check(call("GET", sheet, "", "", first), 200, `"revision":"2"`)
+		check(call("GET", sheet, "", "", first), 200, `"acquisitions":[`)
 		check(call("POST", path, init, origin, first), 200, `"revision":"2"`)
 		free := cmd("roll", "2", "free_roll", `{"d20":true,"advantage":false,"disadvantage":false,"count":0,"sides":0,"flat":"3"}`)
 		rolled := call("POST", path, free, origin, first)
@@ -124,8 +125,38 @@ func TestStarterPreviewHTTP(t *testing.T) {
 		check(call("GET", sheet, "", "", first), 200, `"revision":"7"`)
 		check(call("POST", path, cmd("rest-tracked", "7", "rest", `{"confirmed":true,"event":"long_rest","sequence":"1","seconds":"28800"}`), origin, first), 400, "invalid_request")
 		check(call("POST", path, cmd("leave", "7", "tracking", `{"confirmed":true,"mode":"untracked"}`), origin, first), 200, `"revision":"8"`)
-		rest := cmd("rest", "8", "rest", `{"confirmed":true,"event":"long_rest","sequence":"1","seconds":"28800"}`)
-		check(call("POST", path, rest, origin, first), 200, `"revision":"9"`)
+		restPayload := `{"confirmed":true,"event":"long_rest","sequence":"1","seconds":"28800"}`
+		restPreview := func(revision string) string {
+			return `{"version":1,"expectedRevision":"` + revision + `","profile":` + string(profile) + `,"payload":` + restPayload + `}`
+		}
+		check(call("POST", sheet+"/rest-preview", restPreview("8"), origin, second), 404, "not_found")
+		check(call("POST", sheet+"/rest-preview", restPreview("7"), origin, first), 409, "revision_conflict")
+		before := call("GET", sheet, "", "", first)
+		previewed := call("POST", sheet+"/rest-preview", restPreview("8"), origin, first)
+		check(previewed, 200, `"candidate":{`)
+		again := call("POST", sheet+"/rest-preview", restPreview("8"), origin, first)
+		if previewed.Body.String() != again.Body.String() || before.Body.String() != call("GET", sheet, "", "", first).Body.String() {
+			t.Fatal("rest preview changed stored state")
+		}
+		rest := cmd("rest", "8", "rest", restPayload)
+		committed := call("POST", path, rest, origin, first)
+		check(committed, 200, `"revision":"9"`)
+		var planned struct {
+			Candidate map[string]any `json:"candidate"`
+		}
+		var actual map[string]any
+		if err := json.Unmarshal(previewed.Body.Bytes(), &planned); err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(committed.Body.Bytes(), &actual); err != nil {
+			t.Fatal(err)
+		}
+		planned.Candidate["revision"] = actual["revision"]
+		a, _ := json.Marshal(planned.Candidate)
+		b, _ := json.Marshal(actual)
+		if string(a) != string(b) {
+			t.Fatal("committed rest differs from preview")
+		}
 		check(call("POST", path, rest, origin, first), 200, `"revision":"9"`)
 		advance := cmd("level2", "9", "advance_level", `{"confirmed":true,"level":{"classId":"fighter","hpMode":"fixed","hpRaw":0},"hpResize":"preserve_missing","resourceResize":[{"poolId":"hit-dice:fighter","mode":"preserve_spent"}]}`)
 		check(call("POST", path, advance, origin, first), 200, `"level":2`)

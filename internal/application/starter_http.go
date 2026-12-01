@@ -24,6 +24,7 @@ func (h *CharacterHTTP) RegisterStarterPreview(mux *http.ServeMux) {
 	mux.Handle("GET /api/v5/characters/{id}/starter-preview", h.auth.Require(http.HandlerFunc(h.loadStarterPreview)))
 	mux.Handle("POST /api/v5/characters/{id}/starter-preview/commands", h.auth.Require(http.HandlerFunc(h.executeStarterPreview)))
 	mux.Handle("POST /api/v5/characters/{id}/starter-preview/weapon-preview", h.auth.Require(http.HandlerFunc(h.previewStarterWeapon)))
+	mux.Handle("POST /api/v5/characters/{id}/starter-preview/rest-preview", h.auth.Require(http.HandlerFunc(h.previewStarterRest)))
 }
 
 type previewCommand struct {

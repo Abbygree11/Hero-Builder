@@ -38,7 +38,7 @@ jobs:
         with:
           node-version: '22'
       - name: Localization browser module tests
-        run: node --test internal/localization/client.test.mjs internal/webui/controller.test.mjs
+        run: node --test internal/localization/client.test.mjs internal/webui/controller.test.mjs internal/webui/sheet-inputs.test.mjs
       - name: Browser module syntax
         run: node --check internal/webui/classic.mjs
       - name: Verify dependencies
@@ -54,3 +54,7 @@ jobs:
         run: go vet ./...
       - name: Tests and race detector
         run: go test -race -count=1 -cover ./...
+      - name: Classic desktop and mobile browser integration
+        env:
+          HB_BROWSER_TEST: '1'
+        run: go test -count=1 -run '^TestClassicBrowser$' -v ./internal/application

@@ -48,6 +48,7 @@ type StarterSheet struct {
 	Weapons       []SheetWeapon      `json:"weapons"`
 	Spells        []SheetSpell       `json:"spells"`
 	RollHistory   []SheetRoll        `json:"rollHistory"`
+	Acquisitions  []SheetAcquisition `json:"acquisitions"`
 }
 
 type SheetClass struct {
@@ -104,16 +105,20 @@ type SheetTurn struct {
 // Weapon rows identify actual owned instances and pinned catalog entries.
 // Attack mode, grip, distance, context, ammo and dice must be resolved at use.
 type SheetWeapon struct {
-	ItemID         string         `json:"itemId"`
-	CatalogID      string         `json:"catalogId"`
-	CatalogVersion string         `json:"catalogVersion"`
-	WeaponID       string         `json:"weaponId"`
-	Name           string         `json:"name"`
-	Kind           weapon.Kind    `json:"kind"`
-	BaseDice       wireDice       `json:"baseDice"`
-	DamageType     string         `json:"damageType"`
-	Mastery        weapon.Mastery `json:"mastery"`
-	AmmunitionID   string         `json:"ammunitionId"`
+	ItemID         string            `json:"itemId"`
+	CatalogID      string            `json:"catalogId"`
+	CatalogVersion string            `json:"catalogVersion"`
+	WeaponID       string            `json:"weaponId"`
+	Name           string            `json:"name"`
+	Kind           weapon.Kind       `json:"kind"`
+	BaseDice       wireDice          `json:"baseDice"`
+	DamageType     string            `json:"damageType"`
+	Mastery        weapon.Mastery    `json:"mastery"`
+	AmmunitionID   string            `json:"ammunitionId"`
+	Properties     []weapon.Property `json:"properties"`
+	VersatileSides wireInt           `json:"versatileSides"`
+	NormalRange    wireInt           `json:"normalRange"`
+	LongRange      wireInt           `json:"longRange"`
 }
 
 type SheetSpell struct {
@@ -317,6 +322,10 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
 		RollHistory: wireSlice(s.RollHistory, sheetRoll),
 	}
+	out.Acquisitions, err = starterAcquisitionRows(next.Profile)
+	if err != nil {
+		return StarterSheet{}, err
+	}
 	out.Classes = wireSlice(calc.Progression.Classes, func(c magic.ClassLevel) SheetClass {
 		return SheetClass{ID: c.ClassID, Level: wireInt(c.Level), SubclassID: c.SubclassID}
 	})
@@ -361,6 +370,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 			ItemID: item.ID, CatalogID: weapon.StarterCatalogID, CatalogVersion: weapon.StarterVersion,
 			WeaponID: w.ID, Name: w.Name, Kind: w.Kind, BaseDice: toWireDice(w.Dice),
 			DamageType: string(w.DamageType), Mastery: mastery, AmmunitionID: ammunitionKind(w),
+			Properties: w.Properties, VersatileSides: wireInt(w.VersatileSides), NormalRange: wireInt(w.NormalRange), LongRange: wireInt(w.LongRange),
 		})
 	}
 	if p.Wizard != nil {

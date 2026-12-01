@@ -133,14 +133,19 @@ export function createController({fetcher, operationID = () => crypto.randomUUID
       return send(false);
     },
     retry() { return send(true); },
-    async preview(payload) {
+    async preview(payload, kind = "weapon") {
+      if (!["weapon","rest"].includes(kind)) throw new APIError("invalid_request",400);
       requireIdle();
       if (!state.sheet || state.pending || state.stale) throw new APIError("stale");
       state.busy = true; notify();
       const {id,revision,profile} = state.sheet;
       try {
-        const view = await request(fetcher,root(id)+"/starter-preview/weapon-preview",JSON.stringify({version:1,expectedRevision:revision,profile,payload}));
-        if (view?.version !== 1 || view.revision !== revision || !sameProfile(view.profile,profile)) throw new APIError("service_unavailable");
+        const view = await request(fetcher,root(id)+"/starter-preview/"+kind+"-preview",JSON.stringify({version:1,expectedRevision:revision,profile,payload}));
+        if (view?.version !== 1 || view.revision !== revision) throw new APIError("service_unavailable");
+        if (kind === "rest") {
+          const candidate=sheetValue(view.candidate,id,profile);
+          if (candidate.revision !== revision) throw new APIError("service_unavailable");
+        } else if (!sameProfile(view.profile,profile)) throw new APIError("service_unavailable");
         return view;
       } catch (error) {
         if (error.status === 409) state.stale = true;
