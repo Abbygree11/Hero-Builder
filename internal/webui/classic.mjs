@@ -641,7 +641,15 @@ function secondary(s){
       const value=list(c.contributions).find(x=>x.id==="proficiency")?.value;
       if(value&&BigInt(value)>0n)p.append(row(node("span",checkLabel(s,c)),node("small",t(BigInt(value)===2n*BigInt(s.proficiency)?"ui.expertise":"ui.trained"))));
     }
-    p.append(node("h3",t("ui.language_group")),node("p",list(s.languages).map(id=>term(s,"language",id,id)).join(", ")));
+    const originTraits=list(s.origin?.grants).filter(g=>["feature","feat","size","sense","resistance"].includes(g.kind));
+  if(originTraits.length){
+    p.append(node("h3",t("creator.origin_traits")));
+    for(const g of originTraits){
+      const detail=loc.content(s.profile,"hb-sheet-terms","v1",g.kind,g.target,"description","");
+      p.append(append(node("div","","stack"),row(node("span",term(s,g.kind,g.target,g.target)),node("small",g.value?number(g.value):"")),detail?node("small",detail,"muted"):node("small","")));
+    }
+  }
+  p.append(node("h3",t("ui.language_group")),node("p",list(s.languages).map(id=>term(s,"language",id,id)).join(", ")));
     box.append(p);return box;
   }
   if(activeTab==="inventory"){

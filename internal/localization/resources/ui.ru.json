@@ -115,6 +115,7 @@
     "creator.origin_asi": "Прибавки предыстории (+2/+1 или +1/+1/+1)",
     "creator.origin_equipment_gold": "Начальные деньги",
     "creator.origin_equipment_package": "Комплект предыстории",
+    "creator.origin_traits": "Особенности происхождения",
     "creator.personal": "Личные сведения",
     "creator.photos_pending": "Осталось загрузить изображений: {count}",
     "creator.point_budget": "Потрачено очков: {value}/27",

@@ -19,6 +19,32 @@ export function originGrants(catalog,d){
     ...list(o.choices).flatMap(g=>list(g.options).filter(p=>list(d.originChoices[o.id]?.[g.id]).includes(p.id)))
   ].map(grant=>({origin:o,grant})));
 }
+// Exclude languages already supplied by other choices or fixed origin grants.
+export function originChoiceOptions(catalog,d,origin,group){
+  if(d.edition!=="2014")return list(group.options);
+  const known=new Set();
+  for(const o of selectedOrigins(catalog,d)){
+    for(const g of list(o.grants))if(g.kind==="language")known.add(g.target);
+    for(const other of list(o.choices)){
+      if(o.id===origin.id&&other.id===group.id)continue;
+      for(const g of list(other.options))if(g.kind==="language"&&list(d.originChoices[o.id]?.[other.id]).includes(g.id))known.add(g.target);
+    }
+  }
+  return list(group.options).filter(g=>g.kind!=="language"||!known.has(g.target));
+}
+export function pruneOriginLanguages(catalog,d){
+  if(d.edition!=="2014")return;
+  const known=new Set(selectedOrigins(catalog,d).flatMap(o=>list(o.grants)).filter(g=>g.kind==="language").map(g=>g.target));
+  for(const o of selectedOrigins(catalog,d))for(const group of list(o.choices)){
+    const picks=d.originChoices[o.id]?.[group.id];if(!Array.isArray(picks))continue;
+    d.originChoices[o.id][group.id]=picks.filter(id=>{
+      const g=list(group.options).find(x=>x.id===id);
+      if(g?.kind!=="language")return true;
+      if(known.has(g.target))return false;
+      known.add(g.target);return true;
+    });
+  }
+}
 export const fixedSkills=(catalog,d)=>[...new Set(originGrants(catalog,d).filter(x=>x.grant.kind==="skill").map(x=>x.grant.target))];
 export function abilitySources(catalog,d,stat){
   return selectedOrigins(catalog,d).flatMap(o=>{
@@ -89,7 +115,7 @@ export function originValid(c,d){
   if(!species||species.requiresVariant&&!variant||d.variant&&!variant||!c.origins.some(o=>o.id===d.background&&o.kind==="background"))return false;
   for(const o of selectedOrigins(c,d))for(const g of list(o.choices)){
     const picks=list(d.originChoices[o.id]?.[g.id]);
-    if(picks.length!==g.count||new Set(picks).size!==g.count||picks.some(x=>!g.options.some(y=>y.id===x)))return false;
+    if(picks.length!==g.count||new Set(picks).size!==g.count||picks.some(x=>!originChoiceOptions(c,d,o,g).some(y=>y.id===x)))return false;
   }
   return true;
 }

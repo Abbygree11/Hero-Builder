@@ -71,6 +71,42 @@ func starter2014() []Definition {
 			Bonuses:  []effect.NumericEffect{dwarfHP()},
 		},
 		{
+			ID: "human", Name: "Human", Kind: Species,
+			FixedASI: []Increase{{Stat: effect.STR, Amount: 1}, {Stat: effect.DEX, Amount: 1}, {Stat: effect.CON, Amount: 1}, {Stat: effect.INT, Amount: 1}, {Stat: effect.WIS, Amount: 1}, {Stat: effect.CHA, Amount: 1}},
+			Grants: []Grant{
+				{ID: "medium", Kind: Size, Target: "medium"},
+				{ID: "walk", Kind: Movement, Target: "walk", Value: 30},
+				{ID: "common", Kind: Language, Target: "common"},
+			},
+			Choices: []ChoiceGroup{{ID: "languages", Count: 1, Options: standardLanguages2014()}},
+		},
+		{
+			ID: "halfling", Name: "Halfling", Kind: Species, RequiresVariant: true,
+			FixedASI: []Increase{{Stat: effect.DEX, Amount: 2}},
+			Grants: append(halflingGrants(25, "2014"),
+				Grant{ID: "common", Kind: Language, Target: "common"},
+				Grant{ID: "halfling", Kind: Language, Target: "halfling"}),
+		},
+		{
+			ID: "lightfoot-halfling", Name: "Lightfoot Halfling", Kind: Variant, Parent: "halfling",
+			FixedASI: []Increase{{Stat: effect.CHA, Amount: 1}},
+			Grants: []Grant{{ID: "stealthy", Kind: Feature, Target: "naturally-stealthy-2014"}},
+		},
+		{
+			ID: "half-orc", Name: "Half-Orc", Kind: Species,
+			FixedASI: []Increase{{Stat: effect.STR, Amount: 2}, {Stat: effect.CON, Amount: 1}},
+			Grants: []Grant{
+				{ID: "medium", Kind: Size, Target: "medium"},
+				{ID: "walk", Kind: Movement, Target: "walk", Value: 30},
+				{ID: "darkvision", Kind: Sense, Target: "darkvision", Value: 60},
+				{ID: "menacing", Kind: Skill, Target: "intimidation"},
+				{ID: "endurance", Kind: Feature, Target: "relentless-endurance-2014"},
+				{ID: "savage-attacks", Kind: Feature, Target: "savage-attacks-2014"},
+				{ID: "common", Kind: Language, Target: "common"},
+				{ID: "orc", Kind: Language, Target: "orc"},
+			},
+		},
+		{
 			ID: "acolyte", Name: "Acolyte", Kind: Background,
 			Grants: []Grant{
 				{ID: "insight", Kind: Skill, Target: "insight"},
@@ -78,18 +114,28 @@ func starter2014() []Definition {
 				{ID: "shelter", Kind: Feature, Target: "shelter-of-the-faithful"},
 				{ID: "equipment", Kind: Feature, Target: "acolyte-equipment-2014"},
 			},
-			// This starter subset offers the standard languages not already
-			// supplied by its sole species. Campaign-specific languages await
-			// the general language catalog and replacement policy.
-			Choices: []ChoiceGroup{{ID: "languages", Count: 2, Options: []Grant{
-				{ID: "elvish", Kind: Language, Target: "elvish"},
-				{ID: "giant", Kind: Language, Target: "giant"},
-				{ID: "gnomish", Kind: Language, Target: "gnomish"},
-				{ID: "goblin", Kind: Language, Target: "goblin"},
-				{ID: "halfling", Kind: Language, Target: "halfling"},
-				{ID: "orc", Kind: Language, Target: "orc"},
-			}}},
+			Choices: []ChoiceGroup{{ID: "languages", Count: 2, Options: standardLanguages2014()}},
 		},
+	}
+}
+
+// Standard languages are separate from fixed grants. Exotic or campaign
+// languages need explicit DM permission, not an automatic origin choice.
+func standardLanguages2014() []Grant {
+	var out []Grant
+	for _, id := range []string{"dwarvish", "elvish", "giant", "gnomish", "goblin", "halfling", "orc"} {
+		out = append(out, Grant{ID: id, Kind: Language, Target: id})
+	}
+	return out
+}
+
+func halflingGrants(speed int, edition string) []Grant {
+	return []Grant{
+		{ID: "small", Kind: Size, Target: "small"},
+		{ID: "walk", Kind: Movement, Target: "walk", Value: speed},
+		{ID: "luck", Kind: Feature, Target: "halfling-luck-" + edition},
+		{ID: "brave", Kind: Feature, Target: "halfling-brave-" + edition},
+		{ID: "nimbleness", Kind: Feature, Target: "halfling-nimbleness-" + edition},
 	}
 }
 
@@ -108,6 +154,11 @@ func starter2024() []Definition {
 				{ID: "stonecunning-action", Kind: Action, Target: "stonecunning-2024"},
 				{ID: "stonecunning-resource", Kind: Resource, Target: "stonecunning-2024"},
 			},
+		},
+		{
+			ID: "halfling", Name: "Halfling", Kind: Species,
+			Grants: append(halflingGrants(30, "2024"),
+				Grant{ID: "stealthy", Kind: Feature, Target: "naturally-stealthy-2024"}),
 		},
 		{
 			ID: "acolyte", Name: "Acolyte", Kind: Background,

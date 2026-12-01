@@ -71,12 +71,21 @@ type SheetClass struct {
 	SubclassID string  `json:"subclassId"`
 }
 
+// SheetOriginGrant exposes the resolved racial/background entitlements.
+type SheetOriginGrant struct {
+	Kind   origin.GrantKind `json:"kind"`
+	Target string           `json:"target"`
+	Value  int              `json:"value"`
+	Source string           `json:"source"`
+}
+
 type SheetOrigin struct {
-	CatalogID      string `json:"catalogId"`
-	CatalogVersion string `json:"catalogVersion"`
-	SpeciesID      string `json:"speciesId"`
-	VariantID      string `json:"variantId"`
-	BackgroundID   string `json:"backgroundId"`
+	CatalogID      string             `json:"catalogId"`
+	CatalogVersion string             `json:"catalogVersion"`
+	SpeciesID      string             `json:"speciesId"`
+	VariantID      string             `json:"variantId"`
+	BackgroundID   string             `json:"backgroundId"`
+	Grants         []SheetOriginGrant `json:"grants"`
 }
 
 type SheetFeature struct {
@@ -348,6 +357,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	}
 	for _, entitlement := range calc.Origin.Entitlements {
 		g := entitlement.Grant
+		out.Origin.Grants = append(out.Origin.Grants, SheetOriginGrant{Kind: g.Kind, Target: g.Target, Value: g.Value, Source: entitlement.SourceID})
 		switch g.Kind {
 		case origin.Movement:
 			if g.Target == "walk" && (out.BaseSpeed == nil || wireInt(g.Value) > *out.BaseSpeed) {
