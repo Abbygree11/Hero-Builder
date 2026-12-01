@@ -102,6 +102,20 @@ try{
     assert.ok(geometry.width<=geometry.viewport+1,"horizontal overflow");
     await call("Emulation.setDeviceMetricsOverride",{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
     await js("document.querySelector('#language').value='en';document.querySelector('#language').dispatchEvent(new Event('change'))");
+    await click("Stop tracking");await wait("document.querySelector('.play')?.textContent.includes('Track actions')","untracked");
+    const old=await api(hero);
+    await click("Level up");await submit();
+    await wait("document.querySelector('#fields [name=hpMode]')!==null","level selection");
+    await submit();await wait("document.querySelector('#fields [name=hpResize]')!==null","resize choices");
+    await fill("confirmed",true);await submit();
+    await wait("document.querySelector('#fields')?.textContent.includes('No level has been saved yet')","advancement candidate");
+    assert.equal((await api(hero)).revision,old.revision);
+    await submit();await closed();
+    const advanced=await api(hero);
+    assert.equal(advanced.level,2);
+    assert.deepEqual(advanced.items,old.items);
+    assert.equal(advanced.coinsCp,old.coinsCp);
+    assert.equal(advanced.rollHistory.length,old.rollHistory.length);
     console.log("Classic live browser flow "+edition+" passed");
   }
   assert.deepEqual(errors,[],"uncaught browser exceptions");

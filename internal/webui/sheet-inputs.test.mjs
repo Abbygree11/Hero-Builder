@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload} from "./sheet-inputs.mjs";
+import {acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload,restChoicePayload,advancementLevel,advancementPayload} from "./sheet-inputs.mjs";
 const form=values=>new Map(Object.entries(values));
 const pool=(id,remaining,capacity)=>({definition:{id},state:{remaining,capacity}});
 const fixture=edition=>({profile:{editionId:edition},turn:{mode:"untracked"},conditions:{status:"active"},coinsCp:"500",lifecycle:{sequence:"9007199254740993"},
@@ -42,4 +42,32 @@ test("manual attack faces are evidence, not client-calculated outcomes",()=>{
   assert.throws(()=>weaponDicePayload(context,view,form({attackFaces:"18"})));
   assert.throws(()=>weaponDicePayload(context,view,form({damageFaces:"4"})));
   assert.throws(()=>weaponDicePayload(context,view,form({attackFaces:"3 18",damageFaces:"9"})));
+});
+
+test("rest choices remain opt-in and edition-bound",()=>{
+  const s=fixture("2024");
+  s.development={wizard:{preparedLimit:1,book:[{id:"shield"},{id:"burning-hands"}]},mastered:["dagger"],masteryOptions:["longsword"]};
+  assert.deepEqual(restChoicePayload(s,"long_rest",form({})),{});
+  assert.deepEqual(restChoicePayload(s,"long_rest",form({"change-prepared":"on","prepared-1":"on","change-mastery":"on",masteryFrom:"dagger",masteryTo:"longsword"})),{preparation:{prepared:["burning-hands"],studyMinutes:0},mastery:{from:"dagger",to:"longsword"}});
+  assert.throws(()=>restChoicePayload(s,"short_rest",form({"change-prepared":"on"})));
+  assert.throws(()=>restChoicePayload(s,"long_rest",form({"change-prepared":"on","prepared-0":"on","prepared-1":"on"})));
+  s.profile.editionId="2014";
+  assert.deepEqual(restChoicePayload(s,"long_rest",form({"change-prepared":"on","prepared-0":"on",studyMinutes:"10"})),{preparation:{prepared:["shield"],studyMinutes:10}});
+});
+test("advancement keeps explicit resize and new pool choices separate",()=>{
+  const s=fixture("2024"), o={classId:"fighter",classLevel:4,hitDie:10,requiresAsi:true,improvements:[[{stat:"str",amount:2}]],feats:["tough"],weaponMasteryRequired:1,weaponMasteryOptions:["dagger"],styleRequired:false};
+  s.development={nextClasses:[o]};
+  const step=advancementLevel(s,o,form({hpMode:"fixed",improvement:"0","mastery-0":"on"}));
+  assert.deepEqual(step,{confirmed:true,level:{classId:"fighter",hpMode:"fixed",hpRaw:0,asi:[{stat:"str",amount:2}],weaponMastery:["dagger"]}});
+  const plan={hpBefore:"30",hpAfter:"38",pools:[{id:"hit-dice:fighter",before:"3",after:"4"},{id:"new",after:"2"}]};
+  const f=form({confirmed:"on",hpResize:"preserve_missing","resize-0":"preserve_spent","new-1":"1"});
+  assert.deepEqual(advancementPayload(step,plan,f),{...step,hpResize:"preserve_missing",resourceResize:[{poolId:"hit-dice:fighter",mode:"preserve_spent"}],newRemaining:[{poolId:"new",value:"1"}]});
+  assert.throws(()=>advancementPayload(step,plan,form({confirmed:"on",hpResize:"preserve_missing","resize-0":"preserve_spent","new-1":"3"})));
+});
+test("new wizard preparation can only select learned or newly acquired spells",()=>{
+  const step={confirmed:true,level:{classId:"wizard",hpMode:"fixed",hpRaw:0}}, plan={hpBefore:"10",hpAfter:"10",pools:[],wizard:{catalogVersion:"v2",newCatalog:true,cantripCount:1,bookCount:1,preparedCount:1,cantripOptions:[{id:"fire-bolt"}],bookOptions:[{id:"shield"},{id:"mage-armor"}],knownBook:[]}};
+  const f=form({confirmed:"on","learn-cantrip-0":"on","learn-book-0":"on","learn-prepared-0":"on"});
+  assert.deepEqual(advancementPayload(step,plan,f),{...step,wizard:{catalogVersion:"v2",cantrips:["fire-bolt"],book:["shield"]},preparedAdditions:["shield"]});
+  f.delete("learn-prepared-0");f.set("learn-prepared-1","on");
+  assert.throws(()=>advancementPayload(step,plan,f));
 });

@@ -1,6 +1,6 @@
 import {createLocalizer,loadBundles} from "/api/i18n/v1/client.mjs";
 import {createController,request,APIError,decimal,integer,parseFaces,nextSequence} from "./controller.mjs";
-import {canBookkeep,acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload} from "./sheet-inputs.mjs";
+import {canBookkeep,acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload,advancementLevel,advancementPayload} from "./sheet-inputs.mjs";
 
 const $ = id => document.getElementById(id);
 let storage;
@@ -253,6 +253,101 @@ function spellPanel(s){
   if(!groups.size)p.append(node("p",t("ui.no_spells"),"muted"));
   return p;
 }
+const className=(s,id)=>content(s,"srd-progression","v1","class",id,id);
+const weaponName=(s,id)=>content(s,"srd-weapons","v1","weapon",id,id);
+const spellName=(s,book,spell)=>content(s,book.catalogId,book.catalogVersion,"spell",spell.id,spell.name);
+function namedCheck(name,label,checked=false){
+  const field=checkField("app.confirm",name,checked);
+  field.querySelector("span").textContent=label;
+  return field;
+}
+function stage(fields,key,action){
+  $("fields").replaceChildren(...fields);
+  const submit=$("dialog-form").querySelector('[type=submit]');
+  submit.dataset.i18n=key;submit.textContent=t(key);submit.disabled=false;
+  dialogAction=action;
+  return "keep";
+}
+function poolChangeName(s,pool){
+  const old=[...list(s.session.hitDice),...list(s.session.resources)].find(x=>x.pool.definition.id===pool.id);
+  if(old)return resourceName(s,old.pool);
+  if(pool.id.startsWith("hit-dice:"))return term(s,"resource","hit-dice")+" · "+className(s,pool.id.split(":").at(-1));
+  if(pool.id.startsWith("magic:slot:"))return t("spell.level",{level:number(pool.id.split(":").at(-1))});
+  if(pool.id.includes("second-wind"))return term(s,"resource","second-wind",pool.name);
+  return pool.name;
+}
+function advancementSummary(s,next){
+  const rows=[node("p",t("ui.advancement_preview_notice"),"muted"),row(node("span",t("sheet.level",{level:""}).trim()),node("strong",number(s.level)+" → "+number(next.level))),
+    row(node("span",t("sheet.hit_points")),node("strong",number(s.session.hp.current)+"/"+number(s.session.hp.maximum)+" → "+number(next.session.hp.current)+"/"+number(next.session.hp.maximum))),
+    row(node("span",t("sheet.armor_class")),node("strong",number(s.armorClass)+" → "+number(next.armorClass))),
+    row(node("span",t("sheet.proficiency")),node("strong",sign(s.proficiency)+" → "+sign(next.proficiency)))];
+  for(const stat of ["str","dex","con","int","wis","cha"])if(s.abilities[stat]!==next.abilities[stat])rows.push(row(node("span",term(s,"ability",stat)),node("strong",number(s.abilities[stat])+" → "+number(next.abilities[stat]))));
+  const before=[...list(s.session.hitDice),...list(s.session.resources)];
+  for(const e of [...list(next.session.hitDice),...list(next.session.resources)]){
+    const p=e.pool,b=before.find(x=>x.pool.definition.id===p.definition.id)?.pool;
+    if(!b||b.state.capacity!==p.state.capacity||b.state.remaining!==p.state.remaining)rows.push(row(node("span",resourceName(next,p)),node("strong",(b?number(b.state.remaining)+"/"+number(b.state.capacity):"—")+" → "+number(p.state.remaining)+"/"+number(p.state.capacity))));
+  }
+  return rows;
+}
+function advancementPolicies(s,step,plan){
+  const fields=[node("p",t("ui.choose_balances"),"muted")];
+  const choices=[{value:"preserve_spent",label:t("ui.preserve_spent")},{value:"preserve_remaining",label:t("ui.preserve_remaining")}];
+  if(plan.hpBefore!==plan.hpAfter)fields.push(inputField("ui.hp_resize","hpResize","preserve_missing",{label:t("sheet.hit_points")+" · "+number(plan.hpBefore)+" → "+number(plan.hpAfter),choices:[{value:"preserve_missing",label:t("ui.preserve_missing")},{value:"clamp_current",label:t("ui.clamp_current")}]}));
+  for(const [index,pool] of list(plan.pools).entries()){
+    const name=poolChangeName(s,pool);
+    if(pool.before===undefined)fields.push(inputField("ui.new_balance","new-"+index,"",{label:name+" · "+t("ui.new_balance")+" (0–"+number(pool.after)+")",numeric:true,required:true}));
+    else fields.push(inputField("ui.choose_balances","resize-"+index,"preserve_spent",{label:name+" · "+number(pool.before)+" → "+number(pool.after),choices}));
+  }
+  const w=plan.wizard;
+  if(w){
+    for(const [key,count,options,prefix] of [["ui.learn_cantrips",w.cantripCount,list(w.cantripOptions),"learn-cantrip-"],["ui.learn_book",w.bookCount,list(w.bookOptions),"learn-book-"],["ui.prepare_additions",w.preparedCount,[...list(w.knownBook),...list(w.bookOptions)],"learn-prepared-"]]){
+      if(!count)continue;
+      fields.push(node("h3",t(key,{count:number(count)})));
+      if(count>options.length)fields.push(node("p",t("ui.catalog_incomplete"),"muted"));
+      for(const [index,spell] of options.entries())fields.push(namedCheck(prefix+index,spellName(s,w,spell)));
+    }
+  }
+  fields.push(checkField("ui.confirm_external","confirmed"));
+  return stage(fields,"ui.preview_level",async f=>{
+    const payload=advancementPayload(step,plan,f),view=await controller.preview(payload,"advancement");
+    return stage(advancementSummary(s,view.candidate),"sheet.advance_level",()=>command("advance_level",payload));
+  });
+}
+function advancementOptions(s,option){
+  const fields=[node("h3",className(s,option.classId)+" · "+t("sheet.level",{level:number(option.classLevel)})),
+    inputField("ui.hp_mode","hpMode","fixed",{choices:[{value:"fixed",label:t("ui.hp_fixed")},{value:"rolled",label:t("ui.hp_rolled")}]}),
+    numField("ui.hp_raw","hpRaw","0")];
+  const select=(key,name,ids,kind,optional=false)=>{
+    if(!list(ids).length)return;
+    const label=id=>content(s,"srd-progression","v1",kind,id,id);
+    fields.push(inputField(key,name,optional?"":ids[0],{choices:[...(optional?[{value:"",label:t("app.none")}]:[]),...ids.map(id=>({value:id,label:label(id)}))]}));
+  };
+  select("builder.subclass","subclassId",option.subclasses,"subclass");
+  select("ui.fighting_style","fightingStyle",option.styleOptions,"style");
+  select("ui.replace_style","replaceFightingStyle",option.replaceStyleOptions,"style",true);
+  if(option.scholarRequired&&list(option.scholarOptions).length)fields.push(inputField("ui.scholar","scholar",option.scholarOptions[0],{choices:option.scholarOptions.map(id=>({value:id,label:term(s,"skill",id,id)}))}));
+  if(option.requiresAsi){
+    const choices=list(option.improvements).map((changes,i)=>({value:String(i),label:changes.map(a=>term(s,"ability",a.stat)+" +"+number(a.amount)).join(", ")}));
+    for(const id of list(option.feats))choices.push({value:"feat:"+id,label:content(s,"srd-progression","v1","feat",id,id)});
+    fields.push(inputField("ui.ability_improvement","improvement",choices[0]?.value||"",{choices}));
+  }
+  if(option.weaponMasteryRequired){
+    fields.push(node("h3",t("ui.choose_mastery",{count:number(option.weaponMasteryRequired)})));
+    for(const [index,id] of list(option.weaponMasteryOptions).entries())fields.push(namedCheck("mastery-"+index,weaponName(s,id)));
+  }
+  return stage(fields,"app.confirm",async f=>{
+    const step=advancementLevel(s,option,f);
+    const view=await controller.preview(step,"advancement-plan");
+    return advancementPolicies(s,step,view.plan);
+  });
+}
+function advancementDialog(s){
+  const options=list(s.development?.nextClasses),available=options.filter(o=>!o.blocked);
+  if(!available.length)throw new APIError("invalid_request",400);
+  const fields=[inputField("builder.class","classId",available[0].classId,{choices:available.map(o=>({value:o.classId,label:className(s,o.classId)+" · "+t("sheet.level",{level:number(o.classLevel)})}))})];
+  for(const option of options.filter(o=>o.blocked))fields.push(node("p",className(s,option.classId)+" · "+t("block."+option.blocked),"muted"));
+  openDialog("sheet.advance_level",fields,f=>advancementOptions(s,available.find(o=>o.classId===formValue(f,"classId"))));
+}
 function restDialog(s,event,key,seconds){
   const spec=restFields(s,event);
   const fields=[numField("ui.rest_seconds","seconds",seconds)];
@@ -270,6 +365,19 @@ function restDialog(s,event,key,seconds){
       fields.push(inputField("ui.recovery_choice","allocation-"+i,"0",{label:resourceName(s,d.pool)+" · "+t("ui.recovery_choice")+" (0–"+number(String(missing))+")",numeric:true,required:true}));
     }
   }
+  if(event==="long_rest"){
+    const d=s.development||{}, w=d.wizard;
+    if(w&&list(w.book).length){
+      fields.push(node("h3",t("ui.wizard_preparation")),checkField("ui.change_prepared","change-prepared"),node("p",t("ui.prepared_quota",{count:number(w.preparedLimit)}),"muted"));
+      for(const [index,spell] of list(w.book).entries())fields.push(namedCheck("prepared-"+index,spellName(s,w,spell),list(w.prepared).includes(spell.id)));
+      if(s.profile.editionId==="2014")fields.push(numField("ui.study_minutes","studyMinutes","0"));
+    }
+    if(s.profile.editionId==="2024"&&list(d.mastered).length&&list(d.masteryOptions).length){
+      fields.push(node("h3",t("ui.weapon_mastery")),checkField("ui.change_mastery","change-mastery"),
+        inputField("ui.mastery_from","masteryFrom",d.mastered[0],{choices:d.mastered.map(id=>({value:id,label:weaponName(s,id)}))}),
+        inputField("ui.mastery_to","masteryTo",d.masteryOptions[0],{choices:d.masteryOptions.map(id=>({value:id,label:weaponName(s,id)}))}));
+    }
+  }
   fields.push(checkField("rest.confirmed","confirmed"));
   openDialog(key,fields,async f=>{
     const payload=restPayload(s,event,f), view=await controller.preview(payload,"rest");
@@ -280,6 +388,8 @@ function restDialog(s,event,key,seconds){
       const pool=entry.pool, prior=before.find(x=>x.pool.definition.id===pool.definition.id)?.pool;
       if(prior&&prior.state.remaining!==pool.state.remaining)rows.push(row(node("span",resourceName(s,pool)),node("strong",number(prior.state.remaining)+" → "+number(pool.state.remaining))));
     }
+    if(payload.preparation)rows.push(node("h3",t("ui.wizard_preparation")),node("p",list(next.development?.wizard?.book).filter(spell=>list(next.development?.wizard?.prepared).includes(spell.id)).map(spell=>spellName(s,next.development.wizard,spell)).join(", ")));
+    if(payload.mastery)rows.push(row(node("span",t("ui.weapon_mastery")),node("strong",weaponName(s,payload.mastery.from)+" → "+weaponName(s,payload.mastery.to))));
     $("fields").replaceChildren(...rows);
     dialogAction=()=>command("rest",payload);
     const submit=$("dialog-form").querySelector('[type=submit]');
@@ -290,6 +400,7 @@ function restDialog(s,event,key,seconds){
 function restPanel(s){
   const p=panel("rest.recovery");
   for(const [key,event,seconds] of [["sheet.short_rest","short_rest","3600"],["sheet.long_rest","long_rest","28800"]])p.append(button(key,()=>restDialog(s,event,key,seconds),blocked()||!canBookkeep(s)));
+  p.append(button("sheet.advance_level",()=>advancementDialog(s),blocked()||!canBookkeep(s)||s.conditions.exhaustion!==0||!list(s.development?.nextClasses).some(o=>!o.blocked)));
   p.append(button("ui.time",()=>openDialog("ui.time",[numField("ui.rest_seconds","seconds","600")],f=>confirmed("advance_time",{sequence:nextSequence(s.lifecycle.sequence),seconds:dec(f,"seconds")})),blocked()));
   return p;
 }

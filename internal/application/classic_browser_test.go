@@ -80,7 +80,7 @@ func TestClassicBrowser(t *testing.T) {
 	}
 	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
 		sheet, err := service.LoadStarterSheetForVerification(ctx, session.Session.OwnerID, "browser-"+string(edition))
-		if err != nil || len(sheet.RollHistory) == 0 || sheet.Level != 1 {
+		if err != nil || len(sheet.RollHistory) == 0 || sheet.Level != 2 {
 			t.Fatal("browser state not persisted", err)
 		}
 	}
