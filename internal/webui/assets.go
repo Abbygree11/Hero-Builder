@@ -3,7 +3,7 @@ package webui
 
 import "embed"
 
-//go:embed index.html classic.css classic.mjs controller.mjs sheet-inputs.mjs
+//go:embed index.html classic.css classic.mjs controller.mjs sheet-inputs.mjs theme.mjs
 var assets embed.FS
 
 func Read(name string) ([]byte, error) {

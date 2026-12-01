@@ -1,4 +1,5 @@
 import {createLocalizer,loadBundles} from "/api/i18n/v1/client.mjs";
+import {paletteFor,readTheme,saveTheme,defaultCustom} from "./theme.mjs";
 import {createController,request,APIError,decimal,integer,parseFaces,nextSequence} from "./controller.mjs";
 import {canBookkeep,acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload,advancementLevel,advancementPayload} from "./sheet-inputs.mjs";
 
@@ -6,6 +7,7 @@ const $ = id => document.getElementById(id);
 let storage;
 try { storage = localStorage; } catch { storage = undefined; }
 let loc, signedIn = false, message = null, dialogAction = null, activeTab = "features", spellQuery = "", spellFilter = "all", searchCharacter = "";
+let theme=readTheme(storage);
 const list = value => Array.isArray(value) ? value : [];
 const t = (key,args) => loc.t(key,args);
 const number = value => loc.number(value);
@@ -510,11 +512,34 @@ function secondary(s){
   p.append(node("h3",t("ui.language_group")),node("p",list(s.languages).map(id=>term(s,"language",id,id)).join(", ")));
   box.append(p);return box;
 }
+function updateTheme(persist=false){
+  const palette=paletteFor(theme.id,theme.custom);
+  $("theme").value=theme.id;
+  $("custom-theme").hidden=theme.id!=="custom";
+  if(palette.valid){
+    for(const [key,value] of Object.entries(palette.colors))document.documentElement.style.setProperty("--"+key,value);
+    document.documentElement.dataset.theme=palette.dark?"dark":"light";
+    if(persist)saveTheme(storage,theme.id,theme.custom);
+  }
+  if(loc){
+    const fmt=value=>loc.number(value,{minimumFractionDigits:1,maximumFractionDigits:1});
+    $("theme-feedback").textContent=t(palette.valid?"ui.theme_valid":"ui.theme_invalid",{text:fmt(palette.text),graphic:fmt(palette.graphic)});
+  }
+}
+function setThemeInputs(){
+  for(const key of ["bg","surface","text","accent"])$("theme-"+key).value=theme.custom[key];
+}
+setThemeInputs();
+updateTheme();
+$("theme").addEventListener("change",()=>{theme.id=$("theme").value;updateTheme(true);});
+for(const key of ["bg","surface","text","accent"])$("theme-"+key).addEventListener("input",()=>{theme.custom[key]=$("theme-"+key).value;updateTheme(true);});
+$("theme-reset").addEventListener("click",()=>{theme.custom=defaultCustom();setThemeInputs();updateTheme(true);});
 function render(){
   if(!loc)return;
   document.documentElement.lang=loc.locale;
   for(const e of document.querySelectorAll("[data-i18n]"))e.textContent=t(e.dataset.i18n);
   $("language").value=loc.locale;
+  updateTheme();
   $("cancel").disabled=controller.state.busy;
   const st=controller.state;
   $("login").hidden=signedIn;

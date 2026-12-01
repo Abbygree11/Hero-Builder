@@ -557,3 +557,5 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - CI 46696797179 (#224): Go tests, race detector and Node tests passed; Chromium integration failed before page load (`Chrome did not start`, no DevToolsActivePort in 10 s). Increased bounded startup window, captured browser stderr/exit details, extended outer test timeout. No browser pass claimed for #224. Added first wizard acquisition plan and learned-book projection assertions to persisted advancement tests. Follow-up CI required.
 
 - #100 head a8f6aa2dfe52a4d7d26bc8845380b2a19632c691 CI 46697455983 success, merge 2fe60698231a12e6a00f344c97d605b1b158d8c0. Added initiative journal/no state changes, base speed/AC breakdown projection and Chromium initiative/bilingual search checks, both editions. CI pending; no local browser run.
+
+- Theme unit tests: all preset contrast thresholds, custom rejection, persistence and corrupt/unavailable storage. Browser checks actual computed CSS values, valid saved preference, rejection and unchanged revision. CI pending.

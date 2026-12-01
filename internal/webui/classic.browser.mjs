@@ -75,6 +75,16 @@ try{
     assert.equal(start.profile.editionId,edition);
     assert.equal(start.baseSpeed,edition==="2014"?25:30);
     assert.ok(start.training.length);
+    await js("document.querySelector('#theme').value='dark';document.querySelector('#theme').dispatchEvent(new Event('change'))");
+    assert.equal(await js("getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()"),"#161b24");
+    assert.equal(await js("JSON.parse(localStorage.getItem('hb.theme.v1')).id"),"dark");
+    await js("document.querySelector('#theme').value='custom';document.querySelector('#theme').dispatchEvent(new Event('change'))");
+    const previous=await js("getComputedStyle(document.documentElement).getPropertyValue('--text').trim()");
+    await js("document.querySelector('#theme-text').value='#ffffff';document.querySelector('#theme-text').dispatchEvent(new Event('input'))");
+    assert.equal(await js("getComputedStyle(document.documentElement).getPropertyValue('--text').trim()"),previous);
+    assert.ok(await js("document.querySelector('#theme-feedback').textContent.includes('not applied')"));
+    await js("document.querySelector('#theme-reset').click();document.querySelector('#theme').value='light';document.querySelector('#theme').dispatchEvent(new Event('change'))");
+    assert.equal((await api(hero)).revision,start.revision);
     await js("document.querySelector('.metric-button').click()");
     await fill("faces","12");await submit();await closed();
     const initiative=await api(hero);
