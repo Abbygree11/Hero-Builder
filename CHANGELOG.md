@@ -212,3 +212,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 ### HB-013R3G — сводный блок боевых механик
 - GWF damage dice execution и exact distribution; Champion critical ranges, typed mastery candidates, Tactical Master; own-turn attack ledger Light/Nick/Loading; canonical owned weapons/ammunition, extra-attack damage, consumption/throw transfer. Target application and persistence remain open.
+
+### HB-013R3G — применение боевых эффектов
+- Typed damage defenses, ordinary zero-HP transitions, lifecycle-based Sap/Slow/Vex, target HP/Graze, Topple/prone and confirmed Push in one trusted owned attack candidate. No persistent encounter transaction or profile activation.

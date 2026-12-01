@@ -449,3 +449,11 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 
 - Четвертый коммит группы: canonical owned item refs, compatible ammunition, Light extra damage/TWF and thrown transfer, profile rejection, atomic failed roll, ledger/preview integration tests. Общий CI группы ожидается; локальные test/vet не запускались. Не является полной encounter transaction.
 - Initial integrated CI 46636105899 failure at Formatting (owned_weapon.go); corrected struct alignment. Vet/tests not run in that attempt; retry required.
+
+## 2026-12-01 — применение боевых эффектов
+- PR #80: head 444280e8a7bf06e136a6cb51912b819b2e474eec, [Go CI 46636305743](https://github.com/Abbygree11/Hero-Builder/actions/runs/46636305743) completed/success; merge c3170433ceb7b9dd57d8ccc669fa40f0f9e2880f.
+- Первый коммит: typed mitigation, life damage and zero HP policy, regression tests. Общий CI ожидается; локальные test/vet не запускались.
+- Второй коммит: shared lifecycle-based timed mastery, source-scoped refresh/expiry, Slow nonstacking, Sap/Vex factors/consumption, tests for invalid and out-of-order state. Общий CI ожидается.
+
+- Третий коммит: integrated owned attack/target candidate, profile and life guards, mitigation incl temporary HP, mastery positive damage gating, Topple manual save/prone, confirmed Push, regression tests. Общий CI ожидается; полные локальные проверки не запускались.
+- Initial integrated CI 46639582248 failure at Formatting (weapon_target_state_test.go); corrected target fixture alignment verified with local gofmt snippet. Vet/tests not run in that attempt; retry required.
