@@ -27,7 +27,10 @@ func StarterSkillOptions(profile ruleset.Ref, firstClass string) ([]check.Skill,
 			out = append(out, check.Nature)
 		}
 	default:
-		return nil, fmt.Errorf("unsupported initial class")
+		out = expandedSkillOptions(profile, firstClass)
+		if out == nil {
+			return nil, fmt.Errorf("unsupported initial class")
+		}
 	}
 	return out, nil
 }
@@ -39,7 +42,8 @@ func ValidateStarterSkills(profile ruleset.Ref, firstClass string, chosen []chec
 	if err != nil {
 		return 0, err
 	}
-	if len(chosen) > 2 {
+	count := initialSkillCount(firstClass)
+	if len(chosen) > count {
 		return 0, fmt.Errorf("too many initial class skills")
 	}
 	seen := map[check.Skill]bool{}
@@ -49,5 +53,5 @@ func ValidateStarterSkills(profile ruleset.Ref, firstClass string, chosen []chec
 		}
 		seen[skill] = true
 	}
-	return 2 - len(chosen), nil
+	return count - len(chosen), nil
 }
