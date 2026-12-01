@@ -17,18 +17,18 @@ import (
 // CreatorCatalog is a read-only projection of pinned starter content.
 // It contains neither selected options nor a default character.
 type CreatorCatalog struct {
-	Version            int                 `json:"version"`
-	Profile            ruleset.Ref         `json:"profile"`
-	Coverage           string              `json:"coverage"`
-	OriginVersion      string              `json:"originVersion"`
-	WizardSpellVersion string              `json:"wizardSpellVersion"`
-	Origins            []CreatorOrigin     `json:"origins"`
-	Classes            []CreatorClass      `json:"classes"`
-	Skills             []CreatorSkill      `json:"skills"`
-	Languages          []string            `json:"languages"`
-	Spells             []CreatorSpell      `json:"spells"`
-	OriginSpells       []CreatorSpell      `json:"originSpells"`
-	MasteryWeapons     []CreatorWeapon     `json:"masteryWeapons"`
+	Version            int             `json:"version"`
+	Profile            ruleset.Ref     `json:"profile"`
+	Coverage           string          `json:"coverage"`
+	OriginVersion      string          `json:"originVersion"`
+	WizardSpellVersion string          `json:"wizardSpellVersion"`
+	Origins            []CreatorOrigin `json:"origins"`
+	Classes            []CreatorClass  `json:"classes"`
+	Skills             []CreatorSkill  `json:"skills"`
+	Languages          []string        `json:"languages"`
+	Spells             []CreatorSpell  `json:"spells"`
+	OriginSpells       []CreatorSpell  `json:"originSpells"`
+	MasteryWeapons     []CreatorWeapon `json:"masteryWeapons"`
 }
 
 type CreatorGrant struct {
@@ -192,16 +192,16 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 }
 
 type CreatorPreview struct {
-	Version       int               `json:"version"`
-	Ready         bool              `json:"ready"`
-	Gaps          []string          `json:"gaps"`
-	Abilities     wireScores        `json:"abilities"`
-	MaximumHP     wireDecimal       `json:"maximumHp"`
-	Proficiency   int               `json:"proficiency"`
-	Wizard        *CreatorWizard    `json:"wizard,omitempty"`
-	MissingSkills int               `json:"missingSkills"`
-	SkillOverlaps []check.Skill     `json:"skillOverlaps"`
-	Candidate     *StarterSheet     `json:"candidate,omitempty"`
+	Version       int            `json:"version"`
+	Ready         bool           `json:"ready"`
+	Gaps          []string       `json:"gaps"`
+	Abilities     wireScores     `json:"abilities"`
+	MaximumHP     wireDecimal    `json:"maximumHp"`
+	Proficiency   int            `json:"proficiency"`
+	Wizard        *CreatorWizard `json:"wizard,omitempty"`
+	MissingSkills int            `json:"missingSkills"`
+	SkillOverlaps []check.Skill  `json:"skillOverlaps"`
+	Candidate     *StarterSheet  `json:"candidate,omitempty"`
 }
 
 type CreatorWizard struct {

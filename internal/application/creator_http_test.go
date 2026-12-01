@@ -4,8 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/Abbygree11/Hero-Builder/internal/character"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
@@ -103,5 +107,79 @@ func TestCreatorRequest(t *testing.T) {
 	p["ownerId"] = "other"
 	if _, err := decodeCreatorRequest(encode(), true); err == nil {
 		t.Fatal("client owner accepted")
+	}
+}
+
+func TestCreatorHTTP(t *testing.T) {
+	db, _ := postgresFixture(t)
+	ctx := context.Background()
+	provider := &fakeIdentity{subject: "creator-owner"}
+	auth := NewAuthService(NewPostgresAuthStore(db), provider, time.Now)
+	login := func(subject string) *http.Cookie {
+		t.Helper()
+		provider.subject = subject
+		a, err := auth.Start(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := auth.Complete(ctx, provider.state, a.BrowserToken, "valid")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return &http.Cookie{Name: "__Host-hb_session", Value: res.Token}
+	}
+	first, second := login("creator-owner"), login("creator-other")
+	const origin = "https://app.example"
+	h, err := NewAuthHTTP(auth, origin, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	api, err := NewCharacterHTTP(New(NewPostgresStore(db)), h)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	api.Register(mux)
+	api.RegisterStarterPreview(mux)
+	call := func(method, path, body, requestOrigin string, c *http.Cookie, status int, fragment string) *httptest.ResponseRecorder {
+		t.Helper()
+		r := httptest.NewRequest(method, origin+path, strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Origin", requestOrigin)
+		if c != nil {
+			r.AddCookie(c)
+		}
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		if w.Code != status || !strings.Contains(w.Body.String(), fragment) {
+			t.Fatalf("%s %s: %d want %d, %s", method, path, w.Code, status, w.Body.String())
+		}
+		return w
+	}
+	const root = "/api/v5/creator"
+	call("GET", root+"/catalog/2024", "", "", nil, 401, "")
+	call("GET", root+"/catalog/unknown", "", "", first, 400, "invalid_request")
+	call("GET", root+"/catalog/2014", "", "", first, 200, `"originVersion":"v1"`)
+	call("GET", root+"/catalog/2024", "", "", first, 200, `"originVersion":"v2"`)
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		d, err := character.EncodeBuilderDraft(completeApplicationDraft(edition))
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := "creator-http-" + string(edition)
+		preview := `{"version":1,"id":"` + id + `","name":"Hero","draft":` + string(d) + `,"personal":{"biography":"","appearance":"","notes":"Quest"}}`
+		confirm := strings.TrimSuffix(preview, "}") + `,"operationId":"create","confirmed":true}`
+		sheet := "/api/v5/characters/" + id + "/starter-preview"
+		call("POST", root+"/preview", preview, origin, first, 200, `"ready":true`)
+		call("GET", sheet, "", "", first, 404, "not_found")
+		call("POST", root+"/confirm", confirm, "https://other.example", first, 403, "")
+		call("POST", root+"/confirm", confirm, origin, nil, 401, "")
+		w := call("POST", root+"/confirm", confirm, origin, first, 200, `"revision":"1"`)
+		replay := call("POST", root+"/confirm", confirm, origin, first, 200, `"revision":"1"`)
+		if replay.Body.String() != w.Body.String() {
+			t.Fatal("creation replay changed")
+		}
+		call("GET", sheet, "", "", first, 200, `"notes":"Quest"`)
+		call("GET", sheet, "", "", second, 404, "not_found")
 	}
 }

@@ -593,3 +593,5 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - PR #107 head 2f0e476271f0bd72e1e74383a8ed6c96f5acbada CI 46735175329 (#251) success. PR diff reviewed: documentation and standalone prototypes only; no runtime sheet files changed. Recorded explicit scope clarification preserving Classic v4; new docs-only CI pending.
 
 - #107 head f8089930f81fae1bbc649326013e84b7d96ed2ca CI 46736127243 success, merge 1e60531d630c9ea93ed3f5bab50fd6385f6d954b. Creator service tests on Memory/PostgreSQL for pinned catalog, incomplete rejection, pure preview, exact candidate equality, initialized first record, receipt replay/reuse, ownership and no draft exposure; strict request and disabled production route tests. CI pending, not browser tested.
+
+- CI 46737306429 (#254) stopped at gofmt on creator_view.go; corrected struct alignment. Added authenticated HTTP catalog/preview/confirmation/replay, Origin and owner checks for both editions. New CI pending.
