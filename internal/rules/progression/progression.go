@@ -283,6 +283,7 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 			out.AttacksPerAction = attacks
 			out.Features = append(out.Features, Feature{ClassID: d.ID, ID: "extra-attack", ClassLevel: class.Level, CharacterLevel: i + 1})
 		}
+		appendManualFeatures(&out, d.ID, class.SubclassID, class.Level, i+1)
 		resolved, err := effect.ResolveAbilities(start, ability.Standard, out.Sources, nil)
 		if err != nil {
 			return Result{}, err

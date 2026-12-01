@@ -72,21 +72,22 @@ type CreatorOrigin struct {
 }
 
 type CreatorClass struct {
-	ID              string               `json:"id"`
-	HitDie          int                  `json:"hitDie"`
-	Skills          []check.Skill        `json:"skills"`
-	SkillCount      int                  `json:"skillCount"`
-	Styles          []string             `json:"styles"`
-	MasteryCount    int                  `json:"masteryCount"`
-	Features        []string             `json:"features"`
-	Wizard          *CreatorWizardLimits `json:"wizard,omitempty"`
-	SourceID        string               `json:"sourceId"`
-	FirstSubclasses []string             `json:"firstSubclasses"`
-	Manual          bool                 `json:"manual"`
-	GoldDice        int                  `json:"goldDice"`
-	GoldMultiplier  int                  `json:"goldMultiplier"`
-	GoldPackage     string               `json:"goldPackage"`
-	GoldGP          int64                `json:"goldGp"`
+	ID                    string               `json:"id"`
+	HitDie                int                  `json:"hitDie"`
+	Skills                []check.Skill        `json:"skills"`
+	SkillCount            int                  `json:"skillCount"`
+	Styles                []string             `json:"styles"`
+	MasteryCount          int                  `json:"masteryCount"`
+	Features              []string             `json:"features"`
+	Wizard                *CreatorWizardLimits `json:"wizard,omitempty"`
+	SourceID              string               `json:"sourceId"`
+	FirstSubclasses       []string             `json:"firstSubclasses"`
+	FirstSubclassFeatures map[string][]string  `json:"firstSubclassFeatures,omitempty"`
+	Manual                bool                 `json:"manual"`
+	GoldDice              int                  `json:"goldDice"`
+	GoldMultiplier        int                  `json:"goldMultiplier"`
+	GoldPackage           string               `json:"goldPackage"`
+	GoldGP                int64                `json:"goldGp"`
 }
 
 type CreatorWizardLimits struct {
@@ -207,6 +208,11 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 		for _, f := range first.Features {
 			if f.ClassLevel == 1 && f.SubclassID == "" {
 				row.Features = append(row.Features, f.ID)
+			} else if f.ClassLevel == 1 && f.SubclassID != "" && f.ID != "subclass" {
+				if row.FirstSubclassFeatures == nil {
+					row.FirstSubclassFeatures = map[string][]string{}
+				}
+				row.FirstSubclassFeatures[f.SubclassID] = append(row.FirstSubclassFeatures[f.SubclassID], f.ID)
 			}
 		}
 		if def.ID == "wizard" {

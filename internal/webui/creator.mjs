@@ -203,6 +203,7 @@ function subclassStage(){
   const items=list(klass?.firstSubclasses).map(id=>({id,sourceId:klass.sourceId}));
   const visible=sourcePicker(p,"subclass",items,d().subclassID);
   p.append(cards(t("builder.subclass"),visible.map(x=>[x.id,localized("srd-progression","v1","subclass",x.id),sourceName(x)]),d().subclassID,id=>edit(x=>x.subclassID=id)));
+  if(d().subclassID)p.append(...list(klass?.firstSubclassFeatures?.[d().subclassID]).map(id=>gainCard(localized("srd-progression","v1","feature",id),t("creator.first_level"))));
   if(klass?.manual)p.append(n("p",t("creator.manual_class"),"muted"));
   return p;
 }
