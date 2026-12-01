@@ -521,3 +521,7 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - Go CI 46675560799 failed at Formatting (`internal/character/starter_sheet.go`); corrected composite literal alignment; follow-up CI required before merge. No tests ran in failed attempt.
 
 - Go CI 46677250771 failed at the same Formatting step. Reproduced all struct declarations and functions of the changed file in local gofmt; corrected remaining Passive field alignment. Local gofmt reports no differences in those reproduced sections; full build/test still requires CI.
+
+## HB-013R4F — starter preview HTTP
+- #94 head 1b1a9473d5fa2e5c0b5653acb78fca615b3d175f, CI 46677716608 success, merge d5c5a92778c4db7d69c9c2bc80a61a4503b416b2.
+- Added strict payload tests and PostgreSQL HTTP integration with both profiles, real server auth sessions, CSRF, owner isolation, initialization, digital replay, conflict, own turns, body limit, and disabled-by-default server route. Local full checks not run; CI pending.

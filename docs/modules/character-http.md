@@ -17,3 +17,5 @@ HB-013R3C5: действующие пути /api/v3/characters, /api/v3/characte
 HB-013R3C6B: POST /api/v3/characters/{id}/lifecycle-events защищен AuthHTTP.Require, strict DTO и 16 KiB. Поддерживаются ручное продвижение времени/раундов и прекращение временного экземпляра, если не требуется неизвестная resize-политика. См. lifecycle-command.md. API v3 и формат хранения неизменны. Остальные события пока не доступны.
 
 R3C10: текущий API /api/v4/characters и все прежние маршруты v4; новые защищенные POST /api/v4/characters/{id}/life-events и /rests. Strict JSON, auth/CSRF, 16 KiB, revision/operation receipts. См. condition-storage.md. API v3 больше не принимается.
+
+HB-013R4F: see starter-preview-http.md for separate opt-in development-only v5 starter preview endpoints; ordinary v4/v5 draft registration unchanged. No production gameplay activation.

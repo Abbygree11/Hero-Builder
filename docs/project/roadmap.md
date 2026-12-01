@@ -144,3 +144,5 @@ HB-013R4F: #91 green/merged; следующий пакет personal end-turn and
 HB-013R4F: #92 green/merged; digital weapon/death saves and free rolls, bounded personal recent history, receipt replay (CI pending). No public activation. Next read model/wire and limited authenticated API; I18N before UI.
 
 HB-013R4F: #93 green/merged; StarterSheet v1 detached owner-scoped projection/wire (CI pending), no new schema or enabled profile. Next bounded authenticated gameplay API with explicit partial readiness; I18N before working UI.
+
+HB-013R4F: #94 green/merged; development-only opt-in starter preview HTTP read/write adapter with explicit partial coverage (CI pending). Rest/advancement/contextual previews and automatic check rolls remain. No production profile activation; I18N before UI.
