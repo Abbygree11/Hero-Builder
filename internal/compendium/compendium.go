@@ -49,6 +49,37 @@ type Entry struct {
 	Fields map[string]json.RawMessage `json:"fields"`
 }
 
+// Open5e Django fixtures use string identifiers for most definitions and
+// integer primary keys for some relation records. Preserve both losslessly as
+// canonical strings in the reference API; original snapshot bytes stay intact.
+func (e *Entry) UnmarshalJSON(b []byte) error {
+	var raw struct {
+		ID     json.RawMessage            `json:"pk"`
+		Model  string                     `json:"model"`
+		Fields map[string]json.RawMessage `json:"fields"`
+	}
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return err
+	}
+	var id string
+	if err := json.Unmarshal(raw.ID, &id); err != nil {
+		var n json.Number
+		if err := json.Unmarshal(raw.ID, &n); err != nil {
+			return err
+		}
+		v, err := n.Int64()
+		if err != nil || v < 0 {
+			return fmt.Errorf("invalid numeric fixture identifier")
+		}
+		id = n.String()
+	}
+	if id == "" {
+		return fmt.Errorf("empty fixture identifier")
+	}
+	*e = Entry{ID: id, Model: raw.Model, Fields: raw.Fields}
+	return nil
+}
+
 type Category struct {
 	ID    string `json:"id"`
 	Count int    `json:"count"`
@@ -88,8 +119,11 @@ func rows(f fileSpec, b []byte) ([]Entry, error) {
 		return nil, err
 	}
 	var entries []Entry
-	if err := json.Unmarshal(b, &entries); err != nil || entries == nil {
-		return nil, fmt.Errorf("invalid fixture: %s", f.Path)
+	if err := json.Unmarshal(b, &entries); err != nil {
+		return nil, fmt.Errorf("invalid fixture: %s: %w", f.Path, err)
+	}
+	if entries == nil {
+		return nil, fmt.Errorf("null fixture: %s", f.Path)
 	}
 	seen := map[string]bool{}
 	for _, e := range entries {

@@ -12,3 +12,5 @@ Attribution: This work includes material from the System Reference Document 5.1 
 
 ## Next acceptance
 Audit 2024 against 5.2.1 and count each kind after verified import; reconcile foreign keys/choice constraints, normalize edition-specific definitions and localized labels, add mechanical mappings and test each class/level/choice/feature. Expand real catalogs using versioned contracts without altering existing saved data. Review separately licensed supplements and user-local packages. Source grouping from PR #112 remains stable; only enabled mechanically supported packages appear in the creator. Desktop Compose smoke and actual Google login still required before full local acceptance.
+
+Import format note: Open5e relation fixtures can use integer primary keys, e.g. SpellCastingOption. The API normalizes integer and string primary keys to strings without float conversion; original downloaded bytes remain unchanged. Other field values are preserved.

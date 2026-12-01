@@ -3,6 +3,7 @@ package compendium
 import (
 	"crypto/sha1"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"testing"
 )
@@ -64,5 +65,29 @@ func TestFixtureIntegrity(t *testing.T) {
 	data[len(data)-2] = ' '
 	if _, err := rows(f, data); err == nil {
 		t.Fatal("corrupt fixture accepted")
+	}
+}
+
+func TestReferencePrimaryKeys(t *testing.T) {
+	for _, tc := range []struct {
+		raw  string
+		want string
+	}{
+		{`{"pk":"srd-2024_dwarf","model":"api_v2.species","fields":{}}`, "srd-2024_dwarf"},
+		{`{"pk":5005,"model":"api_v2.spellcastingoption","fields":{}}`, "5005"},
+		{`{"pk":9007199254740993,"model":"api_v2.spellcastingoption","fields":{}}`, "9007199254740993"},
+		{`{"pk":null,"model":"api_v2.species","fields":{}}`, ""},
+		{`{"pk":1.5,"model":"api_v2.species","fields":{}}`, ""},
+		{`{"pk":-1,"model":"api_v2.species","fields":{}}`, ""},
+	} {
+		var e Entry
+		err := json.Unmarshal([]byte(tc.raw), &e)
+		if tc.want == "" {
+			if err == nil {
+				t.Fatal("invalid identifier accepted", tc.raw)
+			}
+		} else if err != nil || e.ID != tc.want {
+			t.Fatal("wrong identifier", tc.raw, e.ID, err)
+		}
 	}
 }
