@@ -9,14 +9,18 @@ import {setTimeout as delay} from "node:timers/promises";
 const origin=process.env.HB_BROWSER_ORIGIN, cookie=process.env.HB_BROWSER_SESSION;
 assert.ok(origin&&cookie&&process.env.HB_BROWSER_CHROME);
 const dir=await mkdtemp(join(tmpdir(),"hb-chrome-"));
-const chrome=spawn(process.env.HB_BROWSER_CHROME,["--headless","--no-sandbox","--disable-dev-shm-usage","--disable-background-networking","--remote-debugging-port=0","--user-data-dir="+dir,"about:blank"],{stdio:"ignore"});
+const chrome=spawn(process.env.HB_BROWSER_CHROME,["--headless","--no-sandbox","--disable-dev-shm-usage","--disable-background-networking","--remote-debugging-port=0","--user-data-dir="+dir,"about:blank"],{stdio:["ignore","ignore","pipe"]});
+let chromeDiagnostics="", launchError=null;
+chrome.stderr.on("data",chunk=>{chromeDiagnostics=(chromeDiagnostics+String(chunk)).slice(-8192);});
+chrome.on("error",err=>{launchError=err;});
 let socket;
 try{
   let port;
-  for(let i=0;i<100&&!port;i++){
+  for(let i=0;i<250&&!port;i++){
+    if(launchError||chrome.exitCode!==null)break;
     try{port=(await readFile(join(dir,"DevToolsActivePort"),"utf8")).split("\n")[0];}catch{await delay(100);}
   }
-  assert.ok(port,"Chrome did not start");
+  assert.ok(port,"Chrome did not start: "+(launchError?.message||"exit="+chrome.exitCode)+"\n"+chromeDiagnostics);
   const targets=await (await fetch("http://127.0.0.1:"+port+"/json/list")).json();
   const page=targets.find(t=>t.type==="page");
   assert.ok(page);

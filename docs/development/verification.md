@@ -553,3 +553,5 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - #99 head 2777c9d6bd62d1cf00d55eaecdc19a9c2faab890 CI 46694293998 success, merge ab000f2635bc8759a8089479108db94753730b1e. Added owner-scoped read-only plan/preview HTTP tests for both editions, no local full run; CI pending.
 
 - Node input tests added for explicit class/ASI/mastery/HP selection, pool policies, new wizard acquisition/preparation membership, opt-in rest preparation and mastery. Browser test extends actual two-edition fighter level-up through plan/candidate/commit, no mutation on preview, inventory/roll history retained. CI pending; no full local run.
+
+- CI 46696797179 (#224): Go tests, race detector and Node tests passed; Chromium integration failed before page load (`Chrome did not start`, no DevToolsActivePort in 10 s). Increased bounded startup window, captured browser stderr/exit details, extended outer test timeout. No browser pass claimed for #224. Added first wizard acquisition plan and learned-book projection assertions to persisted advancement tests. Follow-up CI required.

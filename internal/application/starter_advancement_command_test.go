@@ -55,6 +55,10 @@ func testPersistedAdvancement(t *testing.T, store Store) {
 		if _, err := s.ExecuteStarterAdvancementForVerification(ctx, "other", id, advance); !errors.Is(err, ErrNotFound) {
 			t.Fatal(err)
 		}
+		plan, err := character.ProjectStarterAdvancementPlan(r.Document, character.BuilderLevel{ClassID: "wizard", HPMode: health.Fixed})
+		if err != nil || plan.Wizard == nil || !plan.Wizard.NewCatalog || plan.Wizard.CantripCount != 3 || plan.Wizard.BookCount != 6 || len(plan.Pools) != 2 {
+			t.Fatal("incorrect first wizard acquisition plan", plan, err)
+		}
 		advance.OperationID, advance.ExpectedRevision = "wizard1", 5
 		advance.Change = character.StarterLevelChange{
 			Level: character.BuilderLevel{ClassID: "wizard", HPMode: health.Fixed},
@@ -74,6 +78,10 @@ func testPersistedAdvancement(t *testing.T, store Store) {
 			t.Fatal(r, err)
 		}
 		wizard1 := r
+		view, err := character.ProjectStarterSheet(r.Document, r.Revision)
+		if err != nil || view.Development.Wizard == nil || len(view.Development.Wizard.Book) != 6 || len(view.Development.Wizard.Prepared) != len(r.Document.Draft.Choices.Wizard.Prepared) {
+			t.Fatal("wizard book not projected", err)
+		}
 		advance.OperationID, advance.ExpectedRevision = "wizard2", 6
 		advance.Change = character.StarterLevelChange{
 			Level:    character.BuilderLevel{ClassID: "wizard", HPMode: health.Fixed},
