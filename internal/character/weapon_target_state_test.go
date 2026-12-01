@@ -16,7 +16,7 @@ import (
 func targetFixture(p ruleset.Ref) WeaponTargetState {
 	return WeaponTargetState{
 		Profile: p, ID: "enemy", Target: WeaponTarget{AC: 5, Creature: true, Size: "medium"},
-		Life: health.LifeState{HP: health.State{Maximum: 20, Current: 20}, Status: health.ActiveLife},
+		Life:   health.LifeState{HP: health.State{Maximum: 20, Current: 20}, Status: health.ActiveLife},
 		ZeroHP: health.DeathSavesAtZero, Speed: 30,
 		ConSave: &roll.Request{D20: true, Terms: []roll.Term{{ID: "con", Name: "Constitution", Flat: 2}}},
 	}

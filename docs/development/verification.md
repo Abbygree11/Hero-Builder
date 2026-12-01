@@ -456,3 +456,4 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - Второй коммит: shared lifecycle-based timed mastery, source-scoped refresh/expiry, Slow nonstacking, Sap/Vex factors/consumption, tests for invalid and out-of-order state. Общий CI ожидается.
 
 - Третий коммит: integrated owned attack/target candidate, profile and life guards, mitigation incl temporary HP, mastery positive damage gating, Topple manual save/prone, confirmed Push, regression tests. Общий CI ожидается; полные локальные проверки не запускались.
+- Initial integrated CI 46639582248 failure at Formatting (weapon_target_state_test.go); corrected target fixture alignment verified with local gofmt snippet. Vet/tests not run in that attempt; retry required.
