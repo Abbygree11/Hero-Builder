@@ -12,9 +12,19 @@
 <header class="toolbar">
 <strong>Hero Builder</strong>
 <label><span data-i18n="app.language"></span> <select id="language"><option value="en">English</option><option value="ru">Русский</option></select></label>
+<label><span data-i18n="ui.theme"></span> <select id="theme"><option value="light" data-i18n="ui.theme_light"></option><option value="dark" data-i18n="ui.theme_dark"></option><option value="parchment" data-i18n="ui.theme_parchment"></option><option value="forest" data-i18n="ui.theme_forest"></option><option value="contrast" data-i18n="ui.theme_contrast"></option><option value="custom" data-i18n="ui.theme_custom"></option></select></label>
 <button id="login" data-i18n="auth.sign_in" hidden></button>
 <button id="logout" data-i18n="auth.sign_out" hidden></button>
 </header>
+<section id="custom-theme" class="panel" hidden>
+<div class="toolbar">
+<label><span data-i18n="ui.theme_bg"></span><input type="color" id="theme-bg"></label>
+<label><span data-i18n="ui.theme_surface"></span><input type="color" id="theme-surface"></label>
+<label><span data-i18n="ui.theme_text"></span><input type="color" id="theme-text"></label>
+<label><span data-i18n="ui.theme_accent"></span><input type="color" id="theme-accent"></label>
+<button type="button" id="theme-reset" data-i18n="ui.theme_reset"></button>
+</div><p id="theme-feedback" aria-live="polite" class="notice"></p>
+</section>
 <p id="notice" class="notice" data-i18n="app.partial_rules"></p>
 <form id="open" class="toolbar" hidden>
 <label><span data-i18n="ui.character_id"></span> <input id="character-id" required maxlength="256" pattern="[A-Za-z0-9_\-]+" autocomplete="off"></label>

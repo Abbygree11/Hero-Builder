@@ -264,3 +264,7 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-UI: starter development projection and exact-revision level-up plan/candidate endpoints. No new mechanical rules; CI pending.
 
 - HB-UI: staged localized level-up forms using server-derived choices and maxima, explicit balance policy, validated candidate; optional wizard preparation and mastery change at long rest. Partial catalog coverage. CI pending.
+
+- HB-UI: personal initiative roll, origin base walking speed, AC/check contributions, training tab and bilingual spell search/remaining-use filter. No new encounter logic. CI pending.
+
+- HB-UI: five preset themes and validated custom colors, device-local preference independent of gameplay. CI pending.

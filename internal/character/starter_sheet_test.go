@@ -60,6 +60,20 @@ func TestStarterSheetReadModel(t *testing.T) {
 				t.Fatal(row)
 			}
 		}
+		speed := wireInt(25)
+		if edition == ruleset.DnD2024 {
+			speed = 30
+		}
+		if v.BaseSpeed == nil || *v.BaseSpeed != speed || v.Initiative.Kind != starterInitiativeKind || v.Initiative.Total != wireDecimal(v.Modifiers.DEX) || len(v.Training) == 0 {
+			t.Fatal("missing personal statistics", v.BaseSpeed, v.Initiative, v.Training)
+		}
+		var ac int64
+		for _, detail := range v.ACDetails {
+			ac += int64(detail.Value)
+		}
+		if ac != int64(v.ArmorClass) {
+			t.Fatal("AC explanation differs from actual AC", v.ACDetails)
+		}
 		found := false
 		for _, pool := range v.Session.Resources {
 			if pool.Pool.Definition.ID == progression.SecondWindPoolID {

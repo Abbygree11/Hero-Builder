@@ -168,3 +168,7 @@ HB-UI: real Chromium desktop/mobile smoke test added to interaction PR; pending 
 HB-UI #99 merged green; advancement planning and preview plus rest choice projection (CI pending), then form integration. Catalog coverage stays partial.
 
 HB-UI progression: localized staged advancement and long-rest preparation/mastery choices, exact balance policies and read-only previews, browser level-up coverage added; CI pending. Further catalog coverage and independent creator/library screen design remain.
+
+HB-UI: #100 merged green; personal initiative, origin base speed, AC/check explanations, training and spell search/filter. CI pending. Next theme preferences and remaining main-sheet completeness; user manual checks when sufficiently complete, then agreed new screen designs.
+
+HB-UI themes: five preset palettes and custom validated colors, device-local preference, no sheet mutation. CI pending. Remaining UI work includes real character library/creation, portrait/notes and full content descriptions.

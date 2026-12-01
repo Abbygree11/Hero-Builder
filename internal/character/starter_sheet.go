@@ -9,6 +9,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/weapon"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
@@ -20,36 +21,47 @@ const StarterSheetVersion = 1
 // storage document, an editable builder draft, or proof of ruleset readiness.
 // All int64 values use decimal strings on the wire, including revision.
 type StarterSheet struct {
-	Version       wireInt            `json:"version"`
-	Revision      wireDecimal        `json:"revision"`
-	ID            string             `json:"id"`
-	Name          string             `json:"name"`
-	Profile       ruleset.Ref        `json:"profile"`
-	ProfileStatus ruleset.Status     `json:"profileStatus"`
-	Coverage      string             `json:"coverage"`
-	Level         wireInt            `json:"level"`
-	Proficiency   wireInt            `json:"proficiency"`
-	Abilities     wireScores         `json:"abilities"`
-	Modifiers     ability.Modifiers  `json:"modifiers"`
-	Classes       []SheetClass       `json:"classes"`
-	Origin        SheetOrigin        `json:"origin"`
-	Features      []SheetFeature     `json:"features"`
-	Languages     []string           `json:"languages"`
-	Checks        []SheetCheck       `json:"checks"`
-	ArmorClass    wireDecimal        `json:"armorClass"`
-	Session       wireSession        `json:"session"`
-	Conditions    wireConditions     `json:"conditions"`
-	Items         []wireItem         `json:"items"`
-	Equipment     wireEquipment      `json:"equipment"`
-	CoinsCP       wireDecimal        `json:"coinsCp"`
-	FocusItemID   string             `json:"focusItemId"`
-	Turn          SheetTurn          `json:"turn"`
-	Lifecycle     wireLifecycleState `json:"lifecycle"`
-	Weapons       []SheetWeapon      `json:"weapons"`
-	Spells        []SheetSpell       `json:"spells"`
-	RollHistory   []SheetRoll        `json:"rollHistory"`
-	Acquisitions  []SheetAcquisition `json:"acquisitions"`
-	Development   SheetDevelopment   `json:"development"`
+	Version       wireInt             `json:"version"`
+	Revision      wireDecimal         `json:"revision"`
+	ID            string              `json:"id"`
+	Name          string              `json:"name"`
+	Profile       ruleset.Ref         `json:"profile"`
+	ProfileStatus ruleset.Status      `json:"profileStatus"`
+	Coverage      string              `json:"coverage"`
+	Level         wireInt             `json:"level"`
+	Proficiency   wireInt             `json:"proficiency"`
+	Abilities     wireScores          `json:"abilities"`
+	Modifiers     ability.Modifiers   `json:"modifiers"`
+	Classes       []SheetClass        `json:"classes"`
+	Origin        SheetOrigin         `json:"origin"`
+	Features      []SheetFeature      `json:"features"`
+	Languages     []string            `json:"languages"`
+	Checks        []SheetCheck        `json:"checks"`
+	ArmorClass    wireDecimal         `json:"armorClass"`
+	Session       wireSession         `json:"session"`
+	Conditions    wireConditions      `json:"conditions"`
+	Items         []wireItem          `json:"items"`
+	Equipment     wireEquipment       `json:"equipment"`
+	CoinsCP       wireDecimal         `json:"coinsCp"`
+	FocusItemID   string              `json:"focusItemId"`
+	Turn          SheetTurn           `json:"turn"`
+	Lifecycle     wireLifecycleState  `json:"lifecycle"`
+	Weapons       []SheetWeapon       `json:"weapons"`
+	Spells        []SheetSpell        `json:"spells"`
+	RollHistory   []SheetRoll         `json:"rollHistory"`
+	Acquisitions  []SheetAcquisition  `json:"acquisitions"`
+	Development   SheetDevelopment    `json:"development"`
+	Initiative    SheetCheck          `json:"initiative"`
+	BaseSpeed     *wireInt            `json:"baseSpeed,omitempty"`
+	ACDetails     []SheetContribution `json:"acDetails"`
+	Training      []SheetTraining     `json:"training"`
+}
+
+// SheetTraining is a resolved grant reference, not an extra numeric bonus.
+type SheetTraining struct {
+	Kind   string `json:"kind"`
+	Target string `json:"target"`
+	Source string `json:"source"`
 }
 
 type SheetClass struct {
@@ -306,7 +318,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	p := v.Build.Preview
 	calc := p.Starter.Preview
 	snap := calc.Snapshot
-	origin := next.Draft.Origin.Selection
+	selectedOrigin := next.Draft.Origin.Selection
 	mods, err := snap.Abilities.Scores.Modifiers(ability.Standard)
 	if err != nil {
 		return StarterSheet{}, err
@@ -316,12 +328,31 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Profile: next.Profile, ProfileStatus: profile.Status, Coverage: "starter_partial",
 		Level: wireInt(snap.Level), Proficiency: wireInt(snap.Proficiency),
 		Abilities: toWireScores(snap.Abilities.Scores), Modifiers: mods,
-		Origin:    SheetOrigin{CatalogID: origin.CatalogID, CatalogVersion: origin.CatalogVersion, SpeciesID: origin.SpeciesID, VariantID: origin.VariantID, BackgroundID: origin.BackgroundID},
+		Origin:    SheetOrigin{CatalogID: selectedOrigin.CatalogID, CatalogVersion: selectedOrigin.CatalogVersion, SpeciesID: selectedOrigin.SpeciesID, VariantID: selectedOrigin.VariantID, BackgroundID: selectedOrigin.BackgroundID},
 		Languages: p.Languages, ArmorClass: wireDecimal(v.AC.AC), Session: toWireSession(p.Starter.Session),
 		Conditions: toWireConditions(s.Conditions), Items: wireSlice(s.Items, toWireItem),
 		Equipment: toWireEquipment(v.Equipment), CoinsCP: wireDecimal(s.CoinsCP), FocusItemID: s.FocusItemID,
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
 		RollHistory: wireSlice(s.RollHistory, sheetRoll),
+	}
+	out.ACDetails = append(out.ACDetails, SheetContribution{ID: v.AC.Base.ID, Value: wireDecimal(v.AC.Base.Value)})
+	for _, b := range v.AC.Bonuses {
+		out.ACDetails = append(out.ACDetails, SheetContribution{ID: b.ID, Value: wireDecimal(b.Value)})
+	}
+	for _, grant := range calc.Progression.Capabilities.Training {
+		out.Training = append(out.Training, SheetTraining{Kind: string(grant.Kind), Target: grant.Target, Source: grant.ClassID})
+	}
+	for _, entitlement := range calc.Origin.Entitlements {
+		g := entitlement.Grant
+		switch g.Kind {
+		case origin.Movement:
+			if g.Target == "walk" && (out.BaseSpeed == nil || wireInt(g.Value) > *out.BaseSpeed) {
+				speed := wireInt(g.Value)
+				out.BaseSpeed = &speed
+			}
+		case origin.Tool, origin.Proficiency:
+			out.Training = append(out.Training, SheetTraining{Kind: string(g.Kind), Target: g.Target, Source: entitlement.SourceID})
+		}
 	}
 	out.Acquisitions, err = starterAcquisitionRows(next.Profile)
 	if err != nil {
@@ -353,7 +384,12 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		if result.Stat != stat {
 			return StarterSheet{}, fmt.Errorf("sheet check identity differs from calculated snapshot")
 		}
-		out.Checks = append(out.Checks, sheetCheck(q, result))
+		row := sheetCheck(q, result)
+		out.Checks = append(out.Checks, row)
+		if q.Kind == check.AbilityCheck && q.Stat == check.DEX {
+			row.Kind, row.ID, row.Passive = starterInitiativeKind, "initiative", nil
+			out.Initiative = row
+		}
 	}
 	for _, item := range s.Items {
 		if item.Details.Kind != inventory.Weapon {

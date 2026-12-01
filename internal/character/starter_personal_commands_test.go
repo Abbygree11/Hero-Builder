@@ -38,6 +38,23 @@ func TestStarterCheckAndCorrection(t *testing.T) {
 		if !reflect.DeepEqual(d.Starter, next.Starter) {
 			t.Fatal("check spent unrelated state")
 		}
+		initiative := StarterCheckRoll{Kind: starterInitiativeKind, ID: "initiative", Faces: &roll.Faces{D20: []int{12}}}
+		rolled, err := ApplyStarterCheckRoll(d, initiative, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		record := rolled.Starter.RollHistory[0].Free
+		if record.CheckKind != starterInitiativeKind || record.CheckID != "initiative" || record.Result.Total != 12+int64(sheet.Initiative.Total) {
+			t.Fatal(record)
+		}
+		rolled.Starter.RollHistory = nil
+		if !reflect.DeepEqual(d.Starter, rolled.Starter) {
+			t.Fatal("initiative started a turn or spent resources")
+		}
+		initiative.ID = "dex"
+		if _, err := ApplyStarterCheckRoll(d, initiative, nil); err == nil {
+			t.Fatal("invalid initiative identity accepted")
+		}
 		if _, err := ApplyStarterResourceCorrection(d, "hit-dice:fighter", 999); err == nil {
 			t.Fatal("over-capacity correction accepted")
 		}

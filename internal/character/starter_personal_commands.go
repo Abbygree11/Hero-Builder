@@ -21,7 +21,14 @@ func ApplyStarterResourceCorrection(d Document, poolID string, remaining int64) 
 	return validatedStarterCandidate(next)
 }
 
+// Initiative is a personal Dexterity check with a distinct journal identity.
+// No initiative order, encounter state or automatic turn starts are stored.
+const starterInitiativeKind check.Kind = "initiative"
+
 func validSheetCheckIdentity(kind check.Kind, id string) bool {
+	if kind == starterInitiativeKind {
+		return id == "initiative"
+	}
 	for _, q := range builderInput(ability.Scores{}).Checks {
 		if q.Kind == kind && (q.Skill != "" && string(q.Skill) == id || q.Skill == "" && string(q.Stat) == id) {
 			return true
@@ -55,7 +62,8 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		if request.Skill != "" {
 			id = string(request.Skill)
 		}
-		if request.Kind != c.Kind || id != c.ID {
+		initiative := c.Kind == starterInitiativeKind && c.ID == "initiative" && request.Kind == check.AbilityCheck && request.Stat == check.DEX
+		if !initiative && (request.Kind != c.Kind || id != c.ID) {
 			continue
 		}
 		var terms []roll.Term
