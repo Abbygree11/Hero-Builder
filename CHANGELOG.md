@@ -229,3 +229,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-013R4B: actual starter state in schema5 aggregate, supported level1 creation-gap validation and one-time initial grants, internal transactional HP/Second Wind verification. Draft API rejects initialized state; planned profiles unchanged. CI pending.
 
 - HB-013R4C: persisted internal session transitions for tracking, turns, time, completed rests, Stonecunning and acquired spell costs with revision/receipt guard. No public gameplay activation. CI pending.
+
+- HB-013R4D: canonical inventory acquisition/removal/equip and receipt-guarded actual level advancement; no implicit refill, property reissue or public activation. CI pending.

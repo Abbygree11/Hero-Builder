@@ -486,3 +486,7 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 ## HB-013R4C
 - #86 head 5ddc9b0342dc09cf9e9434fb13a748737f1f6e0d, Go CI 46650411053 success, merge 441f3ff26999ed5aca6e38d8cfb3d8ee17061680.
 - Tests for persisted clock/rest sequence, Stonecunning expiry and recovery, action/bonus use, free cast, replay and owner guard in Memory/Postgres. Local full tests not run; integrated CI pending.
+
+## HB-013R4D
+- #87 head 798ce4f109d251c41a78f49b41174f11f73f2c4f, Go CI 46653261944 success, merge 0330fe4e310c96ada571e9ea1a9154ede1b8d1eb.
+- Tests: inventory/coin atomic purchase, equip/AC, removal, quantity, ownership and replay; persisted level-up across both editions, new wizard pools, spent balance preservation, missing choice rejection, preparation timing. Full local checks unavailable; integrated CI pending.
