@@ -12,13 +12,15 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 type ProgressionPreview struct {
-	Progression progression.Result
-	Origin      origin.Result
-	Snapshot    Snapshot
+	Progression     progression.Result
+	Origin          origin.Result
+	OriginResources []resource.Recoverable
+	Snapshot        Snapshot
 }
 
 // PreviewProgression projects a starter origin and ordered class choices
@@ -55,6 +57,10 @@ func previewProgression(in Input, d OriginDraft, selection progression.Selection
 	if err != nil {
 		return ProgressionPreview{}, err
 	}
+	originPools, err := starterOriginPools(initial, len(selection.Steps))
+	if err != nil {
+		return ProgressionPreview{}, err
+	}
 	next := in
 	next.History = p.History
 	next.ACBonuses = slices.Clone(in.ACBonuses)
@@ -81,6 +87,9 @@ func previewProgression(in Input, d OriginDraft, selection progression.Selection
 		for _, pool := range p.Capabilities.InitialResources {
 			next.BaseCapacities[pool.Pool.Definition.ID] = pool.Pool.State.Capacity
 		}
+		for _, pool := range originPools {
+			next.BaseCapacities[pool.Pool.Definition.ID] = pool.Pool.State.Capacity
+		}
 		for _, pool := range p.Capabilities.InitialHitDice {
 			next.BaseCapacities[pool.Pool.Definition.ID] = pool.Pool.State.Capacity
 		}
@@ -93,7 +102,7 @@ func previewProgression(in Input, d OriginDraft, selection progression.Selection
 	if combined.Snapshot.Abilities.Scores != p.Scores {
 		return ProgressionPreview{}, fmt.Errorf("progression score projection differs")
 	}
-	return ProgressionPreview{Progression: p, Origin: combined.Origin, Snapshot: combined.Snapshot}, nil
+	return ProgressionPreview{Progression: p, Origin: combined.Origin, OriginResources: originPools, Snapshot: combined.Snapshot}, nil
 }
 
 // Equipment.CalculateAC independently validates ownership, armor formula and

@@ -464,3 +464,4 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 ## 2026-12-01 — обязательные origin choices
 - PR #82: head 3d0bf2e2e07f112ab56d0b891e3e31bd85b2e850, Go CI 46642219510 completed/success; merge b51f3e8f5e899021b39a27ed1f19a2ffb0a88096.
 - Первый коммит: выбор языков 2024, дубликаты навыков, замена 2014, missing diagnostics, codec tests. Общий CI ожидается.
+- Второй коммит: exact origin v2 pool projection, Stonecunning spend/expiry/recovery/codec and v1 isolation regression tests. Общий CI ожидается.
