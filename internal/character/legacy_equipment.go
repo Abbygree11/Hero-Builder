@@ -34,11 +34,9 @@ type legacyEquipmentPlan struct {
 }
 
 func legacyStartingGold(first string, faces []int) (int64, error) {
-	want := 4
-	if first == "fighter" {
-		want = 5
-	} else if first != "wizard" {
-		return 0, fmt.Errorf("unsupported initial class")
+	want, multiplier, _, err := classStartingGold(first)
+	if err != nil {
+		return 0, err
 	}
 	if len(faces) != want {
 		return 0, fmt.Errorf("starting wealth requires %d d4 faces", want)
@@ -50,7 +48,7 @@ func legacyStartingGold(first string, faces []int) (int64, error) {
 		}
 		total += int64(v)
 	}
-	return 10 * total, nil
+	return int64(multiplier) * total, nil
 }
 
 func legacyClassPlan(profile ruleset.Ref, first string, c LegacyClassEquipment) (legacyEquipmentPlan, error) {

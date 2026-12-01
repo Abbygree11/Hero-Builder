@@ -23,7 +23,7 @@ func testCreator(t *testing.T, store Store) {
 	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
 		d := completeApplicationDraft(edition)
 		catalog, err := character.ProjectCreatorCatalog(d.Progression.Profile)
-		if err != nil || catalog.Profile != d.Progression.Profile || len(catalog.Skills) != 18 || len(catalog.Classes) != 2 || len(catalog.Spells) < 9 {
+		if err != nil || catalog.Profile != d.Progression.Profile || len(catalog.Skills) != 18 || len(catalog.Classes) != 12 || len(catalog.Spells) < 9 {
 			t.Fatal("catalog", catalog, err)
 		}
 		wantSource := "srd-5-1"

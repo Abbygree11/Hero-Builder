@@ -60,7 +60,7 @@ function sourcePicker(parent,key,items,selectedID){
 function sourceName(item){return list(c()?.sources).find(s=>s.id===item.sourceId)?.name||"";}
 function cards(title,items,value,fn){const g=n("div","","creator-options");for(const [id,text,desc] of items){const button=b("",()=>fn(id),blocked(),value===id);button.dataset.choice=id;button.append(n("strong",text));if(desc)button.append(n("small",desc));g.append(button);}return a(n("div","","stack"),n("h3",title),g);}
 function checks(title,items,selected,limit,fn){const g=n("div","","creator-choice-list");g.append(n("h3",title+" · "+selected.length+"/"+limit));for(const [id,text] of items){const box=n("input");box.type="checkbox";box.value=id;box.checked=selected.includes(id);box.disabled=blocked()||(!box.checked&&selected.length>=limit);box.onchange=()=>run(()=>edit(x=>fn(x,box.checked?[...selected,id]:selected.filter(v=>v!==id))));g.append(a(n("label"),box,n("span",text)));}return g;}
-function resetClass(x){Object.assign(x,{skills:[],style:"",mastery:[],cantrips:[],book:[],prepared:[],equipment:"",goldFaces:""});wizard=null;}
+function resetClass(x){Object.assign(x,{subclassID:"",skills:[],style:"",mastery:[],cantrips:[],book:[],prepared:[],equipment:"",goldFaces:""});wizard=null;}
 function selectOrigin(key,id){edit(x=>{
   if(x[key]===id)return;
   delete x.originChoices[x[key]];
@@ -183,6 +183,7 @@ function classOptions(){
   const visible=sourcePicker(p,"class",c().classes,d().classID);
   p.append(cards(t("builder.class"),visible.map(k=>[k.id,className(k.id),["d"+k.hitDie,sourceName(k)].filter(Boolean).join(" · ")]),d().classID,id=>edit(x=>{if(x.classID!==id){x.classID=id;resetClass(x);}})));
   if(!klass)return p;
+  if(klass.manual)p.append(n("p",t("creator.manual_class"),"muted"));
   p.append(n("h3",t("creator.received")),gainCard(t("sheet.hit_points"),"d"+klass.hitDie),...list(klass.features).map(id=>gainCard(localized("srd-progression","v1","feature",id),t("creator.first_level"))));
   if(list(klass.styles).length)p.append(gainCard(t("creator.style"),t("creator.choose")),cards(t("creator.style"),klass.styles.map(id=>[id,localized("srd-progression","v1","style",id),""]),d().style,id=>edit(x=>x.style=id)));
   if(klass.masteryCount)p.append(gainCard(t("creator.mastery"),String(klass.masteryCount)),checks(t("creator.mastery"),list(c().masteryWeapons).map(w=>[w.id,localized("srd-weapons","v1","weapon",w.id,w.name)+" · "+term("mastery",w.mastery)]),d().mastery,klass.masteryCount,(x,v)=>x.mastery=v));
@@ -192,10 +193,18 @@ function classOptions(){
     if(limits.prepared===null)p.append(n("p",t("creator.preparation_hint"),"muted"));
     else p.append(spellPicks(t("creator.prepared"),"prepared",spellChoices("wizard",1).filter(s=>d().book.includes(s.id)),limits.prepared));
   }
-  const goldID=d().edition==="2014"?"gold":d().classID==="fighter"?"c":"b";
-  p.append(cards(t("creator.equipment"),[[goldID,t("creator.start_gold"),t("creator.gold_note")]],d().equipment,id=>edit(x=>x.equipment=id)));
-  if(d().edition==="2014"&&d().equipment==="gold")p.append(input(t("creator.gold_faces",{count:d().classID==="fighter"?5:4}),d().goldFaces,(x,v)=>x.goldFaces=v));
+  const goldID=klass.goldPackage??(d().edition==="2014"?"gold":d().classID==="fighter"?"c":"b");
+  p.append(cards(t("creator.equipment"),[[goldID,t("creator.start_gold"),d().edition==="2024"?String(klass.goldGp??0)+" GP":t("creator.gold_note")]],d().equipment,id=>edit(x=>x.equipment=id)));
+  if(d().edition==="2014"&&d().equipment==="gold")p.append(input(t("creator.gold_faces",{count:klass.goldDice??(d().classID==="fighter"?5:4)}),d().goldFaces,(x,v)=>x.goldFaces=v));
   p.append(n("p",t("creator.equipment_limit"),"muted"));return p;
+}
+function subclassStage(){
+  const p=n("div","","stack"),klass=selectedClass(c(),d());
+  const items=list(klass?.firstSubclasses).map(id=>({id,sourceId:klass.sourceId}));
+  const visible=sourcePicker(p,"subclass",items,d().subclassID);
+  p.append(cards(t("builder.subclass"),visible.map(x=>[x.id,localized("srd-progression","v1","subclass",x.id),sourceName(x)]),d().subclassID,id=>edit(x=>x.subclassID=id)));
+  if(klass?.manual)p.append(n("p",t("creator.manual_class"),"muted"));
+  return p;
 }
 function personal(){const p=n("div","","stack");p.append(n("p",t("creator.optional"),"muted"));for(const field of ["biography","appearance","notes"]){const text=n("textarea");text.value=d().personal[field];text.disabled=blocked();text.oninput=()=>{edit(x=>x.personal[field]=text.value);refresh();};const gallery=a(n("div","","creator-gallery"),...photos[field].map((e,i)=>image(field,e,i)));p.append(label(t("creator."+field),text),gallery,uploader(field));}return p;}
 function review(){const v=session.state.review,p=n("div","","stack");
@@ -242,7 +251,7 @@ function render(){
   if(session.state.pending){root.append(panel(t("ui.pending"),b(t("ui.retry_operation"),async()=>{await assertOwner();await session.retry();await uploadAll();},dispatching||session.state.busy)));return;}
   const keys=stages(),key=keys[step];
   const nav=n("nav","","creator-steps");keys.forEach((k,i)=>nav.append(b(t(k),()=>go(i),blocked()||!c()&&i>0,step===i)));
-  const body=key==="creator.rules"?rules():key==="builder.species"?originStage("species"):key==="builder.variant"?originStage("variant"):key==="builder.background"?originStage("background"):key==="builder.class"?classOptions():key==="creator.scores"?stats():key==="creator.personal"?personal():review();
+  const body=key==="creator.rules"?rules():key==="builder.species"?originStage("species"):key==="builder.variant"?originStage("variant"):key==="builder.background"?originStage("background"):key==="builder.class"?classOptions():key==="builder.subclass"?subclassStage():key==="creator.scores"?stats():key==="creator.personal"?personal():review();
   const back=b(t("app.back"),()=>go(step-1),blocked()||step===0),next=b(t("creator.next"),()=>go(step+1),blocked()||!stageValid(step)||step===keys.length-1);next.id="creator-next";next.className="primary";
   const form=panel(t(key),body,row(back,n("small",(step+1)+"/"+keys.length),next));
   const sum=a(n("section","","panel creator-summary"),n("h2",t("creator.draft")),a(n("div","","creator-summary-body"),summaryPanel()));

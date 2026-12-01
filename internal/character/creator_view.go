@@ -72,15 +72,21 @@ type CreatorOrigin struct {
 }
 
 type CreatorClass struct {
-	ID           string               `json:"id"`
-	HitDie       int                  `json:"hitDie"`
-	Skills       []check.Skill        `json:"skills"`
-	SkillCount   int                  `json:"skillCount"`
-	Styles       []string             `json:"styles"`
-	MasteryCount int                  `json:"masteryCount"`
-	Features     []string             `json:"features"`
-	Wizard       *CreatorWizardLimits `json:"wizard,omitempty"`
-	SourceID     string               `json:"sourceId"`
+	ID              string               `json:"id"`
+	HitDie          int                  `json:"hitDie"`
+	Skills          []check.Skill        `json:"skills"`
+	SkillCount      int                  `json:"skillCount"`
+	Styles          []string             `json:"styles"`
+	MasteryCount    int                  `json:"masteryCount"`
+	Features        []string             `json:"features"`
+	Wizard          *CreatorWizardLimits `json:"wizard,omitempty"`
+	SourceID        string               `json:"sourceId"`
+	FirstSubclasses []string             `json:"firstSubclasses"`
+	Manual          bool                 `json:"manual"`
+	GoldDice        int                  `json:"goldDice"`
+	GoldMultiplier  int                  `json:"goldMultiplier"`
+	GoldPackage     string               `json:"goldPackage"`
+	GoldGP          int64                `json:"goldGp"`
 }
 
 type CreatorWizardLimits struct {
@@ -166,7 +172,23 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 		return CreatorCatalog{}, err
 	}
 	for _, def := range defs {
-		row := CreatorClass{ID: def.ID, HitDie: def.HitDie, SourceID: source.ID}
+		row := CreatorClass{ID: def.ID, HitDie: def.HitDie, SourceID: source.ID, Manual: progression.ManualClass(def.ID)}
+		row.GoldDice, row.GoldMultiplier, row.GoldGP, err = classStartingGold(def.ID)
+		if err != nil {
+			return CreatorCatalog{}, err
+		}
+		row.GoldPackage = "gold"
+		if profile.Edition == ruleset.DnD2024 {
+			row.GoldPackage = "b"
+			if def.ID == "fighter" {
+				row.GoldPackage = "c"
+			}
+		}
+		firstStep := progression.Step{ClassID: def.ID, HPMode: "first"}
+		if def.SubclassLevel == 1 {
+			row.FirstSubclasses = slices.Clone(def.Subclasses)
+			firstStep.SubclassID = def.Subclasses[0]
+		}
 		row.Skills, err = progression.StarterSkillOptions(profile, def.ID)
 		if err != nil {
 			return CreatorCatalog{}, err
@@ -177,13 +199,13 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 		}
 		first, err := progression.Resolve(ability.Scores{STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10}, progression.Selection{
 			Profile: profile, CatalogID: "srd-progression", Version: "v1", AllowMulticlass: true,
-			Steps: []progression.Step{{ClassID: def.ID, HPMode: "first"}},
+			Steps: []progression.Step{firstStep},
 		})
 		if err != nil {
 			return CreatorCatalog{}, err
 		}
 		for _, f := range first.Features {
-			if f.ClassLevel == 1 {
+			if f.ClassLevel == 1 && f.SubclassID == "" {
 				row.Features = append(row.Features, f.ID)
 			}
 		}

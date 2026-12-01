@@ -109,6 +109,7 @@
     "creator.incomplete_core": "Complete the required origin, class and ability choices before calculating the server preview.",
     "creator.load_quotas": "Calculate spell choices",
     "creator.magic_initiate": "Magic Initiate",
+    "creator.manual_class": "HP, skills, training and slot capacity are calculated. Class-specific spells, choices and actions not yet automated must be handled manually.",
     "creator.manual_origin_spell": "Manual racial spell; not yet in automated cast list",
     "creator.mastery": "Weapon mastery",
     "creator.method_array": "Standard array",
