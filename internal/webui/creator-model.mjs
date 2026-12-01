@@ -21,27 +21,29 @@ export function originGrants(catalog,d){
 }
 // Exclude languages already supplied by other choices or fixed origin grants.
 export function originChoiceOptions(catalog,d,origin,group){
-  if(d.edition!=="2014")return list(group.options);
+  const unique=g=>g.kind==="skill"||d.edition==="2014"&&g.kind==="language";
+  const key=g=>g.kind+":"+g.target;
   const known=new Set();
   for(const o of selectedOrigins(catalog,d)){
-    for(const g of list(o.grants))if(g.kind==="language")known.add(g.target);
+    for(const g of list(o.grants))if(unique(g))known.add(key(g));
     for(const other of list(o.choices)){
       if(o.id===origin.id&&other.id===group.id)continue;
-      for(const g of list(other.options))if(g.kind==="language"&&list(d.originChoices[o.id]?.[other.id]).includes(g.id))known.add(g.target);
+      for(const g of list(other.options))if(unique(g)&&list(d.originChoices[o.id]?.[other.id]).includes(g.id))known.add(key(g));
     }
   }
-  return list(group.options).filter(g=>g.kind!=="language"||!known.has(g.target));
+  return list(group.options).filter(g=>!unique(g)||!known.has(key(g)));
 }
 export function pruneOriginLanguages(catalog,d){
-  if(d.edition!=="2014")return;
-  const known=new Set(selectedOrigins(catalog,d).flatMap(o=>list(o.grants)).filter(g=>g.kind==="language").map(g=>g.target));
+  const unique=g=>g.kind==="skill"||d.edition==="2014"&&g.kind==="language";
+  const key=g=>g.kind+":"+g.target;
+  const known=new Set(selectedOrigins(catalog,d).flatMap(o=>list(o.grants)).filter(unique).map(key));
   for(const o of selectedOrigins(catalog,d))for(const group of list(o.choices)){
     const picks=d.originChoices[o.id]?.[group.id];if(!Array.isArray(picks))continue;
     d.originChoices[o.id][group.id]=picks.filter(id=>{
       const g=list(group.options).find(x=>x.id===id);
-      if(g?.kind!=="language")return true;
-      if(known.has(g.target))return false;
-      known.add(g.target);return true;
+      if(!g||!unique(g))return true;
+      if(known.has(key(g)))return false;
+      known.add(key(g));return true;
     });
   }
 }
@@ -49,6 +51,7 @@ export const fixedSkills=(catalog,d)=>[...new Set(originGrants(catalog,d).filter
 export function abilitySources(catalog,d,stat){
   return selectedOrigins(catalog,d).flatMap(o=>{
     const fixed=list(o.fixedAsi).filter(x=>x.stat===stat).map(x=>({origin:o,amount:x.amount}));
+    for(const g of list(o.choices))for(const p of list(g.options))if(p.kind==="ability-increase"&&p.target===stat&&list(d.originChoices[o.id]?.[g.id]).includes(p.id))fixed.push({origin:o,amount:p.value});
     if(o.kind==="background"&&list(o.allowedAsi).includes(stat)&&Number(d.asi[stat]))fixed.push({origin:o,amount:Number(d.asi[stat])});
     return fixed;
   });

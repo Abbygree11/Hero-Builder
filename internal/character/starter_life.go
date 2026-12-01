@@ -103,12 +103,16 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 			// Optional, only on an otherwise nonfatal transition from
 			// positive HP to zero. Never negate instant death or spend a
 			// resource on damage fully absorbed by temporary HP.
-			if life.Status != health.ActiveLife || r.Life.Status != health.UnstableLife || r.Life.HP.Current != 0 || s.Remaining[RelentlessEndurancePoolID] != 1 {
+			poolID := RelentlessEndurancePoolID
+			if next.Profile.Edition == "2024" {
+				poolID = OrcEndurancePoolID
+			}
+			if life.Status != health.ActiveLife || r.Life.Status != health.UnstableLife || r.Life.HP.Current != 0 || s.Remaining[poolID] != 1 {
 				return Document{}, fmt.Errorf("Relentless Endurance unavailable for this damage")
 			}
 			r.Life.HP.Current = 1
 			r.Life.Status = health.ActiveLife
-			s.Remaining[RelentlessEndurancePoolID] = 0
+			s.Remaining[poolID] = 0
 		}
 		life = r.Life
 	case c.Healing != nil:

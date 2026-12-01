@@ -93,6 +93,11 @@ func weaponTraining(p ProgressionPreview, w weapon.Definition) []string {
 			}
 		}
 	}
+	for _, e := range p.Origin.Entitlements {
+		if e.Grant.Kind == origin.Proficiency && e.Grant.Target == w.ID && !slices.Contains(sources, e.SourceID) {
+			sources = append(sources, e.SourceID)
+		}
+	}
 	// The pinned 2014 origin catalog already grants this feature. Resolve
 	// its weapon entitlement without importing it into the 2024 definition.
 	if p.Progression.Profile.Edition == ruleset.DnD2014 {

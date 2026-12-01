@@ -23,19 +23,20 @@ const (
 type GrantKind string
 
 const (
-	Skill       GrantKind = "skill"
-	Tool        GrantKind = "tool"
-	Language    GrantKind = "language"
-	Proficiency GrantKind = "proficiency"
-	Movement    GrantKind = "movement"
-	Sense       GrantKind = "sense"
-	Resistance  GrantKind = "resistance"
-	Size        GrantKind = "size"
-	Feature     GrantKind = "feature"
-	Feat        GrantKind = "feat"
-	Spell       GrantKind = "spell"
-	Action      GrantKind = "action"
-	Resource    GrantKind = "resource"
+	Skill           GrantKind = "skill"
+	Tool            GrantKind = "tool"
+	Language        GrantKind = "language"
+	Proficiency     GrantKind = "proficiency"
+	Movement        GrantKind = "movement"
+	Sense           GrantKind = "sense"
+	Resistance      GrantKind = "resistance"
+	Size            GrantKind = "size"
+	Feature         GrantKind = "feature"
+	Feat            GrantKind = "feat"
+	Spell           GrantKind = "spell"
+	Action          GrantKind = "action"
+	Resource        GrantKind = "resource"
+	AbilityIncrease GrantKind = "ability-increase"
 )
 
 // Grant describes an entitlement. Movement/sense values are feet, not
@@ -131,6 +132,10 @@ func validateGrant(g Grant) error {
 		return fmt.Errorf("invalid origin grant")
 	}
 	switch g.Kind {
+	case AbilityIncrease:
+		if stat(effect.Stat(g.Target)) && g.Value == 1 && g.MinLevel == 0 {
+			return nil
+		}
 	case Movement, Sense:
 		if g.Value > 0 && g.Value <= 1000000 {
 			return nil
@@ -191,6 +196,9 @@ func validateDefinition(d Definition, edition ruleset.EditionID) error {
 	add := func(g Grant) error {
 		if err := validateGrant(g); err != nil {
 			return err
+		}
+		if g.Kind == AbilityIncrease && (edition != ruleset.DnD2014 || d.Kind == Background) {
+			return fmt.Errorf("selected ability increase belongs to 2014 species")
 		}
 		if grantIDs[g.ID] {
 			return fmt.Errorf("duplicate grant ID")
@@ -300,6 +308,14 @@ func Resolve(c Catalog, s Selection, level int) (Result, error) {
 	out := Result{Profile: c.Profile, CatalogID: c.ID, CatalogVersion: c.Version}
 	used := map[string]bool{}
 	knownLanguages := map[string]bool{}
+	knownSkills := map[string]bool{}
+	for _, d := range selected {
+		for _, g := range d.Grants {
+			if g.Kind == Skill && g.MinLevel <= level {
+				knownSkills[g.Target] = true
+			}
+		}
+	}
 	if c.Profile.Edition == ruleset.DnD2014 {
 		for _, d := range selected {
 			for _, g := range d.Grants {
@@ -321,8 +337,10 @@ func Resolve(c Catalog, s Selection, level int) (Result, error) {
 		for _, a := range asi {
 			src.Effects = append(src.Effects, effect.AbilityEffect{ID: "asi-" + string(a.Stat), Stat: a.Stat, Amount: a.Amount})
 		}
-		out.Sources = append(out.Sources, src)
 		add := func(g Grant) {
+			if g.Kind == AbilityIncrease {
+				src.Effects = append(src.Effects, effect.AbilityEffect{ID: "choice-asi-" + g.Target, Stat: effect.Stat(g.Target), Amount: g.Value})
+			}
 			if g.MinLevel <= level {
 				out.Entitlements = append(out.Entitlements, Entitlement{SourceID: sid, Grant: g})
 			}
@@ -350,6 +368,12 @@ func Resolve(c Catalog, s Selection, level int) (Result, error) {
 							}
 							knownLanguages[opt.Target] = true
 						}
+						if opt.Kind == Skill && opt.MinLevel <= level {
+							if knownSkills[opt.Target] {
+								return Result{}, fmt.Errorf("skill already granted: %s", opt.Target)
+							}
+							knownSkills[opt.Target] = true
+						}
 						add(opt)
 						seen[chosen], found = true, true
 						break
@@ -360,6 +384,7 @@ func Resolve(c Catalog, s Selection, level int) (Result, error) {
 				}
 			}
 		}
+		out.Sources = append(out.Sources, src)
 	}
 	for k := range s.Choices {
 		if !used[k] {

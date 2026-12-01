@@ -78,11 +78,12 @@ async function go(i){
   if(keys[step]==="creator.review"&&coreValid(c(),d())){await assertOwner();await session.preview();}
 }
 const signed=v=>(v>=0?"+":"")+v;
-function grantTitle(g){return term(g.kind,g.target,g.target);}
+function grantTitle(g){return g.kind==="ability-increase"?term("ability",g.target)+" "+signed(g.value):term(g.kind,g.target,g.target);}
+function grantDetail(g){const detail=loc.content(c().profile,"hb-sheet-terms","v1",g.kind,g.target,"description","");return [t("creator.grant_"+g.kind),g.kind==="spell"?t("creator.manual_origin_spell"):"",g.value&&g.kind!=="ability-increase"?String(g.value):"",detail].filter(Boolean).join(" · ");}
 function gainCard(title,description=""){return a(n("div","","creator-gain"),n("strong",title),n("small",description));}
 function originGains(o){
   return [...list(o.fixedAsi).map(x=>gainCard(term("ability",x.stat),signed(x.amount))),
-    ...list(o.grants).map(g=>gainCard(grantTitle(g),t("creator.grant_"+g.kind)+(g.value?" · "+g.value:"")))];
+    ...list(o.grants).map(g=>gainCard(grantTitle(g),grantDetail(g)))];
 }
 function summaryPanel(){const p=n("div","","stack");let count=0;function line(title,v){if(v===""||v==null||Array.isArray(v)&&!v.length)return;p.append(a(n("div","","creator-line"),n("small",title),n("strong",Array.isArray(v)?v.join(", "):v)));count++;}
   line(t("creator.rules"),d().edition?"D&D 5e · "+d().edition:"");line(t("builder.name"),d().name.trim());
@@ -114,8 +115,9 @@ function originStage(kind){
     for(const group of list(o.choices)){
       const names=originChoiceOptions(c(),d(),o,group).map(g=>[g.id,g.kind==="feature"&&group.id==="equipment"?t("creator.origin_equipment_"+g.id):grantTitle(g)]);
       p.append(checks(originName(o)+" · "+t("creator.group_"+group.id),names,list(d().originChoices[o.id]?.[group.id]),group.count,(x,v)=>{
-        x.originChoices[o.id]??={};x.originChoices[o.id][group.id]=v;x.skills=x.skills.filter(skill=>!fixedSkills(c(),x).includes(skill));
+        x.originChoices[o.id]??={};x.originChoices[o.id][group.id]=v;pruneOriginLanguages(c(),x);x.skills=x.skills.filter(skill=>!fixedSkills(c(),x).includes(skill));x.prepared=[];
       }));
+      for(const g of list(group.options).filter(g=>list(d().originChoices[o.id]?.[group.id]).includes(g.id)))p.append(gainCard(grantTitle(g),grantDetail(g)));
     }
     const allowed=list(o.allowedAsi);
     if(allowed.length){
