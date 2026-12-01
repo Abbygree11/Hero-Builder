@@ -215,3 +215,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 ### HB-013R3G — применение боевых эффектов
 - Typed damage defenses, ordinary zero-HP transitions, lifecycle-based Sap/Slow/Vex, target HP/Graze, Topple/prone and confirmed Push in one trusted owned attack candidate. No persistent encounter transaction or profile activation.
+
+### План локализации RU/EN
+- Зафиксировано требование переключения языка интерфейса и всего встроенного игрового контента, изоляция переводов по профилям, собственный глоссарий D&D и лицензированные переводы. Реализация запланирована до первого рабочего UI и по мере выпуска контента.
