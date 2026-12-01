@@ -39,6 +39,7 @@ type Selection struct {
 	Version         string
 	AllowMulticlass bool
 	Steps           []Step
+	MasteryChanges  []MasteryChange
 }
 
 type Definition struct {
@@ -164,6 +165,17 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 	if len(s.Steps) < 1 || len(s.Steps) > 20 {
 		return Result{}, fmt.Errorf("invalid progression length")
 	}
+	if len(s.MasteryChanges) > MaxMasteryChanges {
+		return Result{}, fmt.Errorf("too many mastery changes")
+	}
+	last := 0
+	for _, c := range s.MasteryChanges {
+		if c.AfterLevel < 1 || c.AfterLevel < last || c.AfterLevel > len(s.Steps) {
+			return Result{}, fmt.Errorf("invalid mastery change chronology")
+		}
+		last = c.AfterLevel
+	}
+	changeIndex := 0
 	defs := map[string]Definition{}
 	for _, d := range definitions {
 		defs[d.ID] = d
@@ -260,6 +272,12 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 			return Result{}, err
 		}
 		out.Scores = resolved.Scores
+		for changeIndex < len(s.MasteryChanges) && s.MasteryChanges[changeIndex].AfterLevel == i+1 {
+			if err := applyMasteryChange(&out, s.MasteryChanges[changeIndex]); err != nil {
+				return Result{}, err
+			}
+			changeIndex++
+		}
 	}
 	adjustment := 0
 	if tough {

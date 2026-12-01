@@ -99,3 +99,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - Fighting styles: поддержаны выборы SRD и Defense; остальные эффекты пока rule references. Replacement 2024 ограничен первоначальным Fighter grant; опциональные источники 2014, полный PHB и Homebrew styles отдельно. Custom armor category 2024 требует явной политики; не выдавать автоматический бонус. BuilderDraft не хранит фактическую экипировку, полноценный item/attack integration и persistence открыты.
 
 - Weapon Mastery: acquisition и профильное разрешение свойства, без применения эффекта. Нужен trusted long-rest replacement одного вида и сохранение фактического выбора отдельно от истории, Tactical Master, attack/item context, proficiency, ammunition/handedness и ledger; каталог частичный. См. ../modules/starter-weapons.md.
+
+- Weapon Mastery long-rest replacement теперь реализован в trusted checkpoint. Остались rest idempotency/drills/time и persistence в основном Store, Tactical Master, фактические эффекты и item ownership. Journal bound 512 plus document size — технический предел промежуточного формата; долговременная история требует дальнейшей модели.

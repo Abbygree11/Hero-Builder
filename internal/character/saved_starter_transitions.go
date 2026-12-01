@@ -9,6 +9,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/rest"
 )
@@ -154,14 +155,21 @@ func CastSavedStarterSpell(saved SavedStarterBuild, turn action.State, accessID,
 	return SavedStarterCastResult{Build: build, Turn: next, Option: option}, nil
 }
 
-// ConfirmedStarterRest describes an already confirmed eligible completed
-// rest, not permission to rest or a client request to refill balances.
+// WeaponMasteryReplacement selects one acquired weapon kind to exchange.
+type WeaponMasteryReplacement struct {
+	From string
+	To   string
+}
+
+// ConfirmedStarterRest allows at most one mastery replacement per confirmed
+// rest. Eligibility, drills and protection against replay belong to the caller.
 type ConfirmedStarterRest struct {
 	Event       resource.Event
 	Rolls       []rest.HitDieRoll
 	Inputs      map[string]resource.RecoveryInput
 	Allocation  map[string]int64
 	Preparation *magic.WizardPreparation
+	Mastery     *WeaponMasteryReplacement
 }
 
 type SavedStarterRestResult struct {
@@ -190,6 +198,19 @@ func CompleteSavedStarterRest(saved SavedStarterBuild, completed ConfirmedStarte
 			return SavedStarterRestResult{}, err
 		}
 		d.Choices.Wizard = &choices
+	}
+	if completed.Mastery != nil {
+		if completed.Event != resource.LongRest {
+			return SavedStarterRestResult{}, fmt.Errorf("weapon mastery replacement requires long rest")
+		}
+		d.Progression.MasteryChanges = append(slices.Clone(d.Progression.MasteryChanges), progression.MasteryChange{
+			AfterLevel: len(d.Progression.Steps),
+			From:       completed.Mastery.From,
+			To:         completed.Mastery.To,
+		})
+		if _, err := PreviewBuilderDraft(d); err != nil {
+			return SavedStarterRestResult{}, err
+		}
 	}
 	policy, err := rest.PolicyForProfile(d.Progression.Profile)
 	if err != nil {

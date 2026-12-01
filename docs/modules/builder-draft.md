@@ -13,3 +13,5 @@ R3G: необязательный scholar в BuilderLevel сохраняет в�
 R3G: необязательные fightingStyle / replaceFightingStyle в BuilderLevel сохраняют приобретение и замену в истории. Отсутствие поля допускает прежний незавершенный draft; выбор проверяется по профилю и фактическому class level. Старые шаги не переписываются.
 
 R3G: необязательный weaponMastery в BuilderLevel сохраняет только новые приобретения в истории уровня fighter 2024; progression v1 закрепляет srd-weapons/v1. Пропущенный выбор остается диагностикой. См. starter-weapons.md.
+
+R3G: optional progression.masteryChanges — журнал фактических изменений mastery после долгого отдыха, отдельно от Steps, с character level и From/To. Replay в хронологическом порядке, не производный список. Черновик не доказывает разрешение на отдых/изменения; trusted переходы и будущий Store проверяют их.
