@@ -1,7 +1,7 @@
 import {createLocalizer,loadBundles} from "/api/i18n/v1/client.mjs";
 import {paletteFor,readTheme} from "./theme.mjs";
 import {request,APIError,integer} from "./controller.mjs";
-import {STATS,ARRAY,POINTS,pointCost,blankCreator,selectedOrigins,selectedClass,fixedSkills,originGrants,abilitySources,abilityTotal,creatorStages,catalogSourceGroups,filterByCatalogSelection,wizardLimits,magicList,originValid,coreValid,createCreatorSession} from "./creator-model.mjs";
+import {STATS,ARRAY,POINTS,pointCost,blankCreator,selectedOrigins,selectedClass,fixedSkills,originGrants,originChoiceOptions,pruneOriginLanguages,abilitySources,abilityTotal,creatorStages,catalogSourceGroups,filterByCatalogSelection,wizardLimits,magicList,originValid,coreValid,createCreatorSession} from "./creator-model.mjs";
 import {createMediaController,MAX_IMAGE_BYTES} from "./media-controller.mjs";
 const $=id=>document.getElementById(id);
 let storage;try{storage=localStorage;}catch{}
@@ -67,6 +67,7 @@ function selectOrigin(key,id){edit(x=>{
   x[key]=id;
   if(key==="species"){delete x.originChoices[x.variant];x.variant="";}
   if(key==="background"){x.asi={};x.initiateAbility="";x.initiateCantrips=[];x.initiateSpell="";}
+  pruneOriginLanguages(c(),x);
   x.skills=x.skills.filter(skill=>!fixedSkills(c(),x).includes(skill));
   x.prepared=[];wizard=null;
 });}
@@ -111,7 +112,7 @@ function originStage(kind){
   if(o){
     p.append(n("h3",t("creator.received")),...originGains(o));
     for(const group of list(o.choices)){
-      const names=group.options.map(g=>[g.id,g.kind==="feature"&&group.id==="equipment"?t("creator.origin_equipment_"+g.id):grantTitle(g)]);
+      const names=originChoiceOptions(c(),d(),o,group).map(g=>[g.id,g.kind==="feature"&&group.id==="equipment"?t("creator.origin_equipment_"+g.id):grantTitle(g)]);
       p.append(checks(originName(o)+" · "+t("creator.group_"+group.id),names,list(d().originChoices[o.id]?.[group.id]),group.count,(x,v)=>{
         x.originChoices[o.id]??={};x.originChoices[o.id][group.id]=v;x.skills=x.skills.filter(skill=>!fixedSkills(c(),x).includes(skill));
       }));

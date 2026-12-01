@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {blankCreator,creatorPayload,createCreatorSession,scoresValid,creatorStages,abilityTotal,fixedSkills,filterBySource,catalogSources,catalogSourceGroups,filterByCatalogSelection} from "./creator-model.mjs";
+import {blankCreator,creatorPayload,createCreatorSession,scoresValid,creatorStages,abilityTotal,fixedSkills,filterBySource,catalogSources,catalogSourceGroups,filterByCatalogSelection,originChoiceOptions,pruneOriginLanguages,originValid} from "./creator-model.mjs";
 const profile={systemId:"dnd5e",editionId:"2014",rulesetVersion:"v1"};
 const catalog={version:1,coverage:"starter_partial",profile,originVersion:"v1",wizardSpellVersion:"v2",origins:[
   {id:"dwarf",kind:"species",requiresVariant:true,choices:[{id:"artisan-tool",count:1,options:[{id:"mason"}]}]},
@@ -70,4 +70,18 @@ test("one source selector groups different books without conflating worlds or da
   assert.deepEqual(filterByCatalogSelection(c,items,"source:ps-b").map(x=>x.id),["b"]);
   assert.deepEqual(filterByCatalogSelection(c,items,"group:homebrew"),[]);
   assert.deepEqual(filterByCatalogSelection(c,items).map(x=>x.id),items.map(x=>x.id));
+});
+
+test("race and background language choices do not duplicate fixed or selected grants",()=>{
+  const c=structuredClone(catalog),d=blankCreator();fill(d);d.edition="2014";
+  const langs=["elvish","dwarvish","gnomish","orc"].map(id=>({id,kind:"language",target:id}));
+  const human={id:"human",kind:"species",grants:[{kind:"language",target:"common"}],choices:[{id:"languages",count:1,options:langs}]};
+  const bg=c.origins.find(o=>o.id==="acolyte");bg.choices[0].options=langs;
+  c.origins.push(human);d.species="human";d.variant="";d.originChoices={human:{languages:["elvish"]},acolyte:{languages:["elvish","gnomish"]}};
+  assert.equal(originValid(c,d),false);
+  pruneOriginLanguages(c,d);
+  assert.deepEqual(d.originChoices.acolyte.languages,["gnomish"]);
+  assert.deepEqual(originChoiceOptions(c,d,bg,bg.choices[0]).map(x=>x.id),["dwarvish","gnomish","orc"]);
+  d.originChoices.acolyte.languages.push("orc");assert.equal(originValid(c,d),true);
+  assert.ok(!creatorStages(c,d).includes("builder.variant"));
 });

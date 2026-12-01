@@ -115,6 +115,7 @@
     "creator.origin_asi": "Background ability increases (+2/+1 or +1/+1/+1)",
     "creator.origin_equipment_gold": "Starting money",
     "creator.origin_equipment_package": "Background equipment",
+    "creator.origin_traits": "Origin traits",
     "creator.personal": "Personal details",
     "creator.photos_pending": "Images still to upload: {count}",
     "creator.point_budget": "Points spent: {value}/27",

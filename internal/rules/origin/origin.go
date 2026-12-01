@@ -299,6 +299,16 @@ func Resolve(c Catalog, s Selection, level int) (Result, error) {
 	}
 	out := Result{Profile: c.Profile, CatalogID: c.ID, CatalogVersion: c.Version}
 	used := map[string]bool{}
+	knownLanguages := map[string]bool{}
+	if c.Profile.Edition == ruleset.DnD2014 {
+		for _, d := range selected {
+			for _, g := range d.Grants {
+				if g.Kind == Language && g.MinLevel <= level {
+					knownLanguages[g.Target] = true
+				}
+			}
+		}
+	}
 	for _, d := range selected {
 		used[d.ID] = true
 		sid := "origin:" + c.ID + ":" + c.Version + ":" + d.ID
@@ -334,6 +344,12 @@ func Resolve(c Catalog, s Selection, level int) (Result, error) {
 				found := false
 				for _, opt := range group.Options {
 					if opt.ID == chosen && !seen[chosen] {
+						if c.Profile.Edition == ruleset.DnD2014 && opt.Kind == Language && opt.MinLevel <= level {
+							if knownLanguages[opt.Target] {
+								return Result{}, fmt.Errorf("language already granted: %s", opt.Target)
+							}
+							knownLanguages[opt.Target] = true
+						}
 						add(opt)
 						seen[chosen], found = true, true
 						break

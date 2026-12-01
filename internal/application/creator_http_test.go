@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -203,5 +204,48 @@ func TestCreatorHTTP(t *testing.T) {
 		}
 		call("GET", sheet, "", "", first, 200, `"notes":"Quest"`)
 		call("GET", sheet, "", "", second, 404, "not_found")
+	}
+}
+
+func TestExpandedOriginCreator(t *testing.T) {
+	for _, tc := range []struct {
+		edition ruleset.EditionID
+		species string
+		variant string
+		speed   int
+	}{
+		{ruleset.DnD2014, "human", "", 30},
+		{ruleset.DnD2014, "halfling", "lightfoot-halfling", 25},
+		{ruleset.DnD2014, "half-orc", "", 30},
+		{ruleset.DnD2024, "halfling", "", 30},
+	} {
+		d := completeApplicationDraft(tc.edition)
+		s := &d.Origin.Selection
+		s.SpeciesID, s.VariantID = tc.species, tc.variant
+		delete(s.Choices, "dwarf")
+		if tc.species == "human" {
+			s.Choices["human"] = map[string][]string{"languages": {"giant"}}
+		}
+		service := New(NewMemoryStore())
+		req := creatorRequest{ID: "expanded-hero", Name: "Expanded hero", OperationID: "create", Draft: d}
+		v, _, err := character.PrepareCreator(req.ID, req.Name, d, req.Personal)
+		if err != nil || !v.Ready || v.Candidate == nil {
+			t.Fatal("not ready", tc, v, err)
+		}
+		created, err := service.createReadyStarter(context.Background(), "owner", req)
+		if err != nil {
+			t.Fatal(tc, err)
+		}
+		loaded, err := service.LoadStarterForVerification(context.Background(), "owner", req.ID)
+		if err != nil {
+			t.Fatal(tc, err)
+		}
+		sheet, err := character.ProjectStarterSheet(loaded.Document, loaded.Revision)
+		if err != nil || !reflect.DeepEqual(*v.Candidate, sheet) || created.Revision != loaded.Revision || sheet.Origin.SpeciesID != tc.species || sheet.BaseSpeed == nil || int(*sheet.BaseSpeed) != tc.speed {
+			t.Fatal("wrong persisted projection", tc, err)
+		}
+		if !slices.ContainsFunc(sheet.Origin.Grants, func(g character.SheetOriginGrant) bool { return g.Kind == "size" }) {
+			t.Fatal("origin grants not projected", tc)
+		}
 	}
 }
