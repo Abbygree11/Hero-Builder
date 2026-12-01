@@ -71,3 +71,5 @@ jobs:
         run: docker compose config --quiet
       - name: Build local application image
         run: docker compose build app
+      - name: Verify installed compendium and offline image contents
+        run: docker run --rm --network none --entrypoint /usr/local/bin/compendium-sync herobuilder-local:dev -dir /opt/hb/compendium -verify
