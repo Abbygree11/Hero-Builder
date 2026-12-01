@@ -85,3 +85,68 @@ func TestRejectRaster(t *testing.T) {
 		t.Fatal("encoded output bound", err)
 	}
 }
+
+func TestRasterCompressionProfiles(t *testing.T) {
+	// Deterministic high-detail photographic proxy, not a real photo corpus.
+	img := image.NewNRGBA(image.Rect(0, 0, 2304, 1152))
+	for y := 0; y < 1152; y++ {
+		for x := 0; x < 2304; x++ {
+			img.SetNRGBA(x, y, color.NRGBA{R: uint8(x/9 + y%19), G: uint8(y/5 + x%31), B: uint8((x+y)/12 + (x*y)%37), A: 255})
+		}
+	}
+	var raw bytes.Buffer
+	if err := jpeg.Encode(&raw, img, &jpeg.Options{Quality: 95}); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		side   int
+		height int
+	}{{PortraitSide, 512}, {AttachmentSide, 1024}} {
+		r, err := NormalizeRasterFor(raw.Bytes(), tc.side)
+		if err != nil || r.Width != tc.side || r.Height != tc.height || r.MIME != "image/jpeg" {
+			t.Fatal("wrong compression profile", r.Width, r.Height, err)
+		}
+		if len(r.Bytes) >= raw.Len() {
+			t.Fatal("fixture did not compress", raw.Len(), len(r.Bytes))
+		}
+		t.Logf("synthetic JPEG %d -> %d bytes, %dx%d", raw.Len(), len(r.Bytes), r.Width, r.Height)
+	}
+	if w, h := fittedSize(1, 4096, PortraitSide); w != 1 || h != 1024 {
+		t.Fatal("extreme aspect ratio", w, h)
+	}
+	if w, h := fittedSize(9, 7, PortraitSide); w != 9 || h != 7 {
+		t.Fatal("upscaled small image", w, h)
+	}
+}
+
+func TestAreaFitPreservesAlpha(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(4, 8, 6, 9))
+	img.SetNRGBA(4, 8, color.NRGBA{R: 255, A: 255})
+	img.SetNRGBA(5, 8, color.NRGBA{B: 255, A: 0})
+	out := fitRaster(img, 1)
+	p := out.NRGBAAt(0, 0)
+	if p.R < 254 || p.G != 0 || p.B != 0 || p.A < 127 || p.A > 128 {
+		t.Fatal("incorrect premultiplied area reduction", p)
+	}
+	img = image.NewNRGBA(image.Rect(0, 0, 1026, 513))
+	for y := 0; y < 513; y++ {
+		for x := 0; x < 1026; x++ {
+			img.SetNRGBA(x, y, color.NRGBA{R: 180, G: 90, B: 30, A: 128})
+		}
+	}
+	var raw bytes.Buffer
+	if err := png.Encode(&raw, img); err != nil {
+		t.Fatal(err)
+	}
+	r, err := NormalizeRasterFor(raw.Bytes(), PortraitSide)
+	if err != nil || r.MIME != "image/png" || r.Width != 1024 || r.Height != 512 {
+		t.Fatal("PNG profile", err)
+	}
+	decoded, err := png.Decode(bytes.NewReader(r.Bytes))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := color.NRGBAModel.Convert(decoded.At(0, 0)).(color.NRGBA); p.A != 128 || p.R < 178 || p.R > 181 {
+		t.Fatal("PNG alpha/color lost", p)
+	}
+}

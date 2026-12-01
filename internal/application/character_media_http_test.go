@@ -87,14 +87,14 @@ func TestCharacterMediaHTTP(t *testing.T) {
 	w := call("GET", root, "", "", "", "", nil, first)
 	check(w, 200)
 	var v MediaManifest
-	if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil || v.Revision != "1" || len(v.Assets) != 1 {
+	if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil || v.OwnerID != owner || v.Revision != "1" || len(v.Assets) != 1 {
 		t.Fatal(v, err)
 	}
 	asset := root + "/assets/" + v.Assets[0].ID
 	check(call("GET", asset, "", "", "", "", nil, second), 404)
 	w = call("GET", asset, "", "", "", "", nil, first)
 	check(w, 200)
-	if w.Header().Get("Content-Type") != "image/png" || w.Header().Get("X-Content-Type-Options") != "nosniff" || w.Header().Get("Cross-Origin-Resource-Policy") != "same-origin" {
+	if w.Header().Get("X-HB-Media-Owner") != owner || w.Header().Get("Content-Type") != "image/png" || w.Header().Get("X-Content-Type-Options") != "nosniff" || w.Header().Get("Cross-Origin-Resource-Policy") != "same-origin" {
 		t.Fatal("unsafe image headers")
 	}
 	if _, err := media.NormalizeRaster(w.Body.Bytes()); err != nil {

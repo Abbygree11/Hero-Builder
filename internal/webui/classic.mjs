@@ -1,12 +1,14 @@
 import {createLocalizer,loadBundles} from "/api/i18n/v1/client.mjs";
 import {paletteFor,readTheme,saveTheme,defaultCustom} from "./theme.mjs";
-import {createMediaController,assetURL,MAX_IMAGE_BYTES} from "./media-controller.mjs";
+import {createMediaController,MAX_IMAGE_BYTES} from "./media-controller.mjs";
+import {createMediaCache,createCachedImages} from "./media-cache.mjs";
 import {createController,request,APIError,decimal,integer,parseFaces,nextSequence} from "./controller.mjs";
 import {canBookkeep,acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload,advancementLevel,advancementPayload} from "./sheet-inputs.mjs";
 
 const $ = id => document.getElementById(id);
 let storage;
 try { storage = localStorage; } catch { storage = undefined; }
+let sessionOwner="", authEpoch=0;
 let loc, signedIn = false, message = null, dialogAction = null, activeTab = "features", spellQuery = "", spellFilter = "all", searchCharacter = "";
 let theme=readTheme(storage);
 const list = value => Array.isArray(value) ? value : [];
@@ -39,12 +41,21 @@ async function perform(fn) {
   try { await fn(); } catch (err) { message=err; }
   render();
 }
-const mediaController=createMediaController({fetcher:fetch.bind(window),changed:()=>render()});
+let idb;try{idb=window.indexedDB;}catch{}
+const imageCache=createCachedImages({cache:createMediaCache(idb),fetcher:fetch.bind(window),changed:()=>render()});
+const mediaController=createMediaController({fetcher:fetch.bind(window),changed:()=>{syncImages();render();}});
 let mediaNeedsRefresh=true,portraitPreviewURL="";
-const controller=createController({fetcher:fetch.bind(window),changed:()=>{syncMedia();render();}});
+const controller=createController({fetcher:fetch.bind(window),changed:()=>{syncMedia();syncImages();render();}});
+function syncImages(){
+  const game=controller.state,m=mediaController.state;
+  if(!signedIn||!game.sheet||m.stale||m.id!==game.sheet.id||m.manifest?.ownerId!==sessionOwner){imageCache.reset();return;}
+  imageCache.activate(sessionOwner,m.id,m.manifest);
+  const asset=m.manifest.assets.find(a=>a.section==="portrait"&&a.position===0);
+  if(asset)imageCache.load(asset.id);
+}
 function syncMedia(){
   const game=controller.state,m=mediaController.state;
-  if(!game.sheet){
+  if(!game.sheet||!signedIn){
     mediaNeedsRefresh=true;
     if(!game.busy&&m.id&&!m.busy&&!m.pending)mediaController.clear();
     return;
@@ -553,11 +564,11 @@ for(const key of ["bg","surface","text","accent"])$("theme-"+key).addEventListen
 $("theme-reset").addEventListener("click",()=>{theme.custom=defaultCustom();setThemeInputs();updateTheme(true);});
 function portraitAsset(s){
   const m=mediaController.state;
-  return m.id===s.id?list(m.manifest?.assets).find(a=>a.section==="portrait"&&a.position===0):null;
+  return signedIn&&!m.stale&&m.id===s.id&&m.manifest?.ownerId===sessionOwner?list(m.manifest.assets).find(a=>a.section==="portrait"&&a.position===0):null;
 }
 function portraitDialog(s){
   const m=mediaController.state;
-  if(m.id!==s.id||m.busy||m.pending||m.stale||!m.manifest)throw new APIError("stale");
+  if(m.id!==s.id||m.busy||m.pending||m.stale||m.manifest?.ownerId!==sessionOwner)throw new APIError("stale");
   const input=node("input");input.type="file";input.name="portrait";input.accept="image/png,image/jpeg";
   const label=append(node("label","","field"),node("span",t("ui.choose_portrait")),input);
   const preview=node("img","","portrait-preview");preview.alt=t("ui.portrait_preview");preview.hidden=true;
@@ -585,9 +596,10 @@ function portraitDialog(s){
 function portraitControl(s){
   const m=mediaController.state,asset=portraitAsset(s);
   const b=node("button","","portrait");b.type="button";b.setAttribute("aria-label",t("ui.edit_portrait"));
-  b.disabled=blocked()||m.busy||!!m.pending||m.stale||m.id!==s.id||!m.manifest;
-  if(asset){
-    const img=node("img");img.src=assetURL(s.id,asset.id);img.alt=t("ui.character_portrait",{name:s.name});
+  b.disabled=blocked()||m.busy||!!m.pending||m.stale||m.id!==s.id||m.manifest?.ownerId!==sessionOwner;
+  const url=asset&&imageCache.url(asset.id);
+  if(url){
+    const img=node("img");img.src=url;img.alt=t("ui.character_portrait",{name:s.name});
     img.addEventListener("error",()=>{b.replaceChildren(node("span",s.name.slice(0,1)));},{once:true});
     b.append(img);
   }else b.append(node("span",s.name.slice(0,1)));
@@ -599,8 +611,10 @@ function portraitStatus(s){
   if(m.id!==s.id)return status;
   if(m.pending)status.append(node("p",t("ui.media_pending"),"muted"));
   else if(m.error)status.append(node("p",errorText(m.error),"muted"));
+  const asset=portraitAsset(s), imageError=asset&&imageCache.error(asset.id);
+  if(imageError)status.append(node("p",errorText(imageError),"muted"));
   if(!m.busy&&m.pending)status.append(button("ui.retry_operation",()=>mediaController.retry(),false));
-  else if(!m.busy&&m.stale)status.append(button("ui.refresh_portrait",()=>mediaController.load(s.id),false));
+  else if(!m.busy&&(m.stale||imageError))status.append(button("ui.refresh_portrait",()=>mediaController.load(s.id),false));
   return status;
 }
 function render(){
@@ -676,12 +690,41 @@ $("dialog-form").addEventListener("submit",async e=>{
 $("language").addEventListener("change",()=>{loc.setLocale($("language").value);render();});
 $("open").addEventListener("submit",e=>{e.preventDefault();if(!mediaBlocked())perform(()=>controller.load($("character-id").value.trim()));});
 $("login").addEventListener("click",()=>perform(async()=>{const result=await request(fetch,"/auth/login","{}");const url=new URL(result.url);if(url.protocol!=="https:")throw new APIError("service_unavailable");location.assign(url);}));
-$("logout").addEventListener("click",()=>perform(async()=>{if(mediaBlocked())throw new APIError("pending");await request(fetch,"/auth/logout","{}");controller.clear();signedIn=false;message=null;}));
+$("logout").addEventListener("click",()=>perform(async()=>{if(mediaBlocked())throw new APIError("pending");await request(fetch,"/auth/logout","{}");await revokeSession(true);controller.clear();message=null;}));
 window.addEventListener("beforeunload",e=>{if(controller.state.pending||mediaController.state.pending){e.preventDefault();e.returnValue="";}});
+const SESSION_SIGNAL="hb.media.session-change.v1";
+let sessionChannel;
+try{sessionChannel=new BroadcastChannel(SESSION_SIGNAL);}catch{}
+async function revokeSession(notify){
+  authEpoch++;signedIn=false;sessionOwner="";imageCache.reset();releasePortraitPreview();
+  if($("dialog").open)$("dialog").close();
+  $("fields").replaceChildren();$("dialog-feedback").textContent="";
+  render();
+  if(notify){try{storage?.setItem(SESSION_SIGNAL,crypto.randomUUID());}catch{}try{sessionChannel?.postMessage("changed");}catch{}}
+  await imageCache.purge();
+}
+window.addEventListener("storage",e=>{if(e.key===SESSION_SIGNAL)revokeSession(false);});
+if(sessionChannel)sessionChannel.onmessage=()=>revokeSession(false);
+let checkingSession=false;
+async function recheckSession(){
+  if(!signedIn||checkingSession||mediaBlocked()||controller.state.busy)return;
+  checkingSession=true;
+  const epoch=authEpoch;
+  imageCache.reset();render();
+  try{
+    const me=await request(fetch,"/auth/me");
+    if(epoch!==authEpoch)return;
+    if(me.id!==sessionOwner){await revokeSession(true);return;}
+    const sheet=controller.state.sheet;
+    if(sheet&&!mediaBlocked())await mediaController.load(sheet.id);
+  }catch(err){if(epoch===authEpoch&&(err.status===401||err.status===403))await revokeSession(true);}
+  finally{checkingSession=false;}
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")recheckSession();});
 async function boot(){
   try{
     loc=createLocalizer(await loadBundles(fetch.bind(window),storage),{storage,languages:navigator.languages,onMissing:({key})=>console.warn("Missing localization:",key)});
-    try{await request(fetch,"/auth/me");signedIn=true;}catch(err){if(err.status!==401)message=err;}
+    try{const epoch=authEpoch,me=await request(fetch,"/auth/me");if(epoch===authEpoch&&typeof me.id==="string"&&me.id){sessionOwner=me.id;await imageCache.retainOwner(me.id);if(epoch===authEpoch)signedIn=true;}}catch(err){if(err.status!==401)message=err;else await imageCache.purge();}
     render();
   }catch{ $("feedback").textContent="Language resources unavailable / Языковые ресурсы недоступны"; }
 }
