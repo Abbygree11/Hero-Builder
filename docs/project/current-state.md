@@ -185,3 +185,10 @@ PR #93: head 97ced555f4f69bc2051209b86a494d62e3d540f1, Go CI 46674353808 success
 
 ## HB-013R4F — authenticated development starter preview API
 PR #94 head 1b1a9473d5fa2e5c0b5653acb78fca615b3d175f, Go CI 46677716608 success, merge d5c5a92778c4db7d69c9c2bc80a61a4503b416b2. Added explicitly opt-in development-only HTTP preview (HB_STARTER_PREVIEW=true requires HB_DEVELOPMENT=true); no profile activation. Owner/Origin/revision/receipt, strict command DTO, own sheet and initialization, life, turn, time, spells, free and weapon/death-save rolls, inventory. Rest/advancement, contextual attack preview, structured check rolls and complete correction surface still separate. CI pending. Next complete preview contract and I18N before UI.
+
+## HB-013R4F — remaining personal preview commands
+PR #95 head b9536df24ffa83562787c40f0fd300c3ae9c4e46, Go CI 46682498008 success, merge 362808850b5b25696bbbb7a88fbb52f618d5623b. Rest and advancement strict DTO adapter, existing atomic transitions and receipt checks. Both-edition HTTP regression coverage; CI pending. Check rolls, manual resource correction and contextual weapon preview next in this group. No production activation.
+
+Personal checks select a trusted sheet row and explicit situational modifier; historic kind/ID and faces recorded, no automatic action spend. Correct existing pool remaining only, range checked by trusted build. HTTP check/correction and core tests added; contextual weapon preview still next. CI pending.
+
+Read-only contextual weapon preview returns current revision, available/reason, action cost, resolved attack bonus, advantage/disadvantage, contributions, base damage, critical threshold and normal/critical dice count; does not reserve or spend. Owner/profile/revision checked, same candidate plan as execution. All five planned extension operations now in PR #96; CI pending. Remaining scope gaps: contextual spell eligibility and broader rules/catalogs, specialized digital rolls for rests/Second Wind, attack without tracking and mastery consequences remain partial. I18N before working UI.

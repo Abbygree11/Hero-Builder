@@ -244,3 +244,9 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-013R4F: versioned StarterSheet read projection, owner-scoped internal service, actual balances, profile keys, exact decimal int64 and personal history. No public activation; CI pending.
 
 - HB-013R4F: opt-in development-only authenticated starter preview API with strict per-operation payloads, current sheet projection, receipts, life, personal action budget, rolls, cast and inventory. Ruleset status remains planned. CI pending.
+
+- HB-013R4F: confirmed short/long rest and one-level advancement preview DTOs, reused actual balances/receipts and explicit resize policies. CI pending.
+
+- HB-013R4F: personal ability/skill/save rolls with trusted modifiers and historical identity; confirmed correction of existing resource balances only.
+
+- HB-013R4F: read-only contextual weapon preview endpoint with availability reason, cost, attack/damage formula and critical dice count.
