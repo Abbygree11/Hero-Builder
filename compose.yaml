@@ -39,6 +39,7 @@ services:
       HB_DATABASE_DSN: "postgres://hb_local:hb_local_only@db:5432/hb_local?sslmode=disable"
       HB_DEVELOPMENT: "true"
       HB_STARTER_PREVIEW: "true"
+      HB_COMPENDIUM_DIR: "/opt/hb/compendium"
       HB_GOOGLE_CLIENT_ID: "${HB_GOOGLE_CLIENT_ID:?Set HB_GOOGLE_CLIENT_ID in .env}"
       HB_GOOGLE_CLIENT_SECRET: "${HB_GOOGLE_CLIENT_SECRET:?Set HB_GOOGLE_CLIENT_SECRET in .env}"
     healthcheck:

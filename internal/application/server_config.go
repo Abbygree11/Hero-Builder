@@ -18,6 +18,7 @@ type ServerConfig struct {
 	Development  bool
 
 	StarterPreview bool
+	CompendiumDir  string
 }
 
 func LoadServerConfig(getenv func(string) string) (ServerConfig, error) {
@@ -28,6 +29,7 @@ func LoadServerConfig(getenv func(string) string) (ServerConfig, error) {
 		ClientID:     getenv("HB_GOOGLE_CLIENT_ID"),
 		ClientSecret: getenv("HB_GOOGLE_CLIENT_SECRET"),
 	}
+	c.CompendiumDir = getenv("HB_COMPENDIUM_DIR")
 	if c.Addr == "" {
 		c.Addr = "127.0.0.1:8080"
 	}
@@ -52,6 +54,9 @@ func LoadServerConfig(getenv func(string) string) (ServerConfig, error) {
 }
 
 func (c ServerConfig) Validate() error {
+	if c.CompendiumDir != "" && !c.StarterPreview {
+		return fmt.Errorf("HB_COMPENDIUM_DIR requires HB_STARTER_PREVIEW=true")
+	}
 	if c.StarterPreview && !c.Development {
 		return fmt.Errorf("HB_STARTER_PREVIEW requires HB_DEVELOPMENT=true")
 	}

@@ -14,3 +14,6 @@ PostgreSQL 18 не публикует порт; данные лежат в hb_lo
 
 ## Проверки и ограничения
 CI проверяет конфигурацию Compose и сборку образа отдельно; реальный Google login и запуск Docker Desktop необходимо проверить вручную. Полноценный режим без Google не добавлен. Сейчас сервер подтверждает только фактически реализованный starter content. Фильтр источников не создает новые механики. В ближайшей группе — расширение каталога и подключаемые пакеты, а не новая визуальная компоновка.
+
+## Reference compendium
+Docker build imports the pinned SRD reference snapshot and installs it at /opt/hb/compendium; first build needs internet. Existing OAuth and persistence unchanged. Reference endpoints are available to signed-in users; current playable creator content still restricted. See ../rules/compendium-snapshot.md. No network download at ordinary app startup.

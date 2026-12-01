@@ -1,0 +1,574 @@
+{
+  "version": 1,
+  "upstream": "open5e/open5e-api",
+  "revision": "1253adb7e58dde6cae556c6bd3515dcb521b723e",
+  "files": [
+    {
+      "path": "data/v2/open5e/core/Ability.json",
+      "edition": "shared",
+      "file": "Ability.json",
+      "sha": "406e7b1a9286aa92f0cd77809e835608c9b710c6",
+      "size": 978
+    },
+    {
+      "path": "data/v2/open5e/core/Alignment.json",
+      "edition": "shared",
+      "file": "Alignment.json",
+      "sha": "6385dbb84cfdb4d8e14c66ee54935eebede1d0a5",
+      "size": 1160
+    },
+    {
+      "path": "data/v2/open5e/core/Condition.json",
+      "edition": "shared",
+      "file": "Condition.json",
+      "sha": "16156371518b7a527eedd06e1bc22ce945e9ae7e",
+      "size": 2378
+    },
+    {
+      "path": "data/v2/open5e/core/CreatureType.json",
+      "edition": "shared",
+      "file": "CreatureType.json",
+      "sha": "8c8dad0494c03648192e81e31ca716046ae7c380",
+      "size": 1705
+    },
+    {
+      "path": "data/v2/open5e/core/DamageType.json",
+      "edition": "shared",
+      "file": "DamageType.json",
+      "sha": "3d62470de4c1561ac10be7944ba2d37871e8f03e",
+      "size": 1557
+    },
+    {
+      "path": "data/v2/open5e/core/Document.json",
+      "edition": "shared",
+      "file": "Document.json",
+      "sha": "8dca684681233b4c85c6154944fe7afcedd876a7",
+      "size": 995
+    },
+    {
+      "path": "data/v2/open5e/core/Environment.json",
+      "edition": "shared",
+      "file": "Environment.json",
+      "sha": "d8ae4c45dc42a39d079f8990a1058bad09bdcb91",
+      "size": 4148
+    },
+    {
+      "path": "data/v2/open5e/core/ItemCategory.json",
+      "edition": "shared",
+      "file": "ItemCategory.json",
+      "sha": "083f478a6e5ab49664a8716c60ffc2506f39aa14",
+      "size": 2699
+    },
+    {
+      "path": "data/v2/open5e/core/ItemRarity.json",
+      "edition": "shared",
+      "file": "ItemRarity.json",
+      "sha": "2e6651e602b5760457a27cde4b6f2682f9dd8ccd",
+      "size": 817
+    },
+    {
+      "path": "data/v2/open5e/core/Language.json",
+      "edition": "shared",
+      "file": "Language.json",
+      "sha": "a305b99791ac0691a0e141d6f978c045bc9d2cc7",
+      "size": 5035
+    },
+    {
+      "path": "data/v2/open5e/core/Size.json",
+      "edition": "shared",
+      "file": "Size.json",
+      "sha": "b78144ac8f5f71b9ecbd2644e7db14bd500910fd",
+      "size": 1283
+    },
+    {
+      "path": "data/v2/open5e/core/Skill.json",
+      "edition": "shared",
+      "file": "Skill.json",
+      "sha": "68c79e96372b5ee2666b1925080c914823abad32",
+      "size": 2559
+    },
+    {
+      "path": "data/v2/open5e/core/SpellSchool.json",
+      "edition": "shared",
+      "file": "SpellSchool.json",
+      "sha": "bdd4d0151d823d41a477354f565703ff0d8781ef",
+      "size": 3297
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/AbilityDescription.json",
+      "edition": "2014",
+      "file": "AbilityDescription.json",
+      "sha": "d12206c3b0feede8cf03b7e61b43ac5eb10db3ab",
+      "size": 15122
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/AlignmentDescription.json",
+      "edition": "2014",
+      "file": "AlignmentDescription.json",
+      "sha": "04d7db2b941b1d3b13995b8fac509f7ec05c0883",
+      "size": 3022
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/Armor.json",
+      "edition": "2014",
+      "file": "Armor.json",
+      "sha": "ef64747f87be165a721d0c7ef54104a22f2dac41",
+      "size": 3319
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/Background.json",
+      "edition": "2014",
+      "file": "Background.json",
+      "sha": "694876d68d45fedb73922e93a81494c3bf0b3ac7",
+      "size": 1136
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/BackgroundBenefit.json",
+      "edition": "2014",
+      "file": "BackgroundBenefit.json",
+      "sha": "30fa17b1b55f02eee349a51787b60e552f25c01f",
+      "size": 5039
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/CharacterClass.json",
+      "edition": "2014",
+      "file": "CharacterClass.json",
+      "sha": "cbdf9830bf32517108ce422d2b1a23b0279669e9",
+      "size": 6803
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/ClassFeature.json",
+      "edition": "2014",
+      "file": "ClassFeature.json",
+      "sha": "10184d606bae961ee7e96f192db2ed59f61eef06",
+      "size": 170773
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/ClassFeatureItem.json",
+      "edition": "2014",
+      "file": "ClassFeatureItem.json",
+      "sha": "7589ba0742fe1fd6f8dffbca876c69c68d1442b9",
+      "size": 317205
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/ConditionDescription.json",
+      "edition": "2014",
+      "file": "ConditionDescription.json",
+      "sha": "34f436bf517c5837832e36aa665d29123bcafd3e",
+      "size": 7587
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/Creature.json",
+      "edition": "2014",
+      "file": "Creature.json",
+      "sha": "05fdc1f56a9b3d1af281a9a534629c89d215fe12",
+      "size": 840594
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/CreatureAction.json",
+      "edition": "2014",
+      "file": "CreatureAction.json",
+      "sha": "3df1371f78f084c2819e5a36e2cf345c11b8de50",
+      "size": 523444
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/CreatureActionAttack.json",
+      "edition": "2014",
+      "file": "CreatureActionAttack.json",
+      "sha": "9ffb59fb6144da3565030f9c79c8bea84972d405",
+      "size": 325373
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/CreatureSet.json",
+      "edition": "2014",
+      "file": "CreatureSet.json",
+      "sha": "99cddfded92aff6b98e05f5bc9b87140eb6249cb",
+      "size": 356
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/CreatureTrait.json",
+      "edition": "2014",
+      "file": "CreatureTrait.json",
+      "sha": "7294b6ae9e60b90173355322de13d5303205a3da",
+      "size": 195132
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/CreatureTypeDescription.json",
+      "edition": "2014",
+      "file": "CreatureTypeDescription.json",
+      "sha": "cb76f58eef184d9c20c62ac6f9421d93ffa5bda5",
+      "size": 7283
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/CrossReference.json",
+      "edition": "2014",
+      "file": "CrossReference.json",
+      "sha": "47c4203827f34282ce62e6b56c057b51680101e4",
+      "size": 19839
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/DamageTypeDescription.json",
+      "edition": "2014",
+      "file": "DamageTypeDescription.json",
+      "sha": "72dffd47bfddeb3220168227c250e8d56e60593b",
+      "size": 3452
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/Document.json",
+      "edition": "2014",
+      "file": "Document.json",
+      "sha": "184a8b602309a79adcc0707a9a64b978ee900fa9",
+      "size": 952
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/Environment.json",
+      "edition": "2014",
+      "file": "Environment.json",
+      "sha": "2d718e617f984ab370c6564898f5d7c1f478afc6",
+      "size": 8977
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/Feat.json",
+      "edition": "2014",
+      "file": "Feat.json",
+      "sha": "e251e925853d8cb6c688d092dbfcabf0c3f2df2a",
+      "size": 327
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/FeatBenefit.json",
+      "edition": "2014",
+      "file": "FeatBenefit.json",
+      "sha": "c7e275306aac2307330eda933f61454c0ef87974",
+      "size": 623
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/Item.json",
+      "edition": "2014",
+      "file": "Item.json",
+      "sha": "72e937ba98447c219856f40ab7122223032d5085",
+      "size": 174304
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/ItemSet.json",
+      "edition": "2014",
+      "file": "ItemSet.json",
+      "sha": "a39bc9a4b9333f054f39d3087ffcb1f1f70afef5",
+      "size": 13772
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/MagicItem.json",
+      "edition": "2014",
+      "file": "MagicItem.json",
+      "sha": "9a664d69f215defef0ddf1739473a4710974eac1",
+      "size": 619413
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/Rule.json",
+      "edition": "2014",
+      "file": "Rule.json",
+      "sha": "dadb9b1b9bb07a3afb68dc0b6c5bbab3e63f99f5",
+      "size": 282135
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/RuleSet.json",
+      "edition": "2014",
+      "file": "RuleSet.json",
+      "sha": "03150c8b771238ffbe18f78286636c4f59bbf6ba",
+      "size": 53003
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/SkillDescription.json",
+      "edition": "2014",
+      "file": "SkillDescription.json",
+      "sha": "15685a585d8645b0843254dc5d1c5321aba6e5d6",
+      "size": 8573
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/Species.json",
+      "edition": "2014",
+      "file": "Species.json",
+      "sha": "2c8bfbca6534bf1985e465871b78add8cea62fd3",
+      "size": 3835
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/SpeciesTrait.json",
+      "edition": "2014",
+      "file": "SpeciesTrait.json",
+      "sha": "bd0e91f7a7d31973d86ef5b39c935fa0d7fc522e",
+      "size": 31442
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/Spell.json",
+      "edition": "2014",
+      "file": "Spell.json",
+      "sha": "9054ffb993eb79774707ff4f5ad2e7fb047e188d",
+      "size": 562968
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/SpellCastingOption.json",
+      "edition": "2014",
+      "file": "SpellCastingOption.json",
+      "sha": "ad6c37dc3910f9c948cc1e39f6df1aa5e057c4aa",
+      "size": 232155
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/Weapon.json",
+      "edition": "2014",
+      "file": "Weapon.json",
+      "sha": "31bd735322b8f8ef411ff0f788467f768726b6de",
+      "size": 11236
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/WeaponProperty.json",
+      "edition": "2014",
+      "file": "WeaponProperty.json",
+      "sha": "f14d8609e709e4cb37a825a6cb3c0b2174e90a5a",
+      "size": 5413
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2014/WeaponPropertyAssignment.json",
+      "edition": "2014",
+      "file": "WeaponPropertyAssignment.json",
+      "sha": "d393d7cf7943c1e80dbef6df368f0e7f62a9a341",
+      "size": 12177
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/AbilityDescription.json",
+      "edition": "2024",
+      "file": "AbilityDescription.json",
+      "sha": "5d57bf8bc628153bcafd6068bb992a850ee67eed",
+      "size": 1072
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/AlignmentDescription.json",
+      "edition": "2024",
+      "file": "AlignmentDescription.json",
+      "sha": "84430fe9e30fa8ff2b5772220298c80a2a495e87",
+      "size": 3287
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/Armor.json",
+      "edition": "2024",
+      "file": "Armor.json",
+      "sha": "e45c019c413ad2c93c7b2783ecac2fec62850899",
+      "size": 3741
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/Background.json",
+      "edition": "2024",
+      "file": "Background.json",
+      "sha": "adc05460a18975212d1839dcd5469575c00f940b",
+      "size": 594
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/BackgroundBenefit.json",
+      "edition": "2024",
+      "file": "BackgroundBenefit.json",
+      "sha": "496be6195e18125cb38d4cc6d880d54ee9f4681d",
+      "size": 5031
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/CharacterClass.json",
+      "edition": "2024",
+      "file": "CharacterClass.json",
+      "sha": "f81bf0725b504c79b4d2c7eb74d895a6e47947ca",
+      "size": 11719
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/ClassFeature.json",
+      "edition": "2024",
+      "file": "ClassFeature.json",
+      "sha": "4be76b354304f7558b5e01b6fe328e58cd451eaf",
+      "size": 225357
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/ClassFeatureItem.json",
+      "edition": "2024",
+      "file": "ClassFeatureItem.json",
+      "sha": "bcf4cdd272a9b052289c97874c187870db91eba2",
+      "size": 393513
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/ConditionDescription.json",
+      "edition": "2024",
+      "file": "ConditionDescription.json",
+      "sha": "f981cf735c5302f50b6392000910e0b6e36c8d25",
+      "size": 8446
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/Creature.json",
+      "edition": "2024",
+      "file": "Creature.json",
+      "sha": "92b941f2814f50809f4c23c8c9e90287b2f640ad",
+      "size": 866836
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/CreatureAction.json",
+      "edition": "2024",
+      "file": "CreatureAction.json",
+      "sha": "4308b72a6e5dc5b383494b6e58cd0818b983cdc0",
+      "size": 525117
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/CreatureActionAttack.json",
+      "edition": "2024",
+      "file": "CreatureActionAttack.json",
+      "sha": "991b00b56d05104d48d30ec613fcc3abe6e19eb8",
+      "size": 255295
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/CreatureTrait.json",
+      "edition": "2024",
+      "file": "CreatureTrait.json",
+      "sha": "54c247577bb4a7f633fde3a3c293e0a7738a591d",
+      "size": 111122
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/CreatureTypeDescription.json",
+      "edition": "2024",
+      "file": "CreatureTypeDescription.json",
+      "sha": "c310bce37f013dc3c9ff8b44ef2e14dd3a73f7af",
+      "size": 3562
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/CrossReference.json",
+      "edition": "2024",
+      "file": "CrossReference.json",
+      "sha": "a578186cbc4dcbcc6ce9a273793fceb76122e253",
+      "size": 18640
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/DamageTypeDescription.json",
+      "edition": "2024",
+      "file": "DamageTypeDescription.json",
+      "sha": "1682bda621e37252004646be5ef638cb9cd00d85",
+      "size": 2441
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/Document.json",
+      "edition": "2024",
+      "file": "Document.json",
+      "sha": "56ddb1fd03aba4e0268f909229c74cc8c04268bd",
+      "size": 607
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/Feat.json",
+      "edition": "2024",
+      "file": "Feat.json",
+      "sha": "0171604cfaeace21a1136be59293c6c32c3cb0f6",
+      "size": 4125
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/FeatBenefit.json",
+      "edition": "2024",
+      "file": "FeatBenefit.json",
+      "sha": "17bb0efff8a1ca2be86641bd7175dfdb3557e3d9",
+      "size": 11399
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/Item.json",
+      "edition": "2024",
+      "file": "Item.json",
+      "sha": "0f6115b0914b8d1c1107006fe53d4bcee794a89d",
+      "size": 147706
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/ItemCategory.json",
+      "edition": "2024",
+      "file": "ItemCategory.json",
+      "sha": "0eca5037d0dab58bddb5b0e349496d65b87e7e8b",
+      "size": 291
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/MagicItem.json",
+      "edition": "2024",
+      "file": "MagicItem.json",
+      "sha": "82d52d02ca8d35cf3785092b906b73149a0c8c03",
+      "size": 869811
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/Rule.json",
+      "edition": "2024",
+      "file": "Rule.json",
+      "sha": "310837166e15601b7eee9f26a6f2d69d6bc92e21",
+      "size": 89732
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/RuleSet.json",
+      "edition": "2024",
+      "file": "RuleSet.json",
+      "sha": "5bed34249b48c05b68e30cecd2688fb82ce25c05",
+      "size": 14347
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/Service.json",
+      "edition": "2024",
+      "file": "Service.json",
+      "sha": "be3d072ad09212fd4704ab7fd5cdde47cca5cede",
+      "size": 7804
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/Services.json",
+      "edition": "2024",
+      "file": "Services.json",
+      "sha": "2e11d4f59c5f7bebbb592cddf1dfcd7756817467",
+      "size": 8472
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/SkillDescription.json",
+      "edition": "2024",
+      "file": "SkillDescription.json",
+      "sha": "69a4fe084aff479f06b4d5bf3d632fd490ac68c3",
+      "size": 4058
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/Species.json",
+      "edition": "2024",
+      "file": "Species.json",
+      "sha": "c52f899906e311879c3fe3639805f9dde3400bdc",
+      "size": 1541
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/SpeciesTrait.json",
+      "edition": "2024",
+      "file": "SpeciesTrait.json",
+      "sha": "dd20cb9ddeba5b695d25f28f4848ae04e813cbf1",
+      "size": 20632
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/Spell.json",
+      "edition": "2024",
+      "file": "Spell.json",
+      "sha": "1fedcace1507d2a3c79d95bf2b64c789e533d9bd",
+      "size": 576936
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/SpellCastingOption.json",
+      "edition": "2024",
+      "file": "SpellCastingOption.json",
+      "sha": "1f5aa0dd4acfd818bc9e6c45ed4be2888e48a449",
+      "size": 229817
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/Weapon.json",
+      "edition": "2024",
+      "file": "Weapon.json",
+      "sha": "0415bf1b9866f9a12ede7f4f5f0bd0cfd3a8d54e",
+      "size": 12720
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/WeaponProperty.json",
+      "edition": "2024",
+      "file": "WeaponProperty.json",
+      "sha": "469ae8fdaa5ffff1206f9aeee8f6a297ea9e038b",
+      "size": 6785
+    },
+    {
+      "path": "data/v2/wizards-of-the-coast/srd-2024/WeaponPropertyAssignment.json",
+      "edition": "2024",
+      "file": "WeaponPropertyAssignment.json",
+      "sha": "d4a797e8d4a9d8976c1b29359c4cf150f0211c36",
+      "size": 24718
+    }
+  ]
+}

@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/Abbygree11/Hero-Builder/internal/compendium"
 )
 
 // NewServer assembles the HTTP transport. The caller owns db, performs
@@ -36,6 +38,13 @@ func NewServer(c ServerConfig, db *sql.DB, provider IdentityProvider) (*http.Ser
 		api.RegisterStarterPreview(mux)
 		registerStarterUI(mux)
 		registerCharacterMedia(mux, auth, NewCharacterMediaStore(db))
+		if c.CompendiumDir != "" {
+			catalog, err := compendium.Load(c.CompendiumDir)
+			if err != nil {
+				return nil, err
+			}
+			registerCompendium(mux, auth, catalog)
+		}
 	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
