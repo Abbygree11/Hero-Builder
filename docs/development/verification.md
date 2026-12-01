@@ -457,3 +457,7 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 
 - Третий коммит: integrated owned attack/target candidate, profile and life guards, mitigation incl temporary HP, mastery positive damage gating, Topple manual save/prone, confirmed Push, regression tests. Общий CI ожидается; полные локальные проверки не запускались.
 - Initial integrated CI 46639582248 failure at Formatting (weapon_target_state_test.go); corrected target fixture alignment verified with local gofmt snippet. Vet/tests not run in that attempt; retry required.
+
+## 2026-12-01 — требования локализации
+- PR #81: corrected head a2afaf770f8c3dd6f639eaf3614cdfa795022a49, [Go CI 46639803916](https://github.com/Abbygree11/Hero-Builder/actions/runs/46639803916) completed/success; merge 3f980fb7b98dcdac75f15eff6ef35512efaa1332.
+- Новый пакет только документационный: I18N-01–04, ADR-006, roadmap, workflow и будущая приемка. Не заявлять реализацию переводов, проверку глоссария или переключателя; локальные тесты не запускались. CI ожидается.
