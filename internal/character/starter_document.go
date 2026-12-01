@@ -19,18 +19,20 @@ const StarterStateVersion = 1
 // choices remain in Document.Draft. No derived maximum, AC, proficiency, pool
 // definition or initial equipment entitlement is stored a second time.
 type StarterState struct {
-	Version     int                  `json:"version"`
-	CurrentHP   int64                `json:"currentHp"`
-	TemporaryHP int64                `json:"temporaryHp"`
-	Remaining   map[string]int64     `json:"remaining"`
-	Conditions  Conditions           `json:"conditions"`
-	Items       []inventory.Instance `json:"items"`
-	CoinsCP     int64                `json:"coinsCp"`
-	ArmorID     string               `json:"armorId"`
-	ShieldID    string               `json:"shieldId"`
-	FocusItemID string               `json:"focusItemId"`
-	Turn        action.State         `json:"turn"`
-	Lifecycle   lifecycle.State      `json:"lifecycle"`
+	Version        int                     `json:"version"`
+	CurrentHP      int64                   `json:"currentHp"`
+	TemporaryHP    int64                   `json:"temporaryHp"`
+	Remaining      map[string]int64        `json:"remaining"`
+	Conditions     Conditions              `json:"conditions"`
+	Items          []inventory.Instance    `json:"items"`
+	CoinsCP        int64                   `json:"coinsCp"`
+	ArmorID        string                  `json:"armorId"`
+	ShieldID       string                  `json:"shieldId"`
+	FocusItemID    string                  `json:"focusItemId"`
+	Turn           action.State            `json:"turn"`
+	Lifecycle      lifecycle.State         `json:"lifecycle"`
+	LastDeathSave  *StarterDeathSaveRecord `json:"lastDeathSave,omitempty"`
+	DeathSaveTurn  int64                   `json:"deathSaveTurn,omitempty"`
 }
 
 type StarterDocumentView struct {
@@ -159,6 +161,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, err
 	}
 	if err := s.Turn.Validate(); err != nil {
+		return StarterDocumentView{}, err
+	}
+	if err := validateStarterDeathSave(s); err != nil {
 		return StarterDocumentView{}, err
 	}
 	p := v.Preview.Starter.Preview
