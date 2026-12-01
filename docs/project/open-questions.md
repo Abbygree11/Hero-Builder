@@ -143,3 +143,5 @@ HB-UI details: walking speed is base origin entitlement only; contextual armor/c
 Theme synchronization across devices not implemented; user-custom palettes use four base colors and derived supporting colors. Checks cover selected pairs, not full WCAG or visual audit. Invalid custom colors leave last applied palette; reset and preset alternatives available.
 
 Personal text is bounded to 8 KiB UTF-8 combined during starter preview; literal strings only. No migration, no media bytes in documents, no client editor yet. Existing receipts contain historical text snapshots; clearing current text does not purge old receipts/backups. Retention policy remains open.
+
+Initial image policy: JPEG/PNG only, 8 MiB input/output, side <=4096, <=8 Mi pixels; server-side re-encoding strips EXIF/container metadata and trailing bytes, no remote URL fetching. JPEG orientation correction, thumbnails, attachment quotas, concurrent decode limit, storage, authorization, lifecycle/cleanup, export and offline remain pending. No upload capability yet.

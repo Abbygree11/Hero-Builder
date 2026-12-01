@@ -561,3 +561,5 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - Theme unit tests: all preset contrast thresholds, custom rejection, persistence and corrupt/unavailable storage. Browser checks actual computed CSS values, valid saved preference, rejection and unchanged revision. CI pending.
 
 - #102 head d57ca4ea0ef0ef6200708194a26eed40546756a2 CI 46714067124 success, merge ba37b47cd169774357861c23071b5fe790c51fa8. Added personal text round-trip, old shape, invalid field/text/limit, no gameplay changes, HTTP owner/revision/replay/clear tests. CI pending.
+
+- Added media unit tests for actual format, PNG alpha, JPEG comment/trailing data removal, dimension/pixel/encoded byte limits, truncation and active content rejection. CI pending; no end-to-end upload/read/owner test until storage/API exist.

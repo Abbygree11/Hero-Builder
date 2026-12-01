@@ -222,3 +222,5 @@ Theme controls in existing header: five prototype presets and custom four-color 
 
 ## HB-UI — personal text and media foundation
 PR #102 head d57ca4ea0ef0ef6200708194a26eed40546756a2, CI 46714067124 success, merge ba37b47cd169774357861c23071b5fe790c51fa8. Added optional literal personal text (biography/appearance/notes), combined 8 KiB UTF-8 bound, owner/revision/receipt guarded single-field edit, no mechanical state changes or migration; old documents keep exact shape when empty. UI design not yet selected for secondary tabs. CI pending.
+
+Private-media foundation: internal/media.NormalizeRaster validates actual JPEG/PNG input, 8 MiB encoded input/output, dimensions <=4096 and <=8,388,608 pixels before decode; re-encodes pixels only, preserves PNG alpha, rejects SVG/HTML/GIF and oversized/truncated inputs. No upload route or persistent image storage yet. CI pending.

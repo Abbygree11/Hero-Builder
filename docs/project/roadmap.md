@@ -174,3 +174,5 @@ HB-UI: #100 merged green; personal initiative, origin base speed, AC/check expla
 HB-UI themes: five preset palettes and custom validated colors, device-local preference, no sheet mutation. CI pending. Remaining UI work includes real character library/creation, portrait/notes and full content descriptions.
 
 HB-UI personal text storage/commands (CI pending); binary media validation/storage and secondary tab design follow. #102 green/merged. Creator and library design approval remains required.
+
+HB-UI media preprocessing implemented; next separate owner-scoped binary aggregate, quota, attachment ordering and actual portrait upload/read/delete. No Base64 in character document/receipts. Secondary tab layouts to be agreed; UI not implemented for personal text yet.

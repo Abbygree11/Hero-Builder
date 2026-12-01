@@ -270,3 +270,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-UI: five preset themes and validated custom colors, device-local preference independent of gameplay. CI pending.
 
 - HB-UI: literal personal text fields and revision-guarded editing in starter preview. UI and media storage pending. CI pending.
+
+- HB-UI: bounded raster preprocessing, PNG/JPEG re-encoding without original metadata; no upload endpoint or binary persistence yet. CI pending.
