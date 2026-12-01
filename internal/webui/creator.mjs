@@ -38,16 +38,21 @@ function refresh(){updateStats();const summary=summaryPanel();for(const e of doc
 function input(title,value,onInput,type="text"){const e=n("input");e.type=type;e.value=value;e.disabled=blocked();e.oninput=()=>{try{edit(x=>onInput(x,e.value));refresh();}catch(err){error=err;}};return label(title,e);}
 function select(title,value,options,fn){const e=n("select");e.disabled=blocked();for(const [id,text] of [["",t("creator.choose")],...options]){const o=n("option",text);o.value=id;e.append(o);}e.value=value;e.onchange=()=>run(()=>edit(x=>fn(x,e.value)));return label(title,e);}
 function sourcePicker(parent,key,items,selectedID){
-  const sources=catalogSources(c(),items);
+  const sources=catalogSources(c(),items),worlds=[...new Set(sources.map(s=>s.world).filter(Boolean))];
+  const oldWorld=sourceFilters.get(key+":world")||"";
+  const world=worlds.includes(oldWorld)?oldWorld:"";
+  const makePicker=(title,choices,value,fn)=>{
+    const picker=n("select");picker.disabled=blocked();picker.setAttribute("aria-label",t(title));
+    for(const [id,name] of choices){const option=n("option",name);option.value=id;picker.append(option);}
+    picker.value=value;picker.onchange=()=>run(()=>fn(picker.value));
+    return label(t(title),picker);
+  };
+  if(worlds.length)parent.append(makePicker("creator.world",[["",t("creator.world_all")],...worlds.map(id=>[id,id==="core"?t("creator.world_core"):id])],world,v=>sourceFilters.set(key+":world",v)));
+  const available=sources.filter(s=>!world||s.world===world);
   const old=sourceFilters.get(key)||"";
-  const current=sources.some(s=>s.id===old)?old:"";
-  const picker=n("select");picker.disabled=blocked();picker.setAttribute("aria-label",t("creator.source"));
-  for(const [id,title] of [["",t("creator.source_all")],...sources.map(s=>[s.id,s.name])]){
-    const option=n("option",title);option.value=id;picker.append(option);
-  }
-  picker.value=current;picker.onchange=()=>run(()=>sourceFilters.set(key,picker.value));
-  parent.append(label(t("creator.source"),picker));
-  const visible=filterBySource(items,current);
+  const current=available.some(s=>s.id===old)?old:"";
+  parent.append(makePicker("creator.source",[["",t("creator.source_all")],...available.map(s=>[s.id,s.name])],current,v=>sourceFilters.set(key,v)));
+  const visible=filterBySource(items,current,world,c());
   if(!visible.length)parent.append(n("p",t("creator.source_empty"),"muted"));
   if(selectedID&&!visible.some(o=>o.id===selectedID))parent.append(n("p",t("creator.source_selection_retained"),"muted"));
   return visible;

@@ -31,8 +31,9 @@ export function abilityTotal(catalog,d,stat){
   const base=d.scores[stat];if(base===""||base==null)return null;
   try{return integer(base,1,30)+abilitySources(catalog,d,stat).reduce((n,x)=>n+x.amount,0);}catch{return null;}
 }
-export function filterBySource(items,sourceID="",world=""){
-  return list(items).filter(item=>(!sourceID||item.sourceId===sourceID)&&(!world||item.world===world));
+export function filterBySource(items,sourceID="",world="",catalog=null){
+  const sources=new Map(list(catalog?.sources).map(source=>[source.id,source]));
+  return list(items).filter(item=>(!sourceID||item.sourceId===sourceID)&&(!world||sources.get(item.sourceId)?.world===world));
 }
 export function catalogSources(catalog,items){
   const ids=new Set(list(items).map(item=>item.sourceId));

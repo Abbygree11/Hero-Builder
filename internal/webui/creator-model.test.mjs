@@ -46,9 +46,11 @@ test("conditional origin steps, real ability grants and class quota",()=>{
 
 test("catalog source filter is independent of draft selections",()=>{
   const items=[{id:"a",sourceId:"core"},{id:"b",sourceId:"extra"},{id:"c",sourceId:"core"}];
-  const c={sources:[{id:"core"},{id:"extra"},{id:"other"}]};
+  const c={sources:[{id:"core",world:"core"},{id:"extra",world:"eberron"},{id:"other",world:"eberron"}]};
   assert.deepEqual(filterBySource(items,"core").map(x=>x.id),["a","c"]);
   assert.deepEqual(filterBySource(items,"extra").map(x=>x.id),["b"]);
+  assert.deepEqual(filterBySource(items,"","eberron",c).map(x=>x.id),["b"]);
+  assert.deepEqual(filterBySource(items,"core","eberron",c),[]);
   assert.deepEqual(filterBySource(items).map(x=>x.id),["a","b","c"]);
   assert.deepEqual(catalogSources(c,items).map(x=>x.id),["core","extra"]);
   assert.deepEqual(items.map(x=>x.id),["a","b","c"]);

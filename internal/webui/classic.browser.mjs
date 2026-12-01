@@ -216,6 +216,9 @@ try{
     await choice(edition);await next(1);
     await setField("Character name","Created "+edition);
     await choice("dwarf");
+    await setField("Content source",edition==="2014"?"srd-5-1":"srd-5-2-1","select");
+    await setField("World","core","select");
+    assert.ok(await js("[...document.querySelectorAll('[data-choice=dwarf]')].some(x=>x.getAttribute('aria-pressed')==='true')"),"source filter retains selected race");
     if(edition==="2014"){
       await pick("mason");await next(2);await choice("hill-dwarf");await next(3);
     }else{
