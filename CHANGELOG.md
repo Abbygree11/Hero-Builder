@@ -233,3 +233,4 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-013R4D: canonical inventory acquisition/removal/equip and receipt-guarded actual level advancement; no implicit refill, property reissue or public activation. CI pending.
 
 - HB-013R4E: persisted life operations and single-actor weapon roll/action/ammo/thrown transitions with historical evidence and existing operation receipts. No automatic target updates or public activation. CI pending.
+- Product scope clarified by user: intelligent personal character sheet for externally played games; no VTT, networked combat engine or persistent target/encounter requirement. Personal rolls and advisory calculations remain; future campaigns and optimizer preserved. Documentation only.
