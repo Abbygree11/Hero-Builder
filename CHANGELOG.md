@@ -250,3 +250,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-013R4F: personal ability/skill/save rolls with trusted modifiers and historical identity; confirmed correction of existing resource balances only.
 
 - HB-013R4F: read-only contextual weapon preview endpoint with availability reason, cost, attack/damage formula and critical dice count.
+
+- HB-I18N: embedded RU/EN UI and exact-profile content JSON, language resource HTTP endpoints, browser localization module with persistent preference and complete-pair offline cache, test coverage for starter catalog names. Partial labels, not complete game descriptions; CI pending.

@@ -152,3 +152,5 @@ HB-013R4F: #95 green/merged; rest/advancement HTTP adapter in progress, next per
 R4F: check rolls and bounded confirmed resource correction added to same preview group (CI pending).
 
 R4F: contextual weapon preview added, exact revision and read-only; PR #96 extension group published (CI pending). Next I18N foundation after green merge, remaining partial mechanics explicitly tracked.
+
+HB-I18N: #96 green/merged; localization foundation with separate embedded RU/EN resources, exact content identity, static endpoints and browser preference/offline cache. CI pending. Next first working Classic v4 frontend slice; full translations, search, UX and accessibility acceptance remain ongoing.

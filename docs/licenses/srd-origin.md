@@ -9,3 +9,5 @@ Source versions:
 - [SRD 5.2.1](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf), pp. 83–84.
 
 Changes: selected mechanical facts are transformed into typed Go definitions, stable identifiers and references; descriptive prose is omitted. This is a partial, adapted data set, not a complete SRD or an official product. Some mechanics are represented only by unresolved references. No non-SRD rules text is included. Attribution applies to the SRD-derived data, not a claim that the entire software is licensed under CC BY 4.0.
+
+HB-I18N: Russian names in localization resources are independent project translations/adaptations of the existing SRD-derived names; no official Russian book text copied. English names remain tied to exact source edition/version. Project translation choices are not an official localization. Attribution above applies to both language resources.

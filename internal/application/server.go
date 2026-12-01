@@ -31,6 +31,7 @@ func NewServer(c ServerConfig, db *sql.DB, provider IdentityProvider) (*http.Ser
 	mux := http.NewServeMux()
 	auth.Register(mux)
 	api.Register(mux)
+	registerLocalization(mux)
 	if c.StarterPreview {
 		api.RegisterStarterPreview(mux)
 	}
