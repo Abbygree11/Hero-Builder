@@ -2,7 +2,7 @@ import {createLocalizer,loadBundles} from "/api/i18n/v1/client.mjs";
 import {paletteFor,readTheme,saveTheme,defaultCustom} from "./theme.mjs";
 import {createMediaController,MAX_IMAGE_BYTES} from "./media-controller.mjs";
 import {createMediaCache,createCachedImages} from "./media-cache.mjs";
-import {createController,request,APIError,decimal,integer,parseFaces,nextSequence} from "./controller.mjs";
+import {createController,request,APIError,decimal,integer,parseFaces,nextSequence,validID} from "./controller.mjs";
 import {canBookkeep,acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload,advancementLevel,advancementPayload} from "./sheet-inputs.mjs";
 
 const $ = id => document.getElementById(id);
@@ -626,6 +626,7 @@ function render(){
   $("cancel").disabled=controller.state.busy||mediaController.state.busy;
   const st=controller.state;
   $("login").hidden=signedIn;
+  $("create-character").hidden=!signedIn;$("create-character").disabled=st.busy||!!st.pending||mediaBlocked();
   $("logout").hidden=!signedIn;$("logout").disabled=st.busy||!!st.pending||mediaBlocked();
   $("open").hidden=!signedIn;$("character-id").disabled=st.busy||!!st.pending||mediaBlocked();
   $("open").querySelector("button").disabled=st.busy||!!st.pending||mediaBlocked();
@@ -688,6 +689,7 @@ $("dialog-form").addEventListener("submit",async e=>{
   submit.disabled=false;
 });
 $("language").addEventListener("change",()=>{loc.setLocale($("language").value);render();});
+$("create-character").addEventListener("click",()=>{if(!$("create-character").disabled)location.assign("/creator");});
 $("open").addEventListener("submit",e=>{e.preventDefault();if(!mediaBlocked())perform(()=>controller.load($("character-id").value.trim()));});
 $("login").addEventListener("click",()=>perform(async()=>{const result=await request(fetch,"/auth/login","{}");const url=new URL(result.url);if(url.protocol!=="https:")throw new APIError("service_unavailable");location.assign(url);}));
 $("logout").addEventListener("click",()=>perform(async()=>{if(mediaBlocked())throw new APIError("pending");await request(fetch,"/auth/logout","{}");await revokeSession(true);controller.clear();message=null;}));
@@ -726,6 +728,8 @@ async function boot(){
     loc=createLocalizer(await loadBundles(fetch.bind(window),storage),{storage,languages:navigator.languages,onMissing:({key})=>console.warn("Missing localization:",key)});
     try{const epoch=authEpoch,me=await request(fetch,"/auth/me");if(epoch===authEpoch&&typeof me.id==="string"&&me.id){sessionOwner=me.id;await imageCache.retainOwner(me.id);if(epoch===authEpoch)signedIn=true;}}catch(err){if(err.status!==401)message=err;else await imageCache.purge();}
     render();
+    const id=new URLSearchParams(location.search).get("character");
+    if(signedIn&&validID(id)){$("character-id").value=id;await perform(()=>controller.load(id));}
   }catch{ $("feedback").textContent="Language resources unavailable / Языковые ресурсы недоступны"; }
 }
 boot();

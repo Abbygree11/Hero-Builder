@@ -591,3 +591,13 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - Expanded design-only level-up mock choices and summary. CI pending; no browser verification claimed.
 
 - PR #107 head 2f0e476271f0bd72e1e74383a8ed6c96f5acbada CI 46735175329 (#251) success. PR diff reviewed: documentation and standalone prototypes only; no runtime sheet files changed. Recorded explicit scope clarification preserving Classic v4; new docs-only CI pending.
+
+- #107 head f8089930f81fae1bbc649326013e84b7d96ed2ca CI 46736127243 success, merge 1e60531d630c9ea93ed3f5bab50fd6385f6d954b. Creator service tests on Memory/PostgreSQL for pinned catalog, incomplete rejection, pure preview, exact candidate equality, initialized first record, receipt replay/reuse, ownership and no draft exposure; strict request and disabled production route tests. CI pending, not browser tested.
+
+- CI 46737306429 (#254) stopped at gofmt on creator_view.go; corrected struct alignment. Added authenticated HTTP catalog/preview/confirmation/replay, Origin and owner checks for both editions. New CI pending.
+
+- Node creator model tests: blank state, exact payload, score mode validation, preview invalidation, no confirmation before ready unchanged preview, ambiguous retry exact body. CI pending.
+
+- Creator backend CI 46737664667 (#255) success. Added creator shell/module asset checks and Node syntax check; actual end-to-end creator browser test remains to be added. CI pending. No manual local visual check.
+
+- Creator model CI 46738025759 (#256) success. Added Chromium fresh editor flows 2014 fighter and 2024 wizard with real options, empty initial state, preview and atomic creation, note and portrait persistence, return to existing Classic. Added upload acknowledgment after failed manifest refresh and UI interaction lock. Final CI pending.

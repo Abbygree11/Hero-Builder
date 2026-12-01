@@ -48,7 +48,7 @@ async function mutate(fetcher,pending){
   return value;
 }
 export function createMediaController({fetcher,operationID=()=>crypto.randomUUID(),changed=()=>{}}){
-  const state={id:"",manifest:null,busy:false,pending:null,stale:false,error:null};
+  const state={id:"",manifest:null,busy:false,pending:null,stale:false,error:null,lastReceipt:null};
   const notify=()=>changed();
   const idle=()=>{if(state.busy)throw new APIError("busy");};
   const read=id=>request(fetcher,root(id)).then(manifestValue);
@@ -56,7 +56,7 @@ export function createMediaController({fetcher,operationID=()=>crypto.randomUUID
     idle();
     if(state.pending)throw new APIError("pending");
     if(!validID(id))throw new APIError("invalid_request",400);
-    if(state.id!==id)state.manifest=null;
+    if(state.id!==id){state.manifest=null;state.lastReceipt=null;}
     Object.assign(state,{id,busy:true,stale:true,error:null});notify();
     try{state.manifest=await read(id);state.stale=false;}
     catch(err){state.error=err;throw err;}
@@ -68,14 +68,16 @@ export function createMediaController({fetcher,operationID=()=>crypto.randomUUID
     if(!pending)throw new APIError("invalid_request",400);
     state.busy=true;state.error=null;notify();
     try{
-      await mutate(fetcher,pending);
+      const receipt=await mutate(fetcher,pending);
+      state.lastReceipt={id:pending.id,section:pending.section,position:pending.position,operationId:pending.operationId,revision:receipt.revision};
       state.pending=null;state.stale=true;
       state.manifest=await read(pending.id);state.stale=false;
     }catch(err){
-      if(state.pending&&err.status>=400&&err.status<500){
+      if(state.pending&&!pending.ambiguous&&err.status>=400&&err.status<500){
         state.pending=null;
         if([401,403,404,409].includes(err.status))state.stale=true;
       }
+      if(state.pending)pending.ambiguous=true;
       state.error=err;throw err;
     }finally{state.busy=false;notify();}
   }
@@ -85,11 +87,12 @@ export function createMediaController({fetcher,operationID=()=>crypto.randomUUID
     if(state.stale||!state.manifest)throw new APIError("stale");
     if(!slotValid(section,position)||method==="PUT"&&(!(body instanceof Blob)||body.size<1||body.size>MAX_IMAGE_BYTES))throw new APIError("invalid_request",400);
     if(method==="DELETE"&&!state.manifest.assets.some(a=>a.section===section&&a.position===position))throw new APIError("not_found",404);
-    state.pending={id:state.id,revision:state.manifest.revision,operationId:operationID(),method,section,position,body};
+    state.lastReceipt=null;
+    state.pending={id:state.id,revision:state.manifest.revision,operationId:operationID(),method,section,position,body,ambiguous:false};
     return send();
   }
   return {state,load,put:(section,position,body)=>change("PUT",section,position,body),remove:(section,position)=>change("DELETE",section,position),retry:send,clear(){
     idle();if(state.pending)throw new APIError("pending");
-    Object.assign(state,{id:"",manifest:null,stale:false,error:null});notify();
+    Object.assign(state,{id:"",manifest:null,stale:false,error:null,lastReceipt:null});notify();
   }};
 }

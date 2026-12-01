@@ -187,6 +187,55 @@ try{
     assert.equal(advanced.rollHistory.length,old.rollHistory.length);
     console.log("Classic live browser flow "+edition+" passed");
   }
+  // Create new characters from a genuinely blank editor, using actual
+  // pinned origin/class/spell catalogs, then reopen the unchanged Classic UI.
+  const choice=async id=>{await wait(`[...document.querySelectorAll('[data-choice]')].some(b=>b.dataset.choice===${JSON.stringify(id)}&&!b.disabled)`,"choice "+id);await js(`[...document.querySelectorAll('[data-choice]')].find(b=>b.dataset.choice===${JSON.stringify(id)}&&!b.disabled).click()`);};
+  const pick=async id=>{await wait(`[...document.querySelectorAll('#creator-root input[type=checkbox]')].some(b=>b.value===${JSON.stringify(id)}&&!b.disabled)`,"pick "+id);await js(`[...document.querySelectorAll('#creator-root input[type=checkbox]')].find(b=>b.value===${JSON.stringify(id)}&&!b.disabled).click()`);};
+  const setField=async (label,value,tag="input")=>js(`(()=>{const l=[...document.querySelectorAll('.creator-form label.field')].find(e=>e.querySelector('span')?.textContent===${JSON.stringify(label)}&&e.querySelector(${JSON.stringify(tag)}));if(!l)throw Error('missing creator field '+${JSON.stringify(label)});const f=l.querySelector(${JSON.stringify(tag)});f.value=${JSON.stringify(value)};f.dispatchEvent(new Event(f.tagName==='SELECT'?'change':'input'));})()`);
+  const next=async step=>{await wait("document.querySelector('#creator-next:not(:disabled)')","creator next");await js("document.querySelector('#creator-next').click()");await wait(`document.querySelector('#creator-root')?.dataset.step===${JSON.stringify(String(step))}&&document.querySelector('#leave:not(:disabled)')`,"creator step "+step);};
+  for(const edition of ["2014","2024"]){
+    await click("Create character");
+    await wait("location.pathname==='/creator'&&document.querySelector('.creator-summary')?.textContent.includes('Nothing selected yet')","blank creator");
+    assert.ok(await js("!document.querySelector('#creator-root input:not([type=file])')"));
+    await choice(edition);await next(1);
+    await setField("Character name","Created "+edition);
+    await choice("dwarf");if(edition==="2014")await choice("hill-dwarf");
+    await choice("acolyte");
+    if(edition==="2014"){for(const id of ["mason","elvish","gnomish"])await pick(id);}
+    else await pick("gold");
+    await next(2);await choice(edition==="2014"?"fighter":"wizard");await next(3);await choice("manual");
+    for(const [k,v] of [["Strength","14"],["Dexterity","12"],["Constitution","14"],["Intelligence","14"],["Wisdom","10"],["Charisma","10"]])await setField(k,v);
+    if(edition==="2014"){await pick("athletics");await pick("perception");}
+    else{
+      await setField("Intelligence","2","select");await setField("Wisdom","1","select");
+      for(const id of ["arcana","history","dwarvish","elvish"])await pick(id);
+    }
+    await next(4);
+    if(edition==="2014"){
+      await choice("defense");await choice("gold");await setField("Enter 5 d4 faces separated by spaces","1 2 3 4 4");
+    }else{
+      for(const id of ["fire-bolt","acid-splash","ray-of-frost","burning-hands","shield","thunderwave","magic-missile","mage-armor","detect-magic"])await pick(id);
+      // Prepared checkboxes share spell IDs with the book; select by group.
+      for(const id of ["burning-hands","shield","thunderwave","magic-missile"])await js(`(()=>{const g=[...document.querySelectorAll('.creator-choice-list')].find(x=>x.querySelector('h3')?.textContent.startsWith('Prepared spells'));const b=[...g.querySelectorAll('input')].find(x=>x.value===${JSON.stringify(id)});if(!b||b.disabled)throw Error('prepared option');b.click()})()`);
+      await choice("wis");await pick("sacred-flame");await pick("guidance");await choice("bless");await choice("b");
+    }
+    await next(5);await setField("Notes","Creator note "+edition,"textarea");
+    await js(`(async()=>{const canvas=document.createElement('canvas');canvas.width=8;canvas.height=6;const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));const dt=new DataTransfer();dt.items.add(new File([blob],"portrait.png",{type:"image/png"}));const f=document.querySelector('[data-section=portrait]');f.files=dt.files;f.dispatchEvent(new Event('change'));})()`);
+    await next(6);
+    await wait("document.querySelector('.creator-form')?.textContent.includes('All supported mandatory choices are complete')","server-ready creator preview");
+    await click("Confirm creation");
+    await wait("location.pathname==='/'&&document.querySelector('#sheet h1')?.textContent===" + JSON.stringify("Created "+edition)+"&&document.querySelector('.layout')","created Classic sheet");
+    const id=await js("new URLSearchParams(location.search).get('character')");
+    const created=await api(id);
+    assert.equal(created.revision,"1");assert.equal(created.level,1);assert.equal(created.profile.editionId,edition);assert.equal(created.personal.notes,"Creator note "+edition);
+    assert.equal(created.classes[0].id,edition==="2014"?"fighter":"wizard");
+    await wait("document.querySelector('.portrait img')?.naturalWidth===8","creation portrait saved");
+    const manifest=await js(`fetch("/api/v5/characters/"+${JSON.stringify(id)}+"/starter-preview/media").then(r=>r.json())`);
+    assert.equal(manifest.assets.length,1);assert.equal(manifest.revision,"1");
+    assert.equal((await api(id)).revision,"1");
+    assert.ok(await js("getComputedStyle(document.querySelector('.layout')).gridTemplateAreas.includes('stats play magic')"));
+    console.log("New creator browser flow "+edition+" passed");
+  }
   // Exercise actual IndexedDB transactions and LRU using a tiny budget,
   // then leave one disposable cached entry to verify logout cleanup.
   await js(`(async()=>{

@@ -1,0 +1,137 @@
+import {APIError,integer,request,validID,decimal} from "./controller.mjs";
+
+export const STATS=["str","dex","con","int","wis","cha"];
+export const ARRAY=[15,14,13,12,10,8];
+export const POINTS={8:0,9:1,10:2,11:3,12:4,13:5,14:7,15:9};
+const invalid=()=>new APIError("invalid_request",400);
+const list=v=>Array.isArray(v)?v:[];
+export const blankCreator=()=>({
+  edition:"",name:"",species:"",variant:"",background:"",originChoices:{},asi:{},
+  classID:"",method:"",scores:Object.fromEntries(STATS.map(k=>[k,""])),skills:[],languages:[],
+  style:"",mastery:[],cantrips:[],book:[],prepared:[],initiateAbility:"",initiateCantrips:[],initiateSpell:"",
+  equipment:"",goldFaces:"",personal:{biography:"",appearance:"",notes:""}
+});
+export const selectedOrigins=(catalog,d)=>[d.species,d.variant,d.background].filter(Boolean).map(id=>catalog?.origins.find(o=>o.id===id)).filter(Boolean);
+export const selectedClass=(catalog,d)=>catalog?.classes.find(c=>c.id===d.classID);
+export const fixedSkills=(catalog,d)=>selectedOrigins(catalog,d).flatMap(o=>list(o.grants).filter(g=>g.kind==="skill").map(g=>g.target));
+export const magicList=(catalog,d)=>selectedOrigins(catalog,d).flatMap(o=>list(o.grants)).find(g=>g.kind==="feat"&&g.target.startsWith("magic-initiate-"))?.target.slice("magic-initiate-".length)||"";
+export const pointCost=d=>STATS.reduce((n,k)=>n+(POINTS[d.scores[k]]??0),0);
+export function scoresValid(d){
+  try{
+    if(!["manual","array","points","roll"].includes(d.method))return false;
+    const scores=STATS.map(k=>integer(d.scores[k],1,30));
+    if(d.method==="array"&&scores.slice().sort((a,b)=>a-b).join()!==ARRAY.slice().sort((a,b)=>a-b).join())return false;
+    if(d.method==="points"&&(scores.some(v=>!Object.hasOwn(POINTS,v))||pointCost(d)>27))return false;
+    if(d.method==="roll"&&scores.some(v=>v<3||v>18))return false;
+    return true;
+  }catch{return false;}
+}
+export function originValid(c,d){
+  if(!c||!d.name.trim()||new TextEncoder().encode(d.name).length>512)return false;
+  const species=c.origins.find(o=>o.id===d.species&&o.kind==="species");
+  const variant=c.origins.find(o=>o.id===d.variant&&o.kind==="variant"&&o.parent===d.species);
+  if(!species||species.requiresVariant&&!variant||d.variant&&!variant||!c.origins.some(o=>o.id===d.background&&o.kind==="background"))return false;
+  for(const o of selectedOrigins(c,d))for(const g of list(o.choices)){
+    const picks=list(d.originChoices[o.id]?.[g.id]);
+    if(picks.length!==g.count||new Set(picks).size!==g.count||picks.some(x=>!g.options.some(y=>y.id===x)))return false;
+  }
+  return true;
+}
+export function asiValid(c,d){
+  const allowed=list(c?.origins.find(o=>o.id===d.background)?.allowedAsi);
+  const a=Object.entries(d.asi).filter(([,v])=>Number(v)!==0);
+  return allowed.length?a.every(([k,v])=>allowed.includes(k)&&[1,2].includes(Number(v)))&&a.reduce((n,[,v])=>n+Number(v),0)===3&&a.length>=2:a.length===0;
+}
+export function coreValid(c,d){
+  return originValid(c,d)&&!!selectedClass(c,d)&&scoresValid(d)&&asiValid(c,d);
+}
+export function creatorPayload(c,d,id){
+  if(!validID(id)||!coreValid(c,d))throw invalid();
+  const klass=selectedClass(c,d),profile=c.profile;
+  const choices={skills:d.skills.length?d.skills.slice():null,wizard:null};
+  if(d.languages.length)choices.languages=d.languages.slice();
+  if(d.classID==="wizard")choices.wizard={catalogId:"srd-spells",version:c.wizardSpellVersion,cantrips:d.cantrips.length?d.cantrips.slice():null,
+    book:d.book.length?d.book.map(spellId=>({spellId,classLevel:1})):null,prepared:d.prepared.length?d.prepared.slice():null};
+  if(magicList(c,d)&&d.initiateAbility&&d.initiateCantrips.length===2&&d.initiateSpell)choices.magicInitiate={ability:d.initiateAbility,cantrips:d.initiateCantrips.slice(),spell:d.initiateSpell};
+  if(d.edition==="2014"&&d.equipment==="gold"){
+    const faces=d.goldFaces.trim().split(/[ ,]+/);
+    const count=d.classID==="fighter"?5:4;
+    if(faces.length===count&&faces.every(x=>/^[1-4]$/.test(x)))choices.equipment={classPackage:"gold",goldRolls:faces.map(Number)};
+  }else if(d.edition==="2024"&&d.equipment===(klass.id==="fighter"?"c":"b"))choices.equipment={classPackage:d.equipment};
+  const step={classId:d.classID,subclassId:"",hpMode:"first",hpRaw:0,asi:null,featId:""};
+  if(d.style)step.fightingStyle=d.style;
+  if(d.mastery.length)step.weaponMastery=d.mastery.slice();
+  const originChoices={};
+  for(const o of selectedOrigins(c,d))for(const g of list(o.choices)){
+    if(!originChoices[o.id])originChoices[o.id]={};
+    originChoices[o.id][g.id]=d.originChoices[o.id][g.id].slice();
+  }
+  const asi=Object.entries(d.asi).filter(([,v])=>Number(v)!==0).map(([stat,amount])=>({stat,amount:Number(amount)}));
+  const personal={...d.personal};
+  if(new TextEncoder().encode(Object.values(personal).join("")).length>8192)throw invalid();
+  return {version:1,id,name:d.name.trim(),draft:{version:1,base:Object.fromEntries(STATS.map(k=>[k,integer(d.scores[k],1,30)])),
+    origin:{version:1,selection:{catalogId:"srd-origin",catalogVersion:c.originVersion,profile,speciesId:d.species,variantId:d.variant,backgroundId:d.background,backgroundAsi:asi.length?asi:null,choices:originChoices}},
+    progression:{profile,catalogId:"srd-progression",version:"v1",allowMulticlass:true,steps:[step]},choices},personal};
+}
+function catalogOK(c,edition){
+  return c?.version===1&&c.profile?.systemId==="dnd5e"&&c.profile.editionId===edition&&c.profile.rulesetVersion==="v1"&&c.coverage==="starter_partial"&&
+    ["origins","classes","skills","spells"].every(k=>Array.isArray(c[k]));
+}
+function checkCandidate(sheet,id,profile){
+  if(sheet?.version!==1||sheet.id!==id||sheet.coverage!=="starter_partial"||sheet.profile?.editionId!==profile.editionId||sheet.profile?.systemId!==profile.systemId||
+      sheet.profile?.rulesetVersion!==profile.rulesetVersion||!sheet.session?.hp||sheet.revision!=="1")throw new APIError("service_unavailable");
+  return sheet;
+}
+export function createCreatorSession({fetcher,operationID=()=>crypto.randomUUID(),characterID=()=>crypto.randomUUID()}){
+  const state={catalog:null,draft:blankCreator(),id:"",review:null,reviewBody:"",busy:false,pending:null,created:null};
+  function idle(){if(state.busy||state.pending||state.created)throw new APIError(state.pending?"pending":"busy");}
+  function invalidate(){state.review=null;state.reviewBody="";}
+  async function chooseRules(edition){
+    idle();if(!["2014","2024"].includes(edition))throw invalid();
+    state.busy=true;invalidate();
+    try{
+      const c=await request(fetcher,"/api/v5/creator/catalog/"+edition);
+      if(!catalogOK(c,edition))throw new APIError("service_unavailable");
+      state.catalog=c;state.draft={...blankCreator(),edition};state.id="";
+    }finally{state.busy=false;}
+  }
+  function change(fn){idle();fn(state.draft);invalidate();}
+  async function preview(){
+    idle();
+    if(!state.id)state.id=characterID();
+    const payload=creatorPayload(state.catalog,state.draft,state.id),body=JSON.stringify(payload);
+    state.busy=true;invalidate();
+    try{
+      const v=await request(fetcher,"/api/v5/creator/preview",body);
+      if(v?.version!==1||typeof v.ready!=="boolean"||!Array.isArray(v.gaps)||v.ready!==(v.gaps.length===0))throw new APIError("service_unavailable");
+      decimal(v.maximumHp);
+      if(v.ready)checkCandidate(v.candidate,state.id,state.catalog.profile);
+      else if(v.candidate)throw new APIError("service_unavailable");
+      state.review=v;state.reviewBody=body;
+      return v;
+    }finally{state.busy=false;}
+  }
+  async function send(){
+    if(state.busy||!state.pending)throw invalid();
+    state.busy=true;
+    const p=state.pending;
+    try{
+      const sheet=checkCandidate(await request(fetcher,"/api/v5/creator/confirm",p.body),p.id,p.profile);
+      state.created=sheet;state.pending=null;return sheet;
+    }catch(error){
+      // Authentication failure on a replay does not settle a previously
+      // unknown outcome. Keep exact bytes until an authorized receipt arrives.
+      if(!p.ambiguous&&error.status>=400&&error.status<500)state.pending=null;
+      else p.ambiguous=true;
+      throw error;
+    }finally{state.busy=false;}
+  }
+  function confirm(){
+    idle();
+    const body=JSON.stringify(creatorPayload(state.catalog,state.draft,state.id));
+    if(!state.review?.ready||state.reviewBody!==body)throw invalid();
+    state.pending={id:state.id,profile:state.catalog.profile,body:JSON.stringify({...JSON.parse(body),operationId:operationID(),confirmed:true}),ambiguous:false};
+    return send();
+  }
+  return {state,chooseRules,change,preview,confirm,retry:send};
+}

@@ -70,7 +70,7 @@ func TestClassicBrowser(t *testing.T) {
 	registerCharacterMedia(mux, h, NewCharacterMediaStore(db))
 	server.Start()
 	defer server.Close()
-	runCtx, cancel := context.WithTimeout(ctx, 120*time.Second)
+	runCtx, cancel := context.WithTimeout(ctx, 180*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(runCtx, "node", "../webui/classic.browser.mjs")
 	cmd.Env = append(os.Environ(), "HB_BROWSER_CHROME="+chrome, "HB_BROWSER_ORIGIN="+origin, "HB_BROWSER_SESSION="+session.Token)

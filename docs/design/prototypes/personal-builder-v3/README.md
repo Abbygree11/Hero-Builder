@@ -3,3 +3,6 @@ User feedback 2026-12-01: no prefilled draft or values, no standalone personal s
 
 ## Границы визуального решения — явное уточнение пользователя 2026-12-01
 Вдохновение BG3 относится исключительно к временным интерфейсам создания персонажа и выбора новых возможностей при повышении уровня (навыки, классовые опции, заклинания и т. п.). После завершения/отмены этих процессов пользователь возвращается к ранее утвержденному основному листу A «Классика» v4. Не менять его шапку, трехколоночную компоновку, мобильный порядок, темы, постоянные игровые панели и вкладки ради нового конструктора. Центральный портрет/силуэт и карточки выбора в v3 — только предложение для этих временных экранов, не редизайн листа. Уточнение подтверждает границы, но не является явным утверждением всех деталей макета v3.
+
+## Approval
+User responded «Отлично, делай» after explicit scope clarification preserving Classic. Treat v3 interaction direction as approved for implementation, only creation and advancement choice/preview screens. Exact prototype numbers and decorative details are not gameplay requirements. No main-sheet redesign.
