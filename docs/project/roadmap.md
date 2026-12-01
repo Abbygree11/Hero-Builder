@@ -156,3 +156,5 @@ R4F: contextual weapon preview added, exact revision and read-only; PR #96 exten
 HB-I18N: #96 green/merged; localization foundation with separate embedded RU/EN resources, exact content identity, static endpoints and browser preference/offline cache. CI pending. Next first working Classic v4 frontend slice; full translations, search, UX and accessibility acceptance remain ongoing.
 
 - HB-I18N search: client matches English and Russian names in exactly the requested profile/catalog/version/kind, case/whitespace and ё/е tolerant, locale-aware sorting and stable IDs. Tests for cross-edition/version exclusion and translated query after switching locale. Explicit alias resources and full-text description search remain pending. CI required.
+
+HB-UI: #97 green/merged; first real Classic v4 live sheet preview against existing API (CI pending). Next browser/device/a11y verification and complete sheet interactions (rest choices/advancement, attack context/manual dice, inventory), then separately approved creator/library screens. No production profile activation.

@@ -9,3 +9,5 @@ Coverage: all current pinned weapon and spell names, origin definitions, class/s
 Terminology: see localization-glossary.md. See ../licenses/srd-origin.md for attribution. Translate permitted SRD-derived material independently, no official Russian prose copied.
 
 - HB-I18N search: client matches English and Russian names in exactly the requested profile/catalog/version/kind, case/whitespace and ё/е tolerant, locale-aware sorting and stable IDs. Tests for cross-edition/version exclusion and translated query after switching locale. Explicit alias resources and full-text description search remain pending. CI required.
+
+HB-UI first slice adds localized screen strings to the existing versioned resources; user names/custom item names preserved. Source label fallback remains for unresolved translation keys. Browser client caches only public translation bundles, not private sheet state.
