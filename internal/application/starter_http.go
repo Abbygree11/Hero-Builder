@@ -230,6 +230,19 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 	inv := StarterInventoryCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile}
 	var p *previewFields
 	switch c.Kind {
+	case "rest":
+		rest, err := previewRest(c.Payload)
+		if err != nil {
+			return Result{}, err
+		}
+		session.Rest = rest
+		return s.ExecuteStarterSessionForVerification(ctx, owner, id, session)
+	case "advance_level":
+		change, err := previewAdvancement(c.Payload)
+		if err != nil {
+			return Result{}, err
+		}
+		return s.ExecuteStarterAdvancementForVerification(ctx, owner, id, StarterAdvancementCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, Change: change})
 	case "initialize":
 		p = previewPayload(c.Payload, "confirmed")
 		p.confirm()

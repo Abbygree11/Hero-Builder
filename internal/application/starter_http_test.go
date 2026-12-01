@@ -122,5 +122,13 @@ func TestStarterPreviewHTTP(t *testing.T) {
 		check(call("POST", path, cmd("end", "6", "end_turn", `{"confirmed":true}`), origin, first), 200, `"phase":"between_turns"`)
 		check(call("POST", path, strings.Repeat("x", 65537), origin, first), 413, "body_too_large")
 		check(call("GET", sheet, "", "", first), 200, `"revision":"7"`)
+		check(call("POST", path, cmd("rest-tracked", "7", "rest", `{"confirmed":true,"event":"long_rest","sequence":"1","seconds":"28800"}`), origin, first), 400, "invalid_request")
+		check(call("POST", path, cmd("leave", "7", "tracking", `{"confirmed":true,"mode":"untracked"}`), origin, first), 200, `"revision":"8"`)
+		rest := cmd("rest", "8", "rest", `{"confirmed":true,"event":"long_rest","sequence":"1","seconds":"28800"}`)
+		check(call("POST", path, rest, origin, first), 200, `"revision":"9"`)
+		check(call("POST", path, rest, origin, first), 200, `"revision":"9"`)
+		advance := cmd("level2", "9", "advance_level", `{"confirmed":true,"level":{"classId":"fighter","hpMode":"fixed","hpRaw":0},"hpResize":"preserve_missing","resourceResize":[{"poolId":"hit-dice:fighter","mode":"preserve_spent"}]}`)
+		check(call("POST", path, advance, origin, first), 200, `"level":2`)
+		check(call("POST", path, advance, origin, first), 200, `"revision":"10"`)
 	}
 }
