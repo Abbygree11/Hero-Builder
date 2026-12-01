@@ -116,10 +116,10 @@ type OwnedWeaponAttackResult struct {
 }
 
 type ownedWeaponPlan struct {
-	view    OwnedWeaponView
-	turn    action.State
-	items   []inventory.Instance
-	thrown  *inventory.Instance
+	view   OwnedWeaponView
+	turn   action.State
+	items  []inventory.Instance
+	thrown *inventory.Instance
 }
 
 func trainedArmor(p ProgressionPreview, category string) bool {

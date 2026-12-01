@@ -448,3 +448,4 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - Третий коммит группы: weapon attack ledger в существующем action.State, ordinary/Light/Nick and loading budget tests, 2014 other-hand restrictions. CI группы ожидается; persisted ledger еще не подключен.
 
 - Четвертый коммит группы: canonical owned item refs, compatible ammunition, Light extra damage/TWF and thrown transfer, profile rejection, atomic failed roll, ledger/preview integration tests. Общий CI группы ожидается; локальные test/vet не запускались. Не является полной encounter transaction.
+- Initial integrated CI 46636105899 failure at Formatting (owned_weapon.go); corrected struct alignment. Vet/tests not run in that attempt; retry required.
