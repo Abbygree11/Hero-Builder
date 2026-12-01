@@ -86,7 +86,8 @@ func weaponTraining(p ProgressionPreview, w weapon.Definition) []string {
 	var sources []string
 	for _, g := range p.Progression.Capabilities.Training {
 		if (g.Kind == progression.WeaponGroup && g.Target == string(w.Category)) ||
-			(g.Kind == progression.SpecificWeapon && g.Target == w.ID) {
+			(g.Kind == progression.SpecificWeapon && g.Target == w.ID) ||
+			(g.Kind == progression.WeaponProperty && string(w.Category) == "martial" && w.Has(weapon.Property(g.Target))) {
 			id := "class:" + g.ClassID
 			if !slices.Contains(sources, id) {
 				sources = append(sources, id)

@@ -7,7 +7,7 @@ const invalid=()=>new APIError("invalid_request",400);
 const list=v=>Array.isArray(v)?v:[];
 export const blankCreator=()=>({
   edition:"",name:"",species:"",variant:"",background:"",originChoices:{},asi:{},
-  classID:"",method:"",scores:Object.fromEntries(STATS.map(k=>[k,""])),skills:[],languages:[],
+  classID:"",subclassID:"",method:"",scores:Object.fromEntries(STATS.map(k=>[k,""])),skills:[],languages:[],
   style:"",mastery:[],cantrips:[],book:[],prepared:[],initiateAbility:"",initiateCantrips:[],initiateSpell:"",
   equipment:"",goldFaces:"",personal:{biography:"",appearance:"",notes:""}
 });
@@ -90,7 +90,7 @@ export function filterByCatalogSelection(catalog,items,selection=""){
   return [];
 }
 export function creatorStages(catalog,d){
-  return ["creator.rules","builder.species",...(catalog?.origins.some(o=>o.kind==="variant"&&o.parent===d.species)?["builder.variant"]:[]),"builder.background","builder.class","creator.scores","creator.personal","creator.review"];
+  return ["creator.rules","builder.species",...(catalog?.origins.some(o=>o.kind==="variant"&&o.parent===d.species)?["builder.variant"]:[]),"builder.background","builder.class",...(list(selectedClass(catalog,d)?.firstSubclasses).length?["builder.subclass"]:[]),"creator.scores","creator.personal","creator.review"];
 }
 export function wizardLimits(catalog,d){
   const w=selectedClass(catalog,d)?.wizard;
@@ -128,7 +128,7 @@ export function asiValid(c,d){
   return allowed.length?a.every(([k,v])=>allowed.includes(k)&&[1,2].includes(Number(v)))&&a.reduce((n,[,v])=>n+Number(v),0)===3&&a.length>=2:a.length===0;
 }
 export function coreValid(c,d){
-  return originValid(c,d)&&!!selectedClass(c,d)&&scoresValid(d)&&asiValid(c,d);
+  const klass=selectedClass(c,d),subs=list(klass?.firstSubclasses);return originValid(c,d)&&!!klass&&(!subs.length?!d.subclassID:subs.includes(d.subclassID))&&scoresValid(d)&&asiValid(c,d);
 }
 export function creatorPayload(c,d,id){
   if(!validID(id)||!coreValid(c,d))throw invalid();
@@ -141,10 +141,10 @@ export function creatorPayload(c,d,id){
   if(magicList(c,d)&&d.initiateAbility&&d.initiateCantrips.length===2&&d.initiateSpell)choices.magicInitiate={ability:d.initiateAbility,cantrips:d.initiateCantrips.slice(),spell:d.initiateSpell};
   if(d.edition==="2014"&&d.equipment==="gold"){
     const faces=d.goldFaces.trim().split(/[ ,]+/);
-    const count=d.classID==="fighter"?5:4;
+    const count=klass.goldDice??(d.classID==="fighter"?5:4);
     if(faces.length===count&&faces.every(x=>/^[1-4]$/.test(x)))choices.equipment={classPackage:"gold",goldRolls:faces.map(Number)};
-  }else if(d.edition==="2024"&&d.equipment===(klass.id==="fighter"?"c":"b"))choices.equipment={classPackage:d.equipment};
-  const step={classId:d.classID,subclassId:"",hpMode:"first",hpRaw:0,asi:null,featId:""};
+  }else if(d.edition==="2024"&&d.equipment===(klass.goldPackage??(klass.id==="fighter"?"c":"b")))choices.equipment={classPackage:d.equipment};
+  const step={classId:d.classID,subclassId:d.subclassID||"",hpMode:"first",hpRaw:0,asi:null,featId:""};
   if(d.style)step.fightingStyle=d.style;
   if(d.mastery.length)step.weaponMastery=d.mastery.slice();
   const originChoices={};

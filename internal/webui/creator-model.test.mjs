@@ -95,3 +95,13 @@ test("selected species ASI contributes and conflicting origin skills are pruned"
   assert.equal(originValid(c,d),false);pruneOriginLanguages(c,d);
   assert.deepEqual(d.originChoices["half-elf"].skills,["arcana"]);d.originChoices["half-elf"].skills.push("history");assert.equal(originValid(c,d),true);
 });
+
+test("2014 first-level subclass stage and per-class wealth",()=>{
+  const c=structuredClone(catalog),d=blankCreator();fill(d);d.edition="2014";
+  c.classes.push({id:"cleric",skills:["insight","religion"],skillCount:2,firstSubclasses:["life-domain"],goldDice:5,goldPackage:"gold",manual:true});
+  d.classID="cleric";d.skills=[];d.style="";
+  assert.ok(creatorStages(c,d).includes("builder.subclass"));
+  assert.throws(()=>creatorPayload(c,d,"hero"));
+  d.subclassID="life-domain";assert.equal(creatorPayload(c,d,"hero").draft.progression.steps[0].subclassId,"life-domain");
+  d.subclassID="thief";assert.throws(()=>creatorPayload(c,d,"hero"));
+});

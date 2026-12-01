@@ -112,7 +112,7 @@ func TestPrerequisitesAndOptions(t *testing.T) {
 	s := fighterFour(ruleset.DnD2024)
 	s.Steps = s.Steps[:3]
 	options, err := NextOptions(start, s)
-	if err != nil || len(options) != 2 || !options[0].RequiresASI || len(options[0].Improvements) != 21 ||
+	if err != nil || len(options) != 12 || !options[0].RequiresASI || len(options[0].Improvements) != 21 ||
 		len(options[0].Feats) != 1 || options[1].Blocked != "new_class_prerequisite" {
 		t.Fatal(options, err)
 	}

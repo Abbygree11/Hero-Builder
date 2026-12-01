@@ -1,0 +1,107 @@
+package progression
+
+import (
+	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+// Class-specific counters can be edited in the existing resource controls.
+// Their action/effect transitions are not yet automated. No finite counter
+// is substituted for unlimited 2014 capstone Rage or Wild Shape.
+func expandedClassPools(r Result, c magic.ClassLevel) []resource.Recoverable {
+	modern := r.Profile.Edition == ruleset.DnD2024
+	var out []resource.Recoverable
+	add := func(id, name string, capacity int64, short int) {
+		rules := []resource.RecoveryRule{{Event: resource.LongRest, Mode: resource.FullRecovery}}
+		if short == -1 {
+			rules = append(rules, resource.RecoveryRule{Event: resource.ShortRest, Mode: resource.FullRecovery})
+		} else if short > 0 {
+			rules = append(rules, resource.RecoveryRule{Event: resource.ShortRest, Mode: resource.FixedRecovery, Amount: int64(short)})
+		}
+		out = append(out, resource.Recoverable{
+			Pool: resource.Pool{
+				Definition: resource.Definition{ID: "class:" + c.ClassID + ":" + id, SourceID: c.ClassID, Name: name, Kind: resource.ClassFeature},
+				State:      resource.State{Capacity: capacity, Remaining: capacity},
+			},
+			Rules: rules,
+		})
+	}
+	switch c.ClassID {
+	case "barbarian":
+		if modern {
+			n := int64(2)
+			switch {
+			case c.Level >= 17:
+				n = 6
+			case c.Level >= 12:
+				n = 5
+			case c.Level >= 6:
+				n = 4
+			case c.Level >= 3:
+				n = 3
+			}
+			add("rage", "Rage", n, 1)
+		}
+	case "bard":
+		mod, _ := ability.Modifier(r.Scores.CHA)
+		short := 0
+		if c.Level >= 5 {
+			short = -1
+		}
+		add("bardic-inspiration", "Bardic Inspiration", int64(max(1, mod)), short)
+	case "cleric":
+		if c.Level >= 2 {
+			n, short := int64(1), -1
+			if c.Level >= 18 {
+				n = 3
+			} else if c.Level >= 6 {
+				n = 2
+			}
+			if modern {
+				n++
+				short = 1
+			}
+			add("channel-divinity", "Channel Divinity", n, short)
+		}
+	case "druid":
+		if modern && c.Level >= 2 {
+			n := int64(2)
+			if c.Level >= 17 {
+				n = 4
+			} else if c.Level >= 6 {
+				n = 3
+			}
+			add("wild-shape", "Wild Shape", n, 1)
+		}
+	case "monk":
+		if c.Level >= 2 {
+			id, name := "ki", "Ki"
+			if modern {
+				id, name = "focus", "Focus Points"
+			}
+			add(id, name, int64(c.Level), -1)
+		}
+	case "paladin":
+		add("lay-on-hands", "Lay on Hands", int64(5*c.Level), 0)
+		if c.Level >= 3 {
+			n, short := int64(1), -1
+			if modern {
+				n, short = 2, 1
+				if c.Level >= 11 {
+					n = 3
+				}
+			}
+			add("channel-divinity", "Channel Divinity", n, short)
+		}
+	case "sorcerer":
+		if c.Level >= 2 {
+			add("sorcery-points", "Sorcery Points", int64(c.Level), 0)
+		}
+		if modern {
+			add("innate-sorcery", "Innate Sorcery", 2, 0)
+		}
+	}
+	return out
+}

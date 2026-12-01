@@ -28,15 +28,15 @@ type Capabilities struct {
 
 func deriveCapabilities(r Result) Capabilities {
 	out := Capabilities{Training: classTraining(r), InitialResources: magic.InitialPools(r.Slots)}
-	if r.Classes[0].ClassID == "fighter" {
-		out.SavingThrows = []check.Stat{check.STR, check.CON}
-	} else {
-		out.SavingThrows = []check.Stat{check.INT, check.WIS}
-	}
+	out.SavingThrows = initialSavingThrows(r.Classes[0].ClassID)
+	defs, _ := StarterClasses(r.Profile, "srd-progression", "v1")
 	for _, c := range r.Classes {
-		sides := 6
-		if c.ClassID == "fighter" {
-			sides = 10
+		sides := 0
+		for _, d := range defs {
+			if d.ID == c.ClassID {
+				sides = d.HitDie
+				break
+			}
 		}
 		capacity := int64(c.Level)
 		out.InitialHitDice = append(out.InitialHitDice, rest.HitDicePool{
@@ -47,6 +47,7 @@ func deriveCapabilities(r Result) Capabilities {
 			Sides: sides,
 		})
 		if c.ClassID != "fighter" {
+			out.InitialResources = append(out.InitialResources, expandedClassPools(r, c)...)
 			continue
 		}
 		capacity = 1

@@ -13,6 +13,7 @@ type TrainingKind string
 const (
 	ArmorTraining  TrainingKind = "armor"
 	WeaponGroup    TrainingKind = "weapon_group"
+	WeaponProperty TrainingKind = "weapon_property"
 	SpecificWeapon TrainingKind = "weapon"
 )
 
@@ -53,6 +54,8 @@ func classTraining(r Result) []TrainingGrant {
 			} else {
 				add("wizard", WeaponGroup, "simple")
 			}
+		default:
+			out = append(out, expandedTraining(r.Profile, class.ClassID, i == 0)...)
 		}
 	}
 	return out

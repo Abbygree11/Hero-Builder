@@ -67,8 +67,9 @@ func PreviewStarterEquipment(d OriginDraft, firstClass string, c *StarterEquipme
 		return StarterEquipmentPreview{}, err
 	}
 	profile := o.Profile
-	if firstClass != "fighter" && firstClass != "wizard" {
-		return StarterEquipmentPreview{}, fmt.Errorf("unsupported initial class equipment")
+	_, _, modernGold, err := classStartingGold(firstClass)
+	if err != nil {
+		return StarterEquipmentPreview{}, err
 	}
 	var choices StarterEquipmentChoices
 	if c != nil {
@@ -252,7 +253,7 @@ func PreviewStarterEquipment(d OriginDraft, firstClass string, c *StarterEquipme
 		default:
 			return StarterEquipmentPreview{}, fmt.Errorf("invalid fighter package")
 		}
-	} else {
+	} else if firstClass == "wizard" {
 		switch choices.ClassPackage {
 		case "a":
 			out.GoldGP += 5
@@ -269,6 +270,11 @@ func PreviewStarterEquipment(d OriginDraft, firstClass string, c *StarterEquipme
 		default:
 			return StarterEquipmentPreview{}, fmt.Errorf("invalid wizard package")
 		}
+	} else {
+		if choices.ClassPackage != "b" {
+			return StarterEquipmentPreview{}, fmt.Errorf("unsupported class package; choose starting gold")
+		}
+		out.GoldGP += modernGold
 	}
 	if err != nil {
 		return StarterEquipmentPreview{}, err

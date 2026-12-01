@@ -90,10 +90,10 @@ func StarterClasses(profile ruleset.Ref, id, version string) ([]Definition, erro
 	default:
 		return nil, ruleset.ErrUnavailable
 	}
-	return []Definition{
+	return append([]Definition{
 		{ID: "fighter", HitDie: 10, SubclassLevel: 3, Subclasses: []string{"champion"}, ASILevels: []int{4, 6, 8, 12, 14, 16, 19}},
 		{ID: "wizard", HitDie: 6, SubclassLevel: wizardLevel, Subclasses: []string{wizardSubclass}, ASILevels: []int{4, 8, 12, 16, 19}},
-	}, nil
+	}, expandedClasses(profile)...), nil
 }
 
 func qualifies(id string, s ability.Scores) bool {
@@ -103,7 +103,7 @@ func qualifies(id string, s ability.Scores) bool {
 	case "wizard":
 		return s.INT >= 13
 	default:
-		return false
+		return expandedQualifies(id, s)
 	}
 }
 
@@ -257,16 +257,33 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 			id := "spellcasting"
 			if d.ID == "fighter" {
 				id = "second-wind"
+			} else if ManualClass(d.ID) {
+				id = "manual-class-mechanics"
 			}
 			out.Features = append(out.Features, Feature{ClassID: d.ID, ID: id, ClassLevel: 1, CharacterLevel: i + 1})
 		}
-		if d.ID == "fighter" {
-			switch class.Level {
-			case 5, 11, 20:
-				out.AttacksPerAction++
-				out.Features = append(out.Features, Feature{ClassID: d.ID, ID: "extra-attack", ClassLevel: class.Level, CharacterLevel: i + 1})
+		// Extra Attack from distinct classes does not stack.
+		attacks := 1
+		switch d.ID {
+		case "fighter":
+			switch {
+			case class.Level >= 20:
+				attacks = 4
+			case class.Level >= 11:
+				attacks = 3
+			case class.Level >= 5:
+				attacks = 2
+			}
+		case "barbarian", "monk", "paladin", "ranger":
+			if class.Level >= 5 {
+				attacks = 2
 			}
 		}
+		if attacks > out.AttacksPerAction {
+			out.AttacksPerAction = attacks
+			out.Features = append(out.Features, Feature{ClassID: d.ID, ID: "extra-attack", ClassLevel: class.Level, CharacterLevel: i + 1})
+		}
+		appendManualFeatures(&out, d.ID, class.SubclassID, class.Level, i+1)
 		resolved, err := effect.ResolveAbilities(start, ability.Standard, out.Sources, nil)
 		if err != nil {
 			return Result{}, err
