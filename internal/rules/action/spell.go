@@ -44,6 +44,9 @@ func spellCost(t magic.Timing) (Cost, error) {
 }
 
 func castBudget(s State, event magic.TurnCast, eligible, reactionConfirmed bool) (State, error) {
+	if event.Timing == magic.Other && s.Mode == Untracked && eligible {
+		return s, nil
+	}
 	cost, err := spellCost(event.Timing)
 	if err != nil {
 		return State{}, err

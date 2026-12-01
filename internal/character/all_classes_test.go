@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
@@ -93,6 +94,30 @@ func TestNewCoreClassCreators(t *testing.T) {
 				}
 				if !slices.ContainsFunc(sheet.Features, func(f SheetFeature) bool { return f.ID == "manual-class-mechanics" }) {
 					t.Fatal("manual boundary absent")
+				}
+				if klass.ClassMagic != nil {
+					var accessID, poolID string
+					for _, s := range sheet.Spells {
+						if s.Level == 0 || s.Timing != magic.Action {
+							continue
+						}
+						for _, mode := range s.Modes {
+							if mode.SourceID == klass.ID && len(mode.Options) > 0 {
+								accessID, poolID = mode.AccessID, mode.Options[0].PoolID
+								break
+							}
+						}
+					}
+					if accessID != "" {
+						before := reloaded.Starter.Remaining[poolID]
+						after, err := ApplyStarterCast(reloaded, accessID, poolID, action.Gate{Eligible: true})
+						if err != nil || after.Starter.Remaining[poolID] != before-1 || reloaded.Starter.Remaining[poolID] != before {
+							t.Fatal("class cast", err)
+						}
+						if _, err := ApplyStarterCast(reloaded, "class:"+klass.ID+":unacquired-spell", poolID, action.Gate{Eligible: true}); err == nil {
+							t.Fatal("unacquired spell accepted")
+						}
+					}
 				}
 				if len(klass.FirstSubclasses) > 0 && sheet.Classes[0].SubclassID != klass.FirstSubclasses[0] {
 					t.Fatal("subclass not persisted")

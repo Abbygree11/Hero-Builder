@@ -4,9 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
-	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
@@ -140,13 +138,17 @@ func CastSavedStarterSpell(saved SavedStarterBuild, turn action.State, accessID,
 		return SavedStarterCastResult{}, err
 	}
 	p := view.Preview
-	if p.Wizard == nil || view.Conditions.Status != health.ActiveLife {
+	if view.Conditions.Status != health.ActiveLife {
 		return SavedStarterCastResult{}, fmt.Errorf("starter spell unavailable")
 	}
-	mod, err := ability.Modifier(p.Starter.Preview.Snapshot.Abilities.Scores.INT)
-	if err != nil {
-		return SavedStarterCastResult{}, err
+	selection := p.ClassMagic.Selection
+	if p.Wizard != nil && slices.ContainsFunc(p.Wizard.Selection.Access, func(a magic.SpellAccess) bool { return a.ID == accessID }) {
+		selection = p.Wizard.Selection
 	}
+	if !slices.ContainsFunc(selection.Access, func(a magic.SpellAccess) bool { return a.ID == accessID }) {
+		return SavedStarterCastResult{}, fmt.Errorf("starter spell unavailable")
+	}
+	mods := classMagicModifiers(p.Starter.Preview.Snapshot.Abilities.Scores)
 	session := copySession(p.Starter.Session)
 	var pools []resource.Recoverable
 	for _, r := range session.Resources {
@@ -154,7 +156,7 @@ func CastSavedStarterSpell(saved SavedStarterBuild, turn action.State, accessID,
 			pools = append(pools, r)
 		}
 	}
-	next, balances, option, err := action.Cast(turn, p.Wizard.Selection, p.Starter.Preview.Progression.Classes, "", pools, map[check.Stat]int{check.INT: mod}, accessID, poolID, gate.Eligible, gate.ReactionConfirmed)
+	next, balances, option, err := action.Cast(turn, selection, p.Starter.Preview.Progression.Classes, "", pools, mods, accessID, poolID, gate.Eligible, gate.ReactionConfirmed)
 	if err != nil {
 		return SavedStarterCastResult{}, err
 	}

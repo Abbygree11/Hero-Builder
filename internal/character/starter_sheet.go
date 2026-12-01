@@ -155,6 +155,10 @@ type SheetSpell struct {
 	Range          string           `json:"range"`
 	Components     string           `json:"components"`
 	Modes          []SheetSpellMode `json:"modes"`
+	CastingTime    string           `json:"castingTime,omitempty"`
+	Duration       string           `json:"duration,omitempty"`
+	Concentration  bool             `json:"concentration,omitempty"`
+	Ritual         bool             `json:"ritual,omitempty"`
 }
 
 type SheetSpellMode struct {
@@ -261,6 +265,7 @@ func sheetSpell(v magic.SpellView, selection magic.SpellSelection) SheetSpell {
 	return SheetSpell{
 		CatalogID: selection.CatalogID, CatalogVersion: selection.Version,
 		ID: d.ID, Name: d.Name, Level: wireInt(d.Level), Timing: d.Timing,
+		CastingTime: d.CastingTime, Duration: d.Duration, Concentration: d.Concentration, Ritual: d.Ritual,
 		School: d.School, Range: d.Range, Components: d.Components,
 		Modes: wireSlice(v.Modes, func(m magic.SpellMode) SheetSpellMode {
 			return SheetSpellMode{
@@ -433,6 +438,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		for _, spell := range p.Spells {
 			out.Spells = append(out.Spells, sheetSpell(spell, p.Wizard.Selection))
 		}
+	}
+	for _, spell := range p.ClassSpellViews {
+		out.Spells = append(out.Spells, sheetSpell(spell, p.ClassMagic.Selection))
 	}
 	if p.MagicInitiate != nil {
 		for _, spell := range p.OriginSpells {
