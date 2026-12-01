@@ -197,3 +197,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 ### HB-013R3G — классовые владения и Scholar
 - Fixed class training по редакции и первому классу, Scholar 2024 в истории уровня с проверкой владения и Expertise в общем расчете.
+
+### HB-013R3G — боевые стили
+- SRD fighting style choices by profile, initial/Champion timing, 2024 primary replacement, Defense AC from actual worn armor, saved level history. Other style effects explicitly unresolved.

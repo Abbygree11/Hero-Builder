@@ -6,11 +6,13 @@ import (
 	"strings"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/armor"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 type ProgressionPreview struct {
@@ -55,6 +57,15 @@ func previewProgression(in Input, d OriginDraft, selection progression.Selection
 	}
 	next := in
 	next.History = p.History
+	next.ACBonuses = slices.Clone(in.ACBonuses)
+	for _, bonus := range next.ACBonuses {
+		if bonus.ID == "progression:fighting-style:defense" {
+			return ProgressionPreview{}, fmt.Errorf("fighting style bonus already materialized")
+		}
+	}
+	if p.FightingStyles.Has("defense") && defenseArmorEligible(next, p.Profile) {
+		next.ACBonuses = append(next.ACBonuses, armor.Bonus{ID: "progression:fighting-style:defense", Value: 1, Requirement: armor.WearingArmor})
+	}
 	next.Checks = slices.Clone(in.Checks)
 	for i := range next.Checks {
 		q := &next.Checks[i]
@@ -83,4 +94,25 @@ func previewProgression(in Input, d OriginDraft, selection progression.Selection
 		return ProgressionPreview{}, fmt.Errorf("progression score projection differs")
 	}
 	return ProgressionPreview{Progression: p, Origin: combined.Origin, Snapshot: combined.Snapshot}, nil
+}
+
+// Equipment.CalculateAC independently validates ownership, armor formula and
+// selection. For 2024 the style requires a recognized armor category; a
+// custom category needs an explicit future policy, not an automatic bonus.
+func defenseArmorEligible(in Input, profile ruleset.Ref) bool {
+	if in.Equipment.ArmorID == "" {
+		return false
+	}
+	if profile.Edition == ruleset.DnD2014 {
+		return true
+	}
+	for _, i := range in.Items {
+		if i.ID == in.Equipment.ArmorID && i.Details.Armor != nil {
+			switch i.Details.Armor.Category {
+			case "light", "medium", "heavy":
+				return true
+			}
+		}
+	}
+	return false
 }

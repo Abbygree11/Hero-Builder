@@ -126,3 +126,6 @@ PR #73: head 443f31a02ec287a89f8db805f13efbf0082877bb, Go CI 46534219219 success
 
 ## Классовые владения и Scholar (2026-12-01)
 PR #74: head fb09d6095291c3a3bd71256003d87c7eb680fba9, Go CI 46534700287 success, merge b1cb3d990e5e28e9bab41321a59304e7afd0c0a3. Реализованы фиксированные class training grants fighter/wizard с учетом первого класса и редакции, Scholar 2024 с сохранением выбора в истории и реальным расчетом expertise. Новый CI ожидается. Не является полной интеграцией оружия/брони; следующие пакеты — стили, mastery и обязательные origin choices, затем Document/Store/API. Профили planned.
+
+## Боевые стили (2026-12-01)
+PR #75: head 60963f7b797b5ba704d9346f476570649ff50491, Go CI 46535233188 success, merge eccfaadbee0e74c01ee755edb199d341d16ce303. Fighting style choices/replacement in actual level history, champion timing by edition, missing diagnostics, Defense AC from worn armor in trusted preview. Other styles explicit RuleRef pending attack/equipment integration. Новый CI ожидается. Следом профильный каталог оружия, Weapon Mastery, связь владений/атак, обязательные origin choices, затем Document/Store/API. Профили planned.
