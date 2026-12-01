@@ -56,3 +56,5 @@ CRUD атак, в том числе шаблонных. Наследующие �
 
 ## HB-010: экипировка и КБ
 Добавлены ArmorSpec, ShieldAC и Equipment.CalculateAC, интегрированные с пакетом armor. Один доспех, один щит, одна выбранная формула базы, дополнительные условные бонусы, проверка владения щитом. См. [armor.md](../rules/armor.md). Сложные условия и прочие слоты экипировки остаются будущими задачами.
+
+HB-013R4D: actual stored items now support canonical-profile acquisition (srd-weapons/v1, srd-ammunition/v1, bounded gear chain/leather/studded/shield), explicit trusted total CP paid or grant, removal/consumption, out-of-combat armor/shield selection, derived AC. Instance IDs derived from operation ID; same receipt cannot grant twice. Acquisition validates funds, stackability and exact profile template; current items never refilled on restore. Removal clears equipped reference if depleted; no automatic refund. No automatic market/price inference, custom items, trade, carrying capacity, don/doff duration, or public shop API yet. CI pending.
