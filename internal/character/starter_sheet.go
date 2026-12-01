@@ -1,0 +1,379 @@
+package character
+
+import (
+	"encoding/json"
+	"fmt"
+
+	"github.com/Abbygree11/Hero-Builder/internal/inventory"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/weapon"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+const StarterSheetVersion = 1
+
+// StarterSheet is a read-only, bounded presentation contract. It is not a
+// storage document, an editable builder draft, or proof of ruleset readiness.
+// All int64 values use decimal strings on the wire, including revision.
+type StarterSheet struct {
+	Version       wireInt            `json:"version"`
+	Revision      wireDecimal        `json:"revision"`
+	ID            string             `json:"id"`
+	Name          string             `json:"name"`
+	Profile       ruleset.Ref        `json:"profile"`
+	ProfileStatus ruleset.Status     `json:"profileStatus"`
+	Coverage      string             `json:"coverage"`
+	Level         wireInt            `json:"level"`
+	Proficiency   wireInt            `json:"proficiency"`
+	Abilities     wireScores         `json:"abilities"`
+	Modifiers     ability.Modifiers  `json:"modifiers"`
+	Classes       []SheetClass       `json:"classes"`
+	Origin        SheetOrigin        `json:"origin"`
+	Features      []SheetFeature     `json:"features"`
+	Languages     []string           `json:"languages"`
+	Checks        []SheetCheck       `json:"checks"`
+	ArmorClass    wireDecimal        `json:"armorClass"`
+	Session       wireSession        `json:"session"`
+	Conditions    wireConditions     `json:"conditions"`
+	Items         []wireItem         `json:"items"`
+	Equipment     wireEquipment      `json:"equipment"`
+	CoinsCP       wireDecimal        `json:"coinsCp"`
+	FocusItemID   string             `json:"focusItemId"`
+	Turn          SheetTurn          `json:"turn"`
+	Lifecycle     wireLifecycleState `json:"lifecycle"`
+	Weapons       []SheetWeapon      `json:"weapons"`
+	Spells        []SheetSpell       `json:"spells"`
+	RollHistory   []SheetRoll        `json:"rollHistory"`
+}
+
+type SheetClass struct {
+	ID         string  `json:"id"`
+	Level      wireInt `json:"level"`
+	SubclassID string  `json:"subclassId"`
+}
+
+type SheetOrigin struct {
+	CatalogID      string `json:"catalogId"`
+	CatalogVersion string `json:"catalogVersion"`
+	SpeciesID      string `json:"speciesId"`
+	VariantID      string `json:"variantId"`
+	BackgroundID   string `json:"backgroundId"`
+}
+
+type SheetFeature struct {
+	ClassID        string  `json:"classId"`
+	SubclassID     string  `json:"subclassId"`
+	ID             string  `json:"id"`
+	ClassLevel     wireInt `json:"classLevel"`
+	CharacterLevel wireInt `json:"characterLevel"`
+}
+
+type SheetContribution struct {
+	ID    string      `json:"id"`
+	Name  string      `json:"name"`
+	Value wireDecimal `json:"value"`
+}
+
+type SheetCheck struct {
+	Kind          check.Kind          `json:"kind"`
+	ID            string              `json:"id"`
+	Stat          check.Stat          `json:"stat"`
+	Total         wireDecimal         `json:"total"`
+	Passive       *wireDecimal        `json:"passive,omitempty"`
+	Advantage     bool                `json:"advantage"`
+	Disadvantage  bool                `json:"disadvantage"`
+	Contributions []SheetContribution `json:"contributions"`
+}
+
+type SheetTurn struct {
+	Mode              action.Mode `json:"mode"`
+	Phase             string      `json:"phase"`
+	Sequence          wireDecimal `json:"sequence"`
+	MainAvailable     bool        `json:"mainAvailable"`
+	BonusAvailable    bool        `json:"bonusAvailable"`
+	ReactionAvailable bool        `json:"reactionAvailable"`
+	MovementRemaining wireInt     `json:"movementRemaining"`
+	AttacksPerAction  wireInt     `json:"attacksPerAction"`
+	AttacksRemaining  wireInt     `json:"attacksRemaining"`
+}
+
+// Weapon rows identify actual owned instances and pinned catalog entries.
+// Attack mode, grip, distance, context, ammo and dice must be resolved at use.
+type SheetWeapon struct {
+	ItemID         string         `json:"itemId"`
+	CatalogID      string         `json:"catalogId"`
+	CatalogVersion string         `json:"catalogVersion"`
+	WeaponID       string         `json:"weaponId"`
+	Name           string         `json:"name"`
+	Kind           weapon.Kind    `json:"kind"`
+	BaseDice       wireDice       `json:"baseDice"`
+	DamageType     string         `json:"damageType"`
+	Mastery        weapon.Mastery `json:"mastery"`
+	AmmunitionID   string         `json:"ammunitionId"`
+}
+
+type SheetSpell struct {
+	CatalogID      string           `json:"catalogId"`
+	CatalogVersion string           `json:"catalogVersion"`
+	ID             string           `json:"id"`
+	Name           string           `json:"name"`
+	Level          wireInt          `json:"level"`
+	Timing         magic.Timing     `json:"timing"`
+	School         string           `json:"school"`
+	Range          string           `json:"range"`
+	Components     string           `json:"components"`
+	Modes          []SheetSpellMode `json:"modes"`
+}
+
+type SheetSpellMode struct {
+	AccessID    string             `json:"accessId"`
+	Source      magic.SourceKind   `json:"source"`
+	SourceID    string             `json:"sourceId"`
+	Ability     check.Stat         `json:"ability"`
+	AttackBonus *wireInt           `json:"attackBonus,omitempty"`
+	SaveDC      *wireInt           `json:"saveDc,omitempty"`
+	Options     []SheetSpellOption `json:"options"`
+}
+
+type SheetSpellOption struct {
+	PoolID    string              `json:"poolId"`
+	Level     wireInt             `json:"level"`
+	Remaining wireDecimal         `json:"remaining"`
+	Effects   []SheetSpellFormula `json:"effects"`
+}
+
+type SheetSpellFormula struct {
+	Kind    magic.EffectKind `json:"kind"`
+	Type    string           `json:"type"`
+	Count   wireInt          `json:"count"`
+	Sides   wireInt          `json:"sides"`
+	Flat    wireInt          `json:"flat"`
+	RuleRef string           `json:"ruleRef"`
+}
+
+type SheetRoll struct {
+	Sequence     wireDecimal      `json:"sequence"`
+	Kind         string           `json:"kind"`
+	Source       roll.Source      `json:"source"`
+	WeaponID     string           `json:"weaponId,omitempty"`
+	Outcome      string           `json:"outcome,omitempty"`
+	D20          []int            `json:"d20"`
+	Selected     wireInt          `json:"selected"`
+	Natural      wireInt          `json:"natural"`
+	Total        wireDecimal      `json:"total"`
+	Advantage    bool             `json:"advantage"`
+	Disadvantage bool             `json:"disadvantage"`
+	Terms        []SheetRollTerm  `json:"terms"`
+	Damage       *SheetRollDamage `json:"damage,omitempty"`
+}
+
+type SheetRollTerm struct {
+	ID       string      `json:"id"`
+	Name     string      `json:"name"`
+	Flat     wireDecimal `json:"flat"`
+	Sides    wireInt     `json:"sides"`
+	Faces    []int       `json:"faces"`
+	Subtract bool        `json:"subtract"`
+	Value    wireDecimal `json:"value"`
+}
+
+type SheetRollDamage struct {
+	Initial   []int       `json:"initial"`
+	Rerolls   []int       `json:"rerolls"`
+	Effective []int       `json:"effective"`
+	Flat      wireInt     `json:"flat"`
+	Type      string      `json:"type"`
+	Total     wireDecimal `json:"total"`
+}
+
+func sheetTurn(s action.State) SheetTurn {
+	phase := "untracked"
+	if s.Mode == action.Tracked {
+		switch {
+		case s.TurnOwner == s.Actor:
+			phase = "own_turn"
+		case s.Sequence == 0:
+			phase = "not_started"
+		default:
+			phase = "between_turns"
+		}
+	}
+	return SheetTurn{
+		Mode: s.Mode, Phase: phase, Sequence: wireDecimal(s.Sequence),
+		MainAvailable: s.MainAvailable, BonusAvailable: s.BonusAvailable,
+		ReactionAvailable: s.ReactionAvailable, MovementRemaining: wireInt(s.MovementRemaining),
+		AttacksPerAction: wireInt(s.AttacksPerAction), AttacksRemaining: wireInt(s.AttacksRemaining),
+	}
+}
+
+func sheetCheck(q check.Request, r check.Result) SheetCheck {
+	id := string(q.Stat)
+	if q.Skill != "" {
+		id = string(q.Skill)
+	}
+	return SheetCheck{
+		Kind: q.Kind, ID: id, Stat: r.Stat, Total: wireDecimal(r.Total),
+		Passive: wirePointer(r.Passive, func(v int64) wireDecimal { return wireDecimal(v) }),
+		Advantage: r.Advantage, Disadvantage: r.Disadvantage,
+		Contributions: wireSlice(r.Contributions, func(v check.Contribution) SheetContribution {
+			return SheetContribution{ID: v.ID, Name: v.Name, Value: wireDecimal(v.Value)}
+		}),
+	}
+}
+
+func sheetSpell(v magic.SpellView, selection magic.SpellSelection) SheetSpell {
+	d := v.Definition
+	return SheetSpell{
+		CatalogID: selection.CatalogID, CatalogVersion: selection.Version,
+		ID: d.ID, Name: d.Name, Level: wireInt(d.Level), Timing: d.Timing,
+		School: d.School, Range: d.Range, Components: d.Components,
+		Modes: wireSlice(v.Modes, func(m magic.SpellMode) SheetSpellMode {
+			return SheetSpellMode{
+				AccessID: m.AccessID, Source: m.Source, SourceID: m.SourceID, Ability: m.Ability,
+				AttackBonus: wirePointer(m.AttackBonus, func(v int) wireInt { return wireInt(v) }),
+				SaveDC: wirePointer(m.SaveDC, func(v int) wireInt { return wireInt(v) }),
+				Options: wireSlice(m.Options, func(o magic.SpellOption) SheetSpellOption {
+					return SheetSpellOption{
+						PoolID: o.PoolID, Level: wireInt(o.Level), Remaining: wireDecimal(o.Remaining),
+						Effects: wireSlice(o.Effects, func(f magic.Formula) SheetSpellFormula {
+							return SheetSpellFormula{Kind: f.Kind, Type: f.Type, Count: wireInt(f.Count), Sides: wireInt(f.Sides), Flat: wireInt(f.Flat), RuleRef: f.RuleRef}
+						}),
+					}
+				}),
+			}
+		}),
+	}
+}
+
+func sheetRoll(e StarterRollEntry) SheetRoll {
+	out := SheetRoll{Sequence: wireDecimal(e.Sequence)}
+	var r roll.Result
+	switch {
+	case e.Free != nil:
+		out.Kind, r = "free", e.Free.Result
+	case e.Weapon != nil:
+		w := e.Weapon
+		out.Kind, out.WeaponID, out.Outcome, r = "weapon", w.Evidence.WeaponID, string(w.Outcome.Kind), w.Outcome.Roll
+		if d := w.Outcome.Damage; d != nil {
+			out.Damage = &SheetRollDamage{Initial: d.Initial, Rerolls: d.Rerolls, Effective: d.Effective, Flat: wireInt(d.Flat), Type: string(d.Type), Total: wireDecimal(d.Total)}
+		}
+	case e.DeathSave != nil:
+		out.Kind, r = "death_save", e.DeathSave.Result
+	}
+	out.Source, out.D20, out.Selected, out.Natural, out.Total = r.Source, r.D20, wireInt(r.Selected), wireInt(r.Natural), wireDecimal(r.Total)
+	out.Advantage, out.Disadvantage = r.Advantage, r.Disadvantage
+	out.Terms = wireSlice(r.Terms, func(t roll.TermResult) SheetRollTerm {
+		return SheetRollTerm{ID: t.ID, Name: t.Name, Flat: wireDecimal(t.Flat), Sides: wireInt(t.Sides), Faces: t.Faces, Subtract: t.Subtract, Value: wireDecimal(t.Value)}
+	})
+	return out
+}
+
+// ProjectStarterSheet builds a deterministic detached view from the same
+// validated saved state used by commands. No RNG, rest or refill occurs.
+func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
+	if revision < 1 {
+		return StarterSheet{}, fmt.Errorf("invalid sheet revision")
+	}
+	next, err := copyInitializedStarter(d)
+	if err != nil {
+		return StarterSheet{}, err
+	}
+	v, err := ProjectStarterDocument(next)
+	if err != nil {
+		return StarterSheet{}, err
+	}
+	profile, err := ruleset.Resolve(next.Profile)
+	if err != nil {
+		return StarterSheet{}, err
+	}
+	s := next.Starter
+	p := v.Build.Preview
+	calc := p.Starter.Preview
+	snap := calc.Snapshot
+	origin := next.Draft.Origin.Selection
+	mods, err := snap.Abilities.Scores.Modifiers(ability.Standard)
+	if err != nil {
+		return StarterSheet{}, err
+	}
+	out := StarterSheet{
+		Version: StarterSheetVersion, Revision: wireDecimal(revision), ID: next.ID, Name: next.Name,
+		Profile: next.Profile, ProfileStatus: profile.Status, Coverage: "starter_partial",
+		Level: wireInt(snap.Level), Proficiency: wireInt(snap.Proficiency),
+		Abilities: toWireScores(snap.Abilities.Scores), Modifiers: mods,
+		Origin: SheetOrigin{CatalogID: origin.CatalogID, CatalogVersion: origin.CatalogVersion, SpeciesID: origin.SpeciesID, VariantID: origin.VariantID, BackgroundID: origin.BackgroundID},
+		Languages: p.Languages, ArmorClass: wireDecimal(v.AC.AC), Session: toWireSession(p.Starter.Session),
+		Conditions: toWireConditions(s.Conditions), Items: wireSlice(s.Items, toWireItem),
+		Equipment: toWireEquipment(v.Equipment), CoinsCP: wireDecimal(s.CoinsCP), FocusItemID: s.FocusItemID,
+		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
+		RollHistory: wireSlice(s.RollHistory, sheetRoll),
+	}
+	out.Classes = wireSlice(calc.Progression.Classes, func(c magic.ClassLevel) SheetClass {
+		return SheetClass{ID: c.ClassID, Level: wireInt(c.Level), SubclassID: c.SubclassID}
+	})
+	for _, f := range calc.Progression.Features {
+		out.Features = append(out.Features, SheetFeature{ClassID: f.ClassID, SubclassID: f.SubclassID, ID: f.ID, ClassLevel: wireInt(f.ClassLevel), CharacterLevel: wireInt(f.CharacterLevel)})
+	}
+	requests := builderInput(next.Draft.Base).Checks
+	if len(requests) != len(snap.Checks) {
+		return StarterSheet{}, fmt.Errorf("sheet check layout differs from calculated snapshot")
+	}
+	for i, q := range requests {
+		result := snap.Checks[i]
+		stat := q.Stat
+		if q.Skill != "" {
+			stat, err = check.DefaultStat(q.Skill)
+			if err != nil {
+				return StarterSheet{}, err
+			}
+		}
+		if result.Stat != stat {
+			return StarterSheet{}, fmt.Errorf("sheet check identity differs from calculated snapshot")
+		}
+		out.Checks = append(out.Checks, sheetCheck(q, result))
+	}
+	for _, item := range s.Items {
+		if item.Details.Kind != inventory.Weapon {
+			continue
+		}
+		w, err := ownedStarterWeapon(next.Profile, item)
+		if err != nil {
+			// A partial catalog can contain a visible but unsupported weapon.
+			// Keep it in Items rather than claiming an executable attack row.
+			continue
+		}
+		var mastery weapon.Mastery
+		for _, id := range calc.Progression.WeaponMastery.Weapons {
+			if id == w.ID {
+				mastery = w.Mastery
+			}
+		}
+		out.Weapons = append(out.Weapons, SheetWeapon{
+			ItemID: item.ID, CatalogID: weapon.StarterCatalogID, CatalogVersion: weapon.StarterVersion,
+			WeaponID: w.ID, Name: w.Name, Kind: w.Kind, BaseDice: toWireDice(w.Dice),
+			DamageType: string(w.DamageType), Mastery: mastery, AmmunitionID: ammunitionKind(w),
+		})
+	}
+	if p.Wizard != nil {
+		for _, spell := range p.Spells {
+			out.Spells = append(out.Spells, sheetSpell(spell, p.Wizard.Selection))
+		}
+	}
+	if p.MagicInitiate != nil {
+		for _, spell := range p.OriginSpells {
+			out.Spells = append(out.Spells, sheetSpell(spell, p.MagicInitiate.Selection))
+		}
+	}
+	return out, nil
+}
+
+func EncodeStarterSheet(d Document, revision int64) ([]byte, error) {
+	v, err := ProjectStarterSheet(d, revision)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(v)
+}

@@ -513,3 +513,7 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 ## HB-013R4F — digital rolls and personal history
 - #92 head 12380426f927559c9271187ec3fe9506730204fa, Go CI 46672283846 success, merge 69fa75635847aa979019174bc1608472ca6031bb.
 - Added regression coverage for journal retention/order/evidence validation, free roll unchanged balances, Memory/Postgres digital receipts/replay/conflict/owner/failure, digital weapon critical and death save. Full local checks not run; integrated CI pending.
+
+## HB-013R4F — starter sheet read model
+- #93 head 97ced555f4f69bc2051209b86a494d62e3d540f1, Go CI 46674353808 success, merge 9a0a9a614450da2ffbef66f6107998934ec265bc.
+- Added both-edition projection tests (current balances, spent attack, spell identities, all checks, roll history, exact int64, deterministic bytes and detached output), Memory/Postgres owner and draft gates, read-only revision check. Local full checks not run; integrated CI pending.
