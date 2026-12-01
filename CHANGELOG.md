@@ -286,3 +286,9 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - MEDIA-01: new portrait/attachment uploads automatically resized and compressed once; existing images unchanged, no additional dependencies. CI pending.
 
 - MEDIA-01: private owner-scoped IndexedDB image cache-aside and bounded LRU, current portrait uses local Blob URL. CI pending; full offline and descriptive tabs remain.
+
+- #106 merged green; standalone personal tabs / builder v1 design proposal with three variants each. No runtime changes; awaits user choice.
+
+- Revised personal/builder prototype v2 per user feedback, no runtime changes.
+
+- Design proposal v3: blank creation, optional personal stage, BG3-inspired selection cards, live summary and level-up preview. No runtime changes.

@@ -159,3 +159,11 @@ MEDIA-01 compression/cache clarification: user confirmed server-compressed copie
 Compression: selected initial profile implemented; synthetic fixtures, no real-photo visual quality evaluation yet. PNG compression itself lossless but resize discards resolution; no guaranteed byte reduction. Existing stored assets unchanged.
 
 Cache 64 MiB initial budget across origin, disposable not durable; cross-tab logout notifications depend on browser delivery, revalidation on visibility return, no cloud offline authorization. Browser persistence/eviction and real-photo quality pending. No claim of complete cross-tab adversarial testing.
+
+Design choice required: personal tabs A stack, B split, C disclosures; builder A guided stepper, B accordion, C work panel. Recommend personal B, builder C/A. Prototype docs/design/prototypes/personal-builder-v1/index.html; not approved or real rules. #106 final green; real-photo visual quality/full offline and cross-tab edge checks remain.
+
+V2: one personal section in creation and hidden storage slots are user-confirmed. Chose three existing text fields on one page as implementation proposal, one uploader each. Builder layout A/B/C remains to be explicitly selected; C proposed default. Actual class and origin quotas, initial spells, generation and multiclass eligibility must use trusted rules, not prototype demo.
+
+V3 design pending user approval. Empty draft and optional personal stage required; three-region desktop and mobile expandable summary proposed. Advancement demo only illustrative HP, class and policy selection; complete contextual wizard/feat/resource choices remain existing server integration work. Need keyboard/mobile audit and real rule validation; no automatic BG3 rules.
+
+User confirmed main-sheet design is closed: Classic v4 retained. Only detailed creation and advancement choice-screen proposal remains for approval; do not infer approval of v3 specifics from scope clarification.
