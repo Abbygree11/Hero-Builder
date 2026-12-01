@@ -44,7 +44,10 @@ type Operation struct {
 
 // Store must atomically persist the new record and original operation receipt.
 // Owner comes from a trusted caller, never directly from an HTTP payload.
-// Apply is synchronous and side-effect-free; it must not call Store recursively.
+// Apply is synchronous and must not call Store recursively or publish
+// external side effects. It may draw random dice for a candidate only after
+// receipt and revision checks; the committed evidence is replayed verbatim.
+// An aborted transaction publishes neither a result nor a receipt.
 type Store interface {
 	Create(ctx context.Context, owner, id string, op Operation, data []byte) (Record, error)
 	Load(ctx context.Context, owner, id string) (Record, error)

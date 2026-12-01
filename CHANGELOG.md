@@ -238,3 +238,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-013R4F (partial): personal weapon rolls can omit target identity and AC; unknown normal hit remains unresolved, optional hypothetical damage; ownerless turn command starts the character's own turn. Internal persistence only; CI pending.
 
 - HB-013R4F: explicit personal end-turn and confirmed manual action/movement bookkeeping, preserving reactions and receipt guards. No external actor, no resource effects or public activation. CI pending.
+
+- HB-013R4F: digital weapon/death-save and free rolls with original faces, source and recent personal history (50 entries, 512 KiB); owner/revision/receipt checks before RNG, no public activation. CI pending.

@@ -176,6 +176,28 @@ func resolve(q Request, f Faces, source Source) (Result, error) {
 }
 func Manual(q Request, f Faces) (Result, error) { return resolve(q, f, ManualSource) }
 
+// RecordedFaces extracts independent evidence for a resolved roll. Replay
+// never calls an RNG and uses the original source for display.
+func RecordedFaces(r Result) Faces {
+	f := Faces{D20: slices.Clone(r.D20)}
+	for _, t := range r.Terms {
+		if t.Sides != 0 {
+			if f.Terms == nil {
+				f.Terms = make(map[string][]int)
+			}
+			f.Terms[t.ID] = slices.Clone(t.Faces)
+		}
+	}
+	return f
+}
+
+func Replay(q Request, f Faces, source Source) (Result, error) {
+	if source != ManualSource && source != DigitalSource {
+		return Result{}, fmt.Errorf("unknown roll source")
+	}
+	return resolve(q, f, source)
+}
+
 // RandomFace returns a uniform 1-based face using the standard library RNG.
 func RandomFace(sides int) (int, error) {
 	if sides < 2 || sides > dice.MaxSides {

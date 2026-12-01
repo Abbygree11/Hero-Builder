@@ -1,0 +1,133 @@
+package character
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+	"reflect"
+	"slices"
+
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+// This is a bounded personal recent-history window, not a shared combat log.
+// The existing Store receipts remain independent of eviction.
+const (
+	StarterRollHistoryLimit = 50
+	StarterRollHistoryBytes = 512 << 10
+)
+
+type StarterFreeRoll struct {
+	Request roll.Request
+	Faces   roll.Faces
+	Result  roll.Result
+}
+
+type StarterRollEntry struct {
+	Sequence  int64                   `json:"sequence"`
+	Free      *StarterFreeRoll        `json:"free,omitempty"`
+	Weapon    *StarterAttackRecord    `json:"weapon,omitempty"`
+	DeathSave *StarterDeathSaveRecord `json:"deathSave,omitempty"`
+}
+
+func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []StarterRollEntry) error {
+	if len(entries) > StarterRollHistoryLimit {
+		return fmt.Errorf("too many recent rolls")
+	}
+	b, err := json.Marshal(entries)
+	if err != nil || len(b) > StarterRollHistoryBytes {
+		return fmt.Errorf("recent roll history too large")
+	}
+	for i, e := range entries {
+		if e.Sequence < 1 || i > 0 && (entries[i-1].Sequence == math.MaxInt64 || e.Sequence != entries[i-1].Sequence+1) {
+			return fmt.Errorf("invalid roll history sequence")
+		}
+		count := 0
+		for _, present := range []bool{e.Free != nil, e.Weapon != nil, e.DeathSave != nil} {
+			if present {
+				count++
+			}
+		}
+		if count != 1 {
+			return fmt.Errorf("invalid roll history entry")
+		}
+		switch {
+		case e.Free != nil:
+			f := e.Free
+			r, err := roll.Replay(f.Request, f.Faces, f.Result.Source)
+			if err != nil || !reflect.DeepEqual(r, f.Result) {
+				return fmt.Errorf("invalid free roll evidence")
+			}
+		case e.Weapon != nil:
+			if err := validateStarterAttack(profile, actor, e.Weapon); err != nil {
+				return err
+			}
+		case e.DeathSave != nil:
+			if err := validateStarterDeathSave(&StarterState{LastDeathSave: e.DeathSave}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func appendStarterRoll(s *StarterState, e StarterRollEntry) error {
+	e.Sequence = 1
+	if n := len(s.RollHistory); n != 0 {
+		previous := s.RollHistory[n-1].Sequence
+		if previous == math.MaxInt64 {
+			return fmt.Errorf("roll history sequence exhausted")
+		}
+		e.Sequence = previous + 1
+	}
+	h := append(slices.Clone(s.RollHistory), e)
+	if len(h) > StarterRollHistoryLimit {
+		h = h[len(h)-StarterRollHistoryLimit:]
+	}
+	for {
+		b, err := json.Marshal(h)
+		if err != nil {
+			return err
+		}
+		if len(b) <= StarterRollHistoryBytes {
+			s.RollHistory = h
+			return nil
+		}
+		if len(h) == 1 {
+			return fmt.Errorf("roll history entry too large")
+		}
+		h = h[1:]
+	}
+}
+
+// ApplyStarterFreeRoll records arithmetic only: it never changes health,
+// actions, spell slots, inventory, or the authoritative build. A nil faces
+// pointer means digital input; otherwise RNG must be absent.
+func ApplyStarterFreeRoll(d Document, q roll.Request, faces *roll.Faces, rng roll.RNG) (Document, error) {
+	if (faces == nil) == (rng == nil) {
+		return Document{}, fmt.Errorf("choose manual or digital dice")
+	}
+	next, err := copyInitializedStarter(d)
+	if err != nil {
+		return Document{}, err
+	}
+	var result roll.Result
+	if faces == nil {
+		result, err = roll.Digital(q, rng)
+	} else {
+		result, err = roll.Manual(q, *faces)
+	}
+	if err != nil {
+		return Document{}, err
+	}
+	record := &StarterFreeRoll{Request: q, Faces: roll.RecordedFaces(result), Result: result}
+	if err := appendStarterRoll(next.Starter, StarterRollEntry{Free: record}); err != nil {
+		return Document{}, err
+	}
+	b, err := EncodeDocument(next)
+	if err != nil {
+		return Document{}, err
+	}
+	return DecodeDocument(b)
+}

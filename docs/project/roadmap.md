@@ -140,3 +140,5 @@ HB-013R4F: версионированное представление лист�
 HB-013R4F partial: личный ход без внешнего owner ID и сохраненный бросок без цели/КБ; дальнейшие read model/wire/API, цифровое подтверждение/receipt, личный журнал и завершение собственного хода остаются открыты. CI ожидается.
 
 HB-013R4F: #91 green/merged; следующий пакет personal end-turn and confirmed manual action spend (CI pending). No simulated other actor, no implicit time. Read model/wire, digital confirmation/history and gameplay API remain.
+
+HB-013R4F: #92 green/merged; digital weapon/death saves and free rolls, bounded personal recent history, receipt replay (CI pending). No public activation. Next read model/wire and limited authenticated API; I18N before UI.

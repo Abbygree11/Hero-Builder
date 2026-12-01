@@ -39,7 +39,7 @@ func testPersistedCombat(t *testing.T, store Store) {
 			return r.Document.Starter.Items[len(r.Document.Starter.Items)-1].ID
 		}
 		bow := buy("bow", "srd-weapons", "longbow", 1, 5000)
-		ammo := buy("ammo", "srd-ammunition", "arrow", 2, 10)
+		ammo := buy("ammo", "srd-ammunition", "arrow", 3, 10)
 		mode := action.Tracked
 		session := func(c StarterSessionCommand) {
 			t.Helper()
@@ -70,7 +70,7 @@ func testPersistedCombat(t *testing.T, store Store) {
 		}
 		r = run(attack)
 		unresolved := r
-		if r.Document.Starter.LastWeaponAttack.Outcome.Kind != inventory.AttackUnresolved || r.Document.Starter.LastWeaponAttack.Outcome.Damage != nil || r.Document.Starter.LastWeaponAttack.Outcome.Roll.Disadvantage != (edition == ruleset.DnD2024) || r.Document.Starter.Items[len(r.Document.Starter.Items)-1].Quantity != 1 || r.Document.Starter.Turn.MainAvailable {
+		if r.Document.Starter.LastWeaponAttack.Outcome.Kind != inventory.AttackUnresolved || r.Document.Starter.LastWeaponAttack.Outcome.Damage != nil || r.Document.Starter.LastWeaponAttack.Outcome.Roll.Disadvantage != (edition == ruleset.DnD2024) || r.Document.Starter.Items[len(r.Document.Starter.Items)-1].Quantity != 2 || r.Document.Starter.Turn.MainAvailable {
 			t.Fatal(r)
 		}
 		if replay := run(attack); !reflect.DeepEqual(replay, unresolved) {
@@ -94,13 +94,38 @@ func testPersistedCombat(t *testing.T, store Store) {
 		attack.Weapon.Damage = &character.WeaponDamageFaces{Initial: []int{3, 5}}
 		r = run(attack)
 		hit := r
-		if r.Document.Starter.LastWeaponAttack.Outcome.Kind != inventory.AttackCritical || r.Document.Starter.LastWeaponAttack.Outcome.Damage == nil || len(r.Document.Starter.LastWeaponAttack.Outcome.Damage.Initial) != 2 || len(r.Document.Starter.Items) != len(unresolved.Document.Starter.Items)-1 {
+		if r.Document.Starter.LastWeaponAttack.Outcome.Kind != inventory.AttackCritical || r.Document.Starter.LastWeaponAttack.Outcome.Damage == nil || len(r.Document.Starter.LastWeaponAttack.Outcome.Damage.Initial) != 2 || len(r.Document.Starter.Items) != len(unresolved.Document.Starter.Items) {
 			t.Fatal(r)
 		}
 		attack.Weapon.Damage.Initial[0] = 4
 		if _, err := s.ExecuteStarterCombatForVerification(ctx, "owner", id, attack); !errors.Is(err, ErrOperationReuse) {
 			t.Fatal(err)
 		}
+		session(StarterSessionCommand{OperationID: "digital-turn", Turn: &StarterTurnCommand{Sequence: 3, Movement: 25}})
+		digital := attack
+		digital.OperationID, digital.ExpectedRevision = "digital", r.Revision
+		digital.Digital = true
+		weaponInput := *attack.Weapon
+		weaponInput.Attack, weaponInput.Damage = roll.Faces{}, nil
+		digital.Weapon = &weaponInput
+		draws := 0
+		rng := func(sides int) (int, error) {
+			draws++
+			if sides == 20 {
+				return 20, nil
+			}
+			return 4, nil
+		}
+		r, err = s.executeStarterCombat(ctx, "owner", id, digital, rng)
+		if err != nil || r.Document.Starter.LastWeaponAttack.Outcome.Roll.Source != roll.DigitalSource || r.Document.Starter.LastWeaponAttack.Outcome.Kind != inventory.AttackCritical || len(r.Document.Starter.RollHistory) != 3 || len(r.Document.Starter.Items) != len(unresolved.Document.Starter.Items)-1 {
+			t.Fatal(r, err)
+		}
+		n := draws
+		replayed, err := s.executeStarterCombat(ctx, "owner", id, digital, rng)
+		if err != nil || draws != n || !reflect.DeepEqual(replayed, r) {
+			t.Fatal(replayed, err, draws)
+		}
+		digitalHit := r
 		hurt := StarterCombatCommand{OperationID: "hurt", ExpectedRevision: r.Revision, Profile: p, Life: &character.StarterLifeChange{Damage: &character.StarterDamage{Amount: r.Document.Starter.CurrentHP}}}
 		r = run(hurt)
 		if r.Document.Starter.Conditions.Status != health.UnstableLife {
@@ -109,10 +134,17 @@ func testPersistedCombat(t *testing.T, store Store) {
 		if replay := run(hurt); !reflect.DeepEqual(replay, r) {
 			t.Fatal(replay)
 		}
-		session(StarterSessionCommand{OperationID: "turn3", Turn: &StarterTurnCommand{Sequence: 3, Owner: id}})
+		session(StarterSessionCommand{OperationID: "turn4", Turn: &StarterTurnCommand{Sequence: 4, Owner: id}})
 		save := StarterCombatCommand{OperationID: "save", ExpectedRevision: r.Revision, Profile: p, Life: &character.StarterLifeChange{DeathSave: &character.StarterDeathSave{Request: roll.Request{D20: true}, Faces: roll.Faces{D20: []int{20}}}}}
-		r = run(save)
-		if r.Document.Starter.CurrentHP != 1 || r.Document.Starter.Conditions.Status != health.ActiveLife || r.Document.Starter.LastDeathSave.Result.Natural != 20 || !reflect.DeepEqual(r.Document.Starter.LastWeaponAttack, hit.Document.Starter.LastWeaponAttack) {
+		digitalSave := save
+		digitalSave.OperationID = "digital-save"
+		digitalSave.Digital = true
+		digitalSave.Life = &character.StarterLifeChange{DeathSave: &character.StarterDeathSave{Request: roll.Request{D20: true}}}
+		r, err = s.executeStarterCombat(ctx, "owner", id, digitalSave, rng)
+		if err != nil || r.Document.Starter.LastDeathSave.Result.Source != roll.DigitalSource {
+			t.Fatal(r, err)
+		}
+		if r.Document.Starter.CurrentHP != 1 || r.Document.Starter.Conditions.Status != health.ActiveLife || r.Document.Starter.LastDeathSave.Result.Natural != 20 || !reflect.DeepEqual(r.Document.Starter.LastWeaponAttack, digitalHit.Document.Starter.LastWeaponAttack) || len(r.Document.Starter.RollHistory) != 4 {
 			t.Fatal(r)
 		}
 		if _, err := s.ExecuteStarterCombatForVerification(ctx, "other", id, save); !errors.Is(err, ErrNotFound) {

@@ -509,3 +509,7 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 ## HB-013R4F — personal end-turn and manual action budget
 - #91 head 6184bfe5c4b583e3600b508103a0b23cb206e94a, Go CI 46671082840 success, merge 5f3becbdceeaa343af93eb378cdcc9c2c7a63541.
 - Added both-edition tests for closing own turn, preserving/spending/refreshing reactions, invalid/duplicate costs, no actor requirement, document roundtrip, untouched inventory/resources, Memory/Postgres receipts and ownership. Full local checks not run; Go 1.23.2 in sandbox and GitHub DNS unavailable; integrated CI required.
+
+## HB-013R4F — digital rolls and personal history
+- #92 head 12380426f927559c9271187ec3fe9506730204fa, Go CI 46672283846 success, merge 69fa75635847aa979019174bc1608472ca6031bb.
+- Added regression coverage for journal retention/order/evidence validation, free roll unchanged balances, Memory/Postgres digital receipts/replay/conflict/owner/failure, digital weapon critical and death save. Full local checks not run; integrated CI pending.
