@@ -200,3 +200,5 @@ Personal-builder v2 supersedes v1 UX proposal per user feedback. No extra image 
 V3 replaces earlier design proposals: blank constructor, no standalone personal page, optional personal step, BG3-inspired creation and level-up preview. Explicit approval then server-driven implementation. Existing Classic sheet and mechanics unchanged.
 
 Preserve approved Classic v4 main sheet. Apply BG3 interaction inspiration only to creation and level-up choice/preview screens, returning to the existing sheet on completion/cancellation. No main-sheet redesign; v3 detailed design approval still pending.
+
+V3 design direction approved; #107 merged green. HB-UI creator server first slice (catalog, gaps/preview, atomic confirmation) implemented; CI pending. Next staged editor, actual equipment/choice details and uploads, bilingual UI, advancement layout integration, library. Classic main layout unchanged.

@@ -21,6 +21,7 @@ const starterPreviewWireVersion = 1
 // RegisterStarterPreview is deliberately separate from Register. Only an
 // explicitly enabled development server exposes this partial rules slice.
 func (h *CharacterHTTP) RegisterStarterPreview(mux *http.ServeMux) {
+	h.registerCreatorPreview(mux)
 	mux.Handle("GET /api/v5/characters/{id}/starter-preview", h.auth.Require(http.HandlerFunc(h.loadStarterPreview)))
 	mux.Handle("POST /api/v5/characters/{id}/starter-preview/commands", h.auth.Require(http.HandlerFunc(h.executeStarterPreview)))
 	mux.Handle("POST /api/v5/characters/{id}/starter-preview/weapon-preview", h.auth.Require(http.HandlerFunc(h.previewStarterWeapon)))

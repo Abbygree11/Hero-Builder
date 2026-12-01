@@ -292,3 +292,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - Revised personal/builder prototype v2 per user feedback, no runtime changes.
 
 - Design proposal v3: blank creation, optional personal stage, BG3-inspired selection cards, live summary and level-up preview. No runtime changes.
+
+- HB-UI: approved v3 creator interaction direction, Classic unchanged. Authenticated preview-only creator catalog, pure review and atomic creation backend; UI pending, CI pending.
