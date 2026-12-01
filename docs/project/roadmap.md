@@ -196,3 +196,5 @@ MEDIA-01 cache integration browser regression added (reload, eviction, replaceme
 #106 green/merged; media online compression/cache complete. Personal tabs and character builder v1 interactive variants published for design approval; implementation after explicit choice, then library design. Main sheet unchanged.
 
 Personal-builder v2 supersedes v1 UX proposal per user feedback. No extra image features; one optional personal step, rule-set-first creation, identity grouping, class selection, abilities/skills, contextual choices, review. Await approval of revised builder layout; then implement with server-driven choices. Main Classic layout unchanged.
+
+V3 replaces earlier design proposals: blank constructor, no standalone personal page, optional personal step, BG3-inspired creation and level-up preview. Explicit approval then server-driven implementation. Existing Classic sheet and mechanics unchanged.

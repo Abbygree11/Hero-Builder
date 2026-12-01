@@ -585,3 +585,5 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - #106 final head d4f104f26fcd212ec3316beca16075bd85611720 CI 46722679216 success, merge b2f5e8158afbbfff595f812b8f757ff55845a7d4. Added standalone design mockup only; no runtime change. Design selection, manual browser and EN/contrast audits remain pending.
 
 - Prototype v1 CI 46725749255 (#248) success. V2 design-only revisions published; no gameplay or browser validation of revised prototype claimed. CI pending.
+
+- V2 CI 46728234239 (#249) success. V3 design-only prototype; no claim of runtime changes or manual visual verification. CI pending.
