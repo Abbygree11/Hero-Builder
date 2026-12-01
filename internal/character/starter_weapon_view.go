@@ -1,0 +1,82 @@
+package character
+
+import (
+	"fmt"
+
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/weapon"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+type StarterWeaponView struct {
+	Version           wireInt               `json:"version"`
+	Revision          wireDecimal           `json:"revision"`
+	Profile           ruleset.Ref           `json:"profile"`
+	ItemID            string                `json:"itemId"`
+	WeaponID          string                `json:"weaponId"`
+	Available         bool                  `json:"available"`
+	Reason            action.Block          `json:"reason,omitempty"`
+	Cost              action.Cost           `json:"cost"`
+	AttackBonus       wireDecimal           `json:"attackBonus"`
+	Advantage         bool                  `json:"advantage"`
+	Disadvantage      bool                  `json:"disadvantage"`
+	Terms             []SheetContribution   `json:"terms"`
+	Damage            []wireDamageComponent `json:"damage"`
+	CriticalThreshold wireInt               `json:"criticalThreshold"`
+	Mastery           weapon.Mastery        `json:"mastery"`
+	NormalDiceCount   wireInt               `json:"normalDiceCount"`
+	CriticalDiceCount wireInt               `json:"criticalDiceCount"`
+	DiceSides         wireInt               `json:"diceSides"`
+}
+
+func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (StarterWeaponView, error) {
+	if revision < 1 || c.TargetID != "" || len(c.Attack.D20) != 0 || len(c.Attack.Terms) != 0 || c.Damage != nil {
+		return StarterWeaponView{}, fmt.Errorf("invalid weapon preview inputs")
+	}
+	next, err := copyInitializedStarter(d)
+	if err != nil {
+		return StarterWeaponView{}, err
+	}
+	v, err := ProjectStarterDocument(next)
+	if err != nil {
+		return StarterWeaponView{}, err
+	}
+	ctx := OwnedWeaponContext{
+		Items: next.Starter.Items, Equipment: v.Equipment,
+		ItemID: c.ItemID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
+		Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
+		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage, Disadvantage: c.Disadvantage,
+		Eligible: c.Eligible, LightExtra: c.LightExtra, UseNick: c.UseNick,
+	}
+	view, err := PreviewSavedOwnedWeaponAttack(next.savedStarter(), next.Starter.Turn, ctx, c.Choice)
+	if err != nil {
+		return StarterWeaponView{}, err
+	}
+	p := view.Preview
+	normal, err := NewWeaponDamagePlan(p, false, c.Choice.ApplyStyle)
+	if err != nil {
+		return StarterWeaponView{}, err
+	}
+	critical, err := NewWeaponDamagePlan(p, true, c.Choice.ApplyStyle)
+	if err != nil {
+		return StarterWeaponView{}, err
+	}
+	mastery, err := selectedMastery(p, c.Choice)
+	if err != nil {
+		return StarterWeaponView{}, err
+	}
+	return StarterWeaponView{
+		Version: 1, Revision: wireDecimal(revision), Profile: next.Profile,
+		ItemID: view.ItemID, WeaponID: p.Weapon.ID, Available: view.Availability.Available,
+		Reason: view.Availability.Reason, Cost: view.Cost, AttackBonus: wireDecimal(p.AttackBonus),
+		Advantage: p.Roll.Advantage, Disadvantage: p.Roll.Disadvantage,
+		Terms: wireSlice(p.Roll.Terms, func(t roll.Term) SheetContribution {
+			return SheetContribution{ID: t.ID, Name: t.Name, Value: wireDecimal(t.Flat)}
+		}),
+		Damage: wireSlice(p.Damage, func(c damage.Component) wireDamageComponent { return toWireDamageComponent(c) }),
+		CriticalThreshold: wireInt(p.CriticalThreshold), Mastery: mastery,
+		NormalDiceCount: wireInt(normal.DiceCount()), CriticalDiceCount: wireInt(critical.DiceCount()), DiceSides: wireInt(normal.DiceSides()),
+	}, nil
+}

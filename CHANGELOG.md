@@ -248,3 +248,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-013R4F: confirmed short/long rest and one-level advancement preview DTOs, reused actual balances/receipts and explicit resize policies. CI pending.
 
 - HB-013R4F: personal ability/skill/save rolls with trusted modifiers and historical identity; confirmed correction of existing resource balances only.
+
+- HB-013R4F: read-only contextual weapon preview endpoint with availability reason, cost, attack/damage formula and critical dice count.

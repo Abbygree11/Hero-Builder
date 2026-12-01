@@ -140,5 +140,38 @@ func TestStarterPreviewHTTP(t *testing.T) {
 		check(call("POST", path, cmd("bad-pool", "11", "correct_resource", `{"confirmed":true,"poolId":"unknown","remaining":"0"}`), origin, first), 400, "invalid_request")
 		check(call("POST", path, cmd("too-many", "11", "correct_resource", `{"confirmed":true,"poolId":"hit-dice:fighter","remaining":"999"}`), origin, first), 400, "invalid_request")
 		check(call("POST", path, cmd("correct", "11", "correct_resource", `{"confirmed":true,"poolId":"hit-dice:fighter","remaining":"0"}`), origin, first), 200, `"revision":"12"`)
+		// Acquire a known canonical weapon in untracked mode, then preview.
+		acquired := call("POST", path, cmd("buy", "12", "acquire_item", `{"confirmed":true,"catalogId":"srd-weapons","itemId":"longsword","quantity":"1","totalCp":"0"}`), origin, first)
+		check(acquired, 200, `"revision":"13"`)
+		var view struct {
+			Weapons []struct {
+				ItemID   string `json:"itemId"`
+				WeaponID string `json:"weaponId"`
+			} `json:"weapons"`
+		}
+		if err := json.Unmarshal(acquired.Body.Bytes(), &view); err != nil {
+			t.Fatal(err)
+		}
+		var item string
+		for _, weapon := range view.Weapons {
+			if weapon.WeaponID == "longsword" {
+				item = weapon.ItemID
+			}
+		}
+		if item == "" {
+			t.Fatal("acquired weapon absent")
+		}
+		preview := func(revision string) string {
+			return `{"version":1,"expectedRevision":"` + revision + `","profile":` + string(profile) + `,"payload":{"confirmed":true,"itemId":"` + item + `","mode":"melee","hands":1,"distance":5,"advantage":false,"disadvantage":false}}`
+		}
+		previewPath := sheet + "/weapon-preview"
+		check(call("POST", previewPath, preview("13"), origin, second), 404, "not_found")
+		check(call("POST", previewPath, preview("12"), origin, first), 409, "revision_conflict")
+		check(call("POST", previewPath, preview("13"), origin, first), 200, `"available":false`)
+		check(call("POST", path, cmd("track-again", "13", "tracking", `{"confirmed":true,"mode":"tracked"}`), origin, first), 200, `"revision":"14"`)
+		check(call("POST", path, cmd("new-turn", "14", "start_turn", `{"confirmed":true,"sequence":"1","movement":25}`), origin, first), 200, `"revision":"15"`)
+		check(call("POST", previewPath, preview("15"), origin, first), 200, `"available":true`)
+		check(call("POST", previewPath, preview("15"), origin, first), 200, `"available":true`)
+		check(call("GET", sheet, "", "", first), 200, `"revision":"15"`)
 	}
 }

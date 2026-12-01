@@ -150,3 +150,5 @@ HB-013R4F: #94 green/merged; development-only opt-in starter preview HTTP read/w
 HB-013R4F: #95 green/merged; rest/advancement HTTP adapter in progress, next personal check/correction and contextual weapon preview. I18N before UI.
 
 R4F: check rolls and bounded confirmed resource correction added to same preview group (CI pending).
+
+R4F: contextual weapon preview added, exact revision and read-only; PR #96 extension group published (CI pending). Next I18N foundation after green merge, remaining partial mechanics explicitly tracked.
