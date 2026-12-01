@@ -619,3 +619,5 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - Source filter: actual advancement class and subclass option metadata from the same trusted starter source as creator; browser test asserts class filter and retained choice. Subclass-specific UI still needs browser scenario at applicable levels and expanded real class catalog. No complete gameplay coverage claimed.
 
 - #116 CI #278 success, merged c3bf90d6a2dcefb11513a7d5f459cc967248ad3e. New origin group adds rule tests for race ASI/speed/duplicate languages and real create/restore projection for all newly selectable species. JS model regression for source-local language filtering. Localization pairs updated; CI pending. Conditional features use manual adjudication and are not claimed as automated. No local browser/Docker run claimed.
+
+- #117 CI #281 success, merged 17593fda4fc105864b8e37f7f58e6c339dda3af1. Half-orc group: added tests for melee/versatile vs thrown/ranged critical dice, no extra flat bonus, distribution mass, endurance eligibility, resource use, round-trip and short/long rest. CI pending; no local Docker or browser run claimed.

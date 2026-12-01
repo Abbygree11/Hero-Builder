@@ -83,8 +83,14 @@ func NewWeaponDamagePlan(p WeaponAttackPreview, critical, applyStyle bool) (Star
 		return StarterWeaponDamagePlan{}, fmt.Errorf("unknown weapon dice policy")
 	}
 	out := StarterWeaponDamagePlan{count: c.Dice.Count, sides: c.Dice.Sides, flat: c.Flat, kind: c.Type}
+	if p.SavageAttacks && (p.Profile.Edition != ruleset.DnD2014 || p.Mode != "melee" || p.Weapon.Kind != "melee") {
+		return StarterWeaponDamagePlan{}, fmt.Errorf("invalid Savage Attacks context")
+	}
 	if critical {
 		out.count *= 2
+		if p.SavageAttacks {
+			out.count++
+		}
 	}
 	if applyStyle {
 		out.rule = p.DiceRule
@@ -93,7 +99,7 @@ func NewWeaponDamagePlan(p WeaponAttackPreview, critical, applyStyle bool) (Star
 }
 
 func (p StarterWeaponDamagePlan) valid() bool {
-	return p.count >= 1 && p.count <= 4 && p.sides >= 4 && p.sides <= 12
+	return p.count >= 1 && p.count <= 5 && p.sides >= 4 && p.sides <= 12
 }
 
 func (p StarterWeaponDamagePlan) DiceCount() int { return p.count }
@@ -169,7 +175,7 @@ func (p StarterWeaponDamagePlan) Digital(rng roll.RNG) (WeaponDamageResult, erro
 }
 
 // Distribution convolves exact integer face weights, then applies the same
-// zero floor as Manual. At most four d12s (including critical dice) keep
+// zero floor as Manual. At most five d12s (including critical dice) keep
 // the denominator within uint64 even for the reroll policy.
 func (p StarterWeaponDamagePlan) Distribution() (WeaponDamageDistribution, error) {
 	if !p.valid() {

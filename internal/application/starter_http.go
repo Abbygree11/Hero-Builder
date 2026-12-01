@@ -321,9 +321,13 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		session.Cast = &StarterCastCommand{AccessID: p.str("accessId"), PoolID: p.str("poolId"), Gate: action.Gate{Eligible: true, ReactionConfirmed: p.boolean("reactionConfirmed")}}
 	case "damage":
-		p = previewPayload(c.Payload, "confirmed", "amount", "critical")
+		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance")
 		p.confirm()
-		combat.Life = &character.StarterLifeChange{Damage: &character.StarterDamage{Amount: p.decimal("amount"), Critical: p.boolean("critical")}}
+		damage := &character.StarterDamage{Amount: p.decimal("amount"), Critical: p.boolean("critical")}
+		if p.has("useRelentlessEndurance") {
+			damage.UseRelentlessEndurance = p.boolean("useRelentlessEndurance")
+		}
+		combat.Life = &character.StarterLifeChange{Damage: damage}
 	case "heal":
 		p = previewPayload(c.Payload, "confirmed", "amount")
 		p.confirm()

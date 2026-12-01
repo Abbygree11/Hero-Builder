@@ -401,6 +401,7 @@
     "ui.unknown_stat": "Not provided by this preview",
     "ui.use_mastery": "Use weapon mastery",
     "ui.use_nick": "Use Nick mastery",
+    "ui.use_relentless_endurance": "Use Relentless Endurance if this damage would drop you to 0 HP (not instant death)",
     "ui.weapon_mastery": "Weapon mastery",
     "ui.wizard_preparation": "Wizard spell preparation"
   }
