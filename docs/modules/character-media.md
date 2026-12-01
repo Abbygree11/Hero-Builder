@@ -25,3 +25,5 @@ Under /api/v5/characters/{id}/starter-preview/media: GET manifest {version:1,rev
 
 ## Header portrait
 Click existing portrait/initial in approved Classic header. Choose JPEG/PNG, local object URL preview, confirm upload; explicit remove confirmation, fallback initial. Header uses private asset endpoint with cover display (no manual crop). Blob preview revoked on close/change. Independent controller keeps immutable pending file and exact revision/operation ID in tab memory; retries identical bytes and reloads current manifest, blocks switching characters during unknown outcome, no local storage of private media. Game commands remain independent. Attachment slots are supported by API, but secondary editors/reorder/alt/captions pending agreed layout. Browser and Node tests added; final CI pending.
+
+Malformed 2xx receipts are treated as ambiguous commit outcomes and retain the original operation/body for exact retry, rather than being classified as client 4xx errors.

@@ -569,3 +569,5 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - Added real PostgreSQL media HTTP owner/session/Origin/gate tests, input format/size/revision, receipt replay, binary security headers and deletion, gameplay revision independence. CI pending.
 
 - Media storage CI 46717233442 (#236) success. Added Node binary retry/conflict/refresh tests and actual Chromium upload/preview/reopen/replace/remove for both editions, asserting unchanged gameplay revision. Final CI pending; no claim of manual browser check.
+
+- CI 46717581333 (#237) passed authenticated media HTTP integration. Additional browser-client unit test protects exact binary replay after a malformed successful receipt; invalid response is an unknown commit outcome, not a rejected command. Final CI pending.

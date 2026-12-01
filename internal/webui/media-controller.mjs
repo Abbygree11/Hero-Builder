@@ -40,7 +40,11 @@ async function mutate(fetcher,pending){
   }
   let value;
   try{value=await res.json();}catch{throw new APIError("network");}
-  if(value?.version!==1||BigInt(decimal(value.revision))!==BigInt(pending.revision)+1n)throw new APIError("service_unavailable");
+  // A malformed successful response is an unknown commit outcome, not a
+  // client validation rejection. Never discard the original pending upload.
+  try{
+    if(value?.version!==1||BigInt(decimal(value.revision))!==BigInt(pending.revision)+1n)throw Error("invalid receipt");
+  }catch{throw new APIError("service_unavailable");}
   return value;
 }
 export function createMediaController({fetcher,operationID=()=>crypto.randomUUID(),changed=()=>{}}){

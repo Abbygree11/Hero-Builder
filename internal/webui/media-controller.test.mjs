@@ -54,3 +54,20 @@ test("failed refresh after committed upload is stale not a new upload",async()=>
   await m.load("hero");await assert.rejects(m.put("portrait",0,new Blob(["x"])),/network/);
   assert.equal(m.state.pending,null);assert.ok(m.state.stale);
 });
+
+test("malformed success receipt retains the exact original upload for retry",async()=>{
+  let posts=0,operationCount=0;
+  const m=createMediaController({operationID:()=>String(++operationCount),fetcher:async(_,o)=>{
+    if(o.method==="GET")return response(manifest(posts===2?"1":"0",posts===2?[asset]:[]));
+    return response({version:1,revision:++posts===1?"invalid":"1"});
+  }});
+  await m.load("hero");
+  const file=new Blob(["png"]);
+  await assert.rejects(m.put("portrait",0,file),/service_unavailable/);
+  assert.equal(m.state.pending.body,file);
+  assert.equal(m.state.pending.operationId,"1");
+  await m.retry();
+  assert.equal(operationCount,1);
+  assert.equal(m.state.manifest.revision,"1");
+  assert.equal(m.state.pending,null);
+});
