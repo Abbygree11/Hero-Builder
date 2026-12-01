@@ -204,3 +204,5 @@ Preserve approved Classic v4 main sheet. Apply BG3 interaction inspiration only 
 V3 design direction approved; #107 merged green. HB-UI creator server first slice (catalog, gaps/preview, atomic confirmation) implemented; CI pending. Next staged editor, actual equipment/choice details and uploads, bilingual UI, advancement layout integration, library. Classic main layout unchanged.
 
 First live creator UI implemented in group: both starter editions, fighter/wizard, supported cash equipment, manual/array/point-buy/recorded rolls, actual server preview, personal details and queued images, return to Classic. Browser tests and remaining gaps before merge. Advancement redesign and library next.
+
+HB-UI: #108 merged after CI #258. Next isolated level-up workspace: staged card choices, preserved form drafts on back navigation, server plan/preview/confirmation, unchanged Classic layout; browser regression extended. Catalog and policy limitations unchanged; CI pending.

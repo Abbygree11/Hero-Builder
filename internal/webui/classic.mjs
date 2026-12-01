@@ -357,66 +357,144 @@ function advancementSummary(s,next){
     const p=e.pool,b=before.find(x=>x.pool.definition.id===p.definition.id)?.pool;
     if(!b||b.state.capacity!==p.state.capacity||b.state.remaining!==p.state.remaining)rows.push(row(node("span",resourceName(next,p)),node("strong",(b?number(b.state.remaining)+"/"+number(b.state.capacity):"—")+" → "+number(p.state.remaining)+"/"+number(p.state.capacity))));
   }
+  const added=list(next.features).filter(f=>!list(s.features).some(old=>old.id===f.id));
+  if(added.length)rows.push(append(node("section","","advance-section"),node("h3",t("nav.features")),...added.map(f=>node("p",feature(next,f.id)))));
   return rows;
 }
-function advancementPolicies(s,step,plan){
+// These controls retain native form semantics: the existing validated payload
+// builders and server previews remain the single source of advancement rules.
+function advanceCards(title,name,options,value=""){
+  const group=node("fieldset","","advance-section"),grid=node("div","","advance-cards");
+  group.append(node("legend",title),grid);
+  for(const o of options){
+    const radio=node("input");radio.type="radio";radio.name=name;radio.value=o.value;
+    radio.checked=o.value===value;radio.disabled=!!o.disabled;radio.required=true;
+    const label=append(node("label","","advance-card"),radio,append(node("span"),node("strong",o.label)));
+    if(o.detail)label.lastChild.append(node("small",o.detail));
+    grid.append(label);
+  }
+  return group;
+}
+function advanceChecks(title,options,prefix,limit,label,available=()=>true){
+  const group=node("fieldset","","advance-section"),legend=node("legend"),grid=node("div","","advance-cards");
+  group.append(legend,grid);
+  const items=options.map((o,i)=>{
+    const input=node("input");input.type="checkbox";input.name=prefix+i;
+    const card=append(node("label","","advance-card"),input,node("span",label(o)));
+    grid.append(card);return {o,input,card};
+  });
+  const refresh=()=>{
+    for(const {o,input,card} of items){const allowed=available(o);if(!allowed)input.checked=false;card.hidden=!allowed;}
+    const count=items.filter(x=>x.input.checked).length;
+    legend.textContent=title+" · "+number(count)+"/"+number(limit);
+    for(const {o,input} of items)input.disabled=!available(o)||(!input.checked&&count>=limit);
+  };
+  group.addEventListener("change",refresh);refresh();
+  return {group,refresh,chosen:()=>items.filter(x=>x.input.checked).map(x=>x.o.id)};
+}
+const advancementStages=["builder.class","levelup.choices","levelup.resources","levelup.review"];
+function advancementStage(s,index,fields,action,back=null,option=null){
+  const steps=node("ol","","advance-steps");
+  advancementStages.forEach((key,i)=>{
+    const li=node("li",number(i+1)+". "+t(key));if(i===index)li.setAttribute("aria-current","step");
+    steps.append(li);
+  });
+  const heading=node("h3",t(advancementStages[index]));heading.tabIndex=-1;
+  const form=append(node("section","","advance-form"),heading,...fields);
+  const aside=append(node("aside","","advance-context"),node("strong",s.name),
+    node("p",t("sheet.profile",{edition:s.profile.editionId}),"muted"),
+    node("p",number(s.level)+" → "+number(Number(s.level)+1),"advance-level"),
+    node("small",t("sheet.level",{level:""}).trim()));
+  for(const c of list(s.classes))aside.append(node("p",className(s,c.id)+" · "+number(c.level)));
+  if(option)aside.append(node("strong",className(s,option.classId)+" · "+t("sheet.level",{level:number(option.classLevel)})));
+  aside.append(node("p",t("levelup.unsaved"),"muted"));
+  const layout=append(node("div","","advance-layout"),form,aside);
+  const root=append(node("div","","advance-workspace"),steps,layout);
+  root.dataset.stage=String(index);
+  if(back){
+    const previous=node("button",t("app.back"));previous.type="button";previous.className="advance-back";
+    previous.addEventListener("click",()=>{if(blocked()||$("dialog-form").querySelector('[type=submit]').disabled)return;back();});
+    root.append(previous);
+  }
+  $("dialog-feedback").textContent="";
+  const result=stage([root],index===3?"sheet.advance_level":index===2?"ui.preview_level":"creator.next",action);
+  if($("dialog").open)heading.focus();
+  return result;
+}
+function advancementPolicies(s,step,plan,option,back){
   const fields=[node("p",t("ui.choose_balances"),"muted")];
   const choices=[{value:"preserve_spent",label:t("ui.preserve_spent")},{value:"preserve_remaining",label:t("ui.preserve_remaining")}];
-  if(plan.hpBefore!==plan.hpAfter)fields.push(inputField("ui.hp_resize","hpResize","preserve_missing",{label:t("sheet.hit_points")+" · "+number(plan.hpBefore)+" → "+number(plan.hpAfter),choices:[{value:"preserve_missing",label:t("ui.preserve_missing")},{value:"clamp_current",label:t("ui.clamp_current")}]}));
+  if(plan.hpBefore!==plan.hpAfter)fields.push(advanceCards(t("sheet.hit_points")+" · "+number(plan.hpBefore)+" → "+number(plan.hpAfter),"hpResize",[{value:"preserve_missing",label:t("ui.preserve_missing")},{value:"clamp_current",label:t("ui.clamp_current")}],"preserve_missing"));
   for(const [index,pool] of list(plan.pools).entries()){
     const name=poolChangeName(s,pool);
     if(pool.before===undefined)fields.push(inputField("ui.new_balance","new-"+index,"",{label:name+" · "+t("ui.new_balance")+" (0–"+number(pool.after)+")",numeric:true,required:true}));
-    else fields.push(inputField("ui.choose_balances","resize-"+index,"preserve_spent",{label:name+" · "+number(pool.before)+" → "+number(pool.after),choices}));
+    else fields.push(advanceCards(name+" · "+number(pool.before)+" → "+number(pool.after),"resize-"+index,choices,"preserve_spent"));
   }
   const w=plan.wizard;
   if(w){
-    for(const [key,count,options,prefix] of [["ui.learn_cantrips",w.cantripCount,list(w.cantripOptions),"learn-cantrip-"],["ui.learn_book",w.bookCount,list(w.bookOptions),"learn-book-"],["ui.prepare_additions",w.preparedCount,[...list(w.knownBook),...list(w.bookOptions)],"learn-prepared-"]]){
-      if(!count)continue;
-      fields.push(node("h3",t(key,{count:number(count)})));
+    const known=list(w.knownBook),book=list(w.bookOptions);
+    const add=(key,count,options,prefix,available)=>{
+      if(!count)return null;
+      const title=t(key,{count:number(count)});
       if(count>options.length)fields.push(node("p",t("ui.catalog_incomplete"),"muted"));
-      for(const [index,spell] of options.entries())fields.push(namedCheck(prefix+index,spellName(s,w,spell)));
-    }
+      const group=advanceChecks(title,options,prefix,count,spell=>spellName(s,w,spell),available);
+      fields.push(group.group);return group;
+    };
+    add("ui.learn_cantrips",w.cantripCount,list(w.cantripOptions),"learn-cantrip-");
+    const learned=add("ui.learn_book",w.bookCount,book,"learn-book-");
+    const prepared=add("ui.prepare_additions",w.preparedCount,[...known,...book],"learn-prepared-",spell=>known.some(o=>o.id===spell.id)||!!learned?.chosen().includes(spell.id));
+    if(learned&&prepared)learned.group.addEventListener("change",prepared.refresh);
   }
   fields.push(checkField("ui.confirm_external","confirmed"));
-  return stage(fields,"ui.preview_level",async f=>{
+  const show=()=>advancementStage(s,2,fields,async f=>{
     const payload=advancementPayload(step,plan,f),view=await controller.preview(payload,"advancement");
-    return stage(advancementSummary(s,view.candidate),"sheet.advance_level",()=>command("advance_level",payload));
-  });
+    const result=advancementSummary(s,view.candidate);
+    if(w){
+      for(const [key,ids,options] of [["spell.cantrip",payload.wizard?.cantrips,list(w.cantripOptions)],["spell.book",payload.wizard?.book,list(w.bookOptions)],["spell.prepared",payload.preparedAdditions,[...list(w.knownBook),...list(w.bookOptions)]]]){
+        if(list(ids).length)result.push(append(node("section","","advance-section"),node("h3",t(key)),...ids.map(id=>node("p",spellName(s,w,options.find(o=>o.id===id)||{id,name:id})))));
+      }
+    }
+    return advancementStage(s,3,result,()=>command("advance_level",payload),show,option);
+  },back,option);
+  return show();
 }
-function advancementOptions(s,option){
-  const fields=[node("h3",className(s,option.classId)+" · "+t("sheet.level",{level:number(option.classLevel)})),
-    inputField("ui.hp_mode","hpMode","fixed",{choices:[{value:"fixed",label:t("ui.hp_fixed")},{value:"rolled",label:t("ui.hp_rolled")}]}),
-    numField("ui.hp_raw","hpRaw","0")];
+function advancementOptions(s,option,back){
+  if(!option||option.blocked)throw new APIError("invalid_request",400);
+  const hp=advanceCards(t("ui.hp_mode"),"hpMode",[{value:"fixed",label:t("ui.hp_fixed")},{value:"rolled",label:t("ui.hp_rolled"),detail:"d"+number(option.hitDie)}],"fixed");
+  const raw=numField("ui.hp_raw","hpRaw","0"),rawInput=raw.querySelector("input");
+  const syncHP=()=>{const rolled=hp.querySelector('[value=rolled]').checked;raw.hidden=!rolled;rawInput.disabled=!rolled;};
+  hp.addEventListener("change",syncHP);syncHP();
+  const fields=[hp,raw];
   const select=(key,name,ids,kind,optional=false)=>{
     if(!list(ids).length)return;
     const label=id=>content(s,"srd-progression","v1",kind,id,id);
-    fields.push(inputField(key,name,optional?"":ids[0],{choices:[...(optional?[{value:"",label:t("app.none")}]:[]),...ids.map(id=>({value:id,label:label(id)}))]}));
+    fields.push(advanceCards(t(key),name,[...(optional?[{value:"",label:t("app.none")}]:[]),...ids.map(id=>({value:id,label:label(id)}))],optional?"":"__unselected__"));
   };
   select("builder.subclass","subclassId",option.subclasses,"subclass");
-  select("ui.fighting_style","fightingStyle",option.styleOptions,"style");
+  select("ui.fighting_style","fightingStyle",option.styleOptions,"style",!option.styleRequired);
   select("ui.replace_style","replaceFightingStyle",option.replaceStyleOptions,"style",true);
-  if(option.scholarRequired&&list(option.scholarOptions).length)fields.push(inputField("ui.scholar","scholar",option.scholarOptions[0],{choices:option.scholarOptions.map(id=>({value:id,label:term(s,"skill",id,id)}))}));
+  if(option.scholarRequired&&list(option.scholarOptions).length)fields.push(advanceCards(t("ui.scholar"),"scholar",option.scholarOptions.map(id=>({value:id,label:term(s,"skill",id,id)})),"__unselected__"));
   if(option.requiresAsi){
     const choices=list(option.improvements).map((changes,i)=>({value:String(i),label:changes.map(a=>term(s,"ability",a.stat)+" +"+number(a.amount)).join(", ")}));
     for(const id of list(option.feats))choices.push({value:"feat:"+id,label:content(s,"srd-progression","v1","feat",id,id)});
-    fields.push(inputField("ui.ability_improvement","improvement",choices[0]?.value||"",{choices}));
+    fields.push(advanceCards(t("ui.ability_improvement"),"improvement",choices,"__unselected__"));
   }
-  if(option.weaponMasteryRequired){
-    fields.push(node("h3",t("ui.choose_mastery",{count:number(option.weaponMasteryRequired)})));
-    for(const [index,id] of list(option.weaponMasteryOptions).entries())fields.push(namedCheck("mastery-"+index,weaponName(s,id)));
-  }
-  return stage(fields,"app.confirm",async f=>{
+  if(option.weaponMasteryRequired)fields.push(advanceChecks(t("ui.choose_mastery",{count:number(option.weaponMasteryRequired)}),list(option.weaponMasteryOptions),"mastery-",option.weaponMasteryRequired,id=>weaponName(s,id)).group);
+  const show=()=>advancementStage(s,1,fields,async f=>{
     const step=advancementLevel(s,option,f);
     const view=await controller.preview(step,"advancement-plan");
-    return advancementPolicies(s,step,view.plan);
-  });
+    return advancementPolicies(s,step,view.plan,option,show);
+  },back,option);
+  return show();
 }
 function advancementDialog(s){
+  if(blocked())throw new APIError("stale");
   const options=list(s.development?.nextClasses),available=options.filter(o=>!o.blocked);
   if(!available.length)throw new APIError("invalid_request",400);
-  const fields=[inputField("builder.class","classId",available[0].classId,{choices:available.map(o=>({value:o.classId,label:className(s,o.classId)+" · "+t("sheet.level",{level:number(o.classLevel)})}))})];
-  for(const option of options.filter(o=>o.blocked))fields.push(node("p",className(s,option.classId)+" · "+t("block."+option.blocked),"muted"));
-  openDialog("sheet.advance_level",fields,f=>advancementOptions(s,available.find(o=>o.classId===formValue(f,"classId"))));
+  const fields=[advanceCards(t("builder.class"),"classId",options.map(o=>({value:o.classId,label:className(s,o.classId),detail:o.blocked?t("block."+o.blocked):t("sheet.level",{level:number(o.classLevel)}),disabled:!!o.blocked})),available[0].classId)];
+  const show=()=>advancementStage(s,0,fields,f=>advancementOptions(s,available.find(o=>o.classId===formValue(f,"classId")),show));
+  $("dialog-title").textContent=t("sheet.advance_level");
+  $("dialog").classList.add("advance-dialog");show();$("dialog").showModal();
 }
 function restDialog(s,event,key,seconds){
   const spec=restFields(s,event);
@@ -677,7 +755,7 @@ function render(){
 }
 $("cancel").addEventListener("click",()=>{if(!controller.state.busy&&!mediaController.state.busy)$("dialog").close();});
 $("dialog").addEventListener("cancel",e=>{if(controller.state.busy||mediaController.state.busy)e.preventDefault();});
-$("dialog").addEventListener("close",()=>{releasePortraitPreview();dialogAction=null;const submit=$("dialog-form").querySelector('[type=submit]');submit.disabled=false;submit.dataset.i18n="app.confirm";submit.textContent=t("app.confirm");});
+$("dialog").addEventListener("close",()=>{releasePortraitPreview();$("dialog").classList.remove("advance-dialog");dialogAction=null;const submit=$("dialog-form").querySelector('[type=submit]');submit.disabled=false;submit.dataset.i18n="app.confirm";submit.textContent=t("app.confirm");});
 $("dialog-form").addEventListener("submit",async e=>{
   e.preventDefault();
   if(!dialogAction)return;
