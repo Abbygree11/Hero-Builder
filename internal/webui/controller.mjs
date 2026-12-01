@@ -134,15 +134,17 @@ export function createController({fetcher, operationID = () => crypto.randomUUID
     },
     retry() { return send(true); },
     async preview(payload, kind = "weapon") {
-      if (!["weapon","rest"].includes(kind)) throw new APIError("invalid_request",400);
+      if (!["weapon","rest","advancement","advancement-plan"].includes(kind)) throw new APIError("invalid_request",400);
       requireIdle();
       if (!state.sheet || state.pending || state.stale) throw new APIError("stale");
       state.busy = true; notify();
       const {id,revision,profile} = state.sheet;
       try {
-        const view = await request(fetcher,root(id)+"/starter-preview/"+kind+"-preview",JSON.stringify({version:1,expectedRevision:revision,profile,payload}));
+        const view = await request(fetcher,root(id)+"/starter-preview/"+(kind==="advancement-plan"?kind:kind+"-preview"),JSON.stringify({version:1,expectedRevision:revision,profile,payload}));
         if (view?.version !== 1 || view.revision !== revision) throw new APIError("service_unavailable");
-        if (kind === "rest") {
+        if (kind === "advancement-plan") {
+          if (!view.plan || !Array.isArray(view.plan.pools) && view.plan.pools !== null) throw new APIError("service_unavailable");
+        } else if (kind === "rest" || kind === "advancement") {
           const candidate=sheetValue(view.candidate,id,profile);
           if (candidate.revision !== revision) throw new APIError("service_unavailable");
         } else if (!sameProfile(view.profile,profile)) throw new APIError("service_unavailable");

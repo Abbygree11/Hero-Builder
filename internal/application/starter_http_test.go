@@ -158,7 +158,16 @@ func TestStarterPreviewHTTP(t *testing.T) {
 			t.Fatal("committed rest differs from preview")
 		}
 		check(call("POST", path, rest, origin, first), 200, `"revision":"9"`)
-		advance := cmd("level2", "9", "advance_level", `{"confirmed":true,"level":{"classId":"fighter","hpMode":"fixed","hpRaw":0},"hpResize":"preserve_missing","resourceResize":[{"poolId":"hit-dice:fighter","mode":"preserve_spent"}]}`)
+		levelPayload := `{"confirmed":true,"level":{"classId":"fighter","hpMode":"fixed","hpRaw":0}}`
+		levelPlan := `{"version":1,"expectedRevision":"9","profile":` + string(profile) + `,"payload":` + levelPayload + `}`
+		check(call("POST", sheet+"/advancement-plan", levelPlan, origin, second), 404, "not_found")
+		check(call("POST", sheet+"/advancement-plan", levelPlan, origin, first), 200, `"id":"hit-dice:fighter"`)
+		advancePayload := `{"confirmed":true,"level":{"classId":"fighter","hpMode":"fixed","hpRaw":0},"hpResize":"preserve_missing","resourceResize":[{"poolId":"hit-dice:fighter","mode":"preserve_spent"}]}`
+		advancePreview := `{"version":1,"expectedRevision":"9","profile":` + string(profile) + `,"payload":` + advancePayload + `}`
+		check(call("POST", sheet+"/advancement-preview", advancePreview, origin, second), 404, "not_found")
+		check(call("POST", sheet+"/advancement-preview", advancePreview, origin, first), 200, `"level":2`)
+		check(call("GET", sheet, "", "", first), 200, `"revision":"9"`)
+		advance := cmd("level2", "9", "advance_level", advancePayload)
 		check(call("POST", path, advance, origin, first), 200, `"level":2`)
 		check(call("POST", path, advance, origin, first), 200, `"revision":"10"`)
 		rollCheck := cmd("perception", "10", "check_roll", `{"checkKind":"skill","checkId":"perception","advantage":true,"disadvantage":false,"flat":"2","faces":[3,15]}`)

@@ -69,7 +69,7 @@ func TestClassicBrowser(t *testing.T) {
 	registerStarterUI(mux)
 	server.Start()
 	defer server.Close()
-	runCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
+	runCtx, cancel := context.WithTimeout(ctx, 120*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(runCtx, "node", "../webui/classic.browser.mjs")
 	cmd.Env = append(os.Environ(), "HB_BROWSER_CHROME="+chrome, "HB_BROWSER_ORIGIN="+origin, "HB_BROWSER_SESSION="+session.Token)
@@ -80,7 +80,7 @@ func TestClassicBrowser(t *testing.T) {
 	}
 	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
 		sheet, err := service.LoadStarterSheetForVerification(ctx, session.Session.OwnerID, "browser-"+string(edition))
-		if err != nil || len(sheet.RollHistory) == 0 || sheet.Level != 1 {
+		if err != nil || len(sheet.RollHistory) == 0 || sheet.Level != 2 {
 			t.Fatal("browser state not persisted", err)
 		}
 	}

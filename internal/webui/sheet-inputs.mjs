@@ -65,8 +65,9 @@ export function restPayload(s,event,form) {
     if(n>nat(entry.pool.state.capacity)-nat(entry.pool.state.remaining))invalid();
     if(n>0n)allocation.push({poolId:entry.pool.definition.id,value:String(n)});
   });
+  const choices=restChoicePayload(s,event,form);
   // The actual recovery budget and final balances are server decisions.
-  return {confirmed:true,event,sequence:nextSequence(s.lifecycle.sequence),seconds:String(seconds),
+  return {confirmed:true,event,sequence:nextSequence(s.lifecycle.sequence),seconds:String(seconds),...choices,
     ...(hitDice.length?{hitDice}:{}),...(recoveryInputs.length?{recoveryInputs}:{}),...(allocation.length?{allocation}:{})};
 }
 export function weaponDicePayload(context,view,form) {
@@ -83,4 +84,92 @@ export function weaponDicePayload(context,view,form) {
   // Do not infer hit/miss or critical resolution. The server verifies all
   // manual damage evidence against the exact attack outcome and dice rule.
   return {...context,attackFaces:attack,...(damage?{damageFaces:damage}:{}),...(rerolls?{rerolls}:{})};
+}
+
+function selected(form,prefix,options){
+  return options.filter((_,index)=>form.has(prefix+index)).map(x=>typeof x==="string"?x:x.id);
+}
+export function restChoicePayload(s,event,form){
+  const out={}, d=s.development||{};
+  if(!form.has("change-prepared")&&!form.has("change-mastery"))return out;
+  if(event!=="long_rest")invalid();
+  if(form.has("change-prepared")){
+    const w=d.wizard;
+    if(!w)invalid();
+    const prepared=selected(form,"prepared-",list(w.book));
+    if(prepared.length!==w.preparedLimit)invalid();
+    const studyMinutes=s.profile.editionId==="2014"?integer(get(form,"studyMinutes"),0,1000000):0;
+    out.preparation={prepared,studyMinutes};
+  }
+  if(form.has("change-mastery")){
+    if(s.profile.editionId!=="2024")invalid();
+    const from=get(form,"masteryFrom"),to=get(form,"masteryTo");
+    if(!list(d.mastered).includes(from)||!list(d.masteryOptions).includes(to)||from===to)invalid();
+    out.mastery={from,to};
+  }
+  return out;
+}
+export function advancementLevel(s,option,form){
+  if(!canBookkeep(s)||!option||option.blocked||!list(s.development?.nextClasses).includes(option))invalid();
+  const hpMode=get(form,"hpMode");
+  if(!["fixed","rolled"].includes(hpMode))invalid();
+  const level={classId:option.classId,hpMode,hpRaw:hpMode==="fixed"?0:integer(get(form,"hpRaw"),1,option.hitDie)};
+  const choose=(key,choices,required=false)=>{
+    const value=get(form,key);
+    if(value&&!list(choices).includes(value)||required&&!value)invalid();
+    if(value)level[key]=value;
+  };
+  choose("subclassId",option.subclasses,list(option.subclasses).length>0);
+  choose("fightingStyle",option.styleOptions,option.styleRequired);
+  choose("replaceFightingStyle",option.replaceStyleOptions);
+  choose("scholar",option.scholarOptions,option.scholarRequired);
+  if(level.fightingStyle&&level.fightingStyle===level.replaceFightingStyle)invalid();
+  if(option.requiresAsi){
+    const value=get(form,"improvement");
+    if(value.startsWith("feat:")){
+      const feat=value.slice(5);
+      if(!list(option.feats).includes(feat))invalid();
+      level.featId=feat;
+    }else{
+      const pick=list(option.improvements)[integer(value,0,list(option.improvements).length-1)];
+      if(!pick)invalid();
+      level.asi=pick;
+    }
+  }
+  const masteries=selected(form,"mastery-",list(option.weaponMasteryOptions));
+  if(masteries.length!==option.weaponMasteryRequired)invalid();
+  if(masteries.length)level.weaponMastery=masteries;
+  return {confirmed:true,level};
+}
+export function advancementPayload(step,plan,form){
+  const out={...step},resourceResize=[],newRemaining=[];
+  if(nat(plan.hpBefore)!==nat(plan.hpAfter)){
+    const hpResize=get(form,"hpResize");
+    if(!["clamp_current","preserve_missing"].includes(hpResize))invalid();
+    out.hpResize=hpResize;
+  }
+  list(plan.pools).forEach((pool,index)=>{
+    if(pool.before===undefined){
+      const value=nat(get(form,"new-"+index));
+      if(value>nat(pool.after))invalid();
+      newRemaining.push({poolId:pool.id,value:String(value)});
+    }else{
+      const mode=get(form,"resize-"+index);
+      if(!["preserve_spent","preserve_remaining"].includes(mode))invalid();
+      resourceResize.push({poolId:pool.id,mode});
+    }
+  });
+  if(resourceResize.length)out.resourceResize=resourceResize;
+  if(newRemaining.length)out.newRemaining=newRemaining;
+  if(plan.wizard){
+    const w=plan.wizard;
+    const cantrips=selected(form,"learn-cantrip-",list(w.cantripOptions)),book=selected(form,"learn-book-",list(w.bookOptions));
+    const prepared=selected(form,"learn-prepared-",[...list(w.knownBook),...list(w.bookOptions)]);
+    if(cantrips.length!==w.cantripCount||book.length!==w.bookCount||prepared.length!==w.preparedCount)invalid();
+    if(prepared.some(id=>!book.includes(id)&&!list(w.knownBook).some(spell=>spell.id===id)))invalid();
+    if(w.newCatalog||cantrips.length||book.length)out.wizard={...(w.newCatalog?{catalogVersion:w.catalogVersion}:{}),...(cantrips.length?{cantrips}:{}),...(book.length?{book}:{})};
+    if(prepared.length)out.preparedAdditions=prepared;
+  }
+  if(!form.has("confirmed"))invalid();
+  return out;
 }

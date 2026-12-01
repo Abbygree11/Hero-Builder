@@ -1,0 +1,300 @@
+package character
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/weapon"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+type SheetSpellName struct {
+	ID    string  `json:"id"`
+	Name  string  `json:"name"`
+	Level wireInt `json:"level"`
+}
+
+type SheetWizardBook struct {
+	CatalogID      string           `json:"catalogId"`
+	CatalogVersion string           `json:"catalogVersion"`
+	PreparedLimit  wireInt          `json:"preparedLimit"`
+	Book           []SheetSpellName `json:"book"`
+	Prepared       []string         `json:"prepared"`
+	Cantrips       []string         `json:"cantrips"`
+}
+
+type SheetNextClass struct {
+	ClassID               string              `json:"classId"`
+	ClassLevel            wireInt             `json:"classLevel"`
+	HitDie                wireInt             `json:"hitDie"`
+	Subclasses            []string            `json:"subclasses"`
+	RequiresASI           bool                `json:"requiresAsi"`
+	Improvements          [][]BuilderIncrease `json:"improvements"`
+	Feats                 []string            `json:"feats"`
+	WeaponMasteryRequired wireInt             `json:"weaponMasteryRequired"`
+	WeaponMasteryOptions  []string            `json:"weaponMasteryOptions"`
+	StyleRequired         bool                `json:"styleRequired"`
+	StyleOptions          []string            `json:"styleOptions"`
+	ReplaceStyleOptions   []string            `json:"replaceStyleOptions"`
+	ScholarRequired       bool                `json:"scholarRequired"`
+	ScholarOptions        []check.Skill       `json:"scholarOptions"`
+	Blocked               string              `json:"blocked,omitempty"`
+}
+
+type SheetDevelopment struct {
+	NextClasses    []SheetNextClass `json:"nextClasses"`
+	Wizard         *SheetWizardBook `json:"wizard,omitempty"`
+	Mastered       []string         `json:"mastered"`
+	MasteryOptions []string         `json:"masteryOptions"`
+}
+
+func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment, error) {
+	cat, err := d.Origin.catalog()
+	if err != nil {
+		return SheetDevelopment{}, err
+	}
+	initial, err := origin.Resolve(cat, d.Origin.Selection, 1)
+	if err != nil {
+		return SheetDevelopment{}, err
+	}
+	start, err := effect.ResolveAbilities(d.Base, ability.Standard, initial.Sources, nil)
+	if err != nil {
+		return SheetDevelopment{}, err
+	}
+	options, err := progression.NextOptions(start.Scores, d.Progression.selection())
+	if err != nil {
+		return SheetDevelopment{}, err
+	}
+	r := p.Starter.Preview.Progression
+	out := SheetDevelopment{Mastered: slices.Clone(r.WeaponMastery.Weapons)}
+	styles, err := progression.StarterFightingStyles(r.Profile)
+	if err != nil {
+		return SheetDevelopment{}, err
+	}
+	for _, o := range options {
+		row := SheetNextClass{
+			ClassID: o.ClassID, ClassLevel: wireInt(o.ClassLevel), HitDie: wireInt(o.HitDie),
+			Subclasses: o.Subclasses, RequiresASI: o.RequiresASI, Feats: o.Feats,
+			WeaponMasteryRequired: wireInt(o.WeaponMasteryRequired), WeaponMasteryOptions: o.WeaponMasteryOptions, Blocked: o.Blocked,
+		}
+		for _, option := range o.Improvements {
+			row.Improvements = append(row.Improvements, wireSlice(option, func(i progression.Increase) BuilderIncrease {
+				return BuilderIncrease{Stat: i.Stat, Amount: i.Amount}
+			}))
+		}
+		if o.ClassID == "fighter" {
+			additional := 10
+			if r.Profile.Edition == ruleset.DnD2024 {
+				additional = 7
+			}
+			champion := slices.ContainsFunc(r.Classes, func(c magic.ClassLevel) bool { return c.ClassID == "fighter" && c.SubclassID == "champion" })
+			row.StyleRequired = o.ClassLevel == 1 || champion && o.ClassLevel == additional
+			for _, style := range styles {
+				if r.FightingStyles.Has(style.ID) {
+					continue
+				}
+				if row.StyleRequired {
+					row.StyleOptions = append(row.StyleOptions, style.ID)
+				}
+				if r.Profile.Edition == ruleset.DnD2024 && o.ClassLevel > 1 {
+					row.ReplaceStyleOptions = append(row.ReplaceStyleOptions, style.ID)
+				}
+			}
+		}
+		if o.ClassID == "wizard" && o.ClassLevel == 2 && r.Profile.Edition == ruleset.DnD2024 {
+			row.ScholarRequired = true
+			skills, err := progression.ScholarOptions(r.Profile)
+			if err != nil {
+				return SheetDevelopment{}, err
+			}
+			for _, skill := range skills {
+				trained := slices.Contains(p.ClassSkills, skill)
+				for _, e := range p.Starter.Preview.Origin.Entitlements {
+					if e.Grant.Kind == origin.Skill && e.Grant.Target == string(skill) {
+						trained = true
+					}
+				}
+				if trained {
+					row.ScholarOptions = append(row.ScholarOptions, skill)
+				}
+			}
+			if len(row.ScholarOptions) == 0 && row.Blocked == "" {
+				row.Blocked = "no_supported_advancement_choice"
+			}
+		}
+		out.NextClasses = append(out.NextClasses, row)
+	}
+	if len(out.Mastered) != 0 {
+		w, err := weapon.StarterCatalog(r.Profile, weapon.StarterCatalogID, weapon.StarterVersion)
+		if err != nil {
+			return SheetDevelopment{}, err
+		}
+		for _, def := range w.Weapons {
+			if def.Mastery != "" && !slices.Contains(out.Mastered, def.ID) {
+				out.MasteryOptions = append(out.MasteryOptions, def.ID)
+			}
+		}
+	}
+	if p.Wizard != nil && d.Choices.Wizard != nil {
+		w := d.Choices.Wizard
+		catalog, err := magic.StarterSpellCatalog(r.Profile, w.CatalogID, w.Version)
+		if err != nil {
+			return SheetDevelopment{}, err
+		}
+		book := &SheetWizardBook{CatalogID: w.CatalogID, CatalogVersion: w.Version, PreparedLimit: wireInt(p.Wizard.PreparedLimit), Prepared: slices.Clone(w.Prepared), Cantrips: slices.Clone(w.Cantrips)}
+		for _, learned := range w.Book {
+			for _, def := range catalog.Spells {
+				if def.ID == learned.SpellID {
+					book.Book = append(book.Book, SheetSpellName{ID: def.ID, Name: def.Name, Level: wireInt(def.Level)})
+					break
+				}
+			}
+		}
+		out.Wizard = book
+	}
+	return out, nil
+}
+
+type SheetPoolChange struct {
+	ID     string       `json:"id"`
+	Name   string       `json:"name"`
+	Before *wireDecimal `json:"before,omitempty"`
+	After  wireDecimal  `json:"after"`
+}
+
+type SheetAdvancementChoices struct {
+	CatalogID      string           `json:"catalogId"`
+	CatalogVersion string           `json:"catalogVersion"`
+	NewCatalog     bool             `json:"newCatalog"`
+	CantripCount   wireInt          `json:"cantripCount"`
+	BookCount      wireInt          `json:"bookCount"`
+	PreparedCount  wireInt          `json:"preparedCount"`
+	CantripOptions []SheetSpellName `json:"cantripOptions"`
+	BookOptions    []SheetSpellName `json:"bookOptions"`
+	KnownBook      []SheetSpellName `json:"knownBook"`
+}
+
+type SheetAdvancementPlan struct {
+	HPBefore wireDecimal              `json:"hpBefore"`
+	HPAfter  wireDecimal              `json:"hpAfter"`
+	Pools    []SheetPoolChange        `json:"pools"`
+	Wizard   *SheetAdvancementChoices `json:"wizard,omitempty"`
+}
+
+// ProjectStarterAdvancementPlan calculates only new maxima and required
+// choices, not a candidate balance or a committed character. No initial
+// session balance is ever returned as an actual current balance.
+func ProjectStarterAdvancementPlan(d Document, level BuilderLevel) (SheetAdvancementPlan, error) {
+	next, err := copyInitializedStarter(d)
+	if err != nil {
+		return SheetAdvancementPlan{}, err
+	}
+	if next.Starter.Turn.Mode != action.Untracked || next.Starter.Conditions.Status != health.ActiveLife || next.Starter.Conditions.Exhaustion != 0 {
+		return SheetAdvancementPlan{}, fmt.Errorf("advancement unavailable")
+	}
+	before, err := RestoreStarterBuild(next.savedStarter())
+	if err != nil {
+		return SheetAdvancementPlan{}, err
+	}
+	draft := *next.Draft
+	draft.Progression.Steps = append(slices.Clone(draft.Progression.Steps), level)
+	newCatalog := level.ClassID == "wizard" && draft.Choices.Wizard == nil
+	if newCatalog {
+		draft.Choices.Wizard = &magic.WizardChoices{CatalogID: "srd-spells", Version: "v2"}
+	}
+	after, err := PreviewBuilderDraft(draft)
+	if err != nil {
+		return SheetAdvancementPlan{}, err
+	}
+	r := after.Starter.Preview.Progression
+	if r.MissingScholar || len(r.FightingStyles.MissingLevels) != 0 || len(r.WeaponMastery.Missing) != 0 {
+		return SheetAdvancementPlan{}, fmt.Errorf("incomplete class choices")
+	}
+	old, target := before.Preview.Starter.Session, after.Starter.Session
+	out := SheetAdvancementPlan{HPBefore: wireDecimal(old.HP.Maximum), HPAfter: wireDecimal(target.HP.Maximum)}
+	existing := map[string]int64{}
+	for _, entry := range old.HitDice {
+		existing[entry.Pool.Definition.ID] = entry.Pool.State.Capacity
+	}
+	for _, entry := range old.Resources {
+		existing[entry.Pool.Definition.ID] = entry.Pool.State.Capacity
+	}
+	add := func(p resource.Pool) {
+		id, capacity := p.Definition.ID, p.State.Capacity
+		value, ok := existing[id]
+		if ok && value == capacity {
+			return
+		}
+		change := SheetPoolChange{ID: id, Name: p.Definition.Name, After: wireDecimal(capacity)}
+		if ok {
+			b := wireDecimal(value)
+			change.Before = &b
+		}
+		out.Pools = append(out.Pools, change)
+	}
+	for _, entry := range target.HitDice {
+		add(entry.Pool)
+	}
+	for _, entry := range target.Resources {
+		add(entry.Pool)
+	}
+	if level.ClassID == "wizard" {
+		w, acquired := draft.Choices.Wizard, after.Wizard
+		if w == nil || acquired == nil {
+			return SheetAdvancementPlan{}, fmt.Errorf("missing wizard acquisition context")
+		}
+		classLevel := 0
+		for _, class := range r.Classes {
+			if class.ClassID == "wizard" {
+				classLevel = class.Level
+			}
+		}
+		choices := &SheetAdvancementChoices{CatalogID: w.CatalogID, CatalogVersion: w.Version, NewCatalog: newCatalog}
+		for _, gap := range acquired.Missing {
+			switch gap.Kind {
+			case "cantrips":
+				choices.CantripCount = wireInt(gap.Count)
+			case "spellbook":
+				if gap.ClassLevel != classLevel {
+					return SheetAdvancementPlan{}, fmt.Errorf("incomplete earlier wizard acquisition")
+				}
+				choices.BookCount = wireInt(gap.Count)
+			case "prepared":
+				if newCatalog || r.Profile.Edition == ruleset.DnD2024 {
+					choices.PreparedCount = wireInt(gap.Count)
+				}
+			}
+		}
+		catalog, err := magic.StarterSpellCatalog(r.Profile, w.CatalogID, w.Version)
+		if err != nil {
+			return SheetAdvancementPlan{}, err
+		}
+		for _, def := range catalog.Spells {
+			if !slices.Contains(def.Classes, "wizard") {
+				continue
+			}
+			row := SheetSpellName{ID: def.ID, Name: def.Name, Level: wireInt(def.Level)}
+			switch {
+			case def.Level == 0 && !slices.Contains(w.Cantrips, def.ID):
+				choices.CantripOptions = append(choices.CantripOptions, row)
+			case slices.ContainsFunc(w.Book, func(b magic.LearnedWizardSpell) bool { return b.SpellID == def.ID }):
+				if !slices.Contains(w.Prepared, def.ID) {
+					choices.KnownBook = append(choices.KnownBook, row)
+				}
+			case def.Level > 0 && def.Level <= min(9, (classLevel+1)/2):
+				choices.BookOptions = append(choices.BookOptions, row)
+			}
+		}
+		out.Wizard = choices
+	}
+	return out, nil
+}

@@ -49,6 +49,7 @@ type StarterSheet struct {
 	Spells        []SheetSpell       `json:"spells"`
 	RollHistory   []SheetRoll        `json:"rollHistory"`
 	Acquisitions  []SheetAcquisition `json:"acquisitions"`
+	Development   SheetDevelopment   `json:"development"`
 }
 
 type SheetClass struct {
@@ -323,6 +324,10 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		RollHistory: wireSlice(s.RollHistory, sheetRoll),
 	}
 	out.Acquisitions, err = starterAcquisitionRows(next.Profile)
+	if err != nil {
+		return StarterSheet{}, err
+	}
+	out.Development, err = sheetDevelopment(*next.Draft, p)
 	if err != nil {
 		return StarterSheet{}, err
 	}
