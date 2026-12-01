@@ -13,15 +13,21 @@ import (
 )
 
 type StarterChoices struct {
-	Skills []check.Skill        `json:"skills"`
-	Wizard *magic.WizardChoices `json:"wizard"`
+	Skills            []check.Skill               `json:"skills"`
+	Wizard            *magic.WizardChoices        `json:"wizard"`
+	Languages         []string                    `json:"languages,omitempty"`
+	SkillReplacements map[check.Skill]check.Skill `json:"skillReplacements,omitempty"`
 }
 
 type StarterChoicePreview struct {
-	Starter       StarterSession
-	MissingSkills int
-	Wizard        *magic.WizardAcquisition
-	Spells        []magic.SpellView
+	Starter          StarterSession
+	MissingSkills    int
+	SkillOverlaps    []check.Skill
+	ClassSkills      []check.Skill
+	Languages        []string
+	MissingLanguages int
+	Wizard           *magic.WizardAcquisition
+	Spells           []magic.SpellView
 }
 
 // PreviewStarterChoices derives class skill ranks and spell access from choices.
@@ -30,7 +36,19 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 	if len(s.Steps) == 0 {
 		return StarterChoicePreview{}, fmt.Errorf("missing actual progression")
 	}
-	missing, err := progression.ValidateStarterSkills(s.Profile, s.Steps[0].ClassID, choices.Skills)
+	catalog, err := d.catalog()
+	if err != nil {
+		return StarterChoicePreview{}, err
+	}
+	o, err := origin.Resolve(catalog, d.Selection, 1)
+	if err != nil {
+		return StarterChoicePreview{}, err
+	}
+	languages, missingLanguages, err := resolveStarterLanguages(o, choices.Languages)
+	if err != nil {
+		return StarterChoicePreview{}, err
+	}
+	skills, overlaps, missing, err := resolveClassSkills(o, s.Steps[0].ClassID, choices.Skills, choices.SkillReplacements)
 	if err != nil {
 		return StarterChoicePreview{}, err
 	}
@@ -38,7 +56,7 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 	next.Checks = slices.Clone(in.Checks)
 	for i := range next.Checks {
 		q := &next.Checks[i]
-		if q.Kind == check.SkillCheck && slices.Contains(choices.Skills, q.Skill) && (q.Rank == check.None || q.Rank == check.Half) {
+		if q.Kind == check.SkillCheck && slices.Contains(skills, q.Skill) && (q.Rank == check.None || q.Rank == check.Half) {
 			q.Rank = check.Proficient
 		}
 	}
@@ -51,7 +69,7 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 	// than adding another proficiency bonus to the existing result.
 	scholar := initial.Preview.Progression.Scholar
 	if scholar != "" {
-		trained := slices.Contains(choices.Skills, scholar)
+		trained := slices.Contains(skills, scholar)
 		for _, e := range initial.Preview.Origin.Entitlements {
 			if e.Grant.Kind == origin.Skill && e.Grant.Target == string(scholar) {
 				trained = true
@@ -70,7 +88,7 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 			return StarterChoicePreview{}, err
 		}
 	}
-	out := StarterChoicePreview{Starter: initial, MissingSkills: missing}
+	out := StarterChoicePreview{Starter: initial, MissingSkills: missing, SkillOverlaps: overlaps, ClassSkills: skills, Languages: languages, MissingLanguages: missingLanguages}
 	hasWizard := false
 	for _, c := range initial.Preview.Progression.Classes {
 		if c.ClassID == "wizard" {
