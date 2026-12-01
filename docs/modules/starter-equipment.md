@@ -1,0 +1,9 @@
+# HB-013R3G — начальная экипировка (creation preview)
+
+`StarterChoices.Equipment` хранит необязательный выбор класса и молитвенного предмета 2014. `PreviewStarterEquipment` выводит исходные entitlement snapshots в существующем inventory.Instance, GoldGP, Missing, Pending и FocusItemID. Не является текущим инвентарем, кошельком или экипированными предметами. При создании постоянного персонажа сервер должен выдать их один раз после проверки полноты и в одной транзакции; restore/level-up никогда не выдают их повторно. Нельзя считать preview источником текущих остатков. 
+
+2024: Acolyte/Sage package or 50 GP; Fighter A/B/C, Wizard A/B from first class only. Пакеты используют независимые профильные refs srd-starter-gear/v1 и уже существующие canonical weapon/ammo templates. Каждый dagger/quarterstaff имеет отдельный instance ID. Chain Mail/Studded Leather имеют базовые AC формулы; прочие требования доспехов, цены, вес и специальные свойства не вычисляются. Wizard staff-focus annotation отдельно от weapon ref. Flail/Javelin отсутствуют в pinned weapon v1: explicit Pending (не создаются фиктивные usable items). Pack contents также Pending до расширения каталога. Class choices не предоставляются при мультиклассировании.
+
+2014: Acolyte fixed package, 15 GP, explicit prayer book/wheel choice. Class equipment (включая альтернативный бросок стартового золота) остается Missing, а не угадывается. Не смешивать 2014/2024. GoldGP — сумма исходных прав, не сохраненный баланс. Полный каталог предметов, цены, покупки, actual equipment selection, spellbook ownership, pack contents и persistent transaction остаются открытыми.
+
+Источники: https://www.dndbeyond.com/sources/dnd/br-2024/character-origins, https://www.dndbeyond.com/sources/dnd/br-2024/character-classes, https://www.dndbeyond.com/sources/dnd/basic-rules-2014/personality-and-background. Лицензия и атрибуция SRD: ../licenses/srd-origin.md. Стабильные ID независимы от будущего locale.

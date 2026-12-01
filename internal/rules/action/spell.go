@@ -2,6 +2,7 @@ package action
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
@@ -64,4 +65,71 @@ func castBudget(s State, event magic.TurnCast, eligible, reactionConfirmed bool)
 		return State{}, err
 	}
 	return next, nil
+}
+
+// CastMagicInitiate resolves a trusted origin acquisition and returns all
+// independent session pools. The free option spends an origin resource,
+// never a spell slot, but still records casting time and the actual action.
+func CastMagicInitiate(s State, acquisition magic.MagicInitiateAcquisition, classes []magic.ClassLevel, pools []resource.Recoverable, modifier int, accessID, poolID string, eligible, reactionConfirmed bool) (State, []resource.Recoverable, magic.SpellOption, error) {
+	if err := s.Validate(); err != nil {
+		return State{}, nil, magic.SpellOption{}, err
+	}
+	if s.Profile != acquisition.Selection.Profile {
+		return State{}, nil, magic.SpellOption{}, fmt.Errorf("magic initiate profile mismatch")
+	}
+	var slots []resource.Recoverable
+	remaining := int64(-1)
+	seen := map[string]bool{}
+	for _, p := range pools {
+		if err := p.Pool.Validate(); err != nil {
+			return State{}, nil, magic.SpellOption{}, err
+		}
+		id := p.Pool.Definition.ID
+		if seen[id] {
+			return State{}, nil, magic.SpellOption{}, fmt.Errorf("duplicate resource pool")
+		}
+		seen[id] = true
+		if p.Pool.Definition.Kind == resource.SpellSlot || p.Pool.Definition.Kind == resource.PactSlot {
+			slots = append(slots, p)
+		}
+		if id == magic.MagicInitiatePoolID {
+			if p.Pool.Definition.Kind != resource.Custom || p.Pool.State.Capacity != 1 {
+				return State{}, nil, magic.SpellOption{}, fmt.Errorf("invalid magic initiate pool")
+			}
+			remaining = p.Pool.State.Remaining
+		}
+	}
+	views, err := magic.PreviewMagicInitiate(acquisition, classes, slots, modifier, remaining, false)
+	if err != nil {
+		return State{}, nil, magic.SpellOption{}, err
+	}
+	for _, view := range views {
+		for _, mode := range view.Modes {
+			if mode.AccessID != accessID {
+				continue
+			}
+			for _, option := range mode.Options {
+				if option.PoolID != poolID {
+					continue
+				}
+				event := magic.TurnCast{Timing: view.Definition.Timing, BaseLevel: view.Definition.Level, UsesSlot: poolID != "" && poolID != magic.MagicInitiatePoolID}
+				next, err := castBudget(s, event, eligible, reactionConfirmed)
+				if err != nil {
+					return State{}, nil, magic.SpellOption{}, err
+				}
+				balances := slices.Clone(pools)
+				for i := range balances {
+					balances[i].Rules = slices.Clone(balances[i].Rules)
+					if poolID != "" && balances[i].Pool.Definition.ID == poolID {
+						balances[i].Pool.State, err = balances[i].Pool.State.Spend(1)
+						if err != nil {
+							return State{}, nil, magic.SpellOption{}, err
+						}
+					}
+				}
+				return next, balances, option, nil
+			}
+		}
+	}
+	return State{}, nil, magic.SpellOption{}, fmt.Errorf("magic initiate mode or pool unavailable")
 }

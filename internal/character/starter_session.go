@@ -3,6 +3,7 @@ package character
 import (
 	"fmt"
 	"reflect"
+	"slices"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
@@ -32,7 +33,7 @@ func InitialStarterSession(in Input, d OriginDraft, selection progression.Select
 		HP:                   health.State{Maximum: p.Snapshot.HP.Maximum, Current: p.Snapshot.HP.Maximum},
 		ConstitutionModifier: int64(con),
 		HitDice:              p.Progression.Capabilities.InitialHitDice,
-		Resources:            p.Progression.Capabilities.InitialResources,
+		Resources:            append(slices.Clone(p.Progression.Capabilities.InitialResources), p.OriginResources...),
 	}
 	if _, err := previewReconcileSnapshot(s, p.Snapshot, ResizePolicies{}); err != nil {
 		return StarterSession{}, err

@@ -14,7 +14,7 @@ func StarterCatalog(profile ruleset.Ref, catalogID, version string) (Catalog, er
 	if _, err := ruleset.Resolve(profile); err != nil {
 		return Catalog{}, err
 	}
-	if catalogID != "srd-origin" || version != "v1" {
+	if catalogID != "srd-origin" || (version != "v1" && !(version == "v2" && profile.Edition == ruleset.DnD2024)) {
 		return Catalog{}, fmt.Errorf("unknown starter origin catalog version")
 	}
 	c := Catalog{
@@ -27,6 +27,11 @@ func StarterCatalog(profile ruleset.Ref, catalogID, version string) (Catalog, er
 	case ruleset.DnD2024:
 		c.Source = "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf"
 		c.Definitions = starter2024()
+		if version == "v2" {
+			// A new, explicitly selected catalog revision enables the starter
+			// origin resources. v1 checkpoints never acquire new pools on load.
+			c.Definitions[0].Grants = append(c.Definitions[0].Grants, Grant{ID: "common", Kind: Language, Target: "common"})
+		}
 	default:
 		return Catalog{}, ruleset.ErrUnavailable
 	}
