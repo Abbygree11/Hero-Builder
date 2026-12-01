@@ -164,3 +164,5 @@ HB-UI: #98 green/merged; rest candidate and canonical acquisition projection, ri
 HB-UI expanded interactions: inventory, two-stage rest preview/confirmation, contextual manual/digital weapon dice. CI pending. Next actual browser smoke and advancement/remaining choice forms, then design-approved library/creator screens.
 
 HB-UI: real Chromium desktop/mobile smoke test added to interaction PR; pending CI. Comprehensive UX/accessibility and full advancement remain.
+
+HB-UI #99 merged green; advancement planning and preview plus rest choice projection (CI pending), then form integration. Catalog coverage stays partial.

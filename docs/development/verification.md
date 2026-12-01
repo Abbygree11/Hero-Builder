@@ -549,3 +549,5 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - Node sheet input tests cover inventory canonical IDs/price/quantity, short rest faces and choice, full pool exclusion, 2014 allocation vs 2024, manual attack evidence and invalid combinations. Go API candidate tests and embedded assets updated. Full CI pending; no browser test yet.
 
 - API projection/rest candidate commit 7aa4100fec332d7169e03353676dbc627b034403: CI 46693563256 success. Added browser integration using runner Chromium/CDP, real PostgreSQL and fixture identity; final CI pending. No claim of browser pass until run succeeds.
+
+- #99 head 2777c9d6bd62d1cf00d55eaecdc19a9c2faab890 CI 46694293998 success, merge ab000f2635bc8759a8089479108db94753730b1e. Added owner-scoped read-only plan/preview HTTP tests for both editions, no local full run; CI pending.
