@@ -20,10 +20,11 @@ func registerStarterUI(mux *http.ServeMux) {
 		{"/ui/controller.mjs", "controller.mjs", "text/javascript; charset=utf-8"},
 		{"/ui/sheet-inputs.mjs", "sheet-inputs.mjs", "text/javascript; charset=utf-8"},
 		{"/ui/theme.mjs", "theme.mjs", "text/javascript; charset=utf-8"},
+		{"/ui/media-controller.mjs", "media-controller.mjs", "text/javascript; charset=utf-8"},
 	} {
 		mux.HandleFunc("GET "+asset.path, func(w http.ResponseWriter, _ *http.Request) {
 			authHeaders(w)
-			w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+			w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 			b, err := webui.Read(asset.name)
 			if err != nil {
 				apiError(w, 503, "service_unavailable", "")

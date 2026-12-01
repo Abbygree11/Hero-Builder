@@ -143,7 +143,7 @@ func TestPostgresReopenAndRollback(t *testing.T) {
 	if _, err := s.Load(ctx, "other", d.ID); !errors.Is(err, ErrNotFound) {
 		t.Fatal(err)
 	}
-	if _, err := other.ExecContext(ctx, "DELETE FROM schema_migrations WHERE version=5; UPDATE schema_migrations SET version=3"); err != nil {
+	if _, err := other.ExecContext(ctx, "DELETE FROM schema_migrations WHERE version>=5; UPDATE schema_migrations SET version=3"); err != nil {
 		t.Fatal(err)
 	}
 	if err := Migrate(ctx, other); err == nil {
@@ -152,7 +152,7 @@ func TestPostgresReopenAndRollback(t *testing.T) {
 	if _, err := other.ExecContext(ctx, "UPDATE schema_migrations SET version=4"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := other.ExecContext(ctx, "INSERT INTO schema_migrations(version) VALUES (5),(6)"); err != nil {
+	if _, err := other.ExecContext(ctx, "INSERT INTO schema_migrations(version) VALUES (5),(7)"); err != nil {
 		t.Fatal(err)
 	}
 	if err := Migrate(ctx, other); err == nil {

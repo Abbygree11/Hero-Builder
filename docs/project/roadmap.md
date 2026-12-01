@@ -176,3 +176,9 @@ HB-UI themes: five preset palettes and custom validated colors, device-local pre
 HB-UI personal text storage/commands (CI pending); binary media validation/storage and secondary tab design follow. #102 green/merged. Creator and library design approval remains required.
 
 HB-UI media preprocessing implemented; next separate owner-scoped binary aggregate, quota, attachment ordering and actual portrait upload/read/delete. No Base64 in character document/receipts. Secondary tab layouts to be agreed; UI not implemented for personal text yet.
+
+HB-013M: #103 merged green; private PostgreSQL binary aggregate with independent revision and slots (CI pending), then authenticated HTTP and portrait header controls. Secondary tab layouts await approval.
+
+HB-013M authenticated media HTTP implemented, portrait UI next in same group; CI pending.
+
+HB-013M main header portrait integration with upload/replace/delete and independent media receipt handling (CI pending). Next design-approved personal tabs and attachment management, then creator/library design. No local/manual testing yet.

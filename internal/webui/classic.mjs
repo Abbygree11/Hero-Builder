@@ -1,5 +1,6 @@
 import {createLocalizer,loadBundles} from "/api/i18n/v1/client.mjs";
 import {paletteFor,readTheme,saveTheme,defaultCustom} from "./theme.mjs";
+import {createMediaController,assetURL,MAX_IMAGE_BYTES} from "./media-controller.mjs";
 import {createController,request,APIError,decimal,integer,parseFaces,nextSequence} from "./controller.mjs";
 import {canBookkeep,acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload,advancementLevel,advancementPayload} from "./sheet-inputs.mjs";
 
@@ -38,7 +39,23 @@ async function perform(fn) {
   try { await fn(); } catch (err) { message=err; }
   render();
 }
-const controller=createController({fetcher:fetch.bind(window),changed:()=>render()});
+const mediaController=createMediaController({fetcher:fetch.bind(window),changed:()=>render()});
+let mediaNeedsRefresh=true,portraitPreviewURL="";
+const controller=createController({fetcher:fetch.bind(window),changed:()=>{syncMedia();render();}});
+function syncMedia(){
+  const game=controller.state,m=mediaController.state;
+  if(!game.sheet){
+    mediaNeedsRefresh=true;
+    if(!game.busy&&m.id&&!m.busy&&!m.pending)mediaController.clear();
+    return;
+  }
+  if(!game.busy&&!m.busy&&!m.pending&&(mediaNeedsRefresh||m.id!==game.sheet.id)){
+    mediaNeedsRefresh=false;
+    mediaController.load(game.sheet.id).catch(()=>{});
+  }
+}
+const mediaBlocked=()=>mediaController.state.busy||Boolean(mediaController.state.pending);
+function releasePortraitPreview(){if(portraitPreviewURL){URL.revokeObjectURL(portraitPreviewURL);portraitPreviewURL="";}}
 const blocked=()=>controller.state.busy||Boolean(controller.state.pending)||controller.state.stale;
 const command=(kind,payload)=>controller.command(kind,payload);
 const confirmed=(kind,payload={})=>command(kind,{confirmed:true,...payload});
@@ -534,22 +551,74 @@ updateTheme();
 $("theme").addEventListener("change",()=>{theme.id=$("theme").value;updateTheme(true);});
 for(const key of ["bg","surface","text","accent"])$("theme-"+key).addEventListener("input",()=>{theme.custom[key]=$("theme-"+key).value;updateTheme(true);});
 $("theme-reset").addEventListener("click",()=>{theme.custom=defaultCustom();setThemeInputs();updateTheme(true);});
+function portraitAsset(s){
+  const m=mediaController.state;
+  return m.id===s.id?list(m.manifest?.assets).find(a=>a.section==="portrait"&&a.position===0):null;
+}
+function portraitDialog(s){
+  const m=mediaController.state;
+  if(m.id!==s.id||m.busy||m.pending||m.stale||!m.manifest)throw new APIError("stale");
+  const input=node("input");input.type="file";input.name="portrait";input.accept="image/png,image/jpeg";
+  const label=append(node("label","","field"),node("span",t("ui.choose_portrait")),input);
+  const preview=node("img","","portrait-preview");preview.alt=t("ui.portrait_preview");preview.hidden=true;
+  const hint=node("p",t("ui.portrait_limits"),"muted");
+  input.addEventListener("change",()=>{
+    releasePortraitPreview();preview.hidden=true;preview.removeAttribute("src");
+    const file=input.files?.[0];
+    if(!file)return;
+    if(file.size<1||file.size>MAX_IMAGE_BYTES||!["image/png","image/jpeg"].includes(file.type)){
+      $("dialog-feedback").textContent=t("error.invalid_request");return;
+    }
+    $("dialog-feedback").textContent="";
+    portraitPreviewURL=URL.createObjectURL(file);preview.src=portraitPreviewURL;preview.hidden=false;
+  });
+  const fields=[label,preview,hint];
+  if(portraitAsset(s))fields.push(button("ui.remove_portrait",()=>{
+    releasePortraitPreview();
+    return stage([node("p",t("ui.remove_portrait_confirm"))],"ui.remove_portrait",()=>mediaController.remove("portrait",0));
+  }));
+  openDialog("ui.edit_portrait",fields,f=>{
+    const file=f.get("portrait");
+    return mediaController.put("portrait",0,file);
+  });
+}
+function portraitControl(s){
+  const m=mediaController.state,asset=portraitAsset(s);
+  const b=node("button","","portrait");b.type="button";b.setAttribute("aria-label",t("ui.edit_portrait"));
+  b.disabled=blocked()||m.busy||!!m.pending||m.stale||m.id!==s.id||!m.manifest;
+  if(asset){
+    const img=node("img");img.src=assetURL(s.id,asset.id);img.alt=t("ui.character_portrait",{name:s.name});
+    img.addEventListener("error",()=>{b.replaceChildren(node("span",s.name.slice(0,1)));},{once:true});
+    b.append(img);
+  }else b.append(node("span",s.name.slice(0,1)));
+  b.addEventListener("click",()=>perform(()=>portraitDialog(s)));
+  return b;
+}
+function portraitStatus(s){
+  const m=mediaController.state, status=node("div","","portrait-status");
+  if(m.id!==s.id)return status;
+  if(m.pending)status.append(node("p",t("ui.media_pending"),"muted"));
+  else if(m.error)status.append(node("p",errorText(m.error),"muted"));
+  if(!m.busy&&m.pending)status.append(button("ui.retry_operation",()=>mediaController.retry(),false));
+  else if(!m.busy&&m.stale)status.append(button("ui.refresh_portrait",()=>mediaController.load(s.id),false));
+  return status;
+}
 function render(){
   if(!loc)return;
   document.documentElement.lang=loc.locale;
   for(const e of document.querySelectorAll("[data-i18n]"))e.textContent=t(e.dataset.i18n);
   $("language").value=loc.locale;
   updateTheme();
-  $("cancel").disabled=controller.state.busy;
+  $("cancel").disabled=controller.state.busy||mediaController.state.busy;
   const st=controller.state;
   $("login").hidden=signedIn;
-  $("logout").hidden=!signedIn;$("logout").disabled=st.busy||!!st.pending;
-  $("open").hidden=!signedIn;$("character-id").disabled=st.busy||!!st.pending;
-  $("open").querySelector("button").disabled=st.busy||!!st.pending;
+  $("logout").hidden=!signedIn;$("logout").disabled=st.busy||!!st.pending||mediaBlocked();
+  $("open").hidden=!signedIn;$("character-id").disabled=st.busy||!!st.pending||mediaBlocked();
+  $("open").querySelector("button").disabled=st.busy||!!st.pending||mediaBlocked();
   $("feedback").textContent=message?errorText(message):st.pending?t("ui.pending"):st.stale?t("ui.stale"):st.busy?t("ui.busy"):"";
   $("recovery").replaceChildren();
   if(st.pending&&!st.busy)$("recovery").append(button("ui.retry_operation",()=>controller.retry(),false,"primary"));
-  if(st.stale&&!st.pending&&!st.busy)$("recovery").append(button("ui.refresh",()=>controller.load(st.id),false,"primary"));
+  if(st.stale&&!st.pending&&!st.busy)$("recovery").append(button("ui.refresh",()=>controller.load(st.id),mediaBlocked(),"primary"));
   const root=$("sheet");
   root.replaceChildren();
   if(!signedIn){root.append(node("p",t("ui.no_owner")));return;}
@@ -562,7 +631,7 @@ function render(){
   if(searchCharacter!==s.id){searchCharacter=s.id;spellQuery="";spellFilter="all";}
   const classes=list(s.classes).map(c=>content(s,"srd-progression","v1","class",c.id,c.id)+" "+number(c.level)+(c.subclassId?" · "+content(s,"srd-progression","v1","subclass",c.subclassId,c.subclassId):"")).join(" / ");
   const origin=[["species",o.speciesId],["variant",o.variantId],["background",o.backgroundId]].map(([k,id])=>content(s,o.catalogId,o.catalogVersion,k,id,id)).filter(Boolean).join(" · ");
-  root.append(append(node("header","","identity panel"),node("div",s.name.slice(0,1),"portrait"),append(node("div"),node("h1",s.name),node("p",origin),node("strong",classes),node("p",t("sheet.profile",{edition:s.profile.editionId})+" · "+t("ui.revision",{revision:s.revision}),"muted"))));
+  root.append(append(node("header","","identity panel"),portraitControl(s),append(node("div"),node("h1",s.name),node("p",origin),node("strong",classes),node("p",t("sheet.profile",{edition:s.profile.editionId})+" · "+t("ui.revision",{revision:s.revision}),"muted"),portraitStatus(s))));
   const perception=list(s.checks).find(c=>c.id==="perception");
   const metrics=node("div","","metrics");
   for(const [key,value] of [["sheet.level",s.level],["sheet.armor_class",s.armorClass],["sheet.proficiency",sign(s.proficiency)],["sheet.passive_perception",perception?.passive]]){
@@ -591,9 +660,9 @@ function render(){
   play.append(resources);
   root.append(append(node("div","","layout"),append(node("div","","stats stack"),statsPanel(s)),play,append(node("div","","magic stack"),slots,spellPanel(s))),secondary(s));
 }
-$("cancel").addEventListener("click",()=>{if(!controller.state.busy)$("dialog").close();});
-$("dialog").addEventListener("cancel",e=>{if(controller.state.busy)e.preventDefault();});
-$("dialog").addEventListener("close",()=>{dialogAction=null;const submit=$("dialog-form").querySelector('[type=submit]');submit.disabled=false;submit.dataset.i18n="app.confirm";submit.textContent=t("app.confirm");});
+$("cancel").addEventListener("click",()=>{if(!controller.state.busy&&!mediaController.state.busy)$("dialog").close();});
+$("dialog").addEventListener("cancel",e=>{if(controller.state.busy||mediaController.state.busy)e.preventDefault();});
+$("dialog").addEventListener("close",()=>{releasePortraitPreview();dialogAction=null;const submit=$("dialog-form").querySelector('[type=submit]');submit.disabled=false;submit.dataset.i18n="app.confirm";submit.textContent=t("app.confirm");});
 $("dialog-form").addEventListener("submit",async e=>{
   e.preventDefault();
   if(!dialogAction)return;
@@ -601,14 +670,14 @@ $("dialog-form").addEventListener("submit",async e=>{
   submit.disabled=true;
   const action=dialogAction;
   try{const result=await action(new FormData(e.currentTarget));if(result!=="keep")$("dialog").close();else return;}
-  catch(err){if(controller.state.pending||controller.state.stale){message=err;$("dialog").close();render();}else $("dialog-feedback").textContent=errorText(err);}
+  catch(err){if(controller.state.pending||controller.state.stale||mediaController.state.pending||mediaController.state.stale){message=err;$("dialog").close();render();}else $("dialog-feedback").textContent=errorText(err);}
   submit.disabled=false;
 });
 $("language").addEventListener("change",()=>{loc.setLocale($("language").value);render();});
-$("open").addEventListener("submit",e=>{e.preventDefault();perform(()=>controller.load($("character-id").value.trim()));});
+$("open").addEventListener("submit",e=>{e.preventDefault();if(!mediaBlocked())perform(()=>controller.load($("character-id").value.trim()));});
 $("login").addEventListener("click",()=>perform(async()=>{const result=await request(fetch,"/auth/login","{}");const url=new URL(result.url);if(url.protocol!=="https:")throw new APIError("service_unavailable");location.assign(url);}));
-$("logout").addEventListener("click",()=>perform(async()=>{await request(fetch,"/auth/logout","{}");controller.clear();signedIn=false;message=null;}));
-window.addEventListener("beforeunload",e=>{if(controller.state.pending){e.preventDefault();e.returnValue="";}});
+$("logout").addEventListener("click",()=>perform(async()=>{if(mediaBlocked())throw new APIError("pending");await request(fetch,"/auth/logout","{}");controller.clear();signedIn=false;message=null;}));
+window.addEventListener("beforeunload",e=>{if(controller.state.pending||mediaController.state.pending){e.preventDefault();e.returnValue="";}});
 async function boot(){
   try{
     loc=createLocalizer(await loadBundles(fetch.bind(window),storage),{storage,languages:navigator.languages,onMissing:({key})=>console.warn("Missing localization:",key)});

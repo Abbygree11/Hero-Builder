@@ -67,6 +67,7 @@ func TestClassicBrowser(t *testing.T) {
 	api.RegisterStarterPreview(mux)
 	registerLocalization(mux)
 	registerStarterUI(mux)
+	registerCharacterMedia(mux, h, NewCharacterMediaStore(db))
 	server.Start()
 	defer server.Close()
 	runCtx, cancel := context.WithTimeout(ctx, 120*time.Second)
