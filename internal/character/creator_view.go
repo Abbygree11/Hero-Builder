@@ -57,12 +57,20 @@ type CreatorOrigin struct {
 }
 
 type CreatorClass struct {
-	ID           string        `json:"id"`
-	HitDie       int           `json:"hitDie"`
-	Skills       []check.Skill `json:"skills"`
-	SkillCount   int           `json:"skillCount"`
-	Styles       []string      `json:"styles"`
-	MasteryCount int           `json:"masteryCount"`
+	ID           string               `json:"id"`
+	HitDie       int                  `json:"hitDie"`
+	Skills       []check.Skill        `json:"skills"`
+	SkillCount   int                  `json:"skillCount"`
+	Styles       []string             `json:"styles"`
+	MasteryCount int                  `json:"masteryCount"`
+	Features     []string             `json:"features"`
+	Wizard       *CreatorWizardLimits `json:"wizard,omitempty"`
+}
+
+type CreatorWizardLimits struct {
+	CantripLimit int         `json:"cantripLimit"`
+	BookLimit    int         `json:"bookLimit"`
+	Prepared     map[int]int `json:"preparedByIntelligence"`
 }
 
 type CreatorSkill struct {
@@ -114,7 +122,9 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 	for _, def := range c.Definitions {
 		row := CreatorOrigin{ID: def.ID, Name: def.Name, Kind: def.Kind, Parent: def.Parent, RequiresVariant: def.RequiresVariant, FixedASI: def.FixedASI, AllowedASI: def.AllowedASI}
 		for _, g := range def.Grants {
-			row.Grants = append(row.Grants, creatorGrant(g))
+			if g.MinLevel <= 1 {
+				row.Grants = append(row.Grants, creatorGrant(g))
+			}
 		}
 		for _, group := range def.Choices {
 			row.Choices = append(row.Choices, CreatorGroup{ID: group.ID, Count: group.Count, Options: wireSlice(group.Options, creatorGrant)})
@@ -135,6 +145,35 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 		if err != nil {
 			return CreatorCatalog{}, err
 		}
+		first, err := progression.Resolve(ability.Scores{STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10}, progression.Selection{
+			Profile: profile, CatalogID: "srd-progression", Version: "v1", AllowMulticlass: true,
+			Steps: []progression.Step{{ClassID: def.ID, HPMode: "first"}},
+		})
+		if err != nil {
+			return CreatorCatalog{}, err
+		}
+		for _, f := range first.Features {
+			if f.ClassLevel == 1 {
+				row.Features = append(row.Features, f.ID)
+			}
+		}
+		if def.ID == "wizard" {
+			limits := &CreatorWizardLimits{Prepared: map[int]int{}}
+			for intelligence := 1; intelligence <= 30; intelligence++ {
+				w, err := magic.ResolveWizardChoices(profile, first.Classes, intelligence, magic.WizardChoices{CatalogID: "srd-spells", Version: out.WizardSpellVersion})
+				if err != nil {
+					return CreatorCatalog{}, err
+				}
+				limits.CantripLimit = w.CantripLimit
+				limits.Prepared[intelligence] = w.PreparedLimit
+				for _, gap := range w.Missing {
+					if gap.Kind == "spellbook" && gap.ClassLevel == 1 {
+						limits.BookLimit = gap.Count
+					}
+				}
+			}
+			row.Wizard = limits
+		}
 		if def.ID == "fighter" {
 			styles, err := progression.StarterFightingStyles(profile)
 			if err != nil {
@@ -142,15 +181,6 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 			}
 			for _, style := range styles {
 				row.Styles = append(row.Styles, style.ID)
-			}
-			// Resolve the actual first-level progression, with no mastery
-			// choices, to obtain its quota instead of duplicating a rule table.
-			first, err := progression.Resolve(ability.Scores{STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10}, progression.Selection{
-				Profile: profile, CatalogID: "srd-progression", Version: "v1", AllowMulticlass: true,
-				Steps: []progression.Step{{ClassID: def.ID, HPMode: "first"}},
-			})
-			if err != nil {
-				return CreatorCatalog{}, err
 			}
 			row.MasteryCount = first.WeaponMastery.Limit
 		}
