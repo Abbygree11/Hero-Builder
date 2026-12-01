@@ -21,7 +21,7 @@ func builderResult(r Record, err error, id string) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	if out.Document.Schema != character.BuilderDocumentSchema || out.Document.ID != id {
+	if out.Document.Schema != character.BuilderDocumentSchema || out.Document.Starter != nil || out.Document.ID != id {
 		return Result{}, ErrNotFound
 	}
 	return out, nil
@@ -85,7 +85,7 @@ func (s *Service) ReplaceBuilderDraft(ctx context.Context, owner, operationID, i
 		if err != nil {
 			return nil, err
 		}
-		if current.Schema != character.BuilderDocumentSchema || current.ID != id {
+		if current.Schema != character.BuilderDocumentSchema || current.Starter != nil || current.ID != id {
 			return nil, ErrNotFound
 		}
 		if current.Profile != profile {

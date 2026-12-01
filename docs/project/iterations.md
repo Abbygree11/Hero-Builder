@@ -129,3 +129,5 @@ HB-013R3G origin capabilities: PR #82 влит после Go CI 46642219510 succ
 - HB-013R3G: #83 подтвержден и влит; комплекты 2014, стартовое золото и замена Magic Initiate на новом уровне реализованы отдельными коммитами, CI ожидается. Приемка: профильная изоляция, уникальные экземпляры, сохранение исходного выбора и фактических остатков, отказ при неверных гранях/истории.
 
 HB-013R4A: persistent builder drafts, three commits (Document variant, additive DB migration + Store, authenticated API v5). Test legacy data/receipt continuity, exact profile, owner, stale/replay, strict codec. CI pending. No gameplay activation.
+
+HB-013R4B: schema5 optional initialized starter state + internal verification transaction with manual HP and Second Wind, original choices once, creation gaps, actual resources/coins/inventory, replay and guards. CI pending; no public gameplay.

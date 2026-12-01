@@ -30,6 +30,7 @@ type Document struct {
 	Lifecycle  LifecycleData `json:"lifecycle"`
 	Conditions Conditions    `json:"conditions"`
 	Draft      *BuilderDraft `json:"draft,omitempty"`
+	Starter    *StarterState `json:"starter,omitempty"`
 }
 
 // LifecycleData stores the active instances and all contribution bindings.
@@ -42,7 +43,7 @@ func (d Document) Validate() error {
 	if d.Schema == BuilderDocumentSchema {
 		return d.validateBuilderDocument()
 	}
-	if d.Schema != SchemaVersion || d.Draft != nil {
+	if d.Schema != SchemaVersion || d.Draft != nil || d.Starter != nil {
 		return fmt.Errorf("unsupported document version")
 	}
 	if _, err := ruleset.RequireEngine(d.Profile); err != nil {
@@ -216,7 +217,7 @@ func DecodeDocument(b []byte) (Document, error) {
 		if err := dec.Decode(&stored); err != nil {
 			return Document{}, err
 		}
-		d = Document{Schema: stored.Schema, Profile: stored.Profile, ID: stored.ID, Name: stored.Name, Draft: stored.Draft}
+		d = Document{Schema: stored.Schema, Profile: stored.Profile, ID: stored.ID, Name: stored.Name, Draft: stored.Draft, Starter: stored.Starter}
 	} else if err := dec.Decode(&d); err != nil {
 		return Document{}, err
 	}

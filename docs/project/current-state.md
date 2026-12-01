@@ -155,3 +155,6 @@ HB-013R3G: PR #83 (2218cdca, CI 46646390546) влит в f96387ac. Следую�
 
 ## HB-013R4 — постоянные черновики (2026-12-01)
 PR #84: head f9925f299490d1383506d8051d03fa7af2ee5300, Go CI 46647472954 success, merge ba995f947e77cb0d873bddca184ab86ea324a70c. Новая группа: Document schema 5 constructor-only, additive DB migration 4→5 (без переписи старых данных), общий Store Create/Load/Replace, API v5 с owner/revision/receipts. Legacy schema4/WireV4/API изолированы. CI ожидается. Draft != gameplay. Далее explicit finalization and profile-specific gameplay state/commands, current inventory/wallet and one-time initial grants. Профили planned; I18N before frontend unchanged.
+
+## HB-013R4B — фактическое starter state
+PR #85: head e30629a09d0b4b5499fb5da6319102b34bea7461, Go CI 46649328532 success, merge 37c90fc4db5df9c5b6ee8b041493988eeda38df4. New group: optional StarterState within schema5, level-one creation gaps, one-time initial grants, actual inventory/coins/HP/resources/conditions/turn/lifecycle, trusted internal verification transaction and manual HP/Second Wind with receipt. Public draft API rejects initialized records; no gameplay HTTP or profile activation. CI pending. Further actual inventory acquisition/equip, ledger/rest/cast commands, missing rules, wire codec and public readiness gate next.

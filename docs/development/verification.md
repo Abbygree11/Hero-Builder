@@ -478,3 +478,7 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 ## HB-013R4A — постоянные черновики
 - #84 head f9925f299490d1383506d8051d03fa7af2ee5300, CI 46647472954 success, merge ba995f947e77cb0d873bddca184ab86ea324a70c.
 - New tests: strict schema5 builder document, profile isolation, legacy schema4 unchanged; migration 4→5 with original receipt replay; Memory/Postgres draft operations; HTTP v5 auth/CSRF/revision/replay/strict JSON. Full local checks unavailable; integrated Go CI pending.
+
+## HB-013R4B — initialized starter state
+- #85 head e30629a09d0b4b5499fb5da6319102b34bea7461, CI 46649328532 success, merge 37c90fc4db5df9c5b6ee8b041493988eeda38df4.
+- Tests: initialized schema5 canonical roundtrip both editions, no implicit refill, exact large int64, item/ownership/profile/turn validation, missing creation gaps, Memory/Postgres internal initialization and HP/Second Wind transaction receipts, draft overwrite rejection. Full local checks unavailable; integrated Go CI pending.
