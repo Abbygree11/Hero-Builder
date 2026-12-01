@@ -250,3 +250,7 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-013R4F: personal ability/skill/save rolls with trusted modifiers and historical identity; confirmed correction of existing resource balances only.
 
 - HB-013R4F: read-only contextual weapon preview endpoint with availability reason, cost, attack/damage formula and critical dice count.
+
+- HB-I18N: embedded RU/EN UI and exact-profile content JSON, language resource HTTP endpoints, browser localization module with persistent preference and complete-pair offline cache, test coverage for starter catalog names. Partial labels, not complete game descriptions; CI pending.
+
+- HB-I18N search: client matches English and Russian names in exactly the requested profile/catalog/version/kind, case/whitespace and ё/е tolerant, locale-aware sorting and stable IDs. Tests for cross-edition/version exclusion and translated query after switching locale. Explicit alias resources and full-text description search remain pending. CI required.

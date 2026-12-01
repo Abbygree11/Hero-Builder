@@ -34,6 +34,11 @@ jobs:
         with:
           go-version: '1.26.x'
           cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Localization browser module tests
+        run: node --test internal/localization/client.test.mjs
       - name: Verify dependencies
         run: go mod download && go mod verify
       - name: Formatting
