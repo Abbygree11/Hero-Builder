@@ -194,3 +194,5 @@ MEDIA-01 private IndexedDB cache-aside for portrait implemented; browser cache h
 MEDIA-01 cache integration browser regression added (reload, eviction, replacement, deletion, LRU, logout); final CI pending. Next personal-tab design and basic text/attachment controls.
 
 #106 green/merged; media online compression/cache complete. Personal tabs and character builder v1 interactive variants published for design approval; implementation after explicit choice, then library design. Main sheet unchanged.
+
+Personal-builder v2 supersedes v1 UX proposal per user feedback. No extra image features; one optional personal step, rule-set-first creation, identity grouping, class selection, abilities/skills, contextual choices, review. Await approval of revised builder layout; then implement with server-driven choices. Main Classic layout unchanged.

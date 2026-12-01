@@ -161,3 +161,5 @@ Compression: selected initial profile implemented; synthetic fixtures, no real-p
 Cache 64 MiB initial budget across origin, disposable not durable; cross-tab logout notifications depend on browser delivery, revalidation on visibility return, no cloud offline authorization. Browser persistence/eviction and real-photo quality pending. No claim of complete cross-tab adversarial testing.
 
 Design choice required: personal tabs A stack, B split, C disclosures; builder A guided stepper, B accordion, C work panel. Recommend personal B, builder C/A. Prototype docs/design/prototypes/personal-builder-v1/index.html; not approved or real rules. #106 final green; real-photo visual quality/full offline and cross-tab edge checks remain.
+
+V2: one personal section in creation and hidden storage slots are user-confirmed. Chose three existing text fields on one page as implementation proposal, one uploader each. Builder layout A/B/C remains to be explicitly selected; C proposed default. Actual class and origin quotas, initial spells, generation and multiclass eligibility must use trusted rules, not prototype demo.
