@@ -97,3 +97,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - R3G class training: фиксированные владения оружием и броней выведены как grants, не как автоматическая item/attack eligibility. Scholar ограничен владениями от первого класса/происхождения в starter subset. MissingScholar не доказывает общую легальность. Стили, mastery, расширенные источники/замены владений и item catalog остаются открытыми.
 
 - Fighting styles: поддержаны выборы SRD и Defense; остальные эффекты пока rule references. Replacement 2024 ограничен первоначальным Fighter grant; опциональные источники 2014, полный PHB и Homebrew styles отдельно. Custom armor category 2024 требует явной политики; не выдавать автоматический бонус. BuilderDraft не хранит фактическую экипировку, полноценный item/attack integration и persistence открыты.
+
+- Weapon Mastery: acquisition и профильное разрешение свойства, без применения эффекта. Нужен trusted long-rest replacement одного вида и сохранение фактического выбора отдельно от истории, Tactical Master, attack/item context, proficiency, ammunition/handedness и ledger; каталог частичный. См. ../modules/starter-weapons.md.

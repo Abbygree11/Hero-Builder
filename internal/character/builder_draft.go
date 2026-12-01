@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"reflect"
+	"slices"
 	"unicode/utf8"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
@@ -50,6 +51,7 @@ type BuilderLevel struct {
 	Scholar              check.Skill       `json:"scholar,omitempty"`
 	FightingStyle        string            `json:"fightingStyle,omitempty"`
 	ReplaceFightingStyle string            `json:"replaceFightingStyle,omitempty"`
+	WeaponMastery        []string          `json:"weaponMastery,omitempty"`
 }
 
 type BuilderIncrease struct {
@@ -66,7 +68,7 @@ func (p BuilderProgression) selection() progression.Selection {
 		Steps:           make([]progression.Step, len(p.Steps)),
 	}
 	for i, v := range p.Steps {
-		step := progression.Step{ClassID: v.ClassID, SubclassID: v.SubclassID, HPMode: v.HPMode, HPRaw: v.HPRaw, FeatID: v.FeatID, Scholar: v.Scholar, FightingStyle: v.FightingStyle, ReplaceFightingStyle: v.ReplaceFightingStyle}
+		step := progression.Step{ClassID: v.ClassID, SubclassID: v.SubclassID, HPMode: v.HPMode, HPRaw: v.HPRaw, FeatID: v.FeatID, Scholar: v.Scholar, FightingStyle: v.FightingStyle, ReplaceFightingStyle: v.ReplaceFightingStyle, WeaponMastery: slices.Clone(v.WeaponMastery)}
 		for _, a := range v.ASI {
 			step.ASI = append(step.ASI, progression.Increase{Stat: a.Stat, Amount: a.Amount})
 		}

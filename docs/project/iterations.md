@@ -111,3 +111,5 @@ PR #73 влит после Go CI 46534219219 success. Дополнительно
 HB-013R3G class training: PR #74 влит после Go CI 46534700287 success. Fixed fighter/wizard training and Scholar 2024 actual level choice, тесты. CI ожидается; профили planned.
 
 HB-013R3G fighting styles: PR #75 влит после Go CI 46535233188 success. Profile-scoped SRD choices, primary/Champion acquisition, 2024 primary replacement, Defense equipment AC, regression tests. Новый CI ожидается. Остальные style effects и профили открыты.
+
+HB-013R3G starter weapons/mastery: PR #76 влит после Go CI 46536007747 success. Два независимых каталога, 19 entries each, выборы mastery 1/4/10/16, missing diagnostics, NextOptions, codec и saved advancement tests. Новый CI ожидается.

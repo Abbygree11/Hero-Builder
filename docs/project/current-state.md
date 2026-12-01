@@ -129,3 +129,6 @@ PR #74: head fb09d6095291c3a3bd71256003d87c7eb680fba9, Go CI 46534700287 success
 
 ## Боевые стили (2026-12-01)
 PR #75: head 60963f7b797b5ba704d9346f476570649ff50491, Go CI 46535233188 success, merge eccfaadbee0e74c01ee755edb199d341d16ce303. Fighting style choices/replacement in actual level history, champion timing by edition, missing diagnostics, Defense AC from worn armor in trusted preview. Other styles explicit RuleRef pending attack/equipment integration. Новый CI ожидается. Следом профильный каталог оружия, Weapon Mastery, связь владений/атак, обязательные origin choices, затем Document/Store/API. Профили planned.
+
+## Профильное оружие и Weapon Mastery (2026-12-01)
+PR #76: head da978015616f59c36e508792c4b546baa1665689, Go CI 46536007747 success, merge 2d649cacd183271fd6746322b79c8bbdef07785c. Независимые srd-weapons/v1 (19 определений на редакцию), история приобретения Weapon Mastery fighter 2024, квоты и NextOptions, профильное разрешение свойства. Новый CI ожидается. Далее замена mastery после long rest и trusted attack preview с владениями/стилями; реальные эффекты/экипировка и обязательные origin choices, затем Document/Store/API. Профили planned.

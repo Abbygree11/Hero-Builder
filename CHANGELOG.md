@@ -200,3 +200,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 ### HB-013R3G — боевые стили
 - SRD fighting style choices by profile, initial/Champion timing, 2024 primary replacement, Defense AC from actual worn armor, saved level history. Other style effects explicitly unresolved.
+
+### HB-013R3G — профильный каталог оружия и Weapon Mastery
+- Независимые starter-каталоги 2014/2024, 19 видов оружия на редакцию; история приобретений mastery 2024, квоты, диагностика и следующие выборы. Эффекты mastery еще не применяются.
