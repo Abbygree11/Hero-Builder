@@ -56,3 +56,19 @@ test("storage failure is not a game-state error", () => {
   loc.setLocale("en");
   assert.equal(loc.locale,"en");
 });
+
+test("bilingual catalog search keeps edition and version boundaries", () => {
+  const loc = createLocalizer(pair, {languages:["ru"]});
+  const search = (p, version, query) => loc.search(p,"srd-spells",version,"spell",query);
+  assert.deepEqual(search(profile,"v1","Fire Bolt"), [{id:"fire-bolt",label:"Огненный снаряд"}]);
+  assert.deepEqual(search(profile,"v1","Огненный снаряд"), [{id:"fire-bolt",label:"Огненный снаряд"}]);
+  assert.deepEqual(search(profile,"v1","Волшебная стрела"), []);
+  assert.deepEqual(search(profile,"v2","Волшебная стрела"), [{id:"magic-missile",label:"Волшебная стрела"}]);
+  assert.deepEqual(search(profile,"v3","Bless"), []);
+  const p2024 = {...profile,editionId:"2024"};
+  assert.deepEqual(search(p2024,"v3","Bless"), [{id:"bless",label:"Благословение"}]);
+  assert.deepEqual(search(p2024,"v2","Bless"), []);
+  loc.setLocale("en");
+  assert.deepEqual(search(profile,"v1","ОГНЕННЫЙ СНАРЯД"), [{id:"fire-bolt",label:"Fire Bolt"}]);
+  assert.equal(loc.search(profile,"srd-weapons","v1","weapon","легкий молот")[0].id,"light-hammer");
+});

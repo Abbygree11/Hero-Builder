@@ -92,6 +92,25 @@ export function createLocalizer(input, {storage, languages = [], onMissing = () 
       const key = contentKey(profile, catalog, version, kind, id, field);
       return lookup("content", key) ?? (original || key);
     },
+    // Search only caller-selected exact catalog/kind. Results return stable
+    // IDs and localized labels; the query may use either language.
+    search(profile, catalog, version, kind, query) {
+      const prefix = contentKey(profile, catalog, version, kind, "placeholder", "name").split("/").slice(0, -2).join("/") + "/";
+      const normalize = value => String(value).normalize("NFKC").toLowerCase().replace(/ё/g, "е").trim().replace(/\s+/g, " ");
+      const tokens = normalize(query).split(" ").filter(Boolean);
+      const candidates = new Set([...Object.keys(bundles.en.content), ...Object.keys(bundles.ru.content)]);
+      const matches = [];
+      for (const key of candidates) {
+        if (!key.startsWith(prefix) || !key.endsWith("/name")) continue;
+        const id = key.slice(prefix.length, -"/name".length);
+        if (!id || id.includes("/")) continue;
+        const names = [bundles.en.content[key], bundles.ru.content[key]].filter(Boolean).map(normalize);
+        if (!names.some(name => tokens.every(token => name.includes(token)))) continue;
+        matches.push({id, label: lookup("content", key) ?? id});
+      }
+      const collator = new Intl.Collator(locale, {sensitivity:"base"});
+      return matches.sort((a, b) => collator.compare(a.label, b.label) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    },
     number(value, options = {}) {
       // BigInt preserves exact decimal wire integers, even above 2^53.
       const number = typeof value === "string" && /^-?(0|[1-9][0-9]*)$/.test(value) ? BigInt(value) : value;

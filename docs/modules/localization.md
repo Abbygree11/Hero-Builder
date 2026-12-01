@@ -7,3 +7,5 @@ Browser module: loadBundles(fetch, storage) retrieves both languages, stores one
 Coverage: all current pinned weapon and spell names, origin definitions, class/subclass/fighting-style names, seed labels for skills, abilities, damage, actions, resources, gear, UI and machine errors. Go tests compare exact catalog names and resource key/parameter parity. Node tests use real JSON resources. Full feature descriptions, bilingual search/synonyms, all future screen labels, complete grammar, actual accessibility/mobile/offline app tests remain. No unsupported game features become available.
 
 Terminology: see localization-glossary.md. See ../licenses/srd-origin.md for attribution. Translate permitted SRD-derived material independently, no official Russian prose copied.
+
+- HB-I18N search: client matches English and Russian names in exactly the requested profile/catalog/version/kind, case/whitespace and ё/е tolerant, locale-aware sorting and stable IDs. Tests for cross-edition/version exclusion and translated query after switching locale. Explicit alias resources and full-text description search remain pending. CI required.
