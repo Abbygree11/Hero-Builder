@@ -72,4 +72,4 @@ jobs:
       - name: Build local application image
         run: docker compose build app
       - name: Verify installed compendium and offline image contents
-        run: docker compose run --rm --no-deps --entrypoint sh app -c 'test -r /opt/hb/compendium/2014/CharacterClass.json && test -r /opt/hb/compendium/2024/CharacterClass.json'
+        run: docker run --rm --network none --entrypoint /usr/local/bin/compendium-sync herobuilder-local:dev -dir /opt/hb/compendium -verify

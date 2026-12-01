@@ -24,6 +24,7 @@ services:
     restart: unless-stopped
 
   app:
+    image: herobuilder-local:dev
     build: .
     # Retain the application's 127.0.0.1:8080 listener; only gateway
     # publishes a host-loopback port. The shared namespace reaches db by DNS.

@@ -27,6 +27,9 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	if err := catalog.ValidateBaseline(); err != nil {
+		log.Fatal(err)
+	}
 	for _, edition := range []string{"2014", "2024"} {
 		s, _ := catalog.Summary(edition)
 		if err := json.NewEncoder(os.Stdout).Encode(s); err != nil {

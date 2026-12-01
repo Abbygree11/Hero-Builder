@@ -208,6 +208,35 @@ func (c *Catalog) Summary(edition string) (Summary, bool) {
 	return s, true
 }
 
+// ValidateBaseline checks the known core entity counts in this exact upstream
+// snapshot. It does not certify relationships or playable rules.
+func (c *Catalog) ValidateBaseline() error {
+	for _, edition := range []string{"2014", "2024"} {
+		kinds := c.records[edition]
+		base, subclasses := 0, 0
+		for _, e := range kinds["CharacterClass"] {
+			if string(e.Fields["subclass_of"]) == "null" {
+				base++
+			} else {
+				subclasses++
+			}
+		}
+		wantSpecies, wantBackground, wantFeats := 13, 1, 1
+		if edition == "2024" {
+			wantSpecies, wantBackground, wantFeats = 9, 4, 17
+		}
+		if base != 12 || subclasses != 12 || len(kinds["Species"]) != wantSpecies || len(kinds["Background"]) != wantBackground || len(kinds["Feat"]) != wantFeats || len(c.records["shared"]["Skill"]) != 18 {
+			return fmt.Errorf("unexpected reference coverage: %s", edition)
+		}
+		for _, k := range []string{"Spell", "Item", "MagicItem", "Armor", "Weapon", "ClassFeature", "SpeciesTrait"} {
+			if len(kinds[k]) == 0 {
+				return fmt.Errorf("empty required reference category: %s/%s", edition, k)
+			}
+		}
+	}
+	return nil
+}
+
 // Search filters names and stable IDs only, preserving raw source fields.
 // Unknown edition/category is distinct from an empty search result.
 func (c *Catalog) Search(edition, category, query string, offset, limit int) ([]Entry, int, bool) {
