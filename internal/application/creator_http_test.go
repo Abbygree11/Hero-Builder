@@ -25,6 +25,28 @@ func testCreator(t *testing.T, store Store) {
 		if err != nil || catalog.Profile != d.Progression.Profile || len(catalog.Skills) != 18 || len(catalog.Classes) != 2 || len(catalog.Spells) < 9 {
 			t.Fatal("catalog", catalog, err)
 		}
+		wantSource := "srd-5-1"
+		if edition == ruleset.DnD2024 {
+			wantSource = "srd-5-2-1"
+		}
+		if len(catalog.Sources) != 1 || catalog.Sources[0].ID != wantSource || catalog.Sources[0].License != "CC-BY-4.0" {
+			t.Fatal("source metadata", catalog.Sources)
+		}
+		for _, o := range catalog.Origins {
+			if o.SourceID != wantSource {
+				t.Fatal("origin source", o.ID)
+			}
+		}
+		for _, k := range catalog.Classes {
+			if k.SourceID != wantSource {
+				t.Fatal("class source", k.ID)
+			}
+		}
+		for _, s := range catalog.Spells {
+			if s.SourceID != wantSource {
+				t.Fatal("spell source", s.ID)
+			}
+		}
 		if edition == ruleset.DnD2024 && (catalog.OriginVersion != "v2" || catalog.Classes[0].MasteryCount != 3 || len(catalog.OriginSpells) == 0) {
 			t.Fatal("2024 catalog", catalog)
 		}

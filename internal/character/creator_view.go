@@ -29,6 +29,18 @@ type CreatorCatalog struct {
 	Spells             []CreatorSpell  `json:"spells"`
 	OriginSpells       []CreatorSpell  `json:"originSpells"`
 	MasteryWeapons     []CreatorWeapon `json:"masteryWeapons"`
+	Sources            []CreatorSource `json:"sources"`
+}
+
+// CreatorSource describes the distribution source of supported definitions,
+// independently of the selected ruleset and future campaign settings.
+type CreatorSource struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Kind    string `json:"kind"`
+	World   string `json:"world"`
+	License string `json:"license"`
+	URL     string `json:"url"`
 }
 
 type CreatorGrant struct {
@@ -54,6 +66,7 @@ type CreatorOrigin struct {
 	AllowedASI      []effect.Stat     `json:"allowedAsi"`
 	Grants          []CreatorGrant    `json:"grants"`
 	Choices         []CreatorGroup    `json:"choices"`
+	SourceID        string            `json:"sourceId"`
 }
 
 type CreatorClass struct {
@@ -65,6 +78,7 @@ type CreatorClass struct {
 	MasteryCount int                  `json:"masteryCount"`
 	Features     []string             `json:"features"`
 	Wizard       *CreatorWizardLimits `json:"wizard,omitempty"`
+	SourceID     string               `json:"sourceId"`
 }
 
 type CreatorWizardLimits struct {
@@ -79,24 +93,26 @@ type CreatorSkill struct {
 }
 
 type CreatorSpell struct {
-	ID      string   `json:"id"`
-	Name    string   `json:"name"`
-	Level   int      `json:"level"`
-	Classes []string `json:"classes"`
-	School  string   `json:"school"`
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	Level    int      `json:"level"`
+	Classes  []string `json:"classes"`
+	School   string   `json:"school"`
+	SourceID string   `json:"sourceId"`
 }
 
 type CreatorWeapon struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Mastery string `json:"mastery"`
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Mastery  string `json:"mastery"`
+	SourceID string `json:"sourceId"`
 }
 
 func creatorGrant(g origin.Grant) CreatorGrant {
 	return CreatorGrant{ID: g.ID, Kind: g.Kind, Target: g.Target, Value: g.Value}
 }
 
-func creatorSpells(profile ruleset.Ref, version string) ([]CreatorSpell, error) {
+func creatorSpells(profile ruleset.Ref, version, sourceID string) ([]CreatorSpell, error) {
 	c, err := magic.StarterSpellCatalog(profile, "srd-spells", version)
 	if err != nil {
 		return nil, err
@@ -104,7 +120,7 @@ func creatorSpells(profile ruleset.Ref, version string) ([]CreatorSpell, error) 
 	var out []CreatorSpell
 	for _, s := range c.Spells {
 		if s.Level <= 1 {
-			out = append(out, CreatorSpell{ID: s.ID, Name: s.Name, Level: s.Level, Classes: slices.Clone(s.Classes), School: s.School})
+			out = append(out, CreatorSpell{ID: s.ID, Name: s.Name, Level: s.Level, Classes: slices.Clone(s.Classes), School: s.School, SourceID: sourceID})
 		}
 	}
 	return out, nil
@@ -119,8 +135,13 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 	if err != nil {
 		return CreatorCatalog{}, err
 	}
+	source := CreatorSource{ID: "srd-5-1", Name: "SRD 5.1", Kind: "official", World: "core", License: c.License, URL: c.Source}
+	if profile.Edition == ruleset.DnD2024 {
+		source.ID, source.Name = "srd-5-2-1", "SRD 5.2.1"
+	}
+	out.Sources = []CreatorSource{source}
 	for _, def := range c.Definitions {
-		row := CreatorOrigin{ID: def.ID, Name: def.Name, Kind: def.Kind, Parent: def.Parent, RequiresVariant: def.RequiresVariant, FixedASI: def.FixedASI, AllowedASI: def.AllowedASI}
+		row := CreatorOrigin{ID: def.ID, Name: def.Name, Kind: def.Kind, Parent: def.Parent, RequiresVariant: def.RequiresVariant, FixedASI: def.FixedASI, AllowedASI: def.AllowedASI, SourceID: source.ID}
 		for _, g := range def.Grants {
 			if g.MinLevel <= 1 {
 				row.Grants = append(row.Grants, creatorGrant(g))
@@ -136,7 +157,7 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 		return CreatorCatalog{}, err
 	}
 	for _, def := range defs {
-		row := CreatorClass{ID: def.ID, HitDie: def.HitDie}
+		row := CreatorClass{ID: def.ID, HitDie: def.HitDie, SourceID: source.ID}
 		row.Skills, err = progression.StarterSkillOptions(profile, def.ID)
 		if err != nil {
 			return CreatorCatalog{}, err
@@ -199,12 +220,12 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 	if err != nil {
 		return CreatorCatalog{}, err
 	}
-	out.Spells, err = creatorSpells(profile, out.WizardSpellVersion)
+	out.Spells, err = creatorSpells(profile, out.WizardSpellVersion, source.ID)
 	if err != nil {
 		return CreatorCatalog{}, err
 	}
 	if profile.Edition == ruleset.DnD2024 {
-		out.OriginSpells, err = creatorSpells(profile, "v3")
+		out.OriginSpells, err = creatorSpells(profile, "v3", source.ID)
 		if err != nil {
 			return CreatorCatalog{}, err
 		}
@@ -214,7 +235,7 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 		}
 		for _, def := range w.Weapons {
 			if def.Mastery != "" {
-				out.MasteryWeapons = append(out.MasteryWeapons, CreatorWeapon{ID: def.ID, Name: def.Name, Mastery: string(def.Mastery)})
+				out.MasteryWeapons = append(out.MasteryWeapons, CreatorWeapon{ID: def.ID, Name: def.Name, Mastery: string(def.Mastery), SourceID: source.ID})
 			}
 		}
 	}

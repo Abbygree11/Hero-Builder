@@ -79,3 +79,6 @@ HB-013R1: PR #42 влит. HB-013R2: [единый актуальный альф
 HB-013R3C5: текущий [контракт хранения lifecycle](docs/modules/lifecycle-storage.md) — schema/wire/API v3, PostgreSQL baseline 3. Старые форматы не поддерживаются, новая dev БД, без автоматического удаления. CI ожидается.
 
 R3C10: текущий [контракт состояния](docs/modules/condition-storage.md) — schema/wire/API v4, PostgreSQL baseline 4. Старые форматы не поддерживаются, новая dev БД, без автоматического удаления. CI ожидается.
+
+## Локальная desktop preview
+См. [Docker Compose: запуск и сохранение данных](docs/development/local-desktop.md). После настройки .env: `docker compose up -d --build`, затем http://localhost:8080/. Существующая Google авторизация сохранена. Каталог пока starter_partial.

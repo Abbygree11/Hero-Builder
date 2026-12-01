@@ -58,3 +58,16 @@ jobs:
         env:
           HB_BROWSER_TEST: '1'
         run: go test -count=1 -run '^TestClassicBrowser$' -v ./internal/application
+
+  local-compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HB_GOOGLE_CLIENT_ID: ci-config-only
+      HB_GOOGLE_CLIENT_SECRET: ci-config-only
+    steps:
+      - uses: actions/checkout@v5
+      - name: Validate local Compose configuration
+        run: docker compose config --quiet
+      - name: Build local application image
+        run: docker compose build app

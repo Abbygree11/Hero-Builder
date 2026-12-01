@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {blankCreator,creatorPayload,createCreatorSession,scoresValid,creatorStages,abilityTotal,fixedSkills} from "./creator-model.mjs";
+import {blankCreator,creatorPayload,createCreatorSession,scoresValid,creatorStages,abilityTotal,fixedSkills,filterBySource,catalogSources} from "./creator-model.mjs";
 const profile={systemId:"dnd5e",editionId:"2014",rulesetVersion:"v1"};
 const catalog={version:1,coverage:"starter_partial",profile,originVersion:"v1",wizardSpellVersion:"v2",origins:[
   {id:"dwarf",kind:"species",requiresVariant:true,choices:[{id:"artisan-tool",count:1,options:[{id:"mason"}]}]},
@@ -42,4 +42,16 @@ test("conditional origin steps, real ability grants and class quota",()=>{
   assert.equal(abilityTotal(c,d,"con"),16);
   d.skills.push("third");assert.throws(()=>creatorPayload(c,d,"hero"));
   d.species="";assert.ok(!creatorStages(c,d).includes("builder.variant"));
+});
+
+test("catalog source filter is independent of draft selections",()=>{
+  const items=[{id:"a",sourceId:"core"},{id:"b",sourceId:"extra"},{id:"c",sourceId:"core"}];
+  const c={sources:[{id:"core",world:"core"},{id:"extra",world:"eberron"},{id:"other",world:"eberron"}]};
+  assert.deepEqual(filterBySource(items,"core").map(x=>x.id),["a","c"]);
+  assert.deepEqual(filterBySource(items,"extra").map(x=>x.id),["b"]);
+  assert.deepEqual(filterBySource(items,"","eberron",c).map(x=>x.id),["b"]);
+  assert.deepEqual(filterBySource(items,"core","eberron",c),[]);
+  assert.deepEqual(filterBySource(items).map(x=>x.id),["a","b","c"]);
+  assert.deepEqual(catalogSources(c,items).map(x=>x.id),["core","extra"]);
+  assert.deepEqual(items.map(x=>x.id),["a","b","c"]);
 });
