@@ -52,6 +52,14 @@ func CalculateWithOrigin(in Input, state lifecycle.State, bindings []EffectBindi
 	next.Sources = append(slices.Clone(in.Sources), resolved.Sources...)
 	next.Checks = slices.Clone(in.Checks)
 	for _, e := range resolved.Entitlements {
+		if e.Grant.Kind == origin.Feature && e.Grant.Target == "gnome-cunning-2024" && selection.Profile.Edition == ruleset.DnD2024 {
+			for i := range next.Checks {
+				q := &next.Checks[i]
+				if q.Kind == check.SavingThrow && (q.Stat == check.INT || q.Stat == check.WIS || q.Stat == check.CHA) {
+					q.Advantage = true
+				}
+			}
+		}
 		if e.Grant.Kind != origin.Skill {
 			continue
 		}

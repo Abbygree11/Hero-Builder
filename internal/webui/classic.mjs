@@ -149,6 +149,7 @@ function checkLabel(s,c){
 function contributionName(s,c){
   if(c.id==="ability")return term(s,"ability",c.name,c.name);
   if(c.id==="proficiency")return t("sheet.proficiency");
+  if(c.id==="origin:alert")return term(s,"feat","alert",c.name);
   if(c.id==="situational-modifier"||c.id==="manual-modifier")return t("roll.situational_modifier");
   return c.name||c.id;
 }

@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
@@ -114,6 +116,28 @@ func TestAllOpenSpeciesCreateAndRestore(t *testing.T) {
 					if err != nil || sheet.Origin.SpeciesID != species.ID || sheet.Origin.VariantID != variant.ID || sheet.BaseSpeed == nil || len(sheet.Origin.Grants) != len(r.Entitlements) {
 						t.Fatal("sheet", err)
 					}
+					if edition == ruleset.DnD2024 && species.ID == "gnome" {
+						for _, q := range sheet.Checks {
+							if q.Kind == check.SavingThrow && (q.Stat == check.INT || q.Stat == check.WIS || q.Stat == check.CHA) && !q.Advantage {
+								t.Fatal("gnome mental save advantage missing", q)
+							}
+						}
+						rolled, err := ApplyStarterCheckRoll(restored, StarterCheckRoll{Kind: check.SavingThrow, ID: "int", Faces: &roll.Faces{D20: []int{1, 20}}}, nil)
+						if err != nil || rolled.Starter.RollHistory[0].Free.Result.Natural != 20 {
+							t.Fatal("gnome roll", err)
+						}
+					}
+					if edition == ruleset.DnD2024 && species.ID == "human" {
+						for _, q := range sheet.Checks {
+							if q.Kind == check.AbilityCheck && q.Stat == check.DEX && int64(sheet.Initiative.Total) != int64(q.Total)+int64(sheet.Proficiency) {
+								t.Fatal("Alert applied to wrong check or missing", q, sheet.Initiative)
+							}
+						}
+						rolled, err := ApplyStarterCheckRoll(restored, StarterCheckRoll{Kind: starterInitiativeKind, ID: "initiative", Faces: &roll.Faces{D20: []int{10}}}, nil)
+						if err != nil || rolled.Starter.RollHistory[0].Free.Result.Total != 10+int64(sheet.Initiative.Total) {
+							t.Fatal("Alert initiative roll", err)
+						}
+					}
 					if species.ID == "half-elf" && (int(sheet.Abilities.STR) != d.Draft.Base.STR+1 || int(sheet.Abilities.DEX) != d.Draft.Base.DEX+1 || int(sheet.Abilities.CHA) != d.Draft.Base.CHA+2) {
 						t.Fatal("selected half-elf ability increases", sheet.Abilities)
 					}
@@ -126,6 +150,36 @@ func TestAllOpenSpeciesCreateAndRestore(t *testing.T) {
 		}
 		if speciesCount != 9 || combinations != want {
 			t.Fatal("open species coverage", edition, speciesCount, combinations)
+		}
+	}
+}
+
+func TestRacialPoolsUnlockAtActualCharacterLevel(t *testing.T) {
+	in, d, progressionSelection := starterSessionFixture(t, ruleset.DnD2024)
+	d.Selection.CatalogVersion = "v2"
+	d.Selection.SpeciesID, d.Selection.VariantID = "dragonborn", "dragon-black"
+	delete(d.Selection.Choices, "dwarf")
+	progressionSelection.Steps = progressionSelection.Steps[:4]
+	for _, level := range []int{4, 5} {
+		s := progressionSelection
+		if level == 5 {
+			s.Steps = append(append([]progression.Step(nil), s.Steps...), progression.Step{ClassID: "fighter", HPMode: health.Fixed})
+		}
+		initial, err := InitialStarterSession(in, d, s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var breath, flight int64
+		for _, pool := range initial.Session.Resources {
+			switch pool.Pool.Definition.ID {
+			case "origin:dragonborn:breath":
+				breath = pool.Pool.State.Capacity
+			case "origin:dragonborn:draconic-flight":
+				flight = pool.Pool.State.Capacity
+			}
+		}
+		if level == 4 && (breath != 2 || flight != 0) || level == 5 && (breath != 3 || flight != 1) {
+			t.Fatal("wrong level-dependent pools", level, breath, flight)
 		}
 	}
 }
