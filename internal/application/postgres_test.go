@@ -18,6 +18,11 @@ import (
 // Each integration test gets an isolated schema in an explicitly supplied test database.
 func postgresFixture(t *testing.T) (*sql.DB, string) {
 	t.Helper()
+	return postgresFixtureAtBaseline(t, false)
+}
+
+func postgresFixtureAtBaseline(t *testing.T, legacyOnly bool) (*sql.DB, string) {
+	t.Helper()
 	dsn := os.Getenv("HB_TEST_POSTGRES_DSN")
 	if dsn == "" {
 		t.Skip("HB_TEST_POSTGRES_DSN not set")
@@ -57,11 +62,17 @@ func postgresFixture(t *testing.T) (*sql.DB, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Close() })
-	if err := Migrate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
-	if err := Migrate(ctx, db); err != nil {
-		t.Fatal(err)
+	if legacyOnly {
+		if _, err := db.ExecContext(ctx, "CREATE TABLE schema_migrations (version integer PRIMARY KEY CHECK (version > 0)); "+initialMigration+" INSERT INTO schema_migrations(version) VALUES (4)"); err != nil {
+			t.Fatal(err)
+		}
+	} else {
+		if err := Migrate(ctx, db); err != nil {
+			t.Fatal(err)
+		}
+		if err := Migrate(ctx, db); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if _, err := db.ExecContext(ctx, "INSERT INTO users(user_id) VALUES ('owner'),('other')"); err != nil {
 		t.Fatal(err)
@@ -132,7 +143,7 @@ func TestPostgresReopenAndRollback(t *testing.T) {
 	if _, err := s.Load(ctx, "other", d.ID); !errors.Is(err, ErrNotFound) {
 		t.Fatal(err)
 	}
-	if _, err := other.ExecContext(ctx, "UPDATE schema_migrations SET version=3"); err != nil {
+	if _, err := other.ExecContext(ctx, "DELETE FROM schema_migrations WHERE version=5; UPDATE schema_migrations SET version=3"); err != nil {
 		t.Fatal(err)
 	}
 	if err := Migrate(ctx, other); err == nil {
@@ -141,7 +152,7 @@ func TestPostgresReopenAndRollback(t *testing.T) {
 	if _, err := other.ExecContext(ctx, "UPDATE schema_migrations SET version=4"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := other.ExecContext(ctx, "INSERT INTO schema_migrations(version) VALUES (5)"); err != nil {
+	if _, err := other.ExecContext(ctx, "INSERT INTO schema_migrations(version) VALUES (5),(6)"); err != nil {
 		t.Fatal(err)
 	}
 	if err := Migrate(ctx, other); err == nil {

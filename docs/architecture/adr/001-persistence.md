@@ -30,3 +30,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 ## HB-012C
 PostgresStore и Migrate опубликованы, CI ожидается. Уточнение модели: единый JSONB Document с generated колонками schema_version/rules_version вместо двух JSONB, остальные метаданные и квитанции отдельны. PostgreSQL 18, database/sql + lib/pq v1.12.3. См. ../../modules/postgres-storage.md. Google OIDC и управление пользователями — HB-012C1.
+
+HB-013R4: schema 5 constructor-only variant shares characters, generated exact profile fields, owner/revision and operation_receipts with schema 4. Transactional migration 4→5 widens the document version constraint without rewriting rows or receipts; fresh DB installs 4 then 5; unsupported history rejected. Draft Create/Load/Replace use the same Store and separate operation hash domains; replacement checks exact profile and revision inside transaction. Legacy gameplay commands and API v4 reject drafts. No permanent parallel store or automatic profile activation. CI pending.

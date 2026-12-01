@@ -13,10 +13,13 @@ import (
 //go:embed migrations/001_initial.sql
 var initialMigration string
 
-const databaseVersion = 4
+//go:embed migrations/005_builder_documents.sql
+var builderMigration string
 
-// Migrate initializes the current alpha baseline atomically under an advisory lock.
-// Call explicitly before serving requests; never downgrade an unknown schema.
+const databaseVersion = 5
+
+// Migrate initializes baseline 4 and upgrades it to 5 atomically under an advisory lock.
+// Existing documents and receipts remain untouched; unknown histories fail closed.
 func Migrate(ctx context.Context, db *sql.DB) error {
 	tx, err := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
 	if err != nil {
@@ -29,15 +32,24 @@ func Migrate(ctx context.Context, db *sql.DB) error {
 	if _, err := tx.ExecContext(ctx, "CREATE TABLE IF NOT EXISTS schema_migrations (version integer PRIMARY KEY CHECK (version > 0))"); err != nil {
 		return err
 	}
-	var count, latest int
-	if err := tx.QueryRowContext(ctx, "SELECT count(*), coalesce(max(version), 0) FROM schema_migrations").Scan(&count, &latest); err != nil {
+	var count, latest, known int
+	if err := tx.QueryRowContext(ctx, "SELECT count(*), coalesce(max(version), 0), count(*) FILTER (WHERE version IN (4,5)) FROM schema_migrations").Scan(&count, &latest, &known); err != nil {
 		return err
 	}
-	if !((latest == 0 && count == 0) || (latest == databaseVersion && count == 1)) {
-		return fmt.Errorf("unsupported alpha database schema version %d; use a fresh development database", latest)
+	if count != known || !((latest == 0 && count == 0) || (latest == 4 && count == 1) || (latest == databaseVersion && count == 2)) {
+		return fmt.Errorf("unsupported database schema history (latest %d)", latest)
 	}
 	if latest == 0 {
 		if _, err := tx.ExecContext(ctx, initialMigration); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "INSERT INTO schema_migrations(version) VALUES (4)"); err != nil {
+			return err
+		}
+		latest = 4
+	}
+	if latest == 4 {
+		if _, err := tx.ExecContext(ctx, builderMigration); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, "INSERT INTO schema_migrations(version) VALUES ($1)", databaseVersion); err != nil {

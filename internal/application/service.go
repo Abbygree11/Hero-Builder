@@ -78,7 +78,7 @@ func validID(s string) bool {
 }
 
 func (s *Service) Create(ctx context.Context, owner, operationID string, d character.Document) (Result, error) {
-	if !validID(owner) || !validID(operationID) || !validID(d.ID) {
+	if d.Schema != character.SchemaVersion || !validID(owner) || !validID(operationID) || !validID(d.ID) {
 		return Result{}, ErrInvalid
 	}
 	b, err := character.EncodeDocument(d)
@@ -93,7 +93,14 @@ func (s *Service) Load(ctx context.Context, owner, id string) (Result, error) {
 	if !validID(owner) || !validID(id) {
 		return Result{}, ErrInvalid
 	}
-	return decode(s.store.Load(ctx, owner, id))
+	r, err := decode(s.store.Load(ctx, owner, id))
+	if err != nil {
+		return Result{}, err
+	}
+	if r.Document.Schema != character.SchemaVersion || r.Document.ID != id {
+		return Result{}, ErrNotFound
+	}
+	return r, nil
 }
 
 type CommandKind string
