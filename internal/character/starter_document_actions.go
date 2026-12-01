@@ -79,6 +79,7 @@ func ApplyStarterTracking(d Document, mode action.Mode) (Document, error) {
 		return Document{}, fmt.Errorf("tracking mode unchanged")
 	}
 	next.Starter.Turn, err = action.NewState(next.Profile, mode, next.ID)
+	next.Starter.DeathSaveTurn = 0
 	if err != nil {
 		return Document{}, err
 	}

@@ -130,3 +130,5 @@ HB-013R4B: #85 green/merged; actual starter state in the same schema5 record, on
 HB-013R4C: #86 green/merged; persisted session commands for time, turn, rest, Stonecunning and spell costs, CI pending. Next actual inventory and advancement, weapon transactions and readiness/wire/API.
 
 HB-013R4D: #87 green/merged; actual canonical inventory and level-up transactions with preserved balances/initial history, CI pending. Next durable weapon outcomes, remaining life operations and gameplay wire/readiness. I18N before first working UI.
+
+HB-013R4E: #88 green/merged; persisted life and single-actor weapon costs/results with historical evidence and receipts, CI pending. External target writes/encounter journal deferred. Next public gameplay readiness/wire/API, I18N before first working UI.

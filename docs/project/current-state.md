@@ -164,3 +164,6 @@ PR #86: head 5ddc9b0342dc09cf9e9434fb13a748737f1f6e0d, Go CI 46650411053 success
 
 ## HB-013R4D — фактический инвентарь и повышение уровня
 PR #87: head 798ce4f109d251c41a78f49b41174f11f73f2c4f, Go CI 46653261944 success, merge 0330fe4e310c96ada571e9ea1a9154ede1b8d1eb. New group: canonical profile-specific acquisition with confirmed total CP, removal and armor/shield selection, persisted one-level advancement with trusted resize policies and spell choices, owner/revision/receipt guards. CI pending. No public activation or market. Next persisted weapon attacks with durable result/target boundary, life-state commands and gameplay wire/readiness.
+
+## HB-013R4E — боевые операции в сохраненном состоянии
+PR #88: corrected head f0c847858db442d88e0f6a12c12a68819f0d1f82, Go CI 46654547134 success, merge 533283bbd25598433f674ecaf2c4dc96b5e7338b. New group: life damage/heal/temp/stabilization/death save; tracked one save per own turn; persisted single-actor weapon attack (actual owned equipment, action, ammo/thrown, confirmed dice, latest historical evidence); existing receipt transaction. CI pending. External target effects/encounter coordination not committed. No public activation. Next bounded gameplay wire/readiness and API.

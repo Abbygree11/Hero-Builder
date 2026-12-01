@@ -1,0 +1,128 @@
+package character
+
+import (
+	"fmt"
+	"reflect"
+
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
+)
+
+// StarterLifeChange is a trusted confirmed outcome or roll, not a public
+// DTO. Damage is already mitigated; this operation does not infer defenses.
+// Exactly one payload is accepted. Temporary points never add together.
+type StarterLifeChange struct {
+	Damage    *StarterDamage
+	Healing   *int64
+	Temporary *StarterTemporary
+	DeathSave *StarterDeathSave
+	Stabilize bool
+}
+
+type StarterDamage struct {
+	Amount   int64
+	Critical bool
+}
+
+type StarterTemporary struct {
+	Amount int64
+	Choice health.TemporaryChoice
+}
+
+type StarterDeathSave struct {
+	Request roll.Request
+	Faces   roll.Faces
+}
+
+// StarterDeathSaveRecord is historical evidence only. It never grants a
+// new roll or modifies current HP during restoration.
+type StarterDeathSaveRecord struct {
+	Input  StarterDeathSave
+	Result roll.Result
+}
+
+func validateStarterDeathSave(s *StarterState) error {
+	if s.DeathSaveTurn < 0 || s.DeathSaveTurn > s.Turn.Sequence ||
+		(s.DeathSaveTurn != 0 && (s.Turn.Mode != action.Tracked || s.LastDeathSave == nil)) {
+		return fmt.Errorf("invalid death save turn marker")
+	}
+	if s.LastDeathSave == nil {
+		return nil
+	}
+	record := s.LastDeathSave
+	if !record.Input.Request.D20 {
+		return fmt.Errorf("death save requires a d20")
+	}
+	r, err := roll.Manual(record.Input.Request, record.Input.Faces)
+	if err != nil || !reflect.DeepEqual(r, record.Result) {
+		return fmt.Errorf("invalid stored death save roll")
+	}
+	return nil
+}
+
+func ApplyStarterLife(d Document, c StarterLifeChange) (Document, error) {
+	next, err := copyInitializedStarter(d)
+	if err != nil {
+		return Document{}, err
+	}
+	count := 0
+	for _, present := range []bool{c.Damage != nil, c.Healing != nil, c.Temporary != nil, c.DeathSave != nil, c.Stabilize} {
+		if present {
+			count++
+		}
+	}
+	if count != 1 {
+		return Document{}, fmt.Errorf("exactly one life change required")
+	}
+	v, err := ProjectStarterDocument(next)
+	if err != nil {
+		return Document{}, err
+	}
+	s := next.Starter
+	life := s.Conditions.Life(v.Build.Preview.Starter.Session.HP)
+	switch {
+	case c.Damage != nil:
+		r, e := life.DamageLife(c.Damage.Amount, c.Damage.Critical, health.DeathSavesAtZero)
+		if e != nil {
+			return Document{}, e
+		}
+		life = r.Life
+	case c.Healing != nil:
+		life, err = life.HealLife(*c.Healing)
+	case c.Temporary != nil:
+		if life.Status == health.TerminalLife {
+			return Document{}, fmt.Errorf("temporary HP unavailable in terminal state")
+		}
+		life.HP, err = life.HP.GrantTemporary(c.Temporary.Amount, c.Temporary.Choice)
+	case c.Stabilize:
+		life, err = life.Stabilize()
+	case c.DeathSave != nil:
+		if !c.DeathSave.Request.D20 {
+			return Document{}, fmt.Errorf("death save requires a d20")
+		}
+		if s.Turn.Mode == action.Tracked {
+			if s.Turn.Sequence == 0 || s.Turn.TurnOwner != next.ID || s.DeathSaveTurn == s.Turn.Sequence {
+				return Document{}, fmt.Errorf("death save unavailable on this turn")
+			}
+			s.DeathSaveTurn = s.Turn.Sequence
+		}
+		r, e := roll.Manual(c.DeathSave.Request, c.DeathSave.Faces)
+		if e != nil {
+			return Document{}, e
+		}
+		life, err = life.ResolveDeathSave(r.Natural, r.Total)
+		s.LastDeathSave = &StarterDeathSaveRecord{Input: *c.DeathSave, Result: r}
+	}
+	if err != nil {
+		return Document{}, err
+	}
+	s.CurrentHP, s.TemporaryHP = life.HP.Current, life.HP.Temporary
+	s.Conditions.Status, s.Conditions.Successes, s.Conditions.Failures = life.Status, life.Successes, life.Failures
+	// Return an independent candidate even when the caller supplied slices/maps.
+	b, err := EncodeDocument(next)
+	if err != nil {
+		return Document{}, err
+	}
+	return DecodeDocument(b)
+}
