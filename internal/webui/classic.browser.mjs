@@ -73,6 +73,19 @@ try{
     const start=await api(hero);
     assert.equal(start.revision,"2");
     assert.equal(start.profile.editionId,edition);
+    assert.equal(start.baseSpeed,edition==="2014"?25:30);
+    assert.ok(start.training.length);
+    await js("document.querySelector('.metric-button').click()");
+    await fill("faces","12");await submit();await closed();
+    const initiative=await api(hero);
+    assert.equal(initiative.rollHistory.at(-1).checkKind,"initiative");
+    assert.equal(BigInt(initiative.rollHistory.at(-1).total),12n+BigInt(start.initiative.total));
+    assert.deepEqual(initiative.turn,start.turn);
+    if(edition==="2024"){
+      await js("(()=>{const q=document.querySelector('.spell-filters input');q.value='Благословение';q.dispatchEvent(new Event('input'));})()");
+      await wait("document.querySelectorAll('.spell').length===1&&document.querySelector('.spell').textContent.includes('Bless')","bilingual spell search");
+      await js("(()=>{const q=document.querySelector('.spell-filters input');q.value='';q.dispatchEvent(new Event('input'));})()");
+    }
     assert.ok(await js("getComputedStyle(document.querySelector('.layout')).gridTemplateAreas.includes('stats play magic')"));
     await click("Damage");await fill("amount","2");await submit();await closed();
     const hurt=await api(hero);

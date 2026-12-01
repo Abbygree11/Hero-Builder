@@ -5,7 +5,7 @@ import {canBookkeep,acquisitionPayload,removalPayload,equipmentPayload,restField
 const $ = id => document.getElementById(id);
 let storage;
 try { storage = localStorage; } catch { storage = undefined; }
-let loc, signedIn = false, message = null, dialogAction = null, activeTab = "features";
+let loc, signedIn = false, message = null, dialogAction = null, activeTab = "features", spellQuery = "", spellFilter = "all", searchCharacter = "";
 const list = value => Array.isArray(value) ? value : [];
 const t = (key,args) => loc.t(key,args);
 const number = value => loc.number(value);
@@ -105,8 +105,24 @@ function rollPayload(f){
   const faces=parseFaces(String(formValue(f,"faces")));
   return {advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),flat:dec(f,"flat",true),...(faces?{faces}:{})};
 }
+function checkLabel(s,c){
+  if(c.kind==="initiative")return t("sheet.initiative");
+  if(c.kind==="skill")return term(s,"skill",c.id,c.id);
+  return term(s,"ability",c.stat||c.id,c.id)+" · "+t(c.kind==="save"?"sheet.saves":"ui.ability_mode");
+}
+function contributionName(s,c){
+  if(c.id==="ability")return term(s,"ability",c.name,c.name);
+  if(c.id==="proficiency")return t("sheet.proficiency");
+  if(c.id==="situational-modifier"||c.id==="manual-modifier")return t("roll.situational_modifier");
+  return c.name||c.id;
+}
 function openCheck(c){
-  openDialog("ui.roll_mode",rollFields(),f=>command("check_roll",{checkKind:c.kind,checkId:c.id,...rollPayload(f)}));
+  const s=controller.state.sheet, label=checkLabel(s,c);
+  const explanation=append(node("section","","calculation"),row(node("strong",label),node("strong",sign(c.total))));
+  for(const termRow of list(c.contributions))explanation.append(row(node("span",contributionName(s,termRow)),node("span",sign(termRow.value))));
+  if(c.passive!==undefined&&c.passive!==null)explanation.append(row(node("span",t("ui.passive_check")),node("strong",number(c.passive))));
+  if(c.advantage||c.disadvantage)explanation.append(node("p",t(c.advantage?"ui.inherent_advantage":"ui.inherent_disadvantage"),"muted"));
+  openDialog(c.kind==="initiative"?"sheet.initiative":"ui.roll_mode",[explanation,...rollFields()],f=>command("check_roll",{checkKind:c.kind,checkId:c.id,...rollPayload(f)}));
 }
 function freeRoll(){
   openDialog("roll.free",[checkField("ui.d20","d20",true),...rollFields("ui.d20_faces"),numField("ui.dice_count","count"),numField("ui.dice_sides","sides"),inputField("ui.extra_dice_faces","extra")],f=>{
@@ -146,7 +162,7 @@ function turnPanel(s){
   const p=panel("ui.turn_counts",row(node("strong",term(s,"phase",q.phase,q.phase)),button(tracking?"sheet.untrack":"sheet.track",()=>confirmed("tracking",{mode:tracking?"untracked":"tracked"}),blocked())));
   if(!tracking)return p;
   const own=q.phase==="own_turn";
-  p.append(row(button("sheet.start_turn",()=>openDialog("sheet.start_turn",[numField("ui.movement_allowance","movement","0")],f=>confirmed("start_turn",{sequence:nextSequence(q.sequence),movement:small(f,"movement",0,1000000)})),blocked()||own),
+  p.append(row(button("sheet.start_turn",()=>openDialog("sheet.start_turn",[numField("ui.movement_allowance","movement",String(s.baseSpeed??0))],f=>confirmed("start_turn",{sequence:nextSequence(q.sequence),movement:small(f,"movement",0,1000000)})),blocked()||own),
     button("sheet.end_turn",()=>confirmed("end_turn"),blocked()||!own)));
   const counts=node("div","","counts");
   for(const [cost,available] of [["action",q.mainAvailable],["bonus",q.bonusAvailable],["reaction",q.reactionAvailable]]){
@@ -166,8 +182,10 @@ function statsPanel(s){
     box.append(row(node("strong",term(s,"ability",stat),"abilityhead"),node("strong",number(s.abilities[stat])+" · "+sign(s.modifiers[stat.toUpperCase()]??s.modifiers[stat]??ability.total))));
     for(const c of checks){
       const label=c.kind==="ability"?t("ui.ability_mode"):c.kind==="save"?t("sheet.saves"):term(s,"skill",c.id,c.id);
+      const proficiency=list(c.contributions).find(x=>x.id==="proficiency");
+      const rank=proficiency&&BigInt(proficiency.value)>0n?(BigInt(proficiency.value)===2n*BigInt(s.proficiency)?"ui.expertise":"ui.trained"):"";
       const b=node("button",sign(c.total));b.type="button";b.disabled=blocked();b.setAttribute("aria-label",label+" "+sign(c.total));b.addEventListener("click",()=>perform(()=>openCheck(c)));
-      box.append(row(node("span",label),b));
+      box.append(row(append(node("span"),node("span",label),...(rank?[node("small"," · "+t(rank),"muted")]:[])),b));
     }
     p.append(box);
   }
@@ -227,17 +245,35 @@ function actionPanel(s){
   return p;
 }
 function spellPanel(s){
-  const p=panel("nav.spells");
-  const groups=new Map();
-  for(const spell of list(s.spells)){if(!groups.has(spell.level))groups.set(spell.level,[]);groups.get(spell.level).push(spell);}
+  const p=panel("nav.spells"), search=node("input"), filter=node("select"), results=node("div");
+  search.type="search";search.value=spellQuery;search.placeholder=t("ui.search_spells");search.setAttribute("aria-label",t("ui.search_spells"));
+  filter.setAttribute("aria-label",t("ui.spell_filter"));
+  for(const [id,label] of [["all","ui.all_spells"],["cantrip","spell.cantrip"],["available","ui.has_uses"]]){
+    const option=node("option",t(label));option.value=id;filter.append(option);
+  }
+  filter.value=spellFilter;
+  p.append(append(node("div","","spell-filters"),search,filter),results);
+  function show(){
+  results.replaceChildren();
+  const groups=new Map(), namespaces=new Map();
+  for(const spell of list(s.spells)){
+    const key=spell.catalogId+"/"+spell.catalogVersion;
+    if(spellQuery.trim()){
+      if(!namespaces.has(key))namespaces.set(key,new Set(loc.search(s.profile,spell.catalogId,spell.catalogVersion,"spell",spellQuery).map(x=>x.id)));
+      if(!namespaces.get(key).has(spell.id))continue;
+    }
+    if(spellFilter==="cantrip"&&spell.level!==0)continue;
+    if(spellFilter==="available"&&!list(spell.modes).some(mode=>list(mode.options).some(o=>!o.poolId||BigInt(o.remaining)>0n)))continue;
+    if(!groups.has(spell.level))groups.set(spell.level,[]);groups.get(spell.level).push(spell);
+  }
   for(const [level,spells] of [...groups].sort(([a],[b])=>a-b)){
-    p.append(node("h3",level===0?t("spell.cantrip"):t("spell.level",{level:number(level)})));
+    results.append(node("h3",level===0?t("spell.cantrip"):t("spell.level",{level:number(level)})));
     for(const spell of spells){
       const name=content(s,spell.catalogId,spell.catalogVersion,"spell",spell.id,spell.name);
       const box=append(node("div","","spell"),node("strong",name),node("p",term(s,"action",spell.timing,spell.timing)+" · "+term(s,"school",spell.school,spell.school),"muted"));
       for(const mode of list(spell.modes)){
         const modes=list(mode.options);
-        const info=[term(s,"ability",mode.ability,mode.ability)];
+        const info=[term(s,"ability",mode.ability,mode.ability),t("ui.source")+": "+(mode.source==="class"?className(s,mode.sourceId):term(s,"source",mode.source,mode.source))];
         if(mode.attackBonus!==undefined)info.push(t("spell.attack_bonus")+" "+sign(mode.attackBonus));
         if(mode.saveDc!==undefined)info.push(t("spell.save_dc")+" "+number(mode.saveDc));
         box.append(node("p",info.join(" · "),"muted"));
@@ -247,10 +283,14 @@ function spellPanel(s){
           box.append(row(node("span",label+" "+effects),button("spell.cast",()=>openDialog("spell.cast",[node("p",name+" · "+label),node("p",t("ui.no_auto_effects")),checkField("ui.confirm_external","confirmed"),checkField("ui.reaction_confirmed","reaction")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("cast",{accessId:mode.accessId,poolId:o.poolId,reactionConfirmed:checked(f,"reaction")});}),blocked()||Boolean(o.poolId)&&BigInt(o.remaining)<=0n)));
         }
       }
-      p.append(box);
+      results.append(box);
     }
   }
-  if(!groups.size)p.append(node("p",t("ui.no_spells"),"muted"));
+  if(!groups.size)results.append(node("p",t(list(s.spells).length?"ui.no_spell_matches":"ui.no_spells"),"muted"));
+  }
+  search.addEventListener("input",()=>{spellQuery=search.value;show();});
+  filter.addEventListener("change",()=>{spellFilter=filter.value;show();});
+  show();
   return p;
 }
 const className=(s,id)=>content(s,"srd-progression","v1","class",id,id);
@@ -407,8 +447,8 @@ function restPanel(s){
 function historyPanel(s){
   const p=panel("nav.history");
   for(const e of [...list(s.rollHistory)].reverse()){
-    const label=e.kind==="check"?term(s,e.checkKind==="skill"?"skill":"ability",e.checkId,e.checkId):t("roll."+e.kind);
-    const desc=[list(e.d20).join(", "),...list(e.terms).map(x=>x.id==="situational-modifier"?t("roll.situational_modifier")+" "+sign(x.value):x.name+" "+sign(x.value))].filter(Boolean).join(" · ");
+    const label=e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?weaponName(s,e.weaponId):t("roll."+e.kind);
+    const desc=[list(e.d20).join(", "),...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
     p.append(append(node("div","","history"),row(node("strong",label),node("strong",number(e.total))),node("small",desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.damage?[node("p",t("sheet.damage")+": "+number(e.damage.total)+" "+term(s,"damage",e.damage.type,e.damage.type))]:[])));
   }
   if(!list(s.rollHistory).length)p.append(node("p",t("ui.no_history"),"muted"));
@@ -439,11 +479,28 @@ function inventoryPanel(s){
 }
 function secondary(s){
   const box=node("div","","secondary"), tabs=node("nav","","tabs");
-  for(const [id,key] of [["features","nav.features"],["inventory","nav.inventory"],["history","nav.history"]]){
+  for(const [id,key] of [["features","nav.features"],["training","ui.training"],["inventory","nav.inventory"],["history","nav.history"]]){
     const b=button(key,()=>{activeTab=id;render();});b.setAttribute("aria-pressed",String(activeTab===id));tabs.append(b);
   }
   box.append(tabs);
   if(activeTab==="history"){box.append(historyPanel(s));return box;}
+  if(activeTab==="training"){
+    const p=panel("ui.training"), seen=new Set();
+    for(const g of list(s.training)){
+      const key=g.kind+"/"+g.target;
+      if(seen.has(key))continue;
+      seen.add(key);
+      const name=g.kind==="weapon"?weaponName(s,g.target):term(s,g.kind,g.target,g.target);
+      p.append(row(node("span",name),node("small",t("ui.training_"+g.kind))));
+    }
+    p.append(node("h3",t("ui.skill_training")));
+    for(const c of list(s.checks).filter(c=>c.kind==="skill"||c.kind==="save")){
+      const value=list(c.contributions).find(x=>x.id==="proficiency")?.value;
+      if(value&&BigInt(value)>0n)p.append(row(node("span",checkLabel(s,c)),node("small",t(BigInt(value)===2n*BigInt(s.proficiency)?"ui.expertise":"ui.trained"))));
+    }
+    p.append(node("h3",t("ui.language_group")),node("p",list(s.languages).map(id=>term(s,"language",id,id)).join(", ")));
+    box.append(p);return box;
+  }
   if(activeTab==="inventory"){
     box.append(inventoryPanel(s));return box;
   }
@@ -477,6 +534,7 @@ function render(){
     return;
   }
   const s=st.sheet,o=s.origin;
+  if(searchCharacter!==s.id){searchCharacter=s.id;spellQuery="";spellFilter="all";}
   const classes=list(s.classes).map(c=>content(s,"srd-progression","v1","class",c.id,c.id)+" "+number(c.level)+(c.subclassId?" · "+content(s,"srd-progression","v1","subclass",c.subclassId,c.subclassId):"")).join(" / ");
   const origin=[["species",o.speciesId],["variant",o.variantId],["background",o.backgroundId]].map(([k,id])=>content(s,o.catalogId,o.catalogVersion,k,id,id)).filter(Boolean).join(" · ");
   root.append(append(node("header","","identity panel"),node("div",s.name.slice(0,1),"portrait"),append(node("div"),node("h1",s.name),node("p",origin),node("strong",classes),node("p",t("sheet.profile",{edition:s.profile.editionId})+" · "+t("ui.revision",{revision:s.revision}),"muted"))));
@@ -485,7 +543,19 @@ function render(){
   for(const [key,value] of [["sheet.level",s.level],["sheet.armor_class",s.armorClass],["sheet.proficiency",sign(s.proficiency)],["sheet.passive_perception",perception?.passive]]){
     metrics.append(append(node("div","","metric"),node("b",value==null?"—":typeof value==="string"&&value.startsWith("+")?value:number(value)),node("span",key==="sheet.level"?t("sheet.level",{level:""}).trim():t(key))));
   }
-  root.append(metrics);
+  const initiative=button("sheet.initiative",()=>openCheck(s.initiative),blocked(),"metric metric-button");
+  initiative.prepend(node("b",sign(s.initiative.total)));
+  initiative.setAttribute("aria-label",t("sheet.initiative")+" "+sign(s.initiative.total));
+  const lastInitiative=[...list(s.rollHistory)].reverse().find(x=>x.checkKind==="initiative");
+  if(lastInitiative)initiative.append(node("small",t("ui.last_roll",{value:number(lastInitiative.total)})));
+  const speed=append(node("div","","metric"),node("b",s.baseSpeed==null?"—":number(s.baseSpeed)),node("span",t("ui.base_speed")));
+  metrics.append(initiative,speed);
+  const ac=append(node("details","","calculation panel"),node("summary",t("ui.ac_details")));
+  for(const detail of list(s.acDetails)){
+    const label=detail.id==="shield"?t("ui.shield"):detail.id==="progression:fighting-style:defense"?t("ui.defense_style"):detail.id==="equipment:unarmored"?t("ui.unarmored"):t("ui.ac_component");
+    ac.append(row(node("span",label),node("strong",sign(detail.value))));
+  }
+  root.append(metrics,ac);
   const play=append(node("div","","play stack"),...healthPanel(s),turnPanel(s),actionPanel(s),restPanel(s));
   const resources=panel("sheet.resources"),slots=panel("sheet.spell_slots");
   for(const r of [...list(s.session.hitDice),...list(s.session.resources)]){
