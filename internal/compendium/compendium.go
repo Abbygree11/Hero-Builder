@@ -223,6 +223,13 @@ func (c *Catalog) categories(edition string) map[string][]Entry {
 	for k, v := range c.records[edition] {
 		out[k] = v
 	}
+	// Replacement spells are a separate optional reference source, not a
+	// replacement of SRD spell IDs or a change to the selected ruleset.
+	if edition == "2014" {
+		for k, v := range c.records["supplement-2014-stds"] {
+			out["stds-"+k] = v
+		}
+	}
 	return out
 }
 
@@ -235,6 +242,9 @@ func (c *Catalog) Summary(edition string) (Summary, bool) {
 		source = "System Reference Document 5.2 (Open5e snapshot; not yet audited against 5.2.1)"
 	}
 	s := Summary{Edition: edition, Source: source, Revision: spec().Revision, License: "CC-BY-4.0", Attribution: "Wizards of the Coast LLC, https://www.dndbeyond.com/srd; structured by Open5e, https://github.com/open5e/open5e-api; https://creativecommons.org/licenses/by/4.0/", Coverage: "reference_only"}
+	if edition == "2014" && len(c.records["supplement-2014-stds"]) != 0 {
+		s.Attribution += "; Spells That Don't Suck by Ben Somers (somanyrobots) and Omega Ankh, CC BY 4.0, https://www.somanyrobots.com/s/Spells-That-Dont-Suck-compressed.pdf"
+	}
 	for k, v := range c.categories(edition) {
 		s.Categories = append(s.Categories, Category{ID: k, Count: len(v)})
 	}
@@ -245,6 +255,9 @@ func (c *Catalog) Summary(edition string) (Summary, bool) {
 // ValidateBaseline checks the known core entity counts in this exact upstream
 // snapshot. It does not certify relationships or playable rules.
 func (c *Catalog) ValidateBaseline() error {
+	if len(c.records["supplement-2014-stds"]["Spell"]) == 0 || len(c.records["supplement-2014-stds"]["Document"]) != 1 {
+		return fmt.Errorf("missing separate supplemental spell reference")
+	}
 	for _, edition := range []string{"2014", "2024"} {
 		kinds := c.records[edition]
 		base, subclasses := 0, 0

@@ -8,6 +8,14 @@ import (
 )
 
 func registerCompendium(mux *http.ServeMux, auth *AuthHTTP, catalog *compendium.Catalog) {
+	mux.Handle("GET /api/v5/compendium/{edition}/sources", auth.Require(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s, ok := catalog.Sources(r.PathValue("edition"))
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		authJSON(w, s)
+	})))
 	mux.Handle("GET /api/v5/compendium/{edition}", auth.Require(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		s, ok := catalog.Summary(r.PathValue("edition"))
 		if !ok {

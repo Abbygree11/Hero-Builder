@@ -10,13 +10,13 @@ import (
 
 func TestManifestAndIsolation(t *testing.T) {
 	m := spec()
-	if m.Version != 1 || len(m.Revision) != 40 || len(m.Files) != 81 {
+	if m.Version != 1 || len(m.Revision) != 40 || len(m.Files) != 84 {
 		t.Fatal("unexpected manifest", m.Version, m.Revision, len(m.Files))
 	}
 	seen := map[string]bool{}
 	for _, f := range m.Files {
 		key := f.Edition + "/" + f.File
-		if seen[key] || f.Size <= 0 || len(f.SHA) != 40 || (f.Edition != "shared" && !validEdition(f.Edition)) {
+		if seen[key] || f.Size <= 0 || len(f.SHA) != 40 || (f.Edition != "shared" && f.Edition != "supplement-2014-stds" && !validEdition(f.Edition)) {
 			t.Fatal("invalid manifest path", key)
 		}
 		seen[key] = true

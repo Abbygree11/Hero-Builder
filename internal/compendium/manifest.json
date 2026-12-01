@@ -569,6 +569,27 @@
       "file": "WeaponPropertyAssignment.json",
       "sha": "d4a797e8d4a9d8976c1b29359c4cf150f0211c36",
       "size": 24718
+    },
+    {
+      "path": "data/v2/somanyrobots/spells-that-dont-suck/Document.json",
+      "edition": "supplement-2014-stds",
+      "file": "Document.json",
+      "sha": "7547ed6e12bdc0d07d3105c1a9f16ceb5a8b5a17",
+      "size": 1094
+    },
+    {
+      "path": "data/v2/somanyrobots/spells-that-dont-suck/Spell.json",
+      "edition": "supplement-2014-stds",
+      "file": "Spell.json",
+      "sha": "fe73757a462752b61345b93674bea33dcc4e2a3c",
+      "size": 333841
+    },
+    {
+      "path": "data/v2/somanyrobots/spells-that-dont-suck/SpellCastingOption.json",
+      "edition": "supplement-2014-stds",
+      "file": "SpellCastingOption.json",
+      "sha": "9b969031aad3f6dc53afd7d546f7014383e2cf09",
+      "size": 23085
     }
   ]
 }

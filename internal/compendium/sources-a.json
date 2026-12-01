@@ -1,0 +1,611 @@
+[
+  {
+    "id": "a5e-ag",
+    "title": "Adventurer's Guide",
+    "author": "EN Publishing",
+    "publisher": "en-publishing",
+    "publication": "https://a5esrd.com/a5esrd",
+    "gameSystem": "a5e",
+    "declaredLicenses": [
+      "cc-by-40",
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "AbilityDescription",
+        "path": "data/v2/en-publishing/a5e-ag/AbilityDescription.json",
+        "sha": "925102eb60fc589a2ff8aa55eee6dcce333912b4",
+        "bytes": 1998
+      },
+      {
+        "category": "Background",
+        "path": "data/v2/en-publishing/a5e-ag/Background.json",
+        "sha": "9400a40a957dd42e0cb7e90eb4148a86b487ae31",
+        "bytes": 3052
+      },
+      {
+        "category": "BackgroundBenefit",
+        "path": "data/v2/en-publishing/a5e-ag/BackgroundBenefit.json",
+        "sha": "b936f0fef9b8aaf32fb2364e8df24ee7924c820e",
+        "bytes": 80426
+      },
+      {
+        "category": "CharacterClass",
+        "path": "data/v2/en-publishing/a5e-ag/CharacterClass.json",
+        "sha": "dde5ad4a6c4974f04e537c1f97b90e38c4b90181",
+        "bytes": 1150
+      },
+      {
+        "category": "ClassFeature",
+        "path": "data/v2/en-publishing/a5e-ag/ClassFeature.json",
+        "sha": "09ac63ffa2551dbdb250dda36c18d9da91d60d8b",
+        "bytes": 33006
+      },
+      {
+        "category": "ClassFeatureItem",
+        "path": "data/v2/en-publishing/a5e-ag/ClassFeatureItem.json",
+        "sha": "ddd5019b4f3156565ea2b3cf03002f7007dcb89b",
+        "bytes": 34015
+      },
+      {
+        "category": "Condition",
+        "path": "data/v2/en-publishing/a5e-ag/Condition.json",
+        "sha": "86047ab0dc3c53d1c3da54540f8d3da62a8f15ca",
+        "bytes": 885
+      },
+      {
+        "category": "ConditionDescription",
+        "path": "data/v2/en-publishing/a5e-ag/ConditionDescription.json",
+        "sha": "bf98fb998fa19166c4137705a01debde1f30d96a",
+        "bytes": 8831
+      },
+      {
+        "category": "Document",
+        "path": "data/v2/en-publishing/a5e-ag/Document.json",
+        "sha": "af3cbca1ccbadfdbbfabf54aea88edbcdfc94097",
+        "bytes": 675
+      },
+      {
+        "category": "Feat",
+        "path": "data/v2/en-publishing/a5e-ag/Feat.json",
+        "sha": "d452c42cf370ab51e44c81905ae2d8214f86411c",
+        "bytes": 14371
+      },
+      {
+        "category": "FeatBenefit",
+        "path": "data/v2/en-publishing/a5e-ag/FeatBenefit.json",
+        "sha": "766cc1d82f59326998e83f299e549614516ea3ce",
+        "bytes": 49782
+      },
+      {
+        "category": "Skill",
+        "path": "data/v2/en-publishing/a5e-ag/Skill.json",
+        "sha": "b2918b4beef8ee4be3c852fa9b15741941f2ade7",
+        "bytes": 303
+      },
+      {
+        "category": "SkillDescription",
+        "path": "data/v2/en-publishing/a5e-ag/SkillDescription.json",
+        "sha": "97b850fe4386d829429accc11f70cd4252747435",
+        "bytes": 12544
+      },
+      {
+        "category": "Spell",
+        "path": "data/v2/en-publishing/a5e-ag/Spell.json",
+        "sha": "6359422e12c98a70009e99169f72abf34409ac6f",
+        "bytes": 563976
+      },
+      {
+        "category": "SpellCastingOption",
+        "path": "data/v2/en-publishing/a5e-ag/SpellCastingOption.json",
+        "sha": "f0e0becbdd517bd6a741aac238dba7b369265e83",
+        "bytes": 282275
+      },
+      {
+        "category": "SpellSchool",
+        "path": "data/v2/en-publishing/a5e-ag/SpellSchool.json",
+        "sha": "ba70dd99751f1a7cd2f9f7977c7b887ef5435053",
+        "bytes": 187
+      }
+    ]
+  },
+  {
+    "id": "a5e-ddg",
+    "title": "Dungeon Delver’s Guide",
+    "author": "EN Publishing",
+    "publisher": "en-publishing",
+    "publication": "https://a5esrd.com/a5esrd",
+    "gameSystem": "a5e",
+    "declaredLicenses": [
+      "cc-by-40",
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "Background",
+        "path": "data/v2/en-publishing/a5e-ddg/Background.json",
+        "sha": "20c3761cd3b93389a35d32d7da9cea1b389a4d23",
+        "bytes": 737
+      },
+      {
+        "category": "BackgroundBenefit",
+        "path": "data/v2/en-publishing/a5e-ddg/BackgroundBenefit.json",
+        "sha": "8f4f0bd7690f69bee38256fee697a3ff19d75f66",
+        "bytes": 16310
+      },
+      {
+        "category": "Document",
+        "path": "data/v2/en-publishing/a5e-ddg/Document.json",
+        "sha": "dba015a37bdd6b1b05d2bfb46f5371f024865dea",
+        "bytes": 640
+      }
+    ]
+  },
+  {
+    "id": "a5e-gpg",
+    "title": "Gate Pass Gazette",
+    "author": "EN Publishing",
+    "publisher": "en-publishing",
+    "publication": "https://a5esrd.com/a5esrd",
+    "gameSystem": "a5e",
+    "declaredLicenses": [
+      "cc-by-40",
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "Background",
+        "path": "data/v2/en-publishing/a5e-gpg/Background.json",
+        "sha": "13a129443d3e0c45a348aec0468bc65bff8079af",
+        "bytes": 345
+      },
+      {
+        "category": "BackgroundBenefit",
+        "path": "data/v2/en-publishing/a5e-gpg/BackgroundBenefit.json",
+        "sha": "119ce10c7b36a6098b79f55706dc971ed3678597",
+        "bytes": 9451
+      },
+      {
+        "category": "Document",
+        "path": "data/v2/en-publishing/a5e-gpg/Document.json",
+        "sha": "d78ba01ffd6cd4473ce5a631c58b42ba87fdb524",
+        "bytes": 974
+      }
+    ]
+  },
+  {
+    "id": "a5e-mm",
+    "title": "Monstrous Menagerie",
+    "author": "Paul Hughes",
+    "publisher": "en-publishing",
+    "publication": "https://enpublishingrpg.com/collections/level-up-advanced-5th-edition-a5e/products/level-up-monstrous-menagerie-a5e",
+    "gameSystem": "a5e",
+    "declaredLicenses": [
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "Creature",
+        "path": "data/v2/en-publishing/a5e-mm/Creature.json",
+        "sha": "65906bdadea047eadf9c11ced5ee1a53cb746ccd",
+        "bytes": 1459612
+      },
+      {
+        "category": "CreatureAction",
+        "path": "data/v2/en-publishing/a5e-mm/CreatureAction.json",
+        "sha": "3b22054c4d8435a1c11e63fca7601502af2092c1",
+        "bytes": 1538344
+      },
+      {
+        "category": "CreatureActionAttack",
+        "path": "data/v2/en-publishing/a5e-mm/CreatureActionAttack.json",
+        "sha": "4cf718e616ee72bed305636f2e96febad35bc231",
+        "bytes": 664530
+      },
+      {
+        "category": "CreatureTrait",
+        "path": "data/v2/en-publishing/a5e-mm/CreatureTrait.json",
+        "sha": "cadda88239e45f3309a0a61b83453c24e21f0779",
+        "bytes": 471539
+      },
+      {
+        "category": "CreatureTypeDescription",
+        "path": "data/v2/en-publishing/a5e-mm/CreatureTypeDescription.json",
+        "sha": "5f99e1bf841d95757ef2158d8a93c2d929619299",
+        "bytes": 5419
+      },
+      {
+        "category": "Document",
+        "path": "data/v2/en-publishing/a5e-mm/Document.json",
+        "sha": "ce7b76e904530b83d16fccb6fc1eb7bf74ae4558",
+        "bytes": 1115
+      },
+      {
+        "category": "Size",
+        "path": "data/v2/en-publishing/a5e-mm/Size.json",
+        "sha": "dbc0c963d515c03ba14280d6edf907f96dd6d2f9",
+        "bytes": 222
+      }
+    ]
+  },
+  {
+    "id": "tdcs",
+    "title": "Tal'dorei Campaign Setting",
+    "author": "Matthew Mercer, James Haeck",
+    "publisher": "green-ronin",
+    "publication": "https://en.wikipedia.org/wiki/Critical_Role%3A_Tal'Dorei_Campaign_Setting",
+    "gameSystem": "5e-2014",
+    "declaredLicenses": [
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "Background",
+        "path": "data/v2/green-ronin/tdcs/Background.json",
+        "sha": "1e0e35f3285ea407d49731cbab90219d2f9ddc92",
+        "bytes": 7258
+      },
+      {
+        "category": "BackgroundBenefit",
+        "path": "data/v2/green-ronin/tdcs/BackgroundBenefit.json",
+        "sha": "4deb802b9dff9193c4bd8b0b09dc2d044b296a01",
+        "bytes": 11810
+      },
+      {
+        "category": "CharacterClass",
+        "path": "data/v2/green-ronin/tdcs/CharacterClass.json",
+        "sha": "7f8d365791a9da91f44f4aa40e75c7409e7ea408",
+        "bytes": 4357
+      },
+      {
+        "category": "ClassFeature",
+        "path": "data/v2/green-ronin/tdcs/ClassFeature.json",
+        "sha": "c4d44d0c4c90d1968b954854c500ecfbc1da9047",
+        "bytes": 18387
+      },
+      {
+        "category": "ClassFeatureItem",
+        "path": "data/v2/green-ronin/tdcs/ClassFeatureItem.json",
+        "sha": "66ee8c928031893e3167b58416da663da1a1f7f5",
+        "bytes": 5703
+      },
+      {
+        "category": "Creature",
+        "path": "data/v2/green-ronin/tdcs/Creature.json",
+        "sha": "91e78bded8cde8c0f731e782aae25d8c29cee976",
+        "bytes": 9961
+      },
+      {
+        "category": "CreatureAction",
+        "path": "data/v2/green-ronin/tdcs/CreatureAction.json",
+        "sha": "9482c4b8846544e0677d33aa162ef72672b95323",
+        "bytes": 5464
+      },
+      {
+        "category": "CreatureActionAttack",
+        "path": "data/v2/green-ronin/tdcs/CreatureActionAttack.json",
+        "sha": "4b5a6ee937d89d78b09ff0f45fec82eab05d7ed6",
+        "bytes": 2447
+      },
+      {
+        "category": "CreatureTrait",
+        "path": "data/v2/green-ronin/tdcs/CreatureTrait.json",
+        "sha": "25bc0023d0b018d978d27fc22a13ac29fa5d544c",
+        "bytes": 5760
+      },
+      {
+        "category": "Document",
+        "path": "data/v2/green-ronin/tdcs/Document.json",
+        "sha": "a6341c671ed7bbf568e7892d74483125be91df47",
+        "bytes": 783
+      },
+      {
+        "category": "Feat",
+        "path": "data/v2/green-ronin/tdcs/Feat.json",
+        "sha": "795b1ebf2aacdb2ee2ceba888318352fa3aebe6f",
+        "bytes": 357
+      },
+      {
+        "category": "FeatBenefit",
+        "path": "data/v2/green-ronin/tdcs/FeatBenefit.json",
+        "sha": "476de0863a6410e6130180b897e389533d7a1326",
+        "bytes": 513
+      }
+    ]
+  },
+  {
+    "id": "bfrd",
+    "title": "Black Flag SRD",
+    "author": "Open Design LLC d/b/a Kobold Press",
+    "publisher": "kobold-press",
+    "publication": "https://koboldpress.com/black-flag-reference-document/",
+    "gameSystem": "5e-2014",
+    "declaredLicenses": [
+      "cc-by-40"
+    ],
+    "files": [
+      {
+        "category": "CharacterClass",
+        "path": "data/v2/kobold-press/bfrd/CharacterClass.json",
+        "sha": "2755b3a0919a8671f5bc3e228a13e122b71ee722",
+        "bytes": 829
+      },
+      {
+        "category": "ClassFeature",
+        "path": "data/v2/kobold-press/bfrd/ClassFeature.json",
+        "sha": "34de86515e1db829b97369c75f96751255664341",
+        "bytes": 30364
+      },
+      {
+        "category": "ClassFeatureItem",
+        "path": "data/v2/kobold-press/bfrd/ClassFeatureItem.json",
+        "sha": "719f369c73c55104b92c437c247ed956e2d70664",
+        "bytes": 18231
+      },
+      {
+        "category": "Creature",
+        "path": "data/v2/kobold-press/bfrd/Creature.json",
+        "sha": "8ac1cbd2f55b3d5aa7013e871a22a4b0bd9b11a3",
+        "bytes": 938510
+      },
+      {
+        "category": "CreatureAction",
+        "path": "data/v2/kobold-press/bfrd/CreatureAction.json",
+        "sha": "5dea2d66f232b718b9bb76816cef2d3c5ec94289",
+        "bytes": 934808
+      },
+      {
+        "category": "CreatureActionAttack",
+        "path": "data/v2/kobold-press/bfrd/CreatureActionAttack.json",
+        "sha": "630fe558bb2667c642956c275ece08c33bd46369",
+        "bytes": 426956
+      },
+      {
+        "category": "CreatureTrait",
+        "path": "data/v2/kobold-press/bfrd/CreatureTrait.json",
+        "sha": "bff5a1897c0550033cf70fc5b78aaf9f4dcca047",
+        "bytes": 318188
+      },
+      {
+        "category": "Document",
+        "path": "data/v2/kobold-press/bfrd/Document.json",
+        "sha": "2404d494cb126a0d6a7c3d618668a2ff163e7c8b",
+        "bytes": 521
+      }
+    ]
+  },
+  {
+    "id": "ccdx",
+    "title": "Creature Codex",
+    "author": "Wolfgang Baur, Dan Dillon, Richard Green, James Haeck, Chris Harris, Jeremy Hochhalter, James Introcaso, Chris Lockey, Shawn Merwin, and Jon Sawatsky",
+    "publisher": "kobold-press",
+    "publication": "https://koboldpress.com/kpstore/product/creature-codex-for-5th-edition-dnd/",
+    "gameSystem": "5e-2014",
+    "declaredLicenses": [
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "Creature",
+        "path": "data/v2/kobold-press/ccdx/Creature.json",
+        "sha": "b7ef2ab6a735d3c3344134849ba3faeba73eeabe",
+        "bytes": 977326
+      },
+      {
+        "category": "CreatureAction",
+        "path": "data/v2/kobold-press/ccdx/CreatureAction.json",
+        "sha": "9b870d6afa62ccaae8e1b0255b697d5dc69827ff",
+        "bytes": 721687
+      },
+      {
+        "category": "CreatureActionAttack",
+        "path": "data/v2/kobold-press/ccdx/CreatureActionAttack.json",
+        "sha": "f8d201ac893905a3617337ccc00d3ccdaff1153c",
+        "bytes": 393747
+      },
+      {
+        "category": "CreatureTrait",
+        "path": "data/v2/kobold-press/ccdx/CreatureTrait.json",
+        "sha": "316eb04641e54107dad892b0f695d590966f8dae",
+        "bytes": 409375
+      },
+      {
+        "category": "Document",
+        "path": "data/v2/kobold-press/ccdx/Document.json",
+        "sha": "95775fa74f4b6245109f3e5503c626068467c815",
+        "bytes": 1629
+      }
+    ]
+  },
+  {
+    "id": "deepm",
+    "title": "Deep Magic for 5th Edition",
+    "author": "Dan Dillon, Chris Harris, and Jeff Lee",
+    "publisher": "kobold-press",
+    "publication": "https://koboldpress.com/kpstore/product/deep-magic-for-5th-edition-hardcover/",
+    "gameSystem": "5e-2014",
+    "declaredLicenses": [
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "Document",
+        "path": "data/v2/kobold-press/deepm/Document.json",
+        "sha": "a3d96e10808f73f11e97794d4d206bea01e411b9",
+        "bytes": 1843
+      },
+      {
+        "category": "Spell",
+        "path": "data/v2/kobold-press/deepm/Spell.json",
+        "sha": "a08f56b7e41addef2e6914855c14885e7c49b021",
+        "bytes": 854336
+      },
+      {
+        "category": "SpellCastingOption",
+        "path": "data/v2/kobold-press/deepm/SpellCastingOption.json",
+        "sha": "948a437a7f535166dfc0efc7ff7fecb7a780b2c0",
+        "bytes": 698833
+      }
+    ]
+  },
+  {
+    "id": "deepmx",
+    "title": "Deep Magic Extended",
+    "author": "Not sure.",
+    "publisher": "kobold-press",
+    "publication": "https://koboldpress.com/deepmagic",
+    "gameSystem": "5e-2014",
+    "declaredLicenses": [
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "Document",
+        "path": "data/v2/kobold-press/deepmx/Document.json",
+        "sha": "bd517a50d6cfd31ec510774844af6587cb119129",
+        "bytes": 436
+      },
+      {
+        "category": "Spell",
+        "path": "data/v2/kobold-press/deepmx/Spell.json",
+        "sha": "dd7d2b55b872e45484485ae768a020eec02ba342",
+        "bytes": 98456
+      },
+      {
+        "category": "SpellCastingOption",
+        "path": "data/v2/kobold-press/deepmx/SpellCastingOption.json",
+        "sha": "432ca7111635c34e64b8a7e41b49ed8bda739b81",
+        "bytes": 51081
+      }
+    ]
+  },
+  {
+    "id": "kp",
+    "title": "Kobold Press Compilation",
+    "author": "Various",
+    "publisher": "kobold-press",
+    "publication": "https://koboldpress.com/",
+    "gameSystem": "5e-2014",
+    "declaredLicenses": [
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "Document",
+        "path": "data/v2/kobold-press/kp/Document.json",
+        "sha": "4b27b9f7d45bb520156060e44d3462d58be93d6b",
+        "bytes": 458
+      },
+      {
+        "category": "Spell",
+        "path": "data/v2/kobold-press/kp/Spell.json",
+        "sha": "0a298ef82a476235a2c3b59435b6c451921b7c34",
+        "bytes": 53231
+      },
+      {
+        "category": "SpellCastingOption",
+        "path": "data/v2/kobold-press/kp/SpellCastingOption.json",
+        "sha": "ba655bb750c0bdf1316280bfd7eb48472b419825",
+        "bytes": 25211
+      }
+    ]
+  },
+  {
+    "id": "tob-2023",
+    "title": "Tome of Beasts 1 (2023 Edition)",
+    "author": "Dan Dillon, Chris Harris, Rodrigo Garcia Carmona, Wolfgang Baur",
+    "publisher": "kobold-press",
+    "publication": "https://koboldpress.com/kpstore/product/tome-of-beasts-1-2023-edition-hardcover/",
+    "gameSystem": "5e-2014",
+    "declaredLicenses": [
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "Creature",
+        "path": "data/v2/kobold-press/tob-2023/Creature.json",
+        "sha": "9e26b62bf10b2fd822c44556d01dbbaddfa1d6a2",
+        "bytes": 1131568
+      },
+      {
+        "category": "CreatureAction",
+        "path": "data/v2/kobold-press/tob-2023/CreatureAction.json",
+        "sha": "43d8635b97b8be2f24a2fb3d2b26ed52038c5e28",
+        "bytes": 1077758
+      },
+      {
+        "category": "CreatureActionAttack",
+        "path": "data/v2/kobold-press/tob-2023/CreatureActionAttack.json",
+        "sha": "162180d5c3d7c9770ee1a88f0b1a64e29ab223c7",
+        "bytes": 487626
+      },
+      {
+        "category": "CreatureTrait",
+        "path": "data/v2/kobold-press/tob-2023/CreatureTrait.json",
+        "sha": "be6f6078d879121fc0d273f50b01ca5fcfd7a931",
+        "bytes": 414684
+      },
+      {
+        "category": "Document",
+        "path": "data/v2/kobold-press/tob-2023/Document.json",
+        "sha": "ec872b6bfc5efe7588db9d66aad1e7181f50e41f",
+        "bytes": 1176
+      }
+    ]
+  },
+  {
+    "id": "tob",
+    "title": "Tome of Beasts",
+    "author": "Chris Harris, Dan Dillon, Rodrigo Garcia Carmona, and Wolfgang Baur",
+    "publisher": "kobold-press",
+    "publication": "https://koboldpress.com/tome-of-beasts/",
+    "gameSystem": "5e-2014",
+    "declaredLicenses": [
+      "ogl-10a"
+    ],
+    "files": [
+      {
+        "category": "Creature",
+        "path": "data/v2/kobold-press/tob/Creature.json",
+        "sha": "06deda1b4ea71a9b9c80104254fe19b3dbd51598",
+        "bytes": 1173783
+      },
+      {
+        "category": "CreatureAction",
+        "path": "data/v2/kobold-press/tob/CreatureAction.json",
+        "sha": "45cb77f50dcb601e6a90f6c0d0e623c9dc435d10",
+        "bytes": 832711
+      },
+      {
+        "category": "CreatureActionAttack",
+        "path": "data/v2/kobold-press/tob/CreatureActionAttack.json",
+        "sha": "3f7db52487c05d815571b3f763947c17b6a1b9aa",
+        "bytes": 428899
+      },
+      {
+        "category": "CreatureTrait",
+        "path": "data/v2/kobold-press/tob/CreatureTrait.json",
+        "sha": "94be3b585b741cfbc20b553d6d6a1048e6a8bea7",
+        "bytes": 464700
+      },
+      {
+        "category": "Document",
+        "path": "data/v2/kobold-press/tob/Document.json",
+        "sha": "ac0d9f2f6e98e3bbf76f9a13c33da43896b69b05",
+        "bytes": 718
+      },
+      {
+        "category": "Environment",
+        "path": "data/v2/kobold-press/tob/Environment.json",
+        "sha": "1ae2f066645ee18af537c957f6883a1822ebefd3",
+        "bytes": 226
+      },
+      {
+        "category": "Language",
+        "path": "data/v2/kobold-press/tob/Language.json",
+        "sha": "776d5f5d71d78fdb2626ba3f03c252239d2baf81",
+        "bytes": 279
+      }
+    ]
+  }
+]
