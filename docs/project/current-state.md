@@ -259,3 +259,5 @@ PR #107 head f8089930f81fae1bbc649326013e84b7d96ed2ca, CI 46736127243 success, m
 Creator browser model: blank local choices, selected catalog profile, canonical draft adapter, score method validation, explicit server preview and exact immutable confirmation retry. No optimistic game state. Node unit tests added; visible UI follows within group. CI pending.
 
 Creator first live screen /creator, same theme/locale, separate three-region v3 layout, empty draft and pinned catalog choices, origin groups/ASI, class, skills/abilities, wizard quotas from real preview, Magic Initiate and supported money choices, optional personal text and queued photos. Atomic character confirm then independent media upload; pending exact retry, no fake sheet. Redirect to existing Classic by query ID; main layout unchanged. CI #255 backend green; UI checks pending.
+
+Creator model CI #256 green. Added browser creation regression both editions/classes, note and portrait persistence and unchanged Classic layout. Creator media queue advances on acknowledged write even when refresh fails; no overwrite of occupied slot. Final CI pending.

@@ -5,15 +5,15 @@ import {STATS,ARRAY,POINTS,pointCost,blankCreator,selectedOrigins,selectedClass,
 import {createMediaController,MAX_IMAGE_BYTES} from "./media-controller.mjs";
 const $=id=>document.getElementById(id);
 let storage;try{storage=localStorage;}catch{}
-let loc,owner="",session=createCreatorSession({fetcher:fetch.bind(window)}),step=0,error=null,wizard=null,bookLimit=0,working=false,epoch=0;
+let loc,owner="",session=createCreatorSession({fetcher:fetch.bind(window)}),step=0,error=null,wizard=null,bookLimit=0,working=false,dispatching=false,leaving=false,epoch=0;
 const photos={portrait:[],biography:[],appearance:[],notes:[]};
-let media=createMediaController({fetcher:fetch.bind(window)}),uploadIndex=0,uploadQueue=null,uploadBlocked=false;
+let media=createMediaController({fetcher:fetch.bind(window)}),uploadIndex=0,uploadQueue=null;
 const t=(key,args)=>loc.t(key,args), list=v=>Array.isArray(v)?v:[];
 const n=(tag,text="",cls="")=>{const e=document.createElement(tag);e.className=cls;if(text!=="")e.textContent=String(text);return e;};
 const a=(p,...xs)=>{p.append(...xs);return p;}, row=(...xs)=>a(n("div","","row"),...xs), label=(text,e)=>a(n("label","","field"),n("span",text),e);
 const panel=(title,...xs)=>a(n("section","","panel creator-form"),n("h2",title),...xs);
 const d=()=>session.state.draft,c=()=>session.state.catalog;
-const blocked=()=>working||session.state.busy||!!session.state.pending||!!session.state.created;
+const blocked=()=>dispatching||working||session.state.busy||!!session.state.pending||!!session.state.created;
 const localized=(cat,ver,kind,id,fallback=id)=>id&&c()?loc.content(c().profile,cat,ver,kind,id,"name",fallback):"";
 const term=(kind,id,fallback=id)=>localized("hb-sheet-terms","v1",kind,id,fallback);
 const className=id=>localized("srd-progression","v1","class",id);
@@ -23,14 +23,20 @@ const spellChoices=(klass,level,origin=false)=>list(origin?c().originSpells:c().
 const stages=["creator.rules","creator.identity","builder.class","creator.scores","creator.options","creator.personal","creator.review"];
 function b(text,fn,disabled=false,selected=false){const e=n("button",text);e.type="button";e.disabled=disabled;e.setAttribute("aria-pressed",String(selected));e.onclick=()=>run(fn);return e;}
 function errorText(e){const key=e?.code||"service_unavailable";return t(key.startsWith("auth.")?key:["pending","busy","stale"].includes(key)?"ui."+key:"error."+key,{revision:e?.revision||"?"});}
-async function run(fn){error=null;try{await fn();}catch(e){error=e;}render();}
+async function run(fn){
+  if(dispatching)return;
+  dispatching=true;error=null;
+  try{const result=fn();if(result&&typeof result.then==="function"){render();await result;}}
+  catch(e){error=e;}
+  finally{dispatching=false;render();}
+}
 async function assertOwner(){const me=await request(fetch,"/auth/me");if(!owner||me.id!==owner){revoke();throw new APIError("auth.required",401);}}
 function edit(fn){session.change(fn);}
 function refresh(){const summary=summaryPanel();for(const e of document.querySelectorAll(".creator-summary-body"))e.replaceChildren(summary.cloneNode(true));const next=$("creator-next");if(next)next.disabled=blocked()||!stageValid(step);}
 function input(title,value,onInput,type="text"){const e=n("input");e.type=type;e.value=value;e.disabled=blocked();e.oninput=()=>{try{edit(x=>onInput(x,e.value));refresh();}catch(err){error=err;}};return label(title,e);}
 function select(title,value,options,fn){const e=n("select");e.disabled=blocked();for(const [id,text] of [["",t("creator.choose")],...options]){const o=n("option",text);o.value=id;e.append(o);}e.value=value;e.onchange=()=>run(()=>edit(x=>fn(x,e.value)));return label(title,e);}
-function cards(title,items,value,fn){const g=n("div","","creator-options");for(const [id,text,desc] of items){const button=b("",()=>fn(id),blocked(),value===id);button.append(n("strong",text));if(desc)button.append(n("small",desc));g.append(button);}return a(n("div","","stack"),n("h3",title),g);}
-function checks(title,items,selected,limit,fn){const g=n("div","","creator-choice-list");g.append(n("h3",title+" · "+selected.length+"/"+limit));for(const [id,text] of items){const box=n("input");box.type="checkbox";box.checked=selected.includes(id);box.disabled=blocked()||(!box.checked&&selected.length>=limit);box.onchange=()=>run(()=>edit(x=>fn(x,box.checked?[...selected,id]:selected.filter(v=>v!==id))));g.append(a(n("label"),box,n("span",text)));}return g;}
+function cards(title,items,value,fn){const g=n("div","","creator-options");for(const [id,text,desc] of items){const button=b("",()=>fn(id),blocked(),value===id);button.dataset.choice=id;button.append(n("strong",text));if(desc)button.append(n("small",desc));g.append(button);}return a(n("div","","stack"),n("h3",title),g);}
+function checks(title,items,selected,limit,fn){const g=n("div","","creator-choice-list");g.append(n("h3",title+" · "+selected.length+"/"+limit));for(const [id,text] of items){const box=n("input");box.type="checkbox";box.value=id;box.checked=selected.includes(id);box.disabled=blocked()||(!box.checked&&selected.length>=limit);box.onchange=()=>run(()=>edit(x=>fn(x,box.checked?[...selected,id]:selected.filter(v=>v!==id))));g.append(a(n("label"),box,n("span",text)));}return g;}
 function resetClass(x){Object.assign(x,{skills:[],style:"",mastery:[],cantrips:[],book:[],prepared:[],equipment:"",goldFaces:""});wizard=null;}
 function selectOrigin(key,id){edit(x=>{x[key]=id;if(key==="species")x.variant="";x.originChoices={};x.asi={};x.skills=[];x.initiateAbility="";x.initiateCantrips=[];x.initiateSpell="";wizard=null;});}
 function stageValid(i){
@@ -40,7 +46,7 @@ function stageValid(i){
   if(i===3)return coreValid(c(),d())&&d().skills.length===selectedClass(c(),d()).skillCount&&(d().edition!=="2024"||d().languages.length===2);
   return i===4||i===5;
 }
-async function go(i){if(blocked()||i<0||i>=stages.length)return;if(i>step&&!Array.from({length:i},(_,j)=>j).every(stageValid))return;step=i;if(step===4&&d().classID==="wizard"){await assertOwner();const v=await session.preview();wizard=v.wizard;bookLimit=d().book.length+Number(list(wizard?.missing).find(x=>(x.Kind||x.kind)==="spellbook")?.Count??0);if(!bookLimit)bookLimit=d().book.length;}if(step===6){await assertOwner();await session.preview();}}
+async function go(i){if(i<0||i>=stages.length)return;if(i>step&&!Array.from({length:i},(_,j)=>j).every(stageValid))return;step=i;if(step===4&&d().classID==="wizard"){await assertOwner();const v=await session.preview();wizard=v.wizard;bookLimit=d().book.length+Number(list(wizard?.missing).find(x=>(x.Kind||x.kind)==="spellbook")?.Count??0);if(!bookLimit)bookLimit=d().book.length;}if(step===6){await assertOwner();await session.preview();}}
 function summaryPanel(){const p=n("div","","stack");let count=0;function line(title,v){if(v===""||v==null||Array.isArray(v)&&!v.length)return;p.append(a(n("div","","creator-line"),n("small",title),n("strong",Array.isArray(v)?v.join(", "):v)));count++;}
   line(t("creator.rules"),d().edition?"D&D 5e · "+d().edition:"");line(t("builder.name"),d().name.trim());
   for(const o of selectedOrigins(c(),d()))line(t("builder."+o.kind),originName(o));
@@ -51,7 +57,7 @@ function summaryPanel(){const p=n("div","","stack");let count=0;function line(ti
 }
 function createSilhouette(){const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 160 210");s.setAttribute("aria-hidden","true");for(const [tag,attrs] of [["circle",{cx:80,cy:48,r:30}],["path",{d:"M36 110Q80 82 124 110L146 199H14Z"}]]){const e=document.createElementNS(s.namespaceURI,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));e.setAttribute("fill","currentColor");e.setAttribute("opacity",".45");s.append(e);}return s;}
 function acceptFiles(section,files){let max=section==="portrait"?1:4;for(const f of files){if(f.size<1||f.size>MAX_IMAGE_BYTES||!["image/png","image/jpeg"].includes(f.type)){error=new APIError("invalid_request",400);continue;}if(section==="portrait"&&photos.portrait.length){URL.revokeObjectURL(photos.portrait[0].url);photos.portrait=[];}if(photos[section].length>=max)break;photos[section].push({file:f,url:URL.createObjectURL(f)});}}
-function uploader(section){const f=n("input");f.type="file";f.accept="image/png,image/jpeg";f.multiple=section!=="portrait";f.disabled=blocked()||section!=="portrait"&&photos[section].length>=4;f.onchange=()=>{acceptFiles(section,f.files);render();};return label(t("creator.add_images"),f);}
+function uploader(section){const f=n("input");f.type="file";f.dataset.section=section;f.accept="image/png,image/jpeg";f.multiple=section!=="portrait";f.disabled=blocked()||section!=="portrait"&&photos[section].length>=4;f.onchange=()=>{acceptFiles(section,f.files);render();};return label(t("creator.add_images"),f);}
 function removePhoto(section,index){URL.revokeObjectURL(photos[section][index].url);photos[section].splice(index,1);}
 function image(section,entry,index){const img=n("img");img.src=entry.url;img.alt=t("creator.image",{count:index+1});const remove=b("×",()=>removePhoto(section,index),blocked());remove.setAttribute("aria-label",t("creator.remove_image",{count:index+1}));return a(n("div","","creator-image"),img,remove);}
 function figure(){const p=panel(t("creator.appearance"));p.classList.add("creator-figure");const frame=n("div","","creator-silhouette");if(photos.portrait.length){const img=n("img");img.src=photos.portrait[0].url;img.alt=t("creator.appearance");frame.append(img);}else frame.append(createSilhouette());p.append(frame,uploader("portrait"));if(photos.portrait.length)p.append(b(t("ui.remove_portrait"),()=>removePhoto("portrait",0),blocked()));return p;}
@@ -70,22 +76,22 @@ function identity(){
 }
 function stats(){
   const p=n("div","","stack");
-  p.append(cards(t("creator.score_method"),["manual","array","points","roll"].map(x=>[x,t("creator.method_"+x),""]),d().method,id=>edit(x=>{x.method=id;x.scores=Object.fromEntries(STATS.map(k=>[k,""]));wizard=null;})));
+  p.append(cards(t("creator.score_method"),["manual","array","points","roll"].map(x=>[x,t("creator.method_"+x),""]),d().method,id=>edit(x=>{x.method=id;x.scores=Object.fromEntries(STATS.map(k=>[k,""]));x.prepared=[];wizard=null;})));
   if(d().method==="points")p.append(n("p",t("creator.point_budget",{value:pointCost(d())})));
   if(d().method==="roll")p.append(n("p",t("creator.roll_hint"),"muted"));
   if(d().method){
     const grid=n("div","","creator-stat-grid"),fixed=fixedSkills(c(),d()),klass=selectedClass(c(),d());
     for(const k of STATS){let field;
-      if(d().method==="array"||d().method==="points"){const nums=d().method==="array"?ARRAY:Object.keys(POINTS).map(Number);field=select(term("ability",k),String(d().scores[k]),nums.filter(v=>d().method!=="array"||!STATS.some(other=>other!==k&&Number(d().scores[other])===v)).map(v=>[String(v),String(v)]),(x,v)=>{x.scores[k]=v;wizard=null;});}
-      else field=input(term("ability",k),d().scores[k],(x,v)=>{x.scores[k]=v;wizard=null;},"number");
+      if(d().method==="array"||d().method==="points"){const nums=d().method==="array"?ARRAY:Object.keys(POINTS).map(Number);field=select(term("ability",k),String(d().scores[k]),nums.filter(v=>d().method!=="array"||!STATS.some(other=>other!==k&&Number(d().scores[other])===v)).map(v=>[String(v),String(v)]),(x,v)=>{x.scores[k]=v;x.prepared=[];wizard=null;});}
+      else field=input(term("ability",k),d().scores[k],(x,v)=>{x.scores[k]=v;x.prepared=[];wizard=null;},"number");
       const card=a(n("section","","creator-stat"),field);
-      for(const skill of c().skills.filter(s=>s.stat===k)){const check=n("input"),given=fixed.includes(skill.id);check.type="checkbox";check.checked=given||d().skills.includes(skill.id);check.disabled=blocked()||given||!klass.skills.includes(skill.id)||(!check.checked&&d().skills.length>=klass.skillCount);check.onchange=()=>run(()=>edit(x=>x.skills=check.checked?[...x.skills,skill.id]:x.skills.filter(v=>v!==skill.id)));card.append(a(n("label","","creator-choice-list"),row(check,n("span",term("skill",skill.id)+(given?" · "+t("builder.background"):"")))));}
+      for(const skill of c().skills.filter(s=>s.stat===k)){const check=n("input"),given=fixed.includes(skill.id);check.type="checkbox";check.value=skill.id;check.checked=given||d().skills.includes(skill.id);check.disabled=blocked()||given||!klass.skills.includes(skill.id)||(!check.checked&&d().skills.length>=klass.skillCount);check.onchange=()=>run(()=>edit(x=>x.skills=check.checked?[...x.skills,skill.id]:x.skills.filter(v=>v!==skill.id)));card.append(a(n("label","","creator-choice-list"),row(check,n("span",term("skill",skill.id)+(given?" · "+t("builder.background"):"")))));}
       grid.append(card);
     }
     p.append(n("h3",t("sheet.skills")+" · "+d().skills.length+"/"+klass.skillCount),grid);
   }
   const allowed=list(c().origins.find(o=>o.id===d().background)?.allowedAsi);
-  if(allowed.length){p.append(n("h3",t("creator.origin_asi")));for(const k of allowed)p.append(select(term("ability",k),String(d().asi[k]??""),[["1","+1"],["2","+2"]],(x,v)=>{x.asi[k]=v;wizard=null;}));}
+  if(allowed.length){p.append(n("h3",t("creator.origin_asi")));for(const k of allowed)p.append(select(term("ability",k),String(d().asi[k]??""),[["1","+1"],["2","+2"]],(x,v)=>{x.asi[k]=v;x.prepared=[];wizard=null;}));}
   if(d().edition==="2024")p.append(checks(t("ui.language_group"),list(c().languages).map(id=>[id,term("language",id)]),d().languages,2,(x,v)=>x.languages=v));
   return p;
 }
@@ -118,32 +124,35 @@ async function uploadAll(){
   const sheet=session.state.created;if(!sheet)return;
   if(!uploadQueue)uploadQueue=Object.entries(photos).flatMap(([section,entries])=>entries.map((entry,position)=>({section,position,...entry})));
   if(!uploadQueue.length){openSheet();return;}
-  working=true;const e=epoch;try{
-    await assertOwner();
-    if(media.state.pending){await media.retry();if(e!==epoch)return;uploadIndex++;}
-    if(media.state.id!==sheet.id||media.state.stale||!media.state.manifest)await media.load(sheet.id);
+  working=true;const e=epoch,activeMedia=media;try{
+    await assertOwner();if(e!==epoch)return;
+    if(activeMedia.state.pending){
+      try{await activeMedia.retry();}catch(err){if(e===epoch&&activeMedia.state.lastReceipt)uploadIndex++;throw err;}
+      if(e!==epoch)return;uploadIndex++;
+    }
+    if(activeMedia.state.id!==sheet.id||activeMedia.state.stale||!activeMedia.state.manifest)await activeMedia.load(sheet.id);
     for(;uploadIndex<uploadQueue.length;uploadIndex++){
       if(e!==epoch)return;
       const item=uploadQueue[uploadIndex];
       // Never replace a slot that another tab has filled after creation.
-      if(media.state.manifest.assets.some(a=>a.section===item.section&&a.position===item.position))throw new APIError("stale");
-      await media.put(item.section,item.position,item.file);
+      if(activeMedia.state.manifest.assets.some(a=>a.section===item.section&&a.position===item.position))throw new APIError("stale");
+      try{await activeMedia.put(item.section,item.position,item.file);}catch(err){if(e===epoch&&activeMedia.state.lastReceipt?.section===item.section&&activeMedia.state.lastReceipt?.position===item.position)uploadIndex++;throw err;}
     }
-    openSheet();
-  }catch(err){uploadBlocked=true;throw err;}finally{working=false;}
+    if(e===epoch)openSheet();
+  }finally{working=false;}
 }
-function openSheet(){const id=session.state.created.id;for(const section of Object.keys(photos))for(const e of photos[section])URL.revokeObjectURL(e.url);location.assign("/?character="+encodeURIComponent(id));}
+function openSheet(){leaving=true;const id=session.state.created.id;for(const section of Object.keys(photos))for(const e of photos[section])URL.revokeObjectURL(e.url);location.assign("/?character="+encodeURIComponent(id));}
 function finished(){const p=panel(t("creator.created"),n("p",t("creator.photos_pending",{count:Math.max(0,(uploadQueue?.length??0)-uploadIndex)})));
-  p.append(b(t("app.retry"),uploadAll,working||media.state.busy));
-  if(!media.state.pending&&!working)p.append(b(t("creator.open_without_photos"),openSheet,false));return p;}
+  p.append(b(t("app.retry"),uploadAll,dispatching||working||media.state.busy));
+  if(!media.state.pending&&!working&&!dispatching)p.append(b(t("creator.open_without_photos"),openSheet,false));return p;}
 function render(){
   if(!loc)return;document.documentElement.lang=loc.locale;for(const e of document.querySelectorAll("[data-i18n]"))e.textContent=t(e.dataset.i18n);$("creator-language").value=loc.locale;
-  $("leave").disabled=working||session.state.busy||!!session.state.pending||!!media.state.pending;
+  $("leave").disabled=dispatching||working||session.state.busy||!!session.state.pending||!!media.state.pending;
   $("creator-feedback").textContent=error?errorText(error):working||session.state.busy?t("ui.busy"):session.state.pending?t("ui.pending"):"";
-  const root=$("creator-root");root.replaceChildren();root.className="creator-root";
+  const root=$("creator-root");root.replaceChildren();root.className="creator-root";root.dataset.step=String(step);
   if(!owner){root.append(n("p",t("ui.no_owner")));return;}
   if(session.state.created){root.append(finished());return;}
-  if(session.state.pending){root.append(panel(t("ui.pending"),b(t("ui.retry_operation"),async()=>{await assertOwner();await session.retry();await uploadAll();},session.state.busy)));return;}
+  if(session.state.pending){root.append(panel(t("ui.pending"),b(t("ui.retry_operation"),async()=>{await assertOwner();await session.retry();await uploadAll();},dispatching||session.state.busy)));return;}
   const nav=n("nav","","creator-steps");stages.forEach((key,i)=>nav.append(b(t(key),()=>go(i),blocked()||i>step&&!Array.from({length:i},(_,j)=>j).every(stageValid),step===i)));
   const body=[rules,identity,()=>cards(t("builder.class"),c().classes.map(k=>[k.id,className(k.id),"d"+k.hitDie]),d().classID,id=>edit(x=>{x.classID=id;resetClass(x);})),stats,classOptions,personal,review][step]();
   const back=b(t("app.back"),()=>go(step-1),blocked()||step===0),next=b(t("creator.next"),()=>go(step+1),blocked()||!stageValid(step)||step===6);next.id="creator-next";next.className="primary";
@@ -155,7 +164,7 @@ function render(){
 function revoke(){epoch++;owner="";for(const entries of Object.values(photos))for(const item of entries)URL.revokeObjectURL(item.url);for(const key of Object.keys(photos))photos[key]=[];session=createCreatorSession({fetcher:fetch.bind(window)});media=createMediaController({fetcher:fetch.bind(window)});step=0;wizard=null;uploadQueue=null;uploadIndex=0;render();}
 $("leave").onclick=()=>{if(!$("leave").disabled)location.assign("/");};
 $("creator-language").onchange=()=>{loc.setLocale($("creator-language").value);render();};
-window.addEventListener("beforeunload",e=>{if(session.state.pending||media.state.pending||session.state.created&&uploadQueue&&uploadIndex<uploadQueue.length){e.preventDefault();e.returnValue="";}});
+window.addEventListener("beforeunload",e=>{if(!leaving&&(session.state.pending||media.state.pending||session.state.created&&uploadQueue&&uploadIndex<uploadQueue.length)){e.preventDefault();e.returnValue="";}});
 window.addEventListener("storage",e=>{if(e.key==="hb.media.session-change.v1")revoke();});
 let channel;try{channel=new BroadcastChannel("hb.media.session-change.v1");channel.onmessage=revoke;}catch{}
 document.addEventListener("visibilitychange",()=>{if(owner&&document.visibilityState==="visible")assertOwner().catch(()=>{});});
