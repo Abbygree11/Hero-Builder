@@ -136,6 +136,7 @@
     "creator.skill_unavailable": "Не входит в список класса",
     "creator.source": "Источник контента",
     "creator.source_all": "Все источники",
+    "creator.source_core": "Классические правила D&D",
     "creator.source_empty": "В этом источнике нет поддерживаемых вариантов.",
     "creator.source_selection_retained": "Предыдущий выбор сохранён, хотя он не попадает под текущий фильтр.",
     "creator.spell_ability": "Заклинательная характеристика",

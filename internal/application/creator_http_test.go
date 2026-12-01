@@ -29,7 +29,7 @@ func testCreator(t *testing.T, store Store) {
 		if edition == ruleset.DnD2024 {
 			wantSource = "srd-5-2-1"
 		}
-		if len(catalog.Sources) != 1 || catalog.Sources[0].ID != wantSource || catalog.Sources[0].License != "CC-BY-4.0" {
+		if len(catalog.Sources) != 1 || catalog.Sources[0].ID != wantSource || catalog.Sources[0].Group != "core" || catalog.Sources[0].License != "CC-BY-4.0" {
 			t.Fatal("source metadata", catalog.Sources)
 		}
 		for _, o := range catalog.Origins {
