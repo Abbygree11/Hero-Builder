@@ -42,10 +42,12 @@ func AdvanceStarterSession(in Input, d OriginDraft, actual progression.Selection
 		return StarterAdvancement{}, fmt.Errorf("starter advancement does not resolve exhaustion")
 	}
 	next := actual
+	next.MasteryChanges = slices.Clone(actual.MasteryChanges)
 	next.Steps = slices.Clone(actual.Steps)
 	next.Steps = append(next.Steps, step)
 	for i := range next.Steps {
 		next.Steps[i].ASI = slices.Clone(next.Steps[i].ASI)
+		next.Steps[i].WeaponMastery = slices.Clone(next.Steps[i].WeaponMastery)
 	}
 	after, err := InitialStarterSession(in, d, next)
 	if err != nil {

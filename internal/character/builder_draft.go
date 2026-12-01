@@ -34,11 +34,12 @@ type BuilderDraft struct {
 }
 
 type BuilderProgression struct {
-	Profile         ruleset.Ref    `json:"profile"`
-	CatalogID       string         `json:"catalogId"`
-	Version         string         `json:"version"`
-	AllowMulticlass bool           `json:"allowMulticlass"`
-	Steps           []BuilderLevel `json:"steps"`
+	Profile         ruleset.Ref                 `json:"profile"`
+	CatalogID       string                      `json:"catalogId"`
+	Version         string                      `json:"version"`
+	AllowMulticlass bool                        `json:"allowMulticlass"`
+	Steps           []BuilderLevel              `json:"steps"`
+	MasteryChanges  []progression.MasteryChange `json:"masteryChanges,omitempty"`
 }
 
 type BuilderLevel struct {
@@ -66,6 +67,7 @@ func (p BuilderProgression) selection() progression.Selection {
 		Version:         p.Version,
 		AllowMulticlass: p.AllowMulticlass,
 		Steps:           make([]progression.Step, len(p.Steps)),
+		MasteryChanges:  slices.Clone(p.MasteryChanges),
 	}
 	for i, v := range p.Steps {
 		step := progression.Step{ClassID: v.ClassID, SubclassID: v.SubclassID, HPMode: v.HPMode, HPRaw: v.HPRaw, FeatID: v.FeatID, Scholar: v.Scholar, FightingStyle: v.FightingStyle, ReplaceFightingStyle: v.ReplaceFightingStyle, WeaponMastery: slices.Clone(v.WeaponMastery)}
