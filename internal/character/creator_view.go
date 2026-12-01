@@ -146,7 +146,7 @@ func coreCreatorSource(profile ruleset.Ref, c origin.Catalog) CreatorSource {
 }
 
 func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
-	out := CreatorCatalog{Version: 1, Profile: profile, Coverage: "starter_partial", OriginVersion: "v1", WizardSpellVersion: "v2"}
+	out := CreatorCatalog{Version: 1, Profile: profile, Coverage: "starter_partial", OriginVersion: "v1", WizardSpellVersion: "v4"}
 	if profile.Edition == ruleset.DnD2024 {
 		out.OriginVersion = "v2"
 	}
