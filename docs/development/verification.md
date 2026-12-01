@@ -453,3 +453,4 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 ## 2026-12-01 — применение боевых эффектов
 - PR #80: head 444280e8a7bf06e136a6cb51912b819b2e474eec, [Go CI 46636305743](https://github.com/Abbygree11/Hero-Builder/actions/runs/46636305743) completed/success; merge c3170433ceb7b9dd57d8ccc669fa40f0f9e2880f.
 - Первый коммит: typed mitigation, life damage and zero HP policy, regression tests. Общий CI ожидается; локальные test/vet не запускались.
+- Второй коммит: shared lifecycle-based timed mastery, source-scoped refresh/expiry, Slow nonstacking, Sap/Vex factors/consumption, tests for invalid and out-of-order state. Общий CI ожидается.
