@@ -31,6 +31,13 @@ export function abilityTotal(catalog,d,stat){
   const base=d.scores[stat];if(base===""||base==null)return null;
   try{return integer(base,1,30)+abilitySources(catalog,d,stat).reduce((n,x)=>n+x.amount,0);}catch{return null;}
 }
+export function filterBySource(items,sourceID="",world=""){
+  return list(items).filter(item=>(!sourceID||item.sourceId===sourceID)&&(!world||item.world===world));
+}
+export function catalogSources(catalog,items){
+  const ids=new Set(list(items).map(item=>item.sourceId));
+  return list(catalog?.sources).filter(source=>ids.has(source.id));
+}
 export function creatorStages(catalog,d){
   return ["creator.rules","builder.species",...(catalog?.origins.some(o=>o.kind==="variant"&&o.parent===d.species)?["builder.variant"]:[]),"builder.background","builder.class","creator.scores","creator.personal","creator.review"];
 }

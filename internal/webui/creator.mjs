@@ -1,7 +1,7 @@
 import {createLocalizer,loadBundles} from "/api/i18n/v1/client.mjs";
 import {paletteFor,readTheme} from "./theme.mjs";
 import {request,APIError,integer} from "./controller.mjs";
-import {STATS,ARRAY,POINTS,pointCost,blankCreator,selectedOrigins,selectedClass,fixedSkills,originGrants,abilitySources,abilityTotal,creatorStages,wizardLimits,magicList,originValid,coreValid,createCreatorSession} from "./creator-model.mjs";
+import {STATS,ARRAY,POINTS,pointCost,blankCreator,selectedOrigins,selectedClass,fixedSkills,originGrants,abilitySources,abilityTotal,creatorStages,filterBySource,catalogSources,wizardLimits,magicList,originValid,coreValid,createCreatorSession} from "./creator-model.mjs";
 import {createMediaController,MAX_IMAGE_BYTES} from "./media-controller.mjs";
 const $=id=>document.getElementById(id);
 let storage;try{storage=localStorage;}catch{}
@@ -22,6 +22,7 @@ const spellName=(s,origin=false)=>localized("srd-spells",origin?"v3":c().wizardS
 const spellChoices=(klass,level,origin=false)=>list(origin?c().originSpells:c().spells).filter(s=>s.level===level&&s.classes.includes(klass));
 const stages=()=>creatorStages(c(),d());
 let scrollStage=false;
+const sourceFilters=new Map();
 function b(text,fn,disabled=false,selected=false){const e=n("button",text);e.type="button";e.disabled=disabled;e.setAttribute("aria-pressed",String(selected));e.onclick=()=>run(fn);return e;}
 function errorText(e){const key=e?.code||"service_unavailable";return t(key.startsWith("auth.")?key:["pending","busy","stale"].includes(key)?"ui."+key:"error."+key,{revision:e?.revision||"?"});}
 async function run(fn){
@@ -36,6 +37,22 @@ function edit(fn){session.change(fn);}
 function refresh(){updateStats();const summary=summaryPanel();for(const e of document.querySelectorAll(".creator-summary-body"))e.replaceChildren(summary.cloneNode(true));const next=$("creator-next");if(next)next.disabled=blocked()||!stageValid(step);}
 function input(title,value,onInput,type="text"){const e=n("input");e.type=type;e.value=value;e.disabled=blocked();e.oninput=()=>{try{edit(x=>onInput(x,e.value));refresh();}catch(err){error=err;}};return label(title,e);}
 function select(title,value,options,fn){const e=n("select");e.disabled=blocked();for(const [id,text] of [["",t("creator.choose")],...options]){const o=n("option",text);o.value=id;e.append(o);}e.value=value;e.onchange=()=>run(()=>edit(x=>fn(x,e.value)));return label(title,e);}
+function sourcePicker(parent,key,items,selectedID){
+  const sources=catalogSources(c(),items);
+  const old=sourceFilters.get(key)||"";
+  const current=sources.some(s=>s.id===old)?old:"";
+  const picker=n("select");picker.disabled=blocked();picker.setAttribute("aria-label",t("creator.source"));
+  for(const [id,title] of [["",t("creator.source_all")],...sources.map(s=>[s.id,s.name])]){
+    const option=n("option",title);option.value=id;picker.append(option);
+  }
+  picker.value=current;picker.onchange=()=>run(()=>sourceFilters.set(key,picker.value));
+  parent.append(label(t("creator.source"),picker));
+  const visible=filterBySource(items,current);
+  if(!visible.length)parent.append(n("p",t("creator.source_empty"),"muted"));
+  if(selectedID&&!visible.some(o=>o.id===selectedID))parent.append(n("p",t("creator.source_selection_retained"),"muted"));
+  return visible;
+}
+function sourceName(item){return list(c()?.sources).find(s=>s.id===item.sourceId)?.name||"";}
 function cards(title,items,value,fn){const g=n("div","","creator-options");for(const [id,text,desc] of items){const button=b("",()=>fn(id),blocked(),value===id);button.dataset.choice=id;button.append(n("strong",text));if(desc)button.append(n("small",desc));g.append(button);}return a(n("div","","stack"),n("h3",title),g);}
 function checks(title,items,selected,limit,fn){const g=n("div","","creator-choice-list");g.append(n("h3",title+" · "+selected.length+"/"+limit));for(const [id,text] of items){const box=n("input");box.type="checkbox";box.value=id;box.checked=selected.includes(id);box.disabled=blocked()||(!box.checked&&selected.length>=limit);box.onchange=()=>run(()=>edit(x=>fn(x,box.checked?[...selected,id]:selected.filter(v=>v!==id))));g.append(a(n("label"),box,n("span",text)));}return g;}
 function resetClass(x){Object.assign(x,{skills:[],style:"",mastery:[],cantrips:[],book:[],prepared:[],equipment:"",goldFaces:""});wizard=null;}
@@ -77,13 +94,14 @@ function uploader(section){const f=n("input");f.type="file";f.dataset.section=se
 function removePhoto(section,index){URL.revokeObjectURL(photos[section][index].url);photos[section].splice(index,1);}
 function image(section,entry,index){const img=n("img");img.src=entry.url;img.alt=t("creator.image",{count:index+1});const remove=b("×",()=>removePhoto(section,index),blocked());remove.setAttribute("aria-label",t("creator.remove_image",{count:index+1}));return a(n("div","","creator-image"),img,remove);}
 function figure(){const p=panel(t("creator.appearance"));p.classList.add("creator-figure");const frame=n("div","","creator-silhouette");if(photos.portrait.length){const img=n("img");img.src=photos.portrait[0].url;img.alt=t("creator.appearance");frame.append(img);}else frame.append(createSilhouette());p.append(frame,uploader("portrait"));if(photos.portrait.length)p.append(b(t("ui.remove_portrait"),()=>removePhoto("portrait",0),blocked()));return p;}
-function rules(){return cards(t("creator.rules"),["2014","2024"].map(e=>[e,"D&D 5e · "+e,t("creator.rules_hint")]),d().edition,async e=>{await assertOwner();if(d().edition!==e){await session.chooseRules(e);wizard=null;}});}
+function rules(){return cards(t("creator.rules"),["2014","2024"].map(e=>[e,"D&D 5e · "+e,t("creator.rules_hint")]),d().edition,async e=>{await assertOwner();if(d().edition!==e){await session.chooseRules(e);wizard=null;sourceFilters.clear();}});}
 function originStage(kind){
   const p=n("div","","stack"),defs=c().origins;
   const key={species:"species",variant:"variant",background:"background"}[kind];
   const options=defs.filter(o=>o.kind===kind&&(kind!=="variant"||o.parent===d().species));
   if(kind==="species")p.append(input(t("builder.name"),d().name,(x,v)=>x.name=v));
-  p.append(cards(t("builder."+kind),options.map(o=>[o.id,originName(o),list(o.fixedAsi).map(x=>term("ability",x.stat)+" "+signed(x.amount)).concat(list(o.grants).map(grantTitle)).join(" · ")]),d()[key],id=>selectOrigin(key,id)));
+  const visible=sourcePicker(p,kind,options,d()[key]);
+  p.append(cards(t("builder."+kind),visible.map(o=>[o.id,originName(o),[sourceName(o),...list(o.fixedAsi).map(x=>term("ability",x.stat)+" "+signed(x.amount)).concat(list(o.grants).map(grantTitle))].flat().filter(Boolean).join(" · ")]),d()[key],id=>selectOrigin(key,id)));
   const o=options.find(o=>o.id===d()[key]);
   if(o){
     p.append(n("h3",t("creator.received")),...originGains(o));
@@ -154,7 +172,8 @@ function stats(){
 function spellPicks(title,key,options,limit,origin=false){return checks(title,options.map(s=>[s.id,spellName(s,origin)]),d()[key],limit,(x,v)=>{x[key]=v;if(key==="book")x.prepared=x.prepared.filter(id=>v.includes(id));});}
 function classOptions(){
   const p=n("div","","stack"),klass=selectedClass(c(),d());
-  p.append(cards(t("builder.class"),c().classes.map(k=>[k.id,className(k.id),"d"+k.hitDie]),d().classID,id=>edit(x=>{if(x.classID!==id){x.classID=id;resetClass(x);}})));
+  const visible=sourcePicker(p,"class",c().classes,d().classID);
+  p.append(cards(t("builder.class"),visible.map(k=>[k.id,className(k.id),["d"+k.hitDie,sourceName(k)].filter(Boolean).join(" · ")]),d().classID,id=>edit(x=>{if(x.classID!==id){x.classID=id;resetClass(x);}})));
   if(!klass)return p;
   p.append(n("h3",t("creator.received")),gainCard(t("sheet.hit_points"),"d"+klass.hitDie),...list(klass.features).map(id=>gainCard(localized("srd-progression","v1","feature",id),t("creator.first_level"))));
   if(list(klass.styles).length)p.append(gainCard(t("creator.style"),t("creator.choose")),cards(t("creator.style"),klass.styles.map(id=>[id,localized("srd-progression","v1","style",id),""]),d().style,id=>edit(x=>x.style=id)));
@@ -222,7 +241,7 @@ function render(){
   const mobile=a(n("details","","panel creator-mobile-summary"),n("summary",t("creator.draft")),a(n("div","","creator-summary-body"),summaryPanel()));
   root.append(nav,mobile,a(n("div","","creator-layout"),form,figure(),sum));updateStats();
 }
-function revoke(){epoch++;owner="";for(const entries of Object.values(photos))for(const item of entries)URL.revokeObjectURL(item.url);for(const key of Object.keys(photos))photos[key]=[];session=createCreatorSession({fetcher:fetch.bind(window)});media=createMediaController({fetcher:fetch.bind(window)});step=0;wizard=null;uploadQueue=null;uploadIndex=0;render();}
+function revoke(){epoch++;owner="";for(const entries of Object.values(photos))for(const item of entries)URL.revokeObjectURL(item.url);for(const key of Object.keys(photos))photos[key]=[];session=createCreatorSession({fetcher:fetch.bind(window)});media=createMediaController({fetcher:fetch.bind(window)});step=0;wizard=null;sourceFilters.clear();uploadQueue=null;uploadIndex=0;render();}
 $("leave").onclick=()=>{if(!$("leave").disabled)location.assign("/");};
 $("creator-language").onchange=()=>{loc.setLocale($("creator-language").value);render();};
 window.addEventListener("beforeunload",e=>{if(!leaving&&(session.state.pending||media.state.pending||session.state.created&&uploadQueue&&uploadIndex<uploadQueue.length)){e.preventDefault();e.returnValue="";}});
