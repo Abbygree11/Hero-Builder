@@ -92,3 +92,43 @@ func PreviewMagicInitiate(a MagicInitiateAcquisition, classes []ClassLevel, slot
 	}
 	return views, nil
 }
+
+// MagicInitiateChange records one exchange at an actual character level.
+type MagicInitiateChange struct {
+	AtLevel int    `json:"atLevel"`
+	From    string `json:"from"`
+	To      string `json:"to"`
+}
+
+// ReplayMagicInitiate reconstructs the acquired spells without editing the
+// original choice. A replacement must stay within the same list and level.
+func ReplayMagicInitiate(profile ruleset.Ref, list string, initial MagicInitiateChoices, changes []MagicInitiateChange, level int) (MagicInitiateAcquisition, error) {
+	if level < 1 || level > 20 {
+		return MagicInitiateAcquisition{}, fmt.Errorf("invalid character level")
+	}
+	c := initial
+	c.Cantrips = slices.Clone(initial.Cantrips)
+	out, err := ResolveMagicInitiate(profile, list, c)
+	if err != nil {
+		return MagicInitiateAcquisition{}, err
+	}
+	previous := 1
+	for _, change := range changes {
+		if change.AtLevel <= previous || change.AtLevel > level || change.From == change.To {
+			return MagicInitiateAcquisition{}, fmt.Errorf("invalid magic initiate change history")
+		}
+		if change.From == c.Spell {
+			c.Spell = change.To
+		} else if i := slices.Index(c.Cantrips, change.From); i >= 0 {
+			c.Cantrips[i] = change.To
+		} else {
+			return MagicInitiateAcquisition{}, fmt.Errorf("magic initiate spell not acquired")
+		}
+		out, err = ResolveMagicInitiate(profile, list, c)
+		if err != nil {
+			return MagicInitiateAcquisition{}, err
+		}
+		previous = change.AtLevel
+	}
+	return out, nil
+}

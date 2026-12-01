@@ -12,7 +12,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 )
 
-func projectMagicInitiate(p *StarterChoicePreview, choices *magic.MagicInitiateChoices) error {
+func projectMagicInitiate(p *StarterChoicePreview, choices *magic.MagicInitiateChoices, changes []magic.MagicInitiateChange, level int) error {
 	list := ""
 	for _, e := range p.Starter.Preview.Origin.Entitlements {
 		if e.Grant.Kind != origin.Feat {
@@ -26,19 +26,22 @@ func projectMagicInitiate(p *StarterChoicePreview, choices *magic.MagicInitiateC
 		}
 	}
 	if list == "" {
-		if choices != nil {
+		if choices != nil || len(changes) != 0 {
 			return fmt.Errorf("magic initiate not granted")
 		}
 		return nil
 	}
 	p.MissingMagicInitiate = choices == nil
 	if choices == nil {
+		if len(changes) != 0 {
+			return fmt.Errorf("magic initiate changes require initial choices")
+		}
 		return nil
 	}
 	if p.Starter.Preview.Origin.CatalogVersion != "v2" {
 		return fmt.Errorf("magic initiate requires explicitly selected origin v2")
 	}
-	a, err := magic.ResolveMagicInitiate(p.Starter.Preview.Progression.Profile, list, *choices)
+	a, err := magic.ReplayMagicInitiate(p.Starter.Preview.Progression.Profile, list, *choices, changes, level)
 	if err != nil {
 		return err
 	}
