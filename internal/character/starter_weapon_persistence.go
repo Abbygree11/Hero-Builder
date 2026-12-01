@@ -60,11 +60,24 @@ type StarterAttackRecord struct {
 	Thrown       bool
 }
 
+// starterWeaponTarget treats an omitted target as unknown AC, not AC zero.
+// A supplied AC can be used without any persistent target identifier.
+func starterWeaponTarget(c StarterWeaponChange) WeaponTarget {
+	if c.TargetID == "" && c.Target == (WeaponTarget{}) {
+		return WeaponTarget{UnknownAC: true}
+	}
+	return c.Target
+}
+
+func validStarterTarget(actor, target string) bool {
+	return target == "" || (lifecycleID(target) && target != actor)
+}
+
 func validateStarterAttack(profile ruleset.Ref, actor string, r *StarterAttackRecord) error {
 	if r == nil {
 		return nil
 	}
-	if r.Version != 1 || r.TurnSequence < 1 || !lifecycleID(r.Input.ItemID) || !lifecycleID(r.Input.TargetID) || r.Input.TargetID == actor || !r.Input.Eligible {
+	if r.Version != 1 || r.TurnSequence < 1 || !lifecycleID(r.Input.ItemID) || !validStarterTarget(actor, r.Input.TargetID) || !r.Input.Eligible {
 		return fmt.Errorf("invalid stored attack identity")
 	}
 	e := r.Evidence
@@ -77,7 +90,7 @@ func validateStarterAttack(profile ruleset.Ref, actor string, r *StarterAttackRe
 		return fmt.Errorf("invalid historical attack evidence")
 	}
 	p := WeaponAttackPreview{Profile: profile, Weapon: w, Roll: e.Roll, Damage: e.Damage, DiceRule: e.DiceRule, CriticalThreshold: e.CriticalThreshold, Mastery: e.Mastery, TacticalMaster: e.TacticalMaster, AbilityModifier: e.AbilityModifier, CharacterPB: e.CharacterPB}
-	resolved, err := resolveWeaponOutcome(p, r.Input.Target, r.Input.Choice, WeaponResolutionDice{Attack: &r.Input.Attack, Damage: r.Input.Damage})
+	resolved, err := resolveWeaponOutcome(p, starterWeaponTarget(r.Input), r.Input.Choice, WeaponResolutionDice{Attack: &r.Input.Attack, Damage: r.Input.Damage})
 	if err != nil || !reflect.DeepEqual(resolved, r.Outcome) {
 		return fmt.Errorf("inconsistent historical attack outcome")
 	}
@@ -86,13 +99,13 @@ func validateStarterAttack(profile ruleset.Ref, actor string, r *StarterAttackRe
 
 // ApplyStarterWeaponAttack commits only this actor's action, owned ammunition
 // and thrown weapon removal, and records the resolved roll. External targets
-// and placement/recovery are manually adjudicated until encounter storage.
+// and placement/recovery are manually adjudicated at the table.
 func ApplyStarterWeaponAttack(d Document, c StarterWeaponChange) (Document, error) {
 	next, err := copyInitializedStarter(d)
 	if err != nil {
 		return Document{}, err
 	}
-	if !lifecycleID(c.TargetID) || c.TargetID == next.ID {
+	if !validStarterTarget(next.ID, c.TargetID) {
 		return Document{}, fmt.Errorf("invalid external target identity")
 	}
 	v, err := ProjectStarterDocument(next)
@@ -115,7 +128,7 @@ func ApplyStarterWeaponAttack(d Document, c StarterWeaponChange) (Document, erro
 		return Document{}, plan.view.Availability.Reason
 	}
 	p := plan.view.Preview
-	out, err := resolveWeaponOutcome(p, c.Target, c.Choice, WeaponResolutionDice{Attack: &c.Attack, Damage: c.Damage})
+	out, err := resolveWeaponOutcome(p, starterWeaponTarget(c), c.Choice, WeaponResolutionDice{Attack: &c.Attack, Damage: c.Damage})
 	if err != nil {
 		return Document{}, err
 	}

@@ -134,3 +134,51 @@ func TestWeaponTacticalMasterAndSuperiorCriticalUseClassLevel(t *testing.T) {
 		t.Fatal(p, err)
 	}
 }
+
+func TestWeaponUnknownAC(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		d := builderDraftFixture(t, edition)
+		q := WeaponAttackRequest{WeaponID: "rapier", Mode: weapon.Melee, Hands: 1, Stat: check.DEX}
+		target := WeaponTarget{UnknownAC: true}
+		f := roll.Faces{D20: []int{10}}
+		resolve := func(input WeaponResolutionDice) WeaponOutcome {
+			t.Helper()
+			r, err := ResolveBuilderWeaponAttack(d, q, target, WeaponResolutionChoice{}, input)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return r
+		}
+		r := resolve(WeaponResolutionDice{Attack: &f})
+		if r.Kind != inventory.AttackUnresolved || r.Roll.Natural != 10 || r.Damage != nil || r.Mastery != (MasteryCandidate{}) {
+			t.Fatal(r)
+		}
+		dmg := WeaponDamageFaces{Initial: []int{4}}
+		r = resolve(WeaponResolutionDice{Attack: &f, Damage: &dmg})
+		if r.Kind != inventory.AttackUnresolved || r.Damage == nil || r.Damage.Total != 7 {
+			t.Fatal(r)
+		}
+		r = resolve(WeaponResolutionDice{RNG: func(sides int) (int, error) {
+			if sides == 20 {
+				return 10, nil
+			}
+			return 4, nil
+		}})
+		if r.Kind != inventory.AttackUnresolved || r.Damage == nil || r.Damage.Total != 7 {
+			t.Fatal(r)
+		}
+		f.D20[0] = 1
+		if r := resolve(WeaponResolutionDice{Attack: &f}); r.Kind != inventory.AttackMiss || r.Damage != nil {
+			t.Fatal(r)
+		}
+		f.D20[0] = 19
+		if r := resolve(WeaponResolutionDice{Attack: &f}); r.Kind != inventory.AttackCritical || r.Damage != nil {
+			t.Fatal(r)
+		}
+		for _, invalid := range []WeaponTarget{{UnknownAC: true, AC: 15}, {UnknownAC: true, Creature: true, Size: "medium"}} {
+			if _, err := ResolveBuilderWeaponAttack(d, q, invalid, WeaponResolutionChoice{}, WeaponResolutionDice{Attack: &f}); err == nil {
+				t.Fatal("contradictory target accepted")
+			}
+		}
+	}
+}
