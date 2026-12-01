@@ -93,3 +93,60 @@ func TestMagicInitiateFighterWithoutClassSlotsAndGuards(t *testing.T) {
 		}
 	}
 }
+
+func TestMagicInitiateLevelExchange(t *testing.T) {
+	s := originV2Fixture(t)
+	s.Draft.Choices.MagicInitiate = &magic.MagicInitiateChoices{Ability: check.WIS, Cantrips: []string{"sacred-flame", "guidance"}, Spell: "cure-wounds"}
+	s.Remaining[MagicInitiatePoolID] = 0
+	s.Remaining["magic:slot:1"] = 0
+	mode := health.ClampCurrent
+	policies := StarterAdvancementPolicies{Resize: ResizePolicies{HP: &mode, Resources: map[string]resource.ResizeMode{"hit-dice:fighter": resource.PreserveSpent}}}
+	step := BuilderLevel{ClassID: "fighter", HPMode: health.Fixed}
+	r, err := AdvanceSavedStarterBuildWithOrigin(s, step, WizardLevelAdditions{}, &MagicInitiateReplacement{From: "cure-wounds", To: "bless"}, policies)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Remaining[MagicInitiatePoolID] != 0 || r.Remaining["magic:slot:1"] != 0 || r.Draft.Choices.MagicInitiate.Spell != "cure-wounds" || len(r.Draft.Choices.MagicInitiateChanges) != 1 || len(s.Draft.Choices.MagicInitiateChanges) != 0 {
+		t.Fatal(r)
+	}
+	v, err := RestoreStarterBuild(r)
+	if err != nil || v.Preview.MagicInitiate.Spell != "bless" {
+		t.Fatal(v, err)
+	}
+	b, err := EncodeSavedStarterBuild(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := DecodeSavedStarterBuild(b)
+	if err != nil || !reflect.DeepEqual(decoded, r) {
+		t.Fatal(decoded, err)
+	}
+	for _, invalid := range []MagicInitiateReplacement{
+		{From: "unknown", To: "bless"},
+		{From: "cure-wounds", To: "guidance"},
+		{From: "guidance", To: "sacred-flame"},
+		{From: "guidance", To: "fire-bolt"},
+		{From: "guidance", To: "guidance"},
+	} {
+		if bad, err := AdvanceSavedStarterBuildWithOrigin(s, step, WizardLevelAdditions{}, &invalid, policies); err == nil || !reflect.DeepEqual(bad, SavedStarterBuild{}) {
+			t.Fatal("invalid exchange accepted", invalid)
+		}
+	}
+	for _, history := range [][]magic.MagicInitiateChange{
+		{{AtLevel: 1, From: "cure-wounds", To: "bless"}},
+		{{AtLevel: 7, From: "cure-wounds", To: "bless"}},
+		{{AtLevel: 2, From: "cure-wounds", To: "bless"}, {AtLevel: 2, From: "bless", To: "cure-wounds"}},
+		{{AtLevel: 3, From: "cure-wounds", To: "bless"}, {AtLevel: 2, From: "bless", To: "cure-wounds"}},
+	} {
+		d := r.Draft
+		d.Choices.MagicInitiateChanges = history
+		if _, err := PreviewBuilderDraft(d); err == nil {
+			t.Fatal("invalid history accepted", history)
+		}
+	}
+	d := r.Draft
+	d.Choices.MagicInitiate = nil
+	if _, err := PreviewBuilderDraft(d); err == nil {
+		t.Fatal("history without feat choices accepted")
+	}
+}

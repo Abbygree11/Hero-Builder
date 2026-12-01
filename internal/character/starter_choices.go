@@ -13,12 +13,13 @@ import (
 )
 
 type StarterChoices struct {
-	Skills            []check.Skill               `json:"skills"`
-	Wizard            *magic.WizardChoices        `json:"wizard"`
-	Languages         []string                    `json:"languages,omitempty"`
-	SkillReplacements map[check.Skill]check.Skill `json:"skillReplacements,omitempty"`
-	MagicInitiate     *magic.MagicInitiateChoices `json:"magicInitiate,omitempty"`
-	Equipment         *StarterEquipmentChoices    `json:"equipment,omitempty"`
+	Skills               []check.Skill               `json:"skills"`
+	Wizard               *magic.WizardChoices        `json:"wizard"`
+	Languages            []string                    `json:"languages,omitempty"`
+	SkillReplacements    map[check.Skill]check.Skill `json:"skillReplacements,omitempty"`
+	MagicInitiate        *magic.MagicInitiateChoices `json:"magicInitiate,omitempty"`
+	Equipment            *StarterEquipmentChoices    `json:"equipment,omitempty"`
+	MagicInitiateChanges []magic.MagicInitiateChange `json:"magicInitiateChanges,omitempty"`
 }
 
 type StarterChoicePreview struct {
@@ -99,7 +100,7 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 	if err != nil {
 		return StarterChoicePreview{}, err
 	}
-	if err := projectMagicInitiate(&out, choices.MagicInitiate); err != nil {
+	if err := projectMagicInitiate(&out, choices.MagicInitiate, choices.MagicInitiateChanges, len(s.Steps)); err != nil {
 		return StarterChoicePreview{}, err
 	}
 	hasWizard := false

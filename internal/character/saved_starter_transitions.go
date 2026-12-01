@@ -26,6 +26,18 @@ type WizardLevelAdditions struct {
 // Eligibility, resize decisions and encounter coordination belong to the
 // caller. Missing supported choices remain visible in the resulting preview.
 func AdvanceSavedStarterBuild(saved SavedStarterBuild, level BuilderLevel, additions WizardLevelAdditions, policies StarterAdvancementPolicies) (SavedStarterBuild, error) {
+	return AdvanceSavedStarterBuildWithOrigin(saved, level, additions, nil, policies)
+}
+
+// MagicInitiateReplacement is an optional exchange on the newly acquired level.
+type MagicInitiateReplacement struct {
+	From string
+	To   string
+}
+
+// AdvanceSavedStarterBuildWithOrigin combines one actual level with an optional
+// origin spell exchange. No rest or refill occurs; the original feat is retained.
+func AdvanceSavedStarterBuildWithOrigin(saved SavedStarterBuild, level BuilderLevel, additions WizardLevelAdditions, replacement *MagicInitiateReplacement, policies StarterAdvancementPolicies) (SavedStarterBuild, error) {
 	before, err := RestoreStarterBuild(saved)
 	if err != nil {
 		return SavedStarterBuild{}, err
@@ -37,6 +49,13 @@ func AdvanceSavedStarterBuild(saved SavedStarterBuild, level BuilderLevel, addit
 		return SavedStarterBuild{}, err
 	}
 	d.Progression.Steps = append(slices.Clone(d.Progression.Steps), level)
+	if replacement != nil {
+		d.Choices.MagicInitiateChanges = append(slices.Clone(d.Choices.MagicInitiateChanges), magic.MagicInitiateChange{
+			AtLevel: len(d.Progression.Steps),
+			From:    replacement.From,
+			To:      replacement.To,
+		})
+	}
 	if additions.CatalogVersion != "" || len(additions.Cantrips) != 0 || len(additions.Book) != 0 {
 		if level.ClassID != "wizard" {
 			return SavedStarterBuild{}, fmt.Errorf("wizard acquisitions require a new wizard level")

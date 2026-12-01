@@ -10,8 +10,10 @@ import (
 )
 
 type StarterEquipmentChoices struct {
-	ClassPackage  string `json:"classPackage,omitempty"`
-	AcolytePrayer string `json:"acolytePrayer,omitempty"`
+	ClassPackage  string                `json:"classPackage,omitempty"`
+	AcolytePrayer string                `json:"acolytePrayer,omitempty"`
+	Legacy        *LegacyClassEquipment `json:"legacy,omitempty"`
+	GoldRolls     []int                 `json:"goldRolls,omitempty"`
 }
 
 type PendingEquipment struct {
@@ -44,6 +46,11 @@ func starterGear(profile ruleset.Ref, item startingItem) inventory.Template {
 	switch item.id {
 	case "chain-mail":
 		d.Armor = &inventory.ArmorSpec{Category: inventory.HeavyArmor, Formula: armor.Formula{Base: 16}}
+	case "leather-armor":
+		d.Armor = &inventory.ArmorSpec{Category: inventory.LightArmor, Formula: armor.Formula{Base: 11, Terms: []armor.Term{{Stat: armor.DEX}}}}
+	case "shield":
+		bonus := 2
+		d.ShieldAC = &bonus
 	case "studded-leather":
 		d.Armor = &inventory.ArmorSpec{Category: inventory.LightArmor, Formula: armor.Formula{Base: 12, Terms: []armor.Term{{Stat: armor.DEX}}}}
 	}
@@ -87,7 +94,7 @@ func PreviewStarterEquipment(d OriginDraft, firstClass string, c *StarterEquipme
 			if err := add(source, starterGear(profile, item), item.quantity, false); err != nil {
 				return err
 			}
-			if item.id == "dungeoneer-pack" || item.id == "scholar-pack" {
+			if item.id == "dungeoneer-pack" || item.id == "scholar-pack" || item.id == "explorer-pack" {
 				out.Pending = append(out.Pending, PendingEquipment{Source: source, ItemID: item.id + "-contents", Quantity: 1})
 			}
 		}
@@ -101,10 +108,23 @@ func PreviewStarterEquipment(d OriginDraft, firstClass string, c *StarterEquipme
 		return add(source, t, quantity, true)
 	}
 	if profile.Edition == ruleset.DnD2014 {
-		if choices.ClassPackage != "" {
-			return StarterEquipmentPreview{}, fmt.Errorf("2014 class equipment choices not yet supported")
+		if choices.ClassPackage == "gold" {
+			if choices.Legacy != nil || choices.AcolytePrayer != "" {
+				return StarterEquipmentPreview{}, fmt.Errorf("starting wealth replaces class and background equipment")
+			}
+			gold, err := legacyStartingGold(firstClass, choices.GoldRolls)
+			if err != nil {
+				return StarterEquipmentPreview{}, err
+			}
+			out.GoldGP = gold
+			return out, nil
 		}
-		out.Missing = append(out.Missing, "class-equipment-2014")
+		if len(choices.GoldRolls) != 0 || (choices.ClassPackage != "" && choices.ClassPackage != "standard") || choices.ClassPackage == "" && choices.Legacy != nil {
+			return StarterEquipmentPreview{}, fmt.Errorf("invalid 2014 equipment mode")
+		}
+		if choices.Legacy == nil {
+			out.Missing = append(out.Missing, "class-equipment-2014")
+		}
 		if d.Selection.BackgroundID != "acolyte" {
 			return StarterEquipmentPreview{}, fmt.Errorf("unsupported 2014 background equipment")
 		}
@@ -131,9 +151,33 @@ func PreviewStarterEquipment(d OriginDraft, firstClass string, c *StarterEquipme
 		if err != nil {
 			return StarterEquipmentPreview{}, err
 		}
+		if choices.Legacy != nil {
+			plan, err := legacyClassPlan(profile, firstClass, *choices.Legacy)
+			if err != nil {
+				return StarterEquipmentPreview{}, err
+			}
+			for _, w := range plan.Weapons {
+				if err := weapons("class", w.ID, w.Quantity); err != nil {
+					return StarterEquipmentPreview{}, err
+				}
+			}
+			for _, ammo := range plan.Ammunition {
+				t, err := StarterAmmunitionTemplate(profile, ammo.ID)
+				if err != nil {
+					return StarterEquipmentPreview{}, err
+				}
+				if err := add("class", t, ammo.Quantity, false); err != nil {
+					return StarterEquipmentPreview{}, err
+				}
+			}
+			if err := gear("class", plan.Gear...); err != nil {
+				return StarterEquipmentPreview{}, err
+			}
+			out.FocusItemID = plan.FocusItemID
+		}
 		return out, nil
 	}
-	if profile.Edition != ruleset.DnD2024 || choices.AcolytePrayer != "" {
+	if profile.Edition != ruleset.DnD2024 || choices.AcolytePrayer != "" || choices.Legacy != nil || len(choices.GoldRolls) != 0 {
 		return StarterEquipmentPreview{}, fmt.Errorf("invalid equipment profile or choice")
 	}
 	pick := d.Selection.Choices[d.Selection.BackgroundID]["equipment"]
