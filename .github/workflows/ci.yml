@@ -40,7 +40,7 @@ jobs:
       - name: Localization browser module tests
         run: node --test internal/localization/client.test.mjs internal/webui/controller.test.mjs internal/webui/sheet-inputs.test.mjs internal/webui/theme.test.mjs internal/webui/media-controller.test.mjs internal/webui/media-cache.test.mjs internal/webui/creator-model.test.mjs
       - name: Browser module syntax
-        run: node --check internal/webui/classic.mjs
+        run: node --check internal/webui/classic.mjs && node --check internal/webui/creator.mjs
       - name: Verify dependencies
         run: go mod download && go mod verify
       - name: Formatting

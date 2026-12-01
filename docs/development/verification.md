@@ -597,3 +597,5 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - CI 46737306429 (#254) stopped at gofmt on creator_view.go; corrected struct alignment. Added authenticated HTTP catalog/preview/confirmation/replay, Origin and owner checks for both editions. New CI pending.
 
 - Node creator model tests: blank state, exact payload, score mode validation, preview invalidation, no confirmation before ready unchanged preview, ambiguous retry exact body. CI pending.
+
+- Creator backend CI 46737664667 (#255) success. Added creator shell/module asset checks and Node syntax check; actual end-to-end creator browser test remains to be added. CI pending. No manual local visual check.

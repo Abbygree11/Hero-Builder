@@ -22,6 +22,10 @@ func registerStarterUI(mux *http.ServeMux) {
 		{"/ui/theme.mjs", "theme.mjs", "text/javascript; charset=utf-8"},
 		{"/ui/media-controller.mjs", "media-controller.mjs", "text/javascript; charset=utf-8"},
 		{"/ui/media-cache.mjs", "media-cache.mjs", "text/javascript; charset=utf-8"},
+		{"/creator", "creator.html", "text/html; charset=utf-8"},
+		{"/ui/creator.css", "creator.css", "text/css; charset=utf-8"},
+		{"/ui/creator.mjs", "creator.mjs", "text/javascript; charset=utf-8"},
+		{"/ui/creator-model.mjs", "creator-model.mjs", "text/javascript; charset=utf-8"},
 	} {
 		mux.HandleFunc("GET "+asset.path, func(w http.ResponseWriter, _ *http.Request) {
 			authHeaders(w)

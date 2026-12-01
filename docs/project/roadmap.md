@@ -202,3 +202,5 @@ V3 replaces earlier design proposals: blank constructor, no standalone personal 
 Preserve approved Classic v4 main sheet. Apply BG3 interaction inspiration only to creation and level-up choice/preview screens, returning to the existing sheet on completion/cancellation. No main-sheet redesign; v3 detailed design approval still pending.
 
 V3 design direction approved; #107 merged green. HB-UI creator server first slice (catalog, gaps/preview, atomic confirmation) implemented; CI pending. Next staged editor, actual equipment/choice details and uploads, bilingual UI, advancement layout integration, library. Classic main layout unchanged.
+
+First live creator UI implemented in group: both starter editions, fighter/wizard, supported cash equipment, manual/array/point-buy/recorded rolls, actual server preview, personal details and queued images, return to Classic. Browser tests and remaining gaps before merge. Advancement redesign and library next.
