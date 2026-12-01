@@ -185,12 +185,13 @@ type WeaponMasteryReplacement struct {
 // ConfirmedStarterRest allows at most one mastery replacement per confirmed
 // rest. Eligibility, drills and protection against replay belong to the caller.
 type ConfirmedStarterRest struct {
-	Event       resource.Event
-	Rolls       []rest.HitDieRoll
-	Inputs      map[string]resource.RecoveryInput
-	Allocation  map[string]int64
-	Preparation *magic.WizardPreparation
-	Mastery     *WeaponMasteryReplacement
+	Event            resource.Event
+	Rolls            []rest.HitDieRoll
+	Inputs           map[string]resource.RecoveryInput
+	Allocation       map[string]int64
+	Preparation      *magic.WizardPreparation
+	ClassPreparation []magic.ClassPreparation
+	Mastery          *WeaponMasteryReplacement
 }
 
 type SavedStarterRestResult struct {
@@ -219,6 +220,16 @@ func CompleteSavedStarterRest(saved SavedStarterBuild, completed ConfirmedStarte
 			return SavedStarterRestResult{}, err
 		}
 		d.Choices.Wizard = &choices
+	}
+	if len(completed.ClassPreparation) != 0 {
+		if completed.Event != resource.LongRest {
+			return SavedStarterRestResult{}, fmt.Errorf("class spell preparation requires long rest")
+		}
+		p := view.Preview.Starter.Preview
+		d.Choices.ClassSpells, err = magic.PrepareClassesAfterLongRest(d.Progression.Profile, p.Progression.Classes, p.Snapshot.Abilities.Scores, d.Choices.ClassSpells, completed.ClassPreparation)
+		if err != nil {
+			return SavedStarterRestResult{}, err
+		}
 	}
 	if completed.Mastery != nil {
 		if completed.Event != resource.LongRest {

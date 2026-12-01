@@ -574,6 +574,12 @@ function restDialog(s,event,key,seconds){
       for(const [index,spell] of list(w.book).entries())fields.push(namedCheck("prepared-"+index,spellName(s,w,spell),list(w.prepared).includes(spell.id)));
       if(s.profile.editionId==="2014")fields.push(numField("ui.study_minutes","studyMinutes","0"));
     }
+    for(const [i,m] of list(d.classPreparation).entries()){
+      fields.push(node("h3",className(s,m.classId)+" · "+t("spell.prepared")),checkField("ui.change_prepared","class-prepare-"+i),node("p",t("ui.prepared_quota",{count:number(m.limit)}),"muted"));
+      if(m.maxReplacements===1)fields.push(node("p",t("ui.one_spell_replacement"),"muted"));
+      for(const [index,spell] of list(m.options).entries())fields.push(namedCheck("class-prepared-"+i+"-"+index,spellName(s,m,spell),list(m.prepared).includes(spell.id)));
+      if(s.profile.editionId==="2014")fields.push(numField("ui.study_minutes","class-study-"+i,"0"));
+    }
     if(s.profile.editionId==="2024"&&list(d.mastered).length&&list(d.masteryOptions).length){
       fields.push(node("h3",t("ui.weapon_mastery")),checkField("ui.change_mastery","change-mastery"),
         inputField("ui.mastery_from","masteryFrom",d.mastered[0],{choices:d.mastered.map(id=>({value:id,label:weaponName(s,id)}))}),
@@ -591,6 +597,10 @@ function restDialog(s,event,key,seconds){
       if(prior&&prior.state.remaining!==pool.state.remaining)rows.push(row(node("span",resourceName(s,pool)),node("strong",number(prior.state.remaining)+" → "+number(pool.state.remaining))));
     }
     if(payload.preparation)rows.push(node("h3",t("ui.wizard_preparation")),node("p",list(next.development?.wizard?.book).filter(spell=>list(next.development?.wizard?.prepared).includes(spell.id)).map(spell=>spellName(s,next.development.wizard,spell)).join(", ")));
+    for(const change of list(payload.classPreparation)){
+      const m=list(next.development?.classPreparation).find(x=>x.classId===change.classId);
+      if(m)rows.push(node("h3",className(s,m.classId)+" · "+t("spell.prepared")),node("p",list(m.options).filter(spell=>list(m.prepared).includes(spell.id)).map(spell=>spellName(s,m,spell)).join(", ")));
+    }
     if(payload.mastery)rows.push(row(node("span",t("ui.weapon_mastery")),node("strong",weaponName(s,payload.mastery.from)+" → "+weaponName(s,payload.mastery.to))));
     $("fields").replaceChildren(...rows);
     dialogAction=()=>command("rest",payload);

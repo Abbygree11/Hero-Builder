@@ -338,6 +338,7 @@
     "ui.no_spells": "No spells available in this sheet.",
     "ui.no_weapons": "No supported owned weapons.",
     "ui.one_hand": "One hand",
+    "ui.one_spell_replacement": "You may replace one prepared spell at this long rest.",
     "ui.open_sheet": "Open character",
     "ui.other_weapon": "Other held weapon",
     "ui.passive_check": "Passive score",

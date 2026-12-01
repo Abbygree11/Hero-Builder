@@ -62,7 +62,7 @@ func (p *previewFields) balances(key string) map[string]int64 {
 }
 
 func previewRest(raw json.RawMessage) (*StarterRestCommand, error) {
-	p := previewPayload(raw, "confirmed", "event", "sequence", "seconds", "hitDice", "recoveryInputs", "allocation", "preparation", "mastery")
+	p := previewPayload(raw, "confirmed", "event", "sequence", "seconds", "hitDice", "recoveryInputs", "allocation", "preparation", "classPreparation", "mastery")
 	p.confirm()
 	c := &StarterRestCommand{Sequence: p.decimal("sequence"), Seconds: p.decimal("seconds")}
 	c.Completed.Event = resource.Event(p.str("event"))
@@ -98,6 +98,14 @@ func previewRest(raw json.RawMessage) (*StarterRestCommand, error) {
 			row.err = ErrInvalid
 		}
 		c.Completed.Preparation = &magic.WizardPreparation{Prepared: row.strings("prepared"), StudyMinutes: row.integer("studyMinutes")}
+		p.absorb(row)
+	}
+	for _, raw := range p.array("classPreparation") {
+		row := previewPayload(raw, "classId", "spells", "studyMinutes")
+		if !row.has("spells") {
+			row.err = ErrInvalid
+		}
+		c.Completed.ClassPreparation = append(c.Completed.ClassPreparation, magic.ClassPreparation{ClassID: row.str("classId"), Spells: row.strings("spells"), StudyMinutes: row.integer("studyMinutes")})
 		p.absorb(row)
 	}
 	if p.has("mastery") {
