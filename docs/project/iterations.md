@@ -115,3 +115,5 @@ HB-013R3G fighting styles: PR #75 влит после Go CI 46535233188 success.
 HB-013R3G starter weapons/mastery: PR #76 влит после Go CI 46536007747 success. Два независимых каталога, 19 entries each, выборы mastery 1/4/10/16, missing diagnostics, NextOptions, codec и saved advancement tests. Новый CI ожидается.
 
 HB-013R3G mastery rest: PR #77 влит после Go CI 46629959309 success. One replacement at confirmed long rest, chronological journal distinct from level steps, regression tests for reacquisition, options, combined rest and invalid history. Новый CI ожидается.
+
+HB-013R3G weapon attack preview: PR #78 влит после Go CI 46631982879 success. Trusted ordinary attack formula from pinned class/origin and weapon definitions, edition Heavy, grip/range, Archery/Dueling, explicit GWF policy and current mastery; regression tests. Новый CI ожидается.
