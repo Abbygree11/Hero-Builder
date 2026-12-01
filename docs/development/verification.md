@@ -565,3 +565,5 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - Added media unit tests for actual format, PNG alpha, JPEG comment/trailing data removal, dimension/pixel/encoded byte limits, truncation and active content rejection. CI pending; no end-to-end upload/read/owner test until storage/API exist.
 
 - #103 head 98448ae357c5050e3ee86bd1874a8f8f4eb40e78 CI 46716196243 success, merge c3015a119dd5674e071a5a2f1373de838b3d85fb. Added media DB5 upgrade/preserved receipt, private manifest/read, replacement/deletion, replay/reuse/stale, transactional rollback, slot order and gameplay independence tests. CI pending.
+
+- Added real PostgreSQL media HTTP owner/session/Origin/gate tests, input format/size/revision, receipt replay, binary security headers and deletion, gameplay revision independence. CI pending.

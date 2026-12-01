@@ -35,6 +35,7 @@ func NewServer(c ServerConfig, db *sql.DB, provider IdentityProvider) (*http.Ser
 	if c.StarterPreview {
 		api.RegisterStarterPreview(mux)
 		registerStarterUI(mux)
+		registerCharacterMedia(mux, auth, NewCharacterMediaStore(db))
 	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)

@@ -178,3 +178,5 @@ HB-UI personal text storage/commands (CI pending); binary media validation/stora
 HB-UI media preprocessing implemented; next separate owner-scoped binary aggregate, quota, attachment ordering and actual portrait upload/read/delete. No Base64 in character document/receipts. Secondary tab layouts to be agreed; UI not implemented for personal text yet.
 
 HB-013M: #103 merged green; private PostgreSQL binary aggregate with independent revision and slots (CI pending), then authenticated HTTP and portrait header controls. Secondary tab layouts await approval.
+
+HB-013M authenticated media HTTP implemented, portrait UI next in same group; CI pending.
