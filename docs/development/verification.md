@@ -527,3 +527,5 @@ PR #66: Go CI [46518486621](https://github.com/Abbygree11/Hero-Builder/actions/r
 - Added strict payload tests and PostgreSQL HTTP integration with both profiles, real server auth sessions, CSRF, owner isolation, initialization, digital replay, conflict, own turns, body limit, and disabled-by-default server route. Local full checks not run; CI pending.
 
 - #95 head b9536df24ffa83562787c40f0fd300c3ae9c4e46, CI 46682498008 success, merge 362808850b5b25696bbbb7a88fbb52f618d5623b. Rest and advancement HTTP integration tests added, local full tests not run, CI pending.
+
+- Check identity/total/unchanged state and correction bounds tests for both editions, plus owner/replay HTTP coverage. CI pending.

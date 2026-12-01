@@ -169,6 +169,9 @@ type SheetRoll struct {
 	Disadvantage bool             `json:"disadvantage"`
 	Terms        []SheetRollTerm  `json:"terms"`
 	Damage       *SheetRollDamage `json:"damage,omitempty"`
+
+	CheckKind check.Kind `json:"checkKind,omitempty"`
+	CheckID   string     `json:"checkId,omitempty"`
 }
 
 type SheetRollTerm struct {
@@ -255,6 +258,9 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 	switch {
 	case e.Free != nil:
 		out.Kind, r = "free", e.Free.Result
+		if e.Free.CheckKind != "" {
+			out.Kind, out.CheckKind, out.CheckID = "check", e.Free.CheckKind, e.Free.CheckID
+		}
 	case e.Weapon != nil:
 		w := e.Weapon
 		out.Kind, out.WeaponID, out.Outcome, r = "weapon", w.Evidence.WeaponID, string(w.Outcome.Kind), w.Outcome.Roll

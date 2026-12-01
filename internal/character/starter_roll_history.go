@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"slices"
 
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
@@ -22,6 +23,9 @@ type StarterFreeRoll struct {
 	Request roll.Request
 	Faces   roll.Faces
 	Result  roll.Result
+
+	CheckKind check.Kind `json:"CheckKind,omitempty"`
+	CheckID   string     `json:"CheckID,omitempty"`
 }
 
 type StarterRollEntry struct {
@@ -55,6 +59,11 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 		switch {
 		case e.Free != nil:
 			f := e.Free
+			if f.CheckKind != "" || f.CheckID != "" {
+				if !f.Request.D20 || !validSheetCheckIdentity(f.CheckKind, f.CheckID) {
+					return fmt.Errorf("invalid historical check identity")
+				}
+			}
 			r, err := roll.Replay(f.Request, f.Faces, f.Result.Source)
 			if err != nil || !reflect.DeepEqual(r, f.Result) {
 				return fmt.Errorf("invalid free roll evidence")
@@ -105,6 +114,10 @@ func appendStarterRoll(s *StarterState, e StarterRollEntry) error {
 // actions, spell slots, inventory, or the authoritative build. A nil faces
 // pointer means digital input; otherwise RNG must be absent.
 func ApplyStarterFreeRoll(d Document, q roll.Request, faces *roll.Faces, rng roll.RNG) (Document, error) {
+	return applyStarterRecordedRoll(d, q, faces, rng, "", "")
+}
+
+func applyStarterRecordedRoll(d Document, q roll.Request, faces *roll.Faces, rng roll.RNG, kind check.Kind, id string) (Document, error) {
 	if (faces == nil) == (rng == nil) {
 		return Document{}, fmt.Errorf("choose manual or digital dice")
 	}
@@ -121,7 +134,7 @@ func ApplyStarterFreeRoll(d Document, q roll.Request, faces *roll.Faces, rng rol
 	if err != nil {
 		return Document{}, err
 	}
-	record := &StarterFreeRoll{Request: q, Faces: roll.RecordedFaces(result), Result: result}
+	record := &StarterFreeRoll{Request: q, Faces: roll.RecordedFaces(result), Result: result, CheckKind: kind, CheckID: id}
 	if err := appendStarterRoll(next.Starter, StarterRollEntry{Free: record}); err != nil {
 		return Document{}, err
 	}

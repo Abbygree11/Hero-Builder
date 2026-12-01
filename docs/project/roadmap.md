@@ -148,3 +148,5 @@ HB-013R4F: #93 green/merged; StarterSheet v1 detached owner-scoped projection/wi
 HB-013R4F: #94 green/merged; development-only opt-in starter preview HTTP read/write adapter with explicit partial coverage (CI pending). Rest/advancement/contextual previews and automatic check rolls remain. No production profile activation; I18N before UI.
 
 HB-013R4F: #95 green/merged; rest/advancement HTTP adapter in progress, next personal check/correction and contextual weapon preview. I18N before UI.
+
+R4F: check rolls and bounded confirmed resource correction added to same preview group (CI pending).

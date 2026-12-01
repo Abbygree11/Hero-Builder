@@ -130,5 +130,15 @@ func TestStarterPreviewHTTP(t *testing.T) {
 		advance := cmd("level2", "9", "advance_level", `{"confirmed":true,"level":{"classId":"fighter","hpMode":"fixed","hpRaw":0},"hpResize":"preserve_missing","resourceResize":[{"poolId":"hit-dice:fighter","mode":"preserve_spent"}]}`)
 		check(call("POST", path, advance, origin, first), 200, `"level":2`)
 		check(call("POST", path, advance, origin, first), 200, `"revision":"10"`)
+		rollCheck := cmd("perception", "10", "check_roll", `{"checkKind":"skill","checkId":"perception","advantage":true,"disadvantage":false,"flat":"2","faces":[3,15]}`)
+		checked := call("POST", path, rollCheck, origin, first)
+		check(checked, 200, `"checkId":"perception"`)
+		check(call("POST", path, rollCheck, origin, second), 404, "not_found")
+		if replay := call("POST", path, rollCheck, origin, first); replay.Code != 200 || replay.Body.String() != checked.Body.String() {
+			t.Fatal("check replay changed", replay.Body.String())
+		}
+		check(call("POST", path, cmd("bad-pool", "11", "correct_resource", `{"confirmed":true,"poolId":"unknown","remaining":"0"}`), origin, first), 400, "invalid_request")
+		check(call("POST", path, cmd("too-many", "11", "correct_resource", `{"confirmed":true,"poolId":"hit-dice:fighter","remaining":"999"}`), origin, first), 400, "invalid_request")
+		check(call("POST", path, cmd("correct", "11", "correct_resource", `{"confirmed":true,"poolId":"hit-dice:fighter","remaining":"0"}`), origin, first), 200, `"revision":"12"`)
 	}
 }

@@ -1,0 +1,64 @@
+package application
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+
+	"github.com/Abbygree11/Hero-Builder/internal/character"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+type starterResourceCorrection struct {
+	PoolID    string
+	Remaining int64
+}
+
+type starterPersonalCommand struct {
+	OperationID      string
+	ExpectedRevision int64
+	Profile          ruleset.Ref
+	Check            *character.StarterCheckRoll
+	Correction       *starterResourceCorrection
+}
+
+func (s *Service) executeStarterPersonal(ctx context.Context, owner, id string, c starterPersonalCommand, rng roll.RNG) (Result, error) {
+	if !builderID(owner) || !builderID(id) || !builderID(c.OperationID) || c.ExpectedRevision < 1 || (c.Check == nil) == (c.Correction == nil) {
+		return Result{}, ErrInvalid
+	}
+	payload, err := json.Marshal(c)
+	if err != nil || len(payload) > 64<<10 || !validAPIJSON(payload) {
+		return Result{}, ErrInvalid
+	}
+	var command starterPersonalCommand
+	if err := json.Unmarshal(payload, &command); err != nil {
+		return Result{}, ErrInvalid
+	}
+	op := Operation{ID: command.OperationID, ExpectedRevision: command.ExpectedRevision, Hash: sha256.Sum256(append([]byte("starter-personal:"), payload...))}
+	r, err := s.store.Execute(ctx, owner, id, op, func(data []byte) ([]byte, error) {
+		d, err := character.DecodeDocument(data)
+		if err != nil {
+			return nil, err
+		}
+		if d.Schema != character.BuilderDocumentSchema || d.Starter == nil || d.ID != id || d.Profile != command.Profile {
+			return nil, ErrInvalid
+		}
+		var next character.Document
+		if command.Check != nil {
+			next, err = character.ApplyStarterCheckRoll(d, *command.Check, rng)
+		} else {
+			next, err = character.ApplyStarterResourceCorrection(d, command.Correction.PoolID, command.Correction.Remaining)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
+		}
+		b, err := character.EncodeDocument(next)
+		if err != nil || !validAPIJSON(b) {
+			return nil, ErrInvalid
+		}
+		return b, nil
+	})
+	return starterVerificationResult(r, err, id)
+}

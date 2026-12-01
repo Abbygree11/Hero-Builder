@@ -246,3 +246,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-013R4F: opt-in development-only authenticated starter preview API with strict per-operation payloads, current sheet projection, receipts, life, personal action budget, rolls, cast and inventory. Ruleset status remains planned. CI pending.
 
 - HB-013R4F: confirmed short/long rest and one-level advancement preview DTOs, reused actual balances/receipts and explicit resize policies. CI pending.
+
+- HB-013R4F: personal ability/skill/save rolls with trusted modifiers and historical identity; confirmed correction of existing resource balances only.

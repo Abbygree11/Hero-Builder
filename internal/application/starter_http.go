@@ -243,6 +243,27 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 			return Result{}, err
 		}
 		return s.ExecuteStarterAdvancementForVerification(ctx, owner, id, StarterAdvancementCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, Change: change})
+	case "check_roll":
+		p = previewPayload(c.Payload, "checkKind", "checkId", "advantage", "disadvantage", "flat", "faces")
+		input := character.StarterCheckRoll{
+			Kind: check.Kind(p.str("checkKind")), ID: p.str("checkId"),
+			Advantage: p.boolean("advantage"), Disadvantage: p.boolean("disadvantage"), Flat: p.decimal("flat"),
+		}
+		if p.has("faces") {
+			input.Faces = &roll.Faces{D20: p.faces("faces")}
+		}
+		if p.err != nil || !builderID(input.ID) || input.Flat < -roll.MaxFlat || input.Flat > roll.MaxFlat {
+			return Result{}, ErrInvalid
+		}
+		return s.executeStarterPersonal(ctx, owner, id, starterPersonalCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, Check: &input}, roll.RandomFace)
+	case "correct_resource":
+		p = previewPayload(c.Payload, "confirmed", "poolId", "remaining")
+		p.confirm()
+		input := starterResourceCorrection{PoolID: p.str("poolId"), Remaining: p.decimal("remaining")}
+		if p.err != nil {
+			return Result{}, ErrInvalid
+		}
+		return s.executeStarterPersonal(ctx, owner, id, starterPersonalCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, Correction: &input}, nil)
 	case "initialize":
 		p = previewPayload(c.Payload, "confirmed")
 		p.confirm()
