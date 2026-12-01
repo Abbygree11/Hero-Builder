@@ -53,6 +53,8 @@ type State struct {
 	AttacksRemaining  int
 	Casts             []magic.TurnCast
 	WeaponAttacks     []WeaponAttackRecord
+
+	BetweenTurns bool `json:"BetweenTurns,omitempty"`
 }
 
 func validID(s string) bool {
@@ -90,6 +92,9 @@ func (s State) Validate() error {
 		s.AttacksPerAction < 0 || s.AttacksPerAction > 100 || s.AttacksRemaining < 0 || s.AttacksRemaining > s.AttacksPerAction || len(s.Casts) > 100 {
 		return fmt.Errorf("invalid action state")
 	}
+	if s.BetweenTurns && (s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != "") {
+		return fmt.Errorf("invalid personal between-turn state")
+	}
 	switch s.Mode {
 	case Untracked:
 		if s.Sequence != 0 || s.TurnOwner != "" || s.MainAvailable || s.BonusAvailable || s.ReactionAvailable ||
@@ -101,7 +106,7 @@ func (s State) Validate() error {
 			if s.TurnOwner != "" || !s.ReactionAvailable || len(s.Casts) != 0 {
 				return fmt.Errorf("invalid initial encounter")
 			}
-		} else if !validID(s.TurnOwner) {
+		} else if !s.BetweenTurns && !validID(s.TurnOwner) {
 			return fmt.Errorf("invalid turn owner")
 		}
 		if s.TurnOwner != s.Actor {
@@ -170,6 +175,26 @@ func StartTurn(s State, sequence int64, owner string, a Allowance) (State, error
 		next.MovementRemaining = a.Movement
 	} else if a != (Allowance{}) {
 		return State{}, fmt.Errorf("unexpected own-turn allowance")
+	}
+	if err := next.Validate(); err != nil {
+		return State{}, err
+	}
+	return next, nil
+}
+
+// EndOwnTurn closes only the actor's current turn. No other creature is
+// introduced and no time elapses implicitly. A reaction remains available
+// if it has not already been spent; StartTurn refreshes it next own turn.
+func EndOwnTurn(s State) (State, error) {
+	if err := s.Validate(); err != nil {
+		return State{}, err
+	}
+	if s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor {
+		return State{}, BlockNoTurn
+	}
+	next := State{
+		Profile: s.Profile, Mode: s.Mode, Actor: s.Actor, Sequence: s.Sequence,
+		ReactionAvailable: s.ReactionAvailable, BetweenTurns: true,
 	}
 	if err := next.Validate(); err != nil {
 		return State{}, err

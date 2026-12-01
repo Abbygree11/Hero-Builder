@@ -97,3 +97,66 @@ func TestPersistedStarterTurnAndStonecunning(t *testing.T) {
 		t.Fatal(r, err)
 	}
 }
+
+func TestPersistedPersonalManualBudget(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		d, err := InitializeStarterDocument(completeStarterDocument(t, edition))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ApplyStarterManualSpend(d, StarterManualSpend{Cost: action.Main, Confirmed: true}); err == nil {
+			t.Fatal("untracked manual spend")
+		}
+		d, err = ApplyStarterTracking(d, action.Tracked)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, err = StartStarterTurn(d, 1, d.ID, 25)
+		if err != nil {
+			t.Fatal(err)
+		}
+		original := d
+		for _, c := range []StarterManualSpend{{Cost: action.Main}, {Cost: action.Move, Distance: 26, Confirmed: true}, {Cost: action.Free, Confirmed: true}, {Cost: action.Bonus, Distance: 1, Confirmed: true}} {
+			if _, err := ApplyStarterManualSpend(d, c); err == nil {
+				t.Fatal("invalid manual spend", c)
+			}
+		}
+		spend := func(c StarterManualSpend) {
+			t.Helper()
+			c.Confirmed = true
+			d, err = ApplyStarterManualSpend(d, c)
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		spend(StarterManualSpend{Cost: action.AttackPart})
+		if d.Starter.Turn.MainAvailable || d.Starter.Turn.AttacksRemaining != 0 || len(d.Starter.Turn.WeaponAttacks) != 0 {
+			t.Fatal(d.Starter.Turn)
+		}
+		spend(StarterManualSpend{Cost: action.Bonus})
+		spend(StarterManualSpend{Cost: action.Move, Distance: 10})
+		if d.Starter.Turn.BonusAvailable || d.Starter.Turn.MovementRemaining != 15 {
+			t.Fatal(d.Starter.Turn)
+		}
+		d, err = EndStarterOwnTurn(d)
+		if err != nil || !d.Starter.Turn.BetweenTurns || !d.Starter.Turn.ReactionAvailable {
+			t.Fatal(d, err)
+		}
+		spend(StarterManualSpend{Cost: action.Reaction})
+		if d.Starter.Turn.ReactionAvailable || !reflect.DeepEqual(d.Starter.Remaining, original.Starter.Remaining) || !reflect.DeepEqual(d.Starter.Items, original.Starter.Items) || d.Starter.CurrentHP != original.Starter.CurrentHP || !original.Starter.Turn.MainAvailable {
+			t.Fatal("manual spend changed unrelated state", d)
+		}
+		b, err := EncodeDocument(d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		loaded, err := DecodeDocument(b)
+		if err != nil || !reflect.DeepEqual(loaded, d) {
+			t.Fatal(loaded, err)
+		}
+		d, err = StartStarterTurn(loaded, 2, loaded.ID, 25)
+		if err != nil || !d.Starter.Turn.ReactionAvailable || d.Starter.Turn.BetweenTurns {
+			t.Fatal(d, err)
+		}
+	}
+}
