@@ -175,6 +175,9 @@ try{
     const old=await api(hero);
     await click("Level up");
     assert.equal(await js("document.querySelector('.advance-workspace').dataset.stage"),"0");
+    assert.ok(await js("[...document.querySelectorAll('.advance-workspace select option')].some(o=>o.value==='group:core')"),"level-up source group");
+    await js("(()=>{const e=document.querySelector('.advance-workspace select');e.value='group:core';e.dispatchEvent(new Event('change',{bubbles:true}));})()");
+    assert.ok(await js("document.querySelector('.advance-workspace input[name=classId]:checked')"),"level-up source filter retains class");
     assert.ok(await js("document.querySelector('.advance-card input[name=classId]:checked')!==null"));
     await submit();
     await wait("document.querySelector('#fields [name=hpMode]')!==null","level selection");

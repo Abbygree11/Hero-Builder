@@ -128,6 +128,16 @@ func creatorSpells(profile ruleset.Ref, version, sourceID string) ([]CreatorSpel
 	return out, nil
 }
 
+// coreCreatorSource is provenance for the supported starter definitions,
+// not the full reference compendium or a permission to select its entries.
+func coreCreatorSource(profile ruleset.Ref, c origin.Catalog) CreatorSource {
+	source := CreatorSource{ID: "srd-5-1", Name: "SRD 5.1", Kind: "official", World: "core", Group: "core", GroupName: "Core D&D", License: c.License, URL: c.Source}
+	if profile.Edition == ruleset.DnD2024 {
+		source.ID, source.Name = "srd-5-2-1", "SRD 5.2.1"
+	}
+	return source
+}
+
 func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 	out := CreatorCatalog{Version: 1, Profile: profile, Coverage: "starter_partial", OriginVersion: "v1", WizardSpellVersion: "v2"}
 	if profile.Edition == ruleset.DnD2024 {
@@ -137,10 +147,7 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 	if err != nil {
 		return CreatorCatalog{}, err
 	}
-	source := CreatorSource{ID: "srd-5-1", Name: "SRD 5.1", Kind: "official", World: "core", Group: "core", GroupName: "Core D&D", License: c.License, URL: c.Source}
-	if profile.Edition == ruleset.DnD2024 {
-		source.ID, source.Name = "srd-5-2-1", "SRD 5.2.1"
-	}
+	source := coreCreatorSource(profile, c)
 	out.Sources = []CreatorSource{source}
 	for _, def := range c.Definitions {
 		row := CreatorOrigin{ID: def.ID, Name: def.Name, Kind: def.Kind, Parent: def.Parent, RequiresVariant: def.RequiresVariant, FixedASI: def.FixedASI, AllowedASI: def.AllowedASI, SourceID: source.ID}

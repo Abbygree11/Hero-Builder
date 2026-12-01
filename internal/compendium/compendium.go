@@ -243,7 +243,7 @@ func (c *Catalog) Summary(edition string) (Summary, bool) {
 	}
 	s := Summary{Edition: edition, Source: source, Revision: spec().Revision, License: "CC-BY-4.0", Attribution: "Wizards of the Coast LLC, https://www.dndbeyond.com/srd; structured by Open5e, https://github.com/open5e/open5e-api; https://creativecommons.org/licenses/by/4.0/", Coverage: "reference_only"}
 	if edition == "2014" && len(c.records["supplement-2014-stds"]) != 0 {
-		s.Attribution += "; Spells That Don't Suck by Ben Somers (somanyrobots) and Omega Ankh, CC BY 4.0, https://www.somanyrobots.com/s/Spells-That-Dont-Suck-compressed.pdf"
+		s.Attribution += "; Spells That Don't Suck by Ben Somers (somanyrobots) and Omega Ankh, CC BY 4.0, https://www.somanyrobots.com/s/Spells-That-Dont-Suck-compressed.pdf; includes Kibbles' Casting Compendium 2.0 by KibblesTasty Homebrew LLC, CC BY, https://www.kthomebrew.com/krd"
 	}
 	for k, v := range c.categories(edition) {
 		s.Categories = append(s.Categories, Category{ID: k, Count: len(v)})

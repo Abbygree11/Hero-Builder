@@ -5,6 +5,8 @@ import {createMediaCache,createCachedImages} from "./media-cache.mjs";
 import {createController,request,APIError,decimal,integer,parseFaces,nextSequence,validID} from "./controller.mjs";
 import {canBookkeep,acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload,advancementLevel,advancementPayload} from "./sheet-inputs.mjs";
 
+import {catalogSourceGroups,filterByCatalogSelection} from "./creator-model.mjs";
+
 const $ = id => document.getElementById(id);
 let storage;
 try { storage = localStorage; } catch { storage = undefined; }
@@ -375,6 +377,39 @@ function advanceCards(title,name,options,value=""){
   }
   return group;
 }
+// Filters native cards only. Hidden selected radios remain selected and
+// server payload validation is unchanged. Every choice section owns its filter.
+function advanceSourceCards(s,title,name,options,value=""){
+  const group=advanceCards(title,name,options,value);
+  const items=options.map(o=>({id:o.value,sourceId:o.sourceId}));
+  const catalog={sources:list(s.development?.sources)},groups=catalogSourceGroups(catalog,items);
+  const picker=node("select");picker.setAttribute("aria-label",t("creator.source"));
+  const add=(parent,id,label)=>{const o=node("option",label);o.value=id;parent.append(o);};
+  add(picker,"",t("creator.source_all"));
+  for(const g of groups){
+    const label=g.id==="core"?t("creator.source_core"):g.name;
+    add(picker,"group:"+g.id,label);
+    const section=node("optgroup");section.label=label;
+    for(const source of g.sources)add(section,"source:"+source.id,source.name);
+    picker.append(section);
+  }
+  const note=node("p","","muted");
+  group.querySelector("legend").after(append(node("label","","field"),node("span",t("creator.source")),picker),note);
+  const cards=[...group.querySelectorAll(".advance-card")];
+  const refresh=()=>{
+    const visible=new Set(filterByCatalogSelection(catalog,items,picker.value).map(o=>o.id));
+    let retained=false;
+    for(const card of cards){
+      const radio=card.querySelector("input");
+      card.hidden=!visible.has(radio.value);
+      if(card.hidden&&radio.checked)retained=true;
+    }
+    note.textContent=retained?t("creator.source_selection_retained"):visible.size===0?t("creator.source_empty"):"";
+    note.hidden=!note.textContent;
+  };
+  picker.addEventListener("change",refresh);group.addEventListener("change",refresh);refresh();
+  return group;
+}
 function advanceChecks(title,options,prefix,limit,label,available=()=>true){
   const group=node("fieldset","","advance-section"),legend=node("legend"),grid=node("div","","advance-cards");
   group.append(legend,grid);
@@ -470,7 +505,7 @@ function advancementOptions(s,option,back){
     const label=id=>content(s,"srd-progression","v1",kind,id,id);
     fields.push(advanceCards(t(key),name,[...(optional?[{value:"",label:t("app.none")}]:[]),...ids.map(id=>({value:id,label:label(id)}))],optional?"":"__unselected__"));
   };
-  select("builder.subclass","subclassId",option.subclasses,"subclass");
+  if(list(option.subclasses).length)fields.push(advanceSourceCards(s,t("builder.subclass"),"subclassId",option.subclasses.map(id=>({value:id,label:content(s,"srd-progression","v1","subclass",id,id),sourceId:option.subclassSources?.[id]})),"__unselected__"));
   select("ui.fighting_style","fightingStyle",option.styleOptions,"style",!option.styleRequired);
   select("ui.replace_style","replaceFightingStyle",option.replaceStyleOptions,"style",true);
   if(option.scholarRequired&&list(option.scholarOptions).length)fields.push(advanceCards(t("ui.scholar"),"scholar",option.scholarOptions.map(id=>({value:id,label:term(s,"skill",id,id)})),"__unselected__"));
@@ -491,7 +526,7 @@ function advancementDialog(s){
   if(blocked())throw new APIError("stale");
   const options=list(s.development?.nextClasses),available=options.filter(o=>!o.blocked);
   if(!available.length)throw new APIError("invalid_request",400);
-  const fields=[advanceCards(t("builder.class"),"classId",options.map(o=>({value:o.classId,label:className(s,o.classId),detail:o.blocked?t("block."+o.blocked):t("sheet.level",{level:number(o.classLevel)}),disabled:!!o.blocked})),available[0].classId)];
+  const fields=[advanceSourceCards(s,t("builder.class"),"classId",options.map(o=>({value:o.classId,label:className(s,o.classId),sourceId:o.sourceId,detail:o.blocked?t("block."+o.blocked):t("sheet.level",{level:number(o.classLevel)}),disabled:!!o.blocked})),available[0].classId)];
   const show=()=>advancementStage(s,0,fields,f=>advancementOptions(s,available.find(o=>o.classId===formValue(f,"classId")),show));
   $("dialog-title").textContent=t("sheet.advance_level");
   $("dialog").classList.add("advance-dialog");show();$("dialog").showModal();
