@@ -209,3 +209,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 ### HB-013R3G — профильный предпросмотр атаки оружием
 - Расчет обычной атаки и базового урона из закрепленного билда/каталога: class/origin proficiency, ability, range/grip/Heavy, Archery/Dueling, GWF dice policy и current mastery. Не исполняет атаку или эффекты.
+
+### HB-013R3G — сводный блок боевых механик
+- GWF damage dice execution и exact distribution; Champion critical ranges, typed mastery candidates, Tactical Master; own-turn attack ledger Light/Nick/Loading; canonical owned weapons/ammunition, extra-attack damage, consumption/throw transfer. Target application and persistence remain open.

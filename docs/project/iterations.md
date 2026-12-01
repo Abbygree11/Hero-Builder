@@ -117,3 +117,5 @@ HB-013R3G starter weapons/mastery: PR #76 влит после Go CI 46536007747 
 HB-013R3G mastery rest: PR #77 влит после Go CI 46629959309 success. One replacement at confirmed long rest, chronological journal distinct from level steps, regression tests for reacquisition, options, combined rest and invalid history. Новый CI ожидается.
 
 HB-013R3G weapon attack preview: PR #78 влит после Go CI 46631982879 success. Trusted ordinary attack formula from pinned class/origin and weapon definitions, edition Heavy, grip/range, Archery/Dueling, explicit GWF policy and current mastery; regression tests. Новый CI ожидается.
+
+HB-013R3G weapon combat group: PR #79 влит после Go CI 46633492251 success. Четыре логических коммита текущего блока: damage, outcome/mastery, turn ledger, owned equipment/ammo. Новый общий CI ожидается; target effects and persistence open. Пользователь повторно подтвердил сводный режим разработки.

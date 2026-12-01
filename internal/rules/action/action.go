@@ -52,6 +52,7 @@ type State struct {
 	AttacksPerAction  int
 	AttacksRemaining  int
 	Casts             []magic.TurnCast
+	WeaponAttacks     []WeaponAttackRecord
 }
 
 func validID(s string) bool {
@@ -147,7 +148,7 @@ func (s State) Validate() error {
 	default:
 		return fmt.Errorf("unknown tracking mode")
 	}
-	return nil
+	return validateWeaponHistory(s)
 }
 
 // StartTurn advances exactly one actual creature turn. Reaction refreshes
@@ -212,6 +213,7 @@ func spendBudget(s State, u Use) (State, error) {
 	}
 	next := s
 	next.Casts = slices.Clone(s.Casts)
+	next.WeaponAttacks = slices.Clone(s.WeaponAttacks)
 	if s.Mode == Untracked {
 		switch u.Cost {
 		case Main, Bonus, Reaction, Free:
