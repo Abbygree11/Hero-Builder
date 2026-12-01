@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {blankCreator,creatorPayload,createCreatorSession,scoresValid} from "./creator-model.mjs";
+const profile={systemId:"dnd5e",editionId:"2014",rulesetVersion:"v1"};
+const catalog={version:1,coverage:"starter_partial",profile,originVersion:"v1",wizardSpellVersion:"v2",origins:[
+  {id:"dwarf",kind:"species",requiresVariant:true,choices:[{id:"artisan-tool",count:1,options:[{id:"mason"}]}]},
+  {id:"hill-dwarf",kind:"variant",parent:"dwarf"},{id:"acolyte",kind:"background",choices:[{id:"languages",count:2,options:[{id:"elvish"},{id:"gnomish"}]}]}],
+  classes:[{id:"fighter",skills:["athletics","perception"],skillCount:2}],skills:[],spells:[]};
+function fill(d){Object.assign(d,{name:"Hero",species:"dwarf",variant:"hill-dwarf",background:"acolyte",originChoices:{dwarf:{"artisan-tool":["mason"]},acolyte:{languages:["elvish","gnomish"]}},classID:"fighter",method:"manual",scores:{str:"14",dex:"12",con:"14",int:"14",wis:"10",cha:"10"},skills:["athletics","perception"],style:"defense",equipment:"gold",goldFaces:"1 2 3 4 4"});}
+test("blank input and exact selected origin payload",()=>{
+  const d=blankCreator();assert.equal(d.name,"");assert.ok(Object.values(d.scores).every(x=>x===""));
+  assert.throws(()=>creatorPayload(catalog,d,"hero"));
+  fill(d);d.edition="2014";
+  const p=creatorPayload(catalog,d,"hero");
+  assert.deepEqual(p.draft.origin.selection.choices,d.originChoices);
+  assert.deepEqual(p.draft.choices.equipment.goldRolls,[1,2,3,4,4]);
+  assert.equal(p.draft.progression.allowMulticlass,true);
+  assert.equal(p.draft.progression.steps[0].hpMode,"first");
+  d.method="array";assert.equal(scoresValid(d),false);
+});
+test("confirmation needs unchanged ready preview, ambiguous replay preserves bytes",async()=>{
+  let posts=[],count=0;
+  const sheet={version:1,id:"hero",profile,coverage:"starter_partial",session:{hp:{}},revision:"1"};
+  const response=v=>({ok:true,status:200,json:async()=>v});
+  const s=createCreatorSession({characterID:()=>"hero",operationID:()=>"op",fetcher:async(path,o)=>{
+    if(path.includes("/catalog/"))return response(catalog);
+    if(path.endsWith("/preview"))return response({version:1,ready:true,gaps:[],maximumHp:"12",candidate:sheet});
+    posts.push(o.body);if(++count===1)throw Error("lost response");return response(sheet);
+  }});
+  await s.chooseRules("2014");s.change(fill);
+  await assert.rejects(async()=>s.confirm());
+  await s.preview();s.change(d=>d.name="Changed");await assert.rejects(async()=>s.confirm());
+  await s.preview();await assert.rejects(s.confirm(),/network/);
+  assert.ok(s.state.pending);assert.throws(()=>s.change(d=>d.name="Other"),/pending/);
+  await s.retry();assert.equal(posts[0],posts[1]);assert.equal(s.state.created.id,"hero");
+});
