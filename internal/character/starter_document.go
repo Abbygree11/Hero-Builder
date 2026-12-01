@@ -1,0 +1,212 @@
+package character
+
+import (
+	"fmt"
+	"reflect"
+
+	"github.com/Abbygree11/Hero-Builder/internal/inventory"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/armor"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+const StarterStateVersion = 1
+
+// StarterState owns only actual session balances and inventory. The authoritative
+// choices remain in Document.Draft. No derived maximum, AC, proficiency, pool
+// definition or initial equipment entitlement is stored a second time.
+type StarterState struct {
+	Version     int                  `json:"version"`
+	CurrentHP   int64                `json:"currentHp"`
+	TemporaryHP int64                `json:"temporaryHp"`
+	Remaining   map[string]int64     `json:"remaining"`
+	Conditions  Conditions           `json:"conditions"`
+	Items       []inventory.Instance `json:"items"`
+	CoinsCP     int64                `json:"coinsCp"`
+	ArmorID     string               `json:"armorId"`
+	ShieldID    string               `json:"shieldId"`
+	FocusItemID string               `json:"focusItemId"`
+	Turn        action.State         `json:"turn"`
+	Lifecycle   lifecycle.State      `json:"lifecycle"`
+}
+
+type StarterDocumentView struct {
+	Build     SavedStarterView
+	Equipment inventory.Equipment
+	AC        armor.Result
+}
+
+// StarterCreationGaps covers the supported level-one constructor only.
+// An empty result is NOT full rules coverage or gameplay authorization.
+func StarterCreationGaps(d Document) ([]string, error) {
+	if d.Schema != BuilderDocumentSchema || d.Starter != nil {
+		return nil, fmt.Errorf("uninitialized builder document required")
+	}
+	if err := d.Validate(); err != nil {
+		return nil, err
+	}
+	p, err := PreviewBuilderDraft(*d.Draft)
+	if err != nil {
+		return nil, err
+	}
+	r := p.Starter.Preview.Progression
+	var gaps []string
+	if len(d.Draft.Progression.Steps) != 1 {
+		gaps = append(gaps, "initial-level-one")
+	}
+	if p.MissingSkills != 0 {
+		gaps = append(gaps, "class-skills")
+	}
+	if p.MissingLanguages != 0 {
+		gaps = append(gaps, "languages")
+	}
+	if d.Profile.Edition == ruleset.DnD2024 && d.Draft.Origin.Selection.CatalogVersion != "v2" {
+		gaps = append(gaps, "origin-v2")
+	}
+	if p.MissingMagicInitiate {
+		gaps = append(gaps, "magic-initiate")
+	}
+	if len(r.FightingStyles.MissingLevels) != 0 {
+		gaps = append(gaps, "fighting-style")
+	}
+	if len(r.WeaponMastery.Missing) != 0 {
+		gaps = append(gaps, "weapon-mastery")
+	}
+	if r.MissingScholar {
+		gaps = append(gaps, "scholar")
+	}
+	if p.Wizard != nil && len(p.Wizard.Missing) != 0 {
+		gaps = append(gaps, "wizard-spells")
+	}
+	for _, m := range p.CreationEquipment.Missing {
+		gaps = append(gaps, "equipment:"+m)
+	}
+	for _, item := range p.CreationEquipment.Pending {
+		gaps = append(gaps, "equipment-pending:"+item.Source+":"+item.ItemID)
+	}
+	return gaps, nil
+}
+
+// InitializeStarterDocument is for trusted internal verification only. It
+// derives initial grants once from the existing draft and never accepts
+// arbitrary client balances. Public gameplay remains blocked by ruleset.
+func InitializeStarterDocument(d Document) (Document, error) {
+	gaps, err := StarterCreationGaps(d)
+	if err != nil {
+		return Document{}, err
+	}
+	if len(gaps) != 0 {
+		return Document{}, fmt.Errorf("incomplete starter choices: %v", gaps)
+	}
+	p, err := PreviewBuilderDraft(*d.Draft)
+	if err != nil {
+		return Document{}, err
+	}
+	s, err := CaptureStarterBuild(*d.Draft, p.Starter.Session, Conditions{Status: health.ActiveLife})
+	if err != nil {
+		return Document{}, err
+	}
+	turn, err := action.NewState(d.Profile, action.Untracked, d.ID)
+	if err != nil {
+		return Document{}, err
+	}
+	d.Draft = &s.Draft
+	d.Starter = &StarterState{
+		Version:     StarterStateVersion,
+		CurrentHP:   s.CurrentHP,
+		TemporaryHP: s.Temporary,
+		Remaining:   s.Remaining,
+		Conditions:  s.Conditions,
+		Items:       p.CreationEquipment.Items,
+		CoinsCP:     p.CreationEquipment.GoldGP * 100,
+		FocusItemID: p.CreationEquipment.FocusItemID,
+		Turn:        turn,
+	}
+	if err := d.Validate(); err != nil {
+		return Document{}, err
+	}
+	return d, nil
+}
+
+func (d Document) savedStarter() SavedStarterBuild {
+	s := d.Starter
+	return SavedStarterBuild{Version: SavedStarterBuildVersion, Draft: *d.Draft, CurrentHP: s.CurrentHP, Temporary: s.TemporaryHP, Remaining: s.Remaining, Conditions: s.Conditions}
+}
+
+// ProjectStarterDocument reconstructs the trusted session and actual AC from
+// current owned items. Initial grants are used only to validate provenance
+// in this bounded initial-inventory subset, never to fill missing items.
+func ProjectStarterDocument(d Document) (StarterDocumentView, error) {
+	if d.Schema != BuilderDocumentSchema || d.Starter == nil {
+		return StarterDocumentView{}, fmt.Errorf("initialized starter document required")
+	}
+	if err := d.Validate(); err != nil {
+		return StarterDocumentView{}, err
+	}
+	return projectStarterDocument(d)
+}
+
+func projectStarterDocument(d Document) (StarterDocumentView, error) {
+	s := d.Starter
+	if s.Version != StarterStateVersion || s.CoinsCP < 0 || len(s.Items) > 10000 || s.Turn.Profile != d.Profile || s.Turn.Actor != d.ID {
+		return StarterDocumentView{}, fmt.Errorf("invalid starter state")
+	}
+	v, err := RestoreStarterBuild(d.savedStarter())
+	if err != nil {
+		return StarterDocumentView{}, err
+	}
+	if err := s.Turn.Validate(); err != nil {
+		return StarterDocumentView{}, err
+	}
+	p := v.Preview.Starter.Preview
+	if s.Turn.Mode == action.Tracked && s.Turn.TurnOwner == d.ID && s.Turn.AttacksPerAction != p.Progression.AttacksPerAction {
+		return StarterDocumentView{}, fmt.Errorf("turn allowance differs from progression")
+	}
+	if err := s.Lifecycle.Validate(); err != nil {
+		return StarterDocumentView{}, err
+	}
+	for _, e := range s.Lifecycle.Active {
+		if e.ID != StonecunningEffectID {
+			return StarterDocumentView{}, fmt.Errorf("unsupported persisted starter effect")
+		}
+		if _, err := StonecunningRange(d.savedStarter(), s.Lifecycle, false); err != nil {
+			return StarterDocumentView{}, err
+		}
+	}
+	// Until acquisition/purchase is implemented, current inventory is a
+	// subset of the issued starting instances, with independent quantities.
+	issued := map[string]inventory.Instance{}
+	for _, item := range v.Preview.CreationEquipment.Items {
+		issued[item.ID] = item
+	}
+	owned := map[string]bool{}
+	for _, item := range s.Items {
+		original, ok := issued[item.ID]
+		if err := item.Validate(); err != nil || !ok || owned[item.ID] || item.Quantity > original.Quantity ||
+			!reflect.DeepEqual(item.Origin, original.Origin) || item.Customized || !reflect.DeepEqual(item.Details, original.Details) {
+			return StarterDocumentView{}, fmt.Errorf("invalid or unissued starter item")
+		}
+		owned[item.ID] = true
+	}
+	if s.FocusItemID != "" && (!owned[s.FocusItemID] || s.FocusItemID != v.Preview.CreationEquipment.FocusItemID) {
+		return StarterDocumentView{}, fmt.Errorf("focus not owned")
+	}
+	e := inventory.Equipment{ArmorID: s.ArmorID, ShieldID: s.ShieldID, ShieldTrained: s.ShieldID != "" && trainedArmor(p, "shield")}
+	in := Input{Items: s.Items, Equipment: e}
+	var bonuses []armor.Bonus
+	if p.Progression.FightingStyles.Has("defense") && defenseArmorEligible(in, d.Profile) {
+		bonuses = append(bonuses, armor.Bonus{ID: "progression:fighting-style:defense", Value: 1, Requirement: armor.WearingArmor})
+	}
+	selected := "equipment:unarmored"
+	if e.ArmorID != "" {
+		selected = "equipment:armor"
+	}
+	ac, err := e.CalculateAC(s.Items, p.Snapshot.Abilities.Scores, ability.Standard, nil, selected, bonuses)
+	if err != nil {
+		return StarterDocumentView{}, err
+	}
+	return StarterDocumentView{Build: v, Equipment: e, AC: ac}, nil
+}

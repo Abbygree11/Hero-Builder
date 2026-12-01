@@ -13,7 +13,8 @@ import (
 
 // BuilderDocumentSchema is a separate document variant in the same character
 // aggregate. Schema 4 remains the legacy development engine. Schema 5 stores
-// original constructor choices, never a playable profile or session balance.
+// original choices and optionally an internally initialized starter state.
+// This does not enable a planned profile.
 const BuilderDocumentSchema = 5
 
 type builderDocumentStorage struct {
@@ -22,11 +23,12 @@ type builderDocumentStorage struct {
 	ID      string        `json:"id"`
 	Name    string        `json:"name"`
 	Draft   *BuilderDraft `json:"draft"`
+	Starter *StarterState `json:"starter,omitempty"`
 }
 
 func marshalDocument(d Document) ([]byte, error) {
 	if d.Schema == BuilderDocumentSchema {
-		return json.Marshal(builderDocumentStorage{Schema: d.Schema, Profile: d.Profile, ID: d.ID, Name: d.Name, Draft: d.Draft})
+		return json.Marshal(builderDocumentStorage{Schema: d.Schema, Profile: d.Profile, ID: d.ID, Name: d.Name, Draft: d.Draft, Starter: d.Starter})
 	}
 	return json.Marshal(d)
 }
@@ -49,8 +51,14 @@ func (d Document) validateBuilderDocument() error {
 	if d.Draft.Progression.Profile != d.Profile || d.Draft.Origin.Selection.Profile != d.Profile {
 		return fmt.Errorf("builder profile mismatch")
 	}
-	_, err := EncodeBuilderDraft(*d.Draft)
-	return err
+	if _, err := EncodeBuilderDraft(*d.Draft); err != nil {
+		return err
+	}
+	if d.Starter != nil {
+		_, err := projectStarterDocument(d)
+		return err
+	}
+	return nil
 }
 
 // NewBuilderDocument validates and owns a canonical copy of the draft.
