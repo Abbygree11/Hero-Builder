@@ -57,7 +57,11 @@ func previewProgression(in Input, d OriginDraft, selection progression.Selection
 	if err != nil {
 		return ProgressionPreview{}, err
 	}
-	originPools, err := starterOriginPools(initial, len(selection.Steps))
+	currentOrigin, err := origin.Resolve(catalog, d.Selection, len(selection.Steps))
+	if err != nil {
+		return ProgressionPreview{}, err
+	}
+	originPools, err := starterOriginPools(currentOrigin, len(selection.Steps))
 	if err != nil {
 		return ProgressionPreview{}, err
 	}

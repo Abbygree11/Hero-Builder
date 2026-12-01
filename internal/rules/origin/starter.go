@@ -23,10 +23,10 @@ func StarterCatalog(profile ruleset.Ref, catalogID, version string) (Catalog, er
 	switch profile.Edition {
 	case ruleset.DnD2014:
 		c.Source = "https://media.dndbeyond.com/compendium-images/srd/5.1/SRD_CC_v5.1.pdf"
-		c.Definitions = starter2014()
+		c.Definitions = append(starter2014(), additionalSpecies2014()...)
 	case ruleset.DnD2024:
 		c.Source = "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf"
-		c.Definitions = starter2024()
+		c.Definitions = append(starter2024(), additionalSpecies2024()...)
 		if version == "v2" {
 			// A new, explicitly selected catalog revision enables the starter
 			// origin resources. v1 checkpoints never acquire new pools on load.

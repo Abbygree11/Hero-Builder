@@ -86,7 +86,10 @@ function resourceName(s,pool){
   if(d.kind==="hit_die")return term(s,"resource","hit-dice")+" · "+content(s,"srd-progression","v1","class",d.id.split(":").at(-1),d.name);
   if(d.id.includes("second-wind"))return term(s,"resource","second-wind",d.name);
   if(d.id.includes("stonecunning"))return term(s,"feature","stonecunning",d.name);
-  if(d.id==="origin:half-orc:relentless-endurance")return term(s,"feature","relentless-endurance-2014",d.name);
+  if(d.id.endsWith(":relentless-endurance"))return term(s,"feature","relentless-endurance-"+s.profile.editionId,d.name);
+  if(d.id==="origin:dragonborn:breath")return term(s,"feature","breath-weapon-"+s.profile.editionId,d.name);
+  if(d.id.startsWith("origin:goliath:")||d.id==="origin:orc:adrenaline-rush"||d.id==="origin:dragonborn:draconic-flight")return term(s,"feature",d.id.split(":").at(-1),d.name);
+  if(d.id==="origin:gnome:speak-with-animals")return term(s,"spell","speak-with-animals",d.name);
   if(d.id.includes("magic-initiate"))return term(s,"resource","magic-initiate",d.name);
   return d.name;
 }
@@ -146,6 +149,7 @@ function checkLabel(s,c){
 function contributionName(s,c){
   if(c.id==="ability")return term(s,"ability",c.name,c.name);
   if(c.id==="proficiency")return t("sheet.proficiency");
+  if(c.id==="origin:alert")return term(s,"feat","alert",c.name);
   if(c.id==="situational-modifier"||c.id==="manual-modifier")return t("roll.situational_modifier");
   return c.name||c.id;
 }
@@ -176,7 +180,7 @@ function poolRow(s,pool){
 function healthPanel(s){
   const h=s.session.hp,c=s.conditions;
   const meter=node("progress","","bar");meter.max=Number(h.maximum);meter.value=Number(h.current);meter.setAttribute("aria-label",t("sheet.hit_points"));
-  const endurance=list(s.session.resources).find(x=>x.pool.definition.id==="origin:half-orc:relentless-endurance");
+  const endurance=list(s.session.resources).find(x=>x.pool.definition.id.endsWith(":relentless-endurance"));
   const damageFields=[checkField("ui.critical_damage","critical")];
   const canEndure=endurance&&BigInt(endurance.pool.state.remaining)>0n&&c.status==="active";
   if(canEndure)damageFields.push(checkField("ui.use_relentless_endurance","endure"));
@@ -646,11 +650,11 @@ function secondary(s){
       const value=list(c.contributions).find(x=>x.id==="proficiency")?.value;
       if(value&&BigInt(value)>0n)p.append(row(node("span",checkLabel(s,c)),node("small",t(BigInt(value)===2n*BigInt(s.proficiency)?"ui.expertise":"ui.trained"))));
     }
-    const originTraits=list(s.origin?.grants).filter(g=>["feature","feat","size","sense","resistance"].includes(g.kind));
+    const originTraits=list(s.origin?.grants).filter(g=>["feature","feat","size","sense","resistance","spell"].includes(g.kind));
   if(originTraits.length){
     p.append(node("h3",t("creator.origin_traits")));
     for(const g of originTraits){
-      const detail=loc.content(s.profile,"hb-sheet-terms","v1",g.kind,g.target,"description","");
+      const detail=g.kind==="spell"?t("creator.manual_origin_spell"):loc.content(s.profile,"hb-sheet-terms","v1",g.kind,g.target,"description","");
       p.append(append(node("div","","stack"),row(node("span",term(s,g.kind,g.target,g.target)),node("small",g.value?number(g.value):"")),detail?node("small",detail,"muted"):node("small","")));
     }
   }

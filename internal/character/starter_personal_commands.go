@@ -5,6 +5,7 @@ import (
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 )
 
@@ -35,6 +36,19 @@ func validSheetCheckIdentity(kind check.Kind, id string) bool {
 		}
 	}
 	return false
+}
+
+// Initiative alone receives the 2024 Alert proficiency bonus; ordinary
+// Dexterity checks do not inherit it. Both sheet and roll use this result.
+func starterInitiativeResult(p ProgressionPreview, r check.Result) check.Result {
+	for _, e := range p.Origin.Entitlements {
+		if p.Progression.Profile.Edition == "2024" && e.Grant.Kind == origin.Feat && e.Grant.Target == "alert" {
+			r.Contributions = append(append([]check.Contribution(nil), r.Contributions...), check.Contribution{ID: "origin:alert", Name: "Alert", Value: int64(p.Snapshot.Proficiency)})
+			r.Total += int64(p.Snapshot.Proficiency)
+			break
+		}
+	}
+	return r
 }
 
 // A check selects a calculated sheet row and explicit situational modifiers.
@@ -70,7 +84,11 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		if c.Flat != 0 {
 			terms = []roll.Term{{ID: "situational-modifier", Name: "Situational modifier", Flat: c.Flat}}
 		}
-		q, err := roll.FromCheck(results[i], terms)
+		result := results[i]
+		if initiative {
+			result = starterInitiativeResult(v.Build.Preview.Starter.Preview, result)
+		}
+		q, err := roll.FromCheck(result, terms)
 		if err != nil {
 			return Document{}, err
 		}

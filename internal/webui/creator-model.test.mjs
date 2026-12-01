@@ -85,3 +85,13 @@ test("race and background language choices do not duplicate fixed or selected gr
   d.originChoices.acolyte.languages.push("orc");assert.equal(originValid(c,d),true);
   assert.ok(!creatorStages(c,d).includes("builder.variant"));
 });
+
+test("selected species ASI contributes and conflicting origin skills are pruned",()=>{
+  const c=structuredClone(catalog),d=blankCreator();fill(d);d.edition="2014";
+  const bg=c.origins.find(o=>o.id==="acolyte");bg.grants=[{kind:"skill",target:"insight"}];
+  const half={id:"half-elf",kind:"species",fixedAsi:[{stat:"cha",amount:2}],choices:[{id:"ability-increases",count:2,options:["str","dex","con"].map(id=>({id,kind:"ability-increase",target:id,value:1}))},{id:"skills",count:2,options:["insight","arcana","history"].map(id=>({id,kind:"skill",target:id}))}]};
+  c.origins.push(half);d.species="half-elf";d.variant="";d.originChoices={"half-elf":{"ability-increases":["str","dex"],skills:["insight","arcana"]},acolyte:{languages:["elvish","gnomish"]}};
+  assert.equal(abilityTotal(c,d,"str"),15);assert.equal(abilityTotal(c,d,"cha"),12);
+  assert.equal(originValid(c,d),false);pruneOriginLanguages(c,d);
+  assert.deepEqual(d.originChoices["half-elf"].skills,["arcana"]);d.originChoices["half-elf"].skills.push("history");assert.equal(originValid(c,d),true);
+});

@@ -3,6 +3,7 @@ package character
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
@@ -17,6 +18,7 @@ import (
 const StonecunningPoolID = "origin:dwarf:stonecunning"
 const MagicInitiatePoolID = magic.MagicInitiatePoolID
 const RelentlessEndurancePoolID = "origin:half-orc:relentless-endurance"
+const OrcEndurancePoolID = "origin:orc:relentless-endurance"
 
 func starterOriginPools(o origin.Result, level int) ([]resource.Recoverable, error) {
 	if o.Profile.Edition != ruleset.DnD2014 && (o.Profile.Edition != ruleset.DnD2024 || o.CatalogVersion != "v2") {
@@ -27,7 +29,7 @@ func starterOriginPools(o origin.Result, level int) ([]resource.Recoverable, err
 		return nil, err
 	}
 	var out []resource.Recoverable
-	add := func(id, source, name string, capacity int64) {
+	add := func(id, source, name string, capacity int64, short ...bool) {
 		out = append(out, resource.Recoverable{
 			Pool: resource.Pool{
 				Definition: resource.Definition{ID: id, SourceID: source, Name: name, Kind: resource.Custom},
@@ -35,11 +37,30 @@ func starterOriginPools(o origin.Result, level int) ([]resource.Recoverable, err
 			},
 			Rules: []resource.RecoveryRule{{Event: resource.LongRest, Mode: resource.FullRecovery}},
 		})
+		if len(short) != 0 && short[0] {
+			out[len(out)-1].Rules = append(out[len(out)-1].Rules, resource.RecoveryRule{Event: resource.ShortRest, Mode: resource.FullRecovery})
+		}
 	}
 	for _, e := range o.Entitlements {
 		switch {
+		case e.Grant.Kind == origin.Feature && e.Grant.Target == "breath-weapon-2014":
+			add("origin:dragonborn:breath", e.SourceID, "Breath Weapon", 1, true)
+		case e.Grant.Kind == origin.Feature && e.Grant.Target == "breath-weapon-2024":
+			add("origin:dragonborn:breath", e.SourceID, "Breath Weapon", int64(pb))
+		case e.Grant.Kind == origin.Feature && e.Grant.Target == "adrenaline-rush":
+			add("origin:orc:adrenaline-rush", e.SourceID, "Adrenaline Rush", int64(pb), true)
+		case e.Grant.Kind == origin.Feature && e.Grant.Target == "draconic-flight":
+			add("origin:dragonborn:draconic-flight", e.SourceID, "Draconic Flight", 1)
+		case e.Grant.Kind == origin.Feature && e.Grant.Target == "large-form":
+			add("origin:goliath:large-form", e.SourceID, "Large Form", 1)
+		case e.Grant.Kind == origin.Feature && strings.HasPrefix(e.Grant.Target, "giant-boon-"):
+			add("origin:goliath:"+e.Grant.Target, e.SourceID, "Giant Ancestry", int64(pb))
+		case e.Grant.Kind == origin.Feature && e.Grant.Target == "forest-gnome-magic":
+			add("origin:gnome:speak-with-animals", e.SourceID, "Speak with Animals", int64(pb))
 		case o.Profile.Edition == ruleset.DnD2014 && e.Grant.Kind == origin.Feature && e.Grant.Target == "relentless-endurance-2014":
 			add(RelentlessEndurancePoolID, e.SourceID, "Relentless Endurance", 1)
+		case o.Profile.Edition == ruleset.DnD2024 && e.Grant.Kind == origin.Feature && e.Grant.Target == "relentless-endurance-2024":
+			add(OrcEndurancePoolID, e.SourceID, "Relentless Endurance", 1)
 		case o.Profile.Edition == ruleset.DnD2024 && e.Grant.Kind == origin.Resource && e.Grant.Target == "stonecunning-2024":
 			add(StonecunningPoolID, e.SourceID, "Stonecunning", int64(pb))
 		case o.Profile.Edition == ruleset.DnD2024 && e.Grant.Kind == origin.Feat && (e.Grant.Target == "magic-initiate-cleric" || e.Grant.Target == "magic-initiate-wizard"):

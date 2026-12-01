@@ -401,6 +401,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		row := sheetCheck(q, result)
 		out.Checks = append(out.Checks, row)
 		if q.Kind == check.AbilityCheck && q.Stat == check.DEX {
+			row = sheetCheck(q, starterInitiativeResult(calc, result))
 			row.Kind, row.ID, row.Passive = starterInitiativeKind, "initiative", nil
 			out.Initiative = row
 		}
