@@ -120,7 +120,7 @@ function updateStats(){
 }
 function stats(){
   const p=n("div","","stack"),klass=selectedClass(c(),d());
-  p.append(cards(t("creator.score_method"),["manual","array","points","roll"].map(x=>[x,t("creator.method_"+x),""]),d().method,id=>edit(x=>{x.method=id;x.scores=Object.fromEntries(STATS.map(k=>[k,""]));x.prepared=[];wizard=null;})));
+  p.append(cards(t("creator.score_method"),["manual","array","points","roll"].map(x=>[x,t("creator.method_"+x),""]),d().method,id=>edit(x=>{x.method=id;x.scores=Object.fromEntries(STATS.map(k=>[k,""]));if(x.edition==="2014")x.prepared=[];wizard=null;})));
   if(d().method==="points")p.append(n("p",t("creator.point_budget",{value:pointCost(d())})));
   if(d().method==="roll")p.append(n("p",t("creator.roll_hint"),"muted"));
   if(d().method){
