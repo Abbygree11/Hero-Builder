@@ -3,11 +3,13 @@ package character
 import (
 	"fmt"
 	"reflect"
+	"strings"
 
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/armor"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
@@ -39,7 +41,8 @@ type StarterState struct {
 	DeathSaveTurn      int64                   `json:"deathSaveTurn,omitempty"`
 	LastWeaponAttack   *StarterAttackRecord    `json:"lastWeaponAttack,omitempty"`
 
-	ActiveMagicItemIDs []string `json:"activeMagicItemIds,omitempty"`
+	ActiveMagicItemIDs  []string                         `json:"activeMagicItemIds,omitempty"`
+	CustomItemModifiers map[string][]StarterItemModifier `json:"customItemModifiers,omitempty"`
 
 	ItemCharges      map[string]int `json:"itemCharges,omitempty"`
 	ItemDawnSequence int64          `json:"itemDawnSequence,omitempty"`
@@ -161,7 +164,7 @@ func (d Document) savedStarter() SavedStarterBuild {
 	s := d.Starter
 	return SavedStarterBuild{
 		Version: SavedStarterBuildVersion, Draft: *d.Draft, CurrentHP: s.CurrentHP, Temporary: s.TemporaryHP,
-		Remaining: s.Remaining, Conditions: s.Conditions, abilitySources: starterAbilityItemSources(d.Profile, s),
+		Remaining: s.Remaining, Conditions: s.Conditions, itemSources: starterItemSources(d.Profile, s),
 	}
 }
 
@@ -249,6 +252,7 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		issued[item.ID] = item
 	}
 	owned := map[string]bool{}
+	customCount := 0
 	for _, item := range s.Items {
 		if err := item.Validate(); err != nil || owned[item.ID] {
 			return StarterDocumentView{}, fmt.Errorf("invalid or duplicate starter item")
@@ -258,10 +262,22 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 			if item.Quantity > original.Quantity || !reflect.DeepEqual(item.Origin, original.Origin) || item.Customized || !reflect.DeepEqual(item.Details, original.Details) {
 				return StarterDocumentView{}, fmt.Errorf("invalid issued starter item")
 			}
+		} else if item.Origin == nil {
+			rows, exists := s.CustomItemModifiers[item.ID]
+			if !exists || !acquiredStarterID(item.ID) || item.Quantity != 1 || item.Details.Kind != inventory.Accessory {
+				return StarterDocumentView{}, fmt.Errorf("invalid custom item")
+			}
+			if err := validateStarterItemModifiers(rows); err != nil {
+				return StarterDocumentView{}, err
+			}
+			customCount++
 		} else if err := validateAcquiredStarterItem(d.Profile, item); err != nil {
 			return StarterDocumentView{}, err
 		}
 		owned[item.ID] = true
+	}
+	if customCount != len(s.CustomItemModifiers) {
+		return StarterDocumentView{}, fmt.Errorf("custom item modifier ownership mismatch")
 	}
 	if err := validateStarterAttunement(s); err != nil {
 		return StarterDocumentView{}, err
@@ -283,7 +299,12 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	}
 	e := inventory.Equipment{ArmorID: s.ArmorID, ShieldID: s.ShieldID, ShieldTrained: s.ShieldID != "" && trainedArmor(p, "shield")}
 	in := Input{Items: s.Items, Equipment: e}
-	bonuses := starterMagicACBonuses(d.Profile, s)
+	var bonuses []armor.Bonus
+	for _, row := range p.Snapshot.Numeric.Contributions {
+		if row.Target.Kind == effect.ArmorClass && strings.HasPrefix(row.SourceID, "magic-item:") {
+			bonuses = append(bonuses, armor.Bonus{ID: row.SourceID, Value: int(row.Value), Requirement: armor.AnyArmor})
+		}
+	}
 	if starterSelfSpellActive(s, "shield") {
 		bonuses = append(bonuses, armor.Bonus{ID: "spell:shield", Value: 5, Requirement: armor.AnyArmor})
 	}

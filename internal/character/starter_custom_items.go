@@ -1,0 +1,133 @@
+package character
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/Abbygree11/Hero-Builder/internal/inventory"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
+)
+
+type StarterItemModifier struct {
+	Target   string `json:"target"`
+	Amount   int    `json:"amount"`
+	PerLevel int    `json:"perLevel,omitempty"`
+}
+
+func applyStarterSpellItemEffects(views []magic.SpellView, bonuses effect.NumericResult) {
+	attack := int(bonuses.Total(effect.Target{Kind: effect.SpellAttack}))
+	dc := int(bonuses.Total(effect.Target{Kind: effect.SpellSaveDC}))
+	damage := int(bonuses.Total(effect.Target{Kind: effect.SpellDamage}))
+	for i := range views {
+		for j := range views[i].Modes {
+			mode := &views[i].Modes[j]
+			if mode.AttackBonus != nil {
+				value := *mode.AttackBonus + attack
+				mode.AttackBonus = &value
+			}
+			if mode.SaveDC != nil {
+				value := *mode.SaveDC + dc
+				mode.SaveDC = &value
+			}
+			for k := range mode.Options {
+				for l := range mode.Options[k].Effects {
+					f := &mode.Options[k].Effects[l]
+					if f.Kind == magic.Damage {
+						f.Flat += damage
+						break
+					}
+				}
+			}
+		}
+	}
+}
+
+type StarterCustomItemChange struct {
+	InstanceID         string
+	Name               string
+	Description        string
+	RequiresAttunement bool
+	Modifiers          []StarterItemModifier
+}
+
+func validateStarterItemModifiers(rows []StarterItemModifier) error {
+	if len(rows) > 16 {
+		return fmt.Errorf("too many item modifiers")
+	}
+	seen := map[string]bool{}
+	for _, row := range rows {
+		if row.Amount < -20 || row.Amount > 20 || row.PerLevel < -5 || row.PerLevel > 5 || row.Amount == 0 && row.PerLevel == 0 || seen[row.Target] {
+			return fmt.Errorf("invalid item modifier")
+		}
+		seen[row.Target] = true
+		switch row.Target {
+		case "str", "dex", "int", "wis", "cha":
+			if row.PerLevel != 0 {
+				return fmt.Errorf("ability modifiers require a fixed amount")
+			}
+		case string(effect.ArmorClass), string(effect.WeaponAttack), string(effect.WeaponDamage),
+			string(effect.SpellAttack), string(effect.SpellSaveDC), string(effect.SpellDamage):
+		default:
+			return fmt.Errorf("unsupported item modifier target: %q", row.Target)
+		}
+	}
+	return nil
+}
+
+func applyStarterCustomItem(s *StarterState, c StarterCustomItemChange, newID string) error {
+	if strings.TrimSpace(c.Name) != c.Name || len(c.Name) > 128 || len(c.Description) > 4000 {
+		return fmt.Errorf("invalid custom item text")
+	}
+	if err := validateStarterItemModifiers(c.Modifiers); err != nil {
+		return err
+	}
+	details := inventory.Details{Name: c.Name, Kind: inventory.Accessory, Description: c.Description, RequiresAttunement: c.RequiresAttunement}
+	id := c.InstanceID
+	if id == "" {
+		if !acquiredStarterID(newID) || slices.ContainsFunc(s.Items, func(i inventory.Instance) bool { return i.ID == newID }) {
+			return fmt.Errorf("invalid custom item identity")
+		}
+		item, err := inventory.NewCustom(newID, details, 1)
+		if err != nil {
+			return err
+		}
+		id = newID
+		s.Items = append(s.Items, item)
+	} else {
+		at := slices.IndexFunc(s.Items, func(i inventory.Instance) bool { return i.ID == id && i.Origin == nil })
+		if at < 0 {
+			return fmt.Errorf("custom item is not owned")
+		}
+		item, err := s.Items[at].Edit(details)
+		if err != nil {
+			return err
+		}
+		s.Items[at] = item
+		if !c.RequiresAttunement {
+			s.AttunedItemIDs = slices.DeleteFunc(s.AttunedItemIDs, func(bound string) bool { return bound == id })
+		}
+		if len(c.Modifiers) == 0 || c.RequiresAttunement && !slices.Contains(s.AttunedItemIDs, id) {
+			removeActiveStarterMagic(s, id)
+		}
+	}
+	if s.CustomItemModifiers == nil {
+		s.CustomItemModifiers = make(map[string][]StarterItemModifier)
+	}
+	s.CustomItemModifiers[id] = slices.Clone(c.Modifiers)
+	return nil
+}
+
+func starterCustomItemSource(item inventory.Instance, rows []StarterItemModifier) effect.Source {
+	source := effect.Source{ID: "magic-item:" + item.ID, Name: item.Details.Name, Kind: effect.Item}
+	for _, row := range rows {
+		switch row.Target {
+		case "str", "dex", "int", "wis", "cha":
+			source.Effects = append(source.Effects, effect.AbilityEffect{ID: row.Target, Stat: effect.Stat(row.Target), Amount: row.Amount, Priority: -1})
+		default:
+			source.Bonuses = append(source.Bonuses, effect.NumericEffect{ID: row.Target, Target: effect.Target{Kind: effect.TargetKind(row.Target)}, Fixed: row.Amount, PerLevel: row.PerLevel})
+		}
+	}
+	return source
+}

@@ -363,6 +363,16 @@ try{
       assert.equal(buffed.session.hp.temporary,"9");
       assert.equal(buffed.rollHistory.at(-1).total,"9");
       assert.deepEqual(buffed.session.resources,released.session.resources);
+      await click("Create custom item");await fill("name","Test charm");await click("Add modifier");await submit();await closed();
+      const withCharm=await api(id);
+      const charm=withCharm.items.find(i=>i.details.name==="Test charm");
+      assert.equal(withCharm.abilities.str,buffed.abilities.str);
+      await click("Wear / carry");await submit();await closed();
+      const activeCharm=await api(id);
+      assert.equal(activeCharm.abilities.str,buffed.abilities.str+2);
+      assert.equal(activeCharm.abilityItemChanges[0].sourceId,"magic-item:"+charm.id);
+      await click("Edit custom item");await fill("amount0","3");await submit();await closed();
+      assert.equal((await api(id)).abilities.str,buffed.abilities.str+3);
     }
     console.log("New creator browser flow "+edition+" passed");
   }

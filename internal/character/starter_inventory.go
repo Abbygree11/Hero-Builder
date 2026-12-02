@@ -51,6 +51,7 @@ type StarterInventoryChange struct {
 	ItemDawn     *StarterItemDawn
 	CastScroll   *StarterScrollUse
 	RestoreSlot  *StarterSlotRestore
+	Custom       *StarterCustomItemChange `json:",omitempty"`
 }
 
 func starterAcquisitionTemplate(p ruleset.Ref, catalog, id string) (inventory.Template, error) {
@@ -108,12 +109,13 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 	}
 	s := next.Starter
 	count := 0
-	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil, change.Attune != nil, change.Unattune != nil, change.ActivateMagic != nil, change.DeactivateMagic != nil, change.DrinkPotion != nil, change.SpendCharges != nil, change.ItemDawn != nil, change.Move != nil, change.CastScroll != nil, change.RestoreSlot != nil} {
+	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil, change.Attune != nil, change.Unattune != nil, change.ActivateMagic != nil, change.DeactivateMagic != nil, change.DrinkPotion != nil, change.SpendCharges != nil, change.ItemDawn != nil, change.Move != nil, change.CastScroll != nil, change.RestoreSlot != nil, change.Custom != nil} {
 		if present {
 			count++
 		}
 	}
-	if count != 1 || (change.Acquire != nil) != (acquisitionID != "") {
+	createsItem := change.Acquire != nil || change.Custom != nil && change.Custom.InstanceID == ""
+	if count != 1 || createsItem != (acquisitionID != "") {
 		return Document{}, fmt.Errorf("exactly one inventory change required")
 	}
 	if change.RestoreSlot != nil {
@@ -135,6 +137,10 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 		return Document{}, fmt.Errorf("inventory change requires active untracked character")
 	}
 	switch {
+	case change.Custom != nil:
+		if err := applyStarterCustomItem(s, *change.Custom, acquisitionID); err != nil {
+			return Document{}, err
+		}
 	case change.Acquire != nil:
 		a := change.Acquire
 		if !acquiredStarterID(acquisitionID) || a.TotalCP < 0 || a.TotalCP > s.CoinsCP ||
@@ -179,6 +185,7 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 			return Document{}, fmt.Errorf("invalid owned removal")
 		}
 		if r.Quantity == s.Items[at].Quantity {
+			delete(s.CustomItemModifiers, r.InstanceID)
 			s.Items = slices.Delete(s.Items, at, at+1)
 			removeStarterContainerLinks(s, r.InstanceID)
 			s.AttunedItemIDs = slices.DeleteFunc(s.AttunedItemIDs, func(id string) bool { return id == r.InstanceID })
@@ -252,16 +259,23 @@ func validateStarterAttunement(s *StarterState) error {
 		return fmt.Errorf("invalid attunement count or life state")
 	}
 	seen := map[inventory.Reference]bool{}
+	instances := map[string]bool{}
 	for _, id := range s.AttunedItemIDs {
 		at := slices.IndexFunc(s.Items, func(item inventory.Instance) bool { return item.ID == id })
 		if at < 0 {
 			return fmt.Errorf("attuned item not owned")
 		}
 		item := s.Items[at]
-		if item.Origin == nil || !item.Details.RequiresAttunement || item.Quantity != 1 || seen[*item.Origin] {
+		if !item.Details.RequiresAttunement || item.Quantity != 1 || instances[id] {
 			return fmt.Errorf("invalid or duplicate attuned item type")
 		}
-		seen[*item.Origin] = true
+		instances[id] = true
+		if item.Origin != nil {
+			if seen[*item.Origin] {
+				return fmt.Errorf("duplicate attuned catalog item type")
+			}
+			seen[*item.Origin] = true
+		}
 	}
 	return nil
 }

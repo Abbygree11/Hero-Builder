@@ -7,6 +7,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
@@ -220,6 +221,11 @@ func previewWeaponAttack(p ProgressionPreview, q WeaponAttackRequest) (WeaponAtt
 	if out.StyleAttackBonus != 0 {
 		bonuses = []check.Bonus{{ID: "fighting-style:archery", Name: "Archery", Value: out.StyleAttackBonus}}
 	}
+	for _, row := range p.Snapshot.Numeric.Contributions {
+		if row.Target.Kind == effect.WeaponAttack && row.Value != 0 {
+			bonuses = append(bonuses, check.Bonus{ID: bonusID(row), Name: row.SourceName, Value: int(row.Value)})
+		}
+	}
 	r, err := check.Calculate(scores, ability.Standard, p.Snapshot.Proficiency, check.Request{
 		Kind: check.AbilityCheck, Stat: stat, Rank: rank, Bonuses: bonuses, Advantage: q.Advantage, Disadvantage: dis,
 	})
@@ -235,7 +241,7 @@ func previewWeaponAttack(p ProgressionPreview, q WeaponAttackRequest) (WeaponAtt
 	if q.Mode == weapon.Melee && q.Hands == 2 && w.Has(weapon.Versatile) {
 		dice.Sides = w.VersatileSides
 	}
-	out.Damage = damage.Formula{{Type: w.DamageType, Dice: &dice, Flat: mod + out.StyleDamageBonus}}
+	out.Damage = damage.Formula{{Type: w.DamageType, Dice: &dice, Flat: mod + out.StyleDamageBonus + int(p.Snapshot.Numeric.Total(effect.Target{Kind: effect.WeaponDamage}))}}
 	if err := out.Damage.Validate(); err != nil {
 		return WeaponAttackPreview{}, err
 	}

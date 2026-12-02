@@ -86,8 +86,9 @@ type StarterSheet struct {
 	ActiveMagicItemIDs      []string `json:"activeMagicItemIds"`
 	ActivatableMagicItemIDs []string `json:"activatableMagicItemIds"`
 
-	ItemContainers map[string]string `json:"itemContainers"`
-	Containers     []SheetContainer  `json:"containers"`
+	ItemContainers      map[string]string                `json:"itemContainers"`
+	CustomItemModifiers map[string][]StarterItemModifier `json:"customItemModifiers,omitempty"`
+	Containers          []SheetContainer                 `json:"containers"`
 
 	HealingPotions []SheetHealingPotion `json:"healingPotions"`
 
@@ -430,6 +431,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		RollHistory: wireSlice(s.RollHistory, sheetRoll),
 	}
 	out.ItemContainers = s.ItemContainers
+	out.CustomItemModifiers = s.CustomItemModifiers
 	for _, change := range snap.Abilities.Changes {
 		if strings.HasPrefix(change.SourceID, "magic-item:") {
 			out.AbilityItemChanges = append(out.AbilityItemChanges, change)
@@ -487,7 +489,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		if formula, ok := starterPotionFormula(next.Profile, item); ok {
 			out.HealingPotions = append(out.HealingPotions, SheetHealingPotion{ItemID: item.ID, Count: wireInt(formula.count), Flat: wireInt(formula.flat), Cost: formula.cost})
 		}
-		if starterPassiveMagicID(next.Profile, item) != "" {
+		if starterItemActivatable(next.Profile, s, item) {
 			out.ActivatableMagicItemIDs = append(out.ActivatableMagicItemIDs, item.ID)
 		}
 	}
