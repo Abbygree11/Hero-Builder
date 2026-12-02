@@ -15,7 +15,7 @@ func TestExpandedEquipmentCatalog(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(rows) < 400 {
+		if len(rows) != map[ruleset.EditionID]int{ruleset.DnD2014: 578, ruleset.DnD2024: 438}[edition] {
 			t.Fatal("incomplete acquisition view", len(rows))
 		}
 		seen := map[string]bool{}

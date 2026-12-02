@@ -13,6 +13,7 @@ import (
 // Independent source snapshots, generated from 5e-bits/5e-database
 // a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f. SRD 5.1/5.2.1, CC BY 4.0.
 // Only factual metadata is included; see docs/modules/item-catalog.md.
+//
 //go:embed itemdata/2014.json
 var gear2014JSON []byte
 
@@ -20,26 +21,26 @@ var gear2014JSON []byte
 var gear2024JSON []byte
 
 type equipmentCatalogRow struct {
-	Catalog string
-	ID string
-	Name string
-	Kind inventory.Kind
-	Category string
-	CP *int64
-	Weight *int64
-	AC int
-	Dex bool
-	Cap *int
-	Str int
-	Stealth bool
-	Manual bool
-	Rarity string
+	Catalog    string
+	ID         string
+	Name       string
+	Kind       inventory.Kind
+	Category   string
+	CP         *int64
+	Weight     *int64
+	AC         int
+	Dex        bool
+	Cap        *int
+	Str        int
+	Stealth    bool
+	Manual     bool
+	Rarity     string
 	Attunement bool
-	Family bool
+	Family     bool
 }
 
 type equipmentCatalogIndex struct {
-	rows []equipmentCatalogRow
+	rows  []equipmentCatalogRow
 	byKey map[string]equipmentCatalogRow
 }
 

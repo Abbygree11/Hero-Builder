@@ -628,8 +628,17 @@ function historyPanel(s){
 }
 function acquisitionDialog(s){
   const items=list(s.acquisitions);
-  const choices=items.map((item,i)=>({value:String(i),label:content(s,item.catalogId,item.catalogVersion,item.catalogId==="srd-weapons"?"weapon":"item",item.id,item.name)}));
-  openDialog("inventory.acquire",[inputField("inventory.acquire","item","0",{choices}),numField("inventory.quantity","quantity","1"),numField("ui.total_price_cp","totalCp","0"),node("p",t("ui.price_confirm"),"muted")],
+  const choices=items.map((item,i)=>({value:String(i),label:[content(s,item.catalogId,item.catalogVersion,item.catalogId==="srd-weapons"?"weapon":"item",item.id,item.name),item.valueCp!=null?number(item.valueCp)+" CP":null,item.rarity||null,item.requiresAttunement?t("inventory.attunement_required"):null,item.manual?t("inventory.manual_effect"):null].filter(Boolean).join(" · ")}));
+  const search=inputField("inventory.search","itemSearch","");
+  const picker=inputField("inventory.acquire","item","0",{choices});
+  const select=picker.querySelector("select");
+  search.querySelector("input").addEventListener("input",e=>{
+    const query=e.target.value.trim().toLocaleLowerCase(),previous=select.value;
+    const matches=choices.filter(c=>c.label.toLocaleLowerCase().includes(query));
+    select.replaceChildren(...matches.map(c=>{const option=node("option",c.label);option.value=c.value;return option;}));
+    if(matches.some(c=>c.value===previous))select.value=previous;
+  });
+  openDialog("inventory.acquire",[search,picker,numField("inventory.quantity","quantity","1"),numField("ui.total_price_cp","totalCp","0"),node("p",t("ui.price_confirm"),"muted")],
     f=>command("acquire_item",acquisitionPayload(s,formValue(f,"item"),formValue(f,"quantity"),formValue(f,"totalCp"))));
 }
 function inventoryPanel(s){
@@ -643,7 +652,7 @@ function inventoryPanel(s){
     ],f=>command("equip",equipmentPayload(s,formValue(f,"armorId"),formValue(f,"shieldId")))),disabled)));
   for(const item of list(s.items)){
     const equipped=[s.equipment.armorId,s.equipment.shieldId].includes(item.id);
-    p.append(row(node("span",itemName(s,item)+(equipped?" · "+t("ui.equipped"):"")),node("strong","× "+number(item.quantity)),
+    p.append(row(node("span",itemName(s,item)+(equipped?" · "+t("ui.equipped"):"")+(list(item.details.tags).includes("manual-effect")?" · "+t("inventory.manual_effect"):"")),node("strong","× "+number(item.quantity)),
       button("inventory.remove",()=>openDialog("inventory.remove",[node("p",itemName(s,item)),numField("inventory.quantity","quantity","1")],f=>command("remove_item",removalPayload(s,item.id,formValue(f,"quantity")))),disabled)));
   }
   if(!list(s.items).length)p.append(node("p",t("ui.no_items")));
