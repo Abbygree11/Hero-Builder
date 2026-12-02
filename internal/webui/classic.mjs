@@ -722,6 +722,53 @@ function acquisitionDialog(s){
   openDialog("inventory.acquire",[search,picker,numField("inventory.quantity","quantity","1"),numField("ui.total_price_cp","totalCp","0"),node("p",t("ui.price_confirm"),"muted")],
     f=>command("acquire_item",acquisitionPayload(s,formValue(f,"item"),formValue(f,"quantity"),formValue(f,"totalCp"))));
 }
+const customAbilityTargets=["str","dex","int","wis","cha"];
+const customNumericTargets=["armor_class","weapon_attack","weapon_damage","spell_attack","spell_save_dc","spell_damage"];
+function customTargetLabel(s,id){
+  if(customAbilityTargets.includes(id))return term(s,"ability",id);
+  return t(id==="armor_class"?"sheet.armor_class":"inventory.custom_"+id);
+}
+function customItemDialog(s,item){
+  const key=item?"inventory.custom_edit":"inventory.custom_create";
+  const choices=[...customAbilityTargets,...customNumericTargets].map(value=>({value,label:customTargetLabel(s,value)}));
+  const rows=node("div","","stack");
+  let next=0;
+  const add=button("inventory.custom_add",()=>addRow({target:"str",amount:2,perLevel:0}));
+  function addRow(modifier){
+    if(rows.children.length>=16)return;
+    const id=String(next++);
+    const target=inputField("inventory.custom_effect","target"+id,modifier.target,{choices});
+    const scaled=numField("inventory.custom_per_level","perLevel"+id,String(modifier.perLevel||0));
+    const sync=()=>{
+      const isAbility=customAbilityTargets.includes(target.querySelector("select").value);
+      scaled.hidden=isAbility;
+      scaled.querySelector("input").disabled=isAbility;
+    };
+    target.addEventListener("change",sync);
+    sync();
+    const remove=button("inventory.custom_remove",()=>{entry.remove();add.disabled=false;});
+    const entry=append(node("div","","stack"),target,numField("inventory.custom_amount","amount"+id,String(modifier.amount)),scaled,remove);
+    entry.dataset.modifierIndex=id;
+    rows.append(entry);
+    add.disabled=rows.children.length>=16;
+  }
+  for(const modifier of list(s.customItemModifiers?.[item?.id]))addRow(modifier);
+  openDialog(key,[
+    inputField("inventory.custom_name","name",item?.details.name||""),
+    inputField("inventory.custom_description","description",item?.details.description||""),
+    checkField("inventory.custom_attunement","requiresAttunement",Boolean(item?.details.requiresAttunement)),
+    rows,add
+  ],f=>confirmed("save_custom_item",{
+    ...(item?{instanceId:item.id}:{}),
+    name:String(formValue(f,"name")).trim(),
+    description:String(formValue(f,"description")),
+    requiresAttunement:checked(f,"requiresAttunement"),
+    modifiers:[...rows.children].map(entry=>{
+      const i=entry.dataset.modifierIndex,target=formValue(f,"target"+i),amount=small(f,"amount"+i,-20,20);
+      return {target,amount,...(customAbilityTargets.includes(target)?{}:{perLevel:small(f,"perLevel"+i,-5,5)})};
+    })
+  }));
+}
 function inventoryPanel(s){
   const disabled=blocked()||!canBookkeep(s);
   const p=panel("nav.inventory",node("p",t("inventory.coins")+": "+number(s.coinsCp)+" CP"));
@@ -738,6 +785,7 @@ function inventoryPanel(s){
     p.append(node("p",t(s.inventoryWeight.knownOverloaded?"inventory.overloaded":"inventory.coin_weight_unknown"),"muted"));
   }
   if(!canBookkeep(s))p.append(node("p",t("ui.bookkeeping_blocked"),"muted"));
+  p.append(button("inventory.custom_create",()=>customItemDialog(s),disabled));
   p.append(row(button("inventory.acquire",()=>acquisitionDialog(s),disabled||!list(s.acquisitions).length),
     button("inventory.equip",()=>openDialog("inventory.equip",[
       inputField("ui.armor","armorId",s.equipment.armorId||"",{choices:[{value:"",label:t("app.none")},...list(s.items).filter(i=>i.details.kind==="armor").map(i=>({value:i.id,label:itemName(s,i)}))]}),
@@ -751,6 +799,12 @@ function inventoryPanel(s){
     const itemRow=row(node("span",itemName(s,item)+(equipped?" · "+t("ui.equipped"):"")+(bound?" · "+t("inventory.attuned"):"")+(active?" · "+t("inventory.magic_active"):"")+(list(item.details.tags).includes("manual-effect")&&!activatable&&!potion&&!resistancePotion?" · "+t("inventory.manual_effect"):"")),node("strong","× "+number(item.quantity)),
       button("inventory.remove",()=>openDialog("inventory.remove",[node("p",itemName(s,item)),numField("inventory.quantity","quantity","1")],f=>command("remove_item",removalPayload(s,item.id,formValue(f,"quantity")))),disabled));
     itemRow.dataset.instanceId=item.id;
+    if(Object.hasOwn(s.customItemModifiers||{},item.id)){
+      const modifiers=list(s.customItemModifiers[item.id]);
+      const summary=modifiers.map(m=>customTargetLabel(s,m.target)+" "+sign(m.amount)+(m.perLevel?" "+sign(m.perLevel)+" × "+t("ui.level_unit"):""));
+      if(summary.length)itemRow.append(node("small",summary.join(" · "),"muted"));
+      itemRow.append(button("inventory.custom_edit",()=>customItemDialog(s,item),disabled));
+    }
     const container=list(s.containers).find(c=>c.itemId===item.id),parent=s.itemContainers?.[item.id];
     const byId=id=>list(s.items).find(i=>i.id===id);
     const weightFmt=v=>new Intl.NumberFormat(document.documentElement.lang||"en",{maximumFractionDigits:3}).format(Number(v)/1000);

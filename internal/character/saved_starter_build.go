@@ -23,13 +23,13 @@ const (
 // SavedStarterBuild is a bounded integration checkpoint, not an enabled
 // gameplay Document. Maxima, definitions and grants are derived on restore.
 type SavedStarterBuild struct {
-	Version        int
-	Draft          BuilderDraft
-	CurrentHP      int64
-	Temporary      int64
-	Remaining      map[string]int64
-	Conditions     Conditions
-	abilitySources []effect.Source // derived from active items by the document
+	Version     int
+	Draft       BuilderDraft
+	CurrentHP   int64
+	Temporary   int64
+	Remaining   map[string]int64
+	Conditions  Conditions
+	itemSources []effect.Source // derived from active items by the document
 }
 
 type SavedStarterView struct {
@@ -134,7 +134,7 @@ func RestoreStarterBuild(saved SavedStarterBuild) (SavedStarterView, error) {
 		return SavedStarterView{}, err
 	}
 	preview.Starter.Session = session
-	if err := applyStarterAbilityItems(&preview.Starter.Preview.Snapshot, saved.abilitySources); err != nil {
+	if err := applyStarterItemEffects(&preview.Starter.Preview.Snapshot, saved.itemSources); err != nil {
 		return SavedStarterView{}, err
 	}
 	if preview.Wizard != nil {
@@ -152,6 +152,9 @@ func RestoreStarterBuild(saved SavedStarterBuild) (SavedStarterView, error) {
 	}
 	if err := refreshOriginSpells(&preview); err != nil {
 		return SavedStarterView{}, err
+	}
+	for _, views := range [][]magic.SpellView{preview.Spells, preview.ClassSpellViews, preview.OriginSpells} {
+		applyStarterSpellItemEffects(views, preview.Starter.Preview.Snapshot.Numeric)
 	}
 	return SavedStarterView{Preview: preview, Conditions: saved.Conditions}, nil
 }

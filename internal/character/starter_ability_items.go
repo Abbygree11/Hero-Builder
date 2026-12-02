@@ -9,30 +9,35 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
-func starterAbilityItemStat(id string) effect.Stat {
-	switch id {
-	case "gauntlets-of-ogre-power":
-		return effect.STR
-	case "headband-of-intellect":
-		return effect.INT
-	default:
-		return ""
-	}
+type starterItemEffectDefinition struct {
+	Abilities     []effect.AbilityEffect
+	Bonuses       []effect.NumericEffect
+	UnarmoredOnly bool
 }
 
-func starterAbilityItemSources(p ruleset.Ref, s *StarterState) []effect.Source {
+var starterItemEffectDefinitions = map[string]starterItemEffectDefinition{
+	"gauntlets-of-ogre-power": {Abilities: []effect.AbilityEffect{{ID: "ability-minimum", Stat: effect.STR, Operation: effect.Minimum, Amount: 19}}},
+	"headband-of-intellect":   {Abilities: []effect.AbilityEffect{{ID: "ability-minimum", Stat: effect.INT, Operation: effect.Minimum, Amount: 19}}},
+	"ring-of-protection":      {Bonuses: []effect.NumericEffect{{ID: "ac", Target: effect.Target{Kind: effect.ArmorClass}, Fixed: 1}}},
+	"cloak-of-protection":     {Bonuses: []effect.NumericEffect{{ID: "ac", Target: effect.Target{Kind: effect.ArmorClass}, Fixed: 1}}},
+	"bracers-of-defense":      {Bonuses: []effect.NumericEffect{{ID: "ac", Target: effect.Target{Kind: effect.ArmorClass}, Fixed: 2}}, UnarmoredOnly: true},
+}
+
+func starterItemSources(p ruleset.Ref, s *StarterState) []effect.Source {
 	var sources []effect.Source
 	for _, item := range s.Items {
-		if !slices.Contains(s.ActiveMagicItemIDs, item.ID) || !slices.Contains(s.AttunedItemIDs, item.ID) {
+		if !slices.Contains(s.ActiveMagicItemIDs, item.ID) || item.Details.RequiresAttunement && !slices.Contains(s.AttunedItemIDs, item.ID) {
 			continue
 		}
-		stat := starterAbilityItemStat(starterPassiveMagicID(p, item))
-		if stat != "" {
-			sources = append(sources, effect.Source{
-				ID: "magic-item:" + item.ID, Name: item.Details.Name, Kind: effect.Item,
-				Effects: []effect.AbilityEffect{{ID: "ability-minimum", Stat: stat, Operation: effect.Minimum, Amount: 19}},
-			})
+		if item.Origin == nil {
+			sources = append(sources, starterCustomItemSource(item, s.CustomItemModifiers[item.ID]))
+			continue
 		}
+		def, ok := starterItemEffectDefinitions[starterPassiveMagicID(p, item)]
+		if !ok || def.UnarmoredOnly && (s.ArmorID != "" || s.ShieldID != "") {
+			continue
+		}
+		sources = append(sources, effect.Source{ID: "magic-item:" + item.ID, Name: item.Details.Name, Kind: effect.Item, Effects: def.Abilities, Bonuses: def.Bonuses})
 	}
 	return sources
 }
@@ -40,7 +45,7 @@ func starterAbilityItemSources(p ruleset.Ref, s *StarterState) []effect.Source {
 // Apply runtime equipment after the constructor has resolved all permanent
 // choices and prepared-spell quotas. These item modifiers change neither
 // Constitution nor a pool's capacity.
-func applyStarterAbilityItems(snap *Snapshot, sources []effect.Source) error {
+func applyStarterItemEffects(snap *Snapshot, sources []effect.Source) error {
 	if len(sources) == 0 {
 		return nil
 	}
@@ -79,5 +84,10 @@ func applyStarterAbilityItems(snap *Snapshot, sources []effect.Source) error {
 		}
 	}
 	snap.Abilities.Scores = resolved.Scores
+	numeric, err := effect.ResolveNumeric(snap.Level, sources, nil)
+	if err != nil {
+		return err
+	}
+	snap.Numeric.Contributions = append(snap.Numeric.Contributions, numeric.Contributions...)
 	return nil
 }

@@ -159,6 +159,34 @@ func previewStarterSpellUse(p *previewFields) character.StarterSpellUse {
 	return use
 }
 
+func previewCustomItem(p *previewFields) character.StarterCustomItemChange {
+	c := character.StarterCustomItemChange{Name: p.str("name"), Description: p.str("description"), RequiresAttunement: p.boolean("requiresAttunement")}
+	if p.has("instanceId") {
+		c.InstanceID = p.str("instanceId")
+		if !builderID(c.InstanceID) {
+			p.err = ErrInvalid
+		}
+	}
+	raw := p.f["modifiers"]
+	var rows []json.RawMessage
+	if len(raw) == 0 || raw[0] != '[' || json.Unmarshal(raw, &rows) != nil || len(rows) > 16 {
+		p.err = ErrInvalid
+		return c
+	}
+	for _, row := range rows {
+		f := previewPayload(row, "target", "amount", "perLevel")
+		modifier := character.StarterItemModifier{Target: f.str("target"), Amount: f.integer("amount")}
+		if f.has("perLevel") {
+			modifier.PerLevel = f.integer("perLevel")
+		}
+		if f.err != nil {
+			p.err = ErrInvalid
+		}
+		c.Modifiers = append(c.Modifiers, modifier)
+	}
+	return c
+}
+
 func previewFreeRoll(raw json.RawMessage) (roll.Request, *roll.Faces, error) {
 	p := previewPayload(raw, "d20", "advantage", "disadvantage", "count", "sides", "flat", "d20Faces", "diceFaces")
 	q := roll.Request{D20: p.boolean("d20"), Advantage: p.boolean("advantage"), Disadvantage: p.boolean("disadvantage")}
@@ -426,6 +454,11 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p = previewPayload(c.Payload, "confirmed", "catalogId", "itemId", "quantity", "totalCp")
 		p.confirm()
 		inv.Change.Acquire = &character.StarterItemAcquisition{CatalogID: p.str("catalogId"), ItemID: p.str("itemId"), Quantity: p.decimal("quantity"), TotalCP: p.decimal("totalCp")}
+	case "save_custom_item":
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "name", "description", "requiresAttunement", "modifiers")
+		p.confirm()
+		item := previewCustomItem(p)
+		inv.Change.Custom = &item
 	case "remove_item":
 		p = previewPayload(c.Payload, "confirmed", "instanceId", "quantity")
 		p.confirm()
@@ -527,7 +560,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		return s.ExecuteStarterForVerification(ctx, owner, id, v)
 	case combat.Life != nil:
 		return s.ExecuteStarterCombatForVerification(ctx, owner, id, combat)
-	case inv.Change.Acquire != nil || inv.Change.Remove != nil || inv.Change.Equip != nil || inv.Change.Attune != nil || inv.Change.Unattune != nil || inv.Change.ActivateMagic != nil || inv.Change.DeactivateMagic != nil || inv.Change.DrinkPotion != nil || inv.Change.SpendCharges != nil || inv.Change.ItemDawn != nil || inv.Change.Move != nil || inv.Change.CastScroll != nil || inv.Change.RestoreSlot != nil:
+	case inv.Change.Acquire != nil || inv.Change.Remove != nil || inv.Change.Equip != nil || inv.Change.Attune != nil || inv.Change.Unattune != nil || inv.Change.ActivateMagic != nil || inv.Change.DeactivateMagic != nil || inv.Change.DrinkPotion != nil || inv.Change.SpendCharges != nil || inv.Change.ItemDawn != nil || inv.Change.Move != nil || inv.Change.CastScroll != nil || inv.Change.RestoreSlot != nil || inv.Change.Custom != nil:
 		return s.ExecuteStarterInventoryForVerification(ctx, owner, id, inv)
 	default:
 		return s.ExecuteStarterSessionForVerification(ctx, owner, id, session)

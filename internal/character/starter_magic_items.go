@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
-	"github.com/Abbygree11/Hero-Builder/internal/rules/armor"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
@@ -17,14 +16,9 @@ func starterPassiveMagicID(p ruleset.Ref, item inventory.Instance) string {
 		return ""
 	}
 	id := item.Origin.ID
-	switch id {
-	case "cloak-of-protection", "ring-of-protection", "bracers-of-defense", "stone-of-good-luck-luckstone", "brooch-of-shielding", "gauntlets-of-ogre-power", "headband-of-intellect":
-		t, err := starterAcquisitionTemplate(p, "srd-magic-items", id)
-		if err == nil && matchStarterItem(item, t) {
-			return id
-		}
-	}
-	if _, ok := resistanceVariant(id, "ring-of-resistance-"); ok {
+	_, numeric := starterItemEffectDefinitions[id]
+	_, resistance := resistanceVariant(id, "ring-of-resistance-")
+	if numeric || resistance || id == "stone-of-good-luck-luckstone" || id == "brooch-of-shielding" {
 		t, err := starterAcquisitionTemplate(p, "srd-magic-items", id)
 		if err == nil && matchStarterItem(item, t) {
 			return id
@@ -37,7 +31,7 @@ func validateActiveStarterMagic(p ruleset.Ref, s *StarterState) error {
 	seen := map[string]bool{}
 	for _, id := range s.ActiveMagicItemIDs {
 		at := slices.IndexFunc(s.Items, func(item inventory.Instance) bool { return item.ID == id })
-		if at < 0 || seen[id] || (s.Items[at].Details.RequiresAttunement && !slices.Contains(s.AttunedItemIDs, id)) || starterPassiveMagicID(p, s.Items[at]) == "" {
+		if at < 0 || seen[id] || (s.Items[at].Details.RequiresAttunement && !slices.Contains(s.AttunedItemIDs, id)) || !starterItemActivatable(p, s, s.Items[at]) {
 			return fmt.Errorf("invalid active magic item")
 		}
 		seen[id] = true
@@ -45,28 +39,15 @@ func validateActiveStarterMagic(p ruleset.Ref, s *StarterState) error {
 	return nil
 }
 
+func starterItemActivatable(p ruleset.Ref, s *StarterState, item inventory.Instance) bool {
+	return starterPassiveMagicID(p, item) != "" || item.Origin == nil && len(s.CustomItemModifiers[item.ID]) != 0
+}
+
 func removeActiveStarterMagic(s *StarterState, id string) {
 	s.ActiveMagicItemIDs = slices.DeleteFunc(s.ActiveMagicItemIDs, func(active string) bool { return active == id })
 	if len(s.ActiveMagicItemIDs) == 0 {
 		s.ActiveMagicItemIDs = nil
 	}
-}
-
-func starterMagicACBonuses(p ruleset.Ref, s *StarterState) []armor.Bonus {
-	var out []armor.Bonus
-	for _, item := range s.Items {
-		if !slices.Contains(s.ActiveMagicItemIDs, item.ID) {
-			continue
-		}
-		id := "magic-item:" + item.ID
-		switch starterPassiveMagicID(p, item) {
-		case "cloak-of-protection", "ring-of-protection":
-			out = append(out, armor.Bonus{ID: id, Value: 1, Requirement: armor.AnyArmor})
-		case "bracers-of-defense":
-			out = append(out, armor.Bonus{ID: id, Value: 2, Requirement: armor.NoArmor, NoShield: true})
-		}
-	}
-	return out
 }
 
 func applyStarterMagicCheck(p ruleset.Ref, s *StarterState, q check.Request, r check.Result) check.Result {

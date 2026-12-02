@@ -35,7 +35,7 @@ func (s *Service) ExecuteStarterInventoryForVerification(ctx context.Context, ow
 		return Result{}, ErrInvalid
 	}
 	instanceID := ""
-	if command.Change.Acquire != nil {
+	if command.Change.Acquire != nil || command.Change.Custom != nil && command.Change.Custom.InstanceID == "" {
 		digest := sha256.Sum256([]byte("acquired:" + command.OperationID))
 		instanceID = "acquired:" + hex.EncodeToString(digest[:])
 	}
