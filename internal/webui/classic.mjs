@@ -87,6 +87,7 @@ function resourceName(s,pool){
   if(d.id.includes("second-wind"))return term(s,"resource","second-wind",d.name);
   if(d.id==="class:fighter:indomitable")return t("catalog.reroll_fighter-indomitable");
   if(d.id==="class:monk:uncanny-metabolism")return t("catalog.ability.monk-uncanny-metabolism");
+  if(d.id==="class:warlock:pact-recovery")return t("catalog.ability."+(s.profile.editionId==="2024"?"warlock-magical-cunning":"warlock-eldritch-master"));
   if(d.id.includes("stonecunning"))return term(s,"feature","stonecunning",d.name);
   if(d.id.endsWith(":relentless-endurance"))return term(s,"feature","relentless-endurance-"+s.profile.editionId,d.name);
   if(d.id==="origin:dragonborn:breath")return term(s,"feature","breath-weapon-"+s.profile.editionId,d.name);
@@ -1280,6 +1281,10 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
   const cleanse=catalog?list(catalog.cleanse).filter(id=>catalog.id!=="paladin-lay-on-hands-self"||id==="disease"||list(s.personalConditions).includes(id)):[];
   if(catalog){
     fields.push(node("p",t("catalog.hint."+catalog.id),"muted"));
+    const slots=list(catalog.slotOptions);
+    if(slots.length)fields.push(inputField("catalog.conversion_slot","slotPoolId",slots[0].poolId,{choices:slots.map(slot=>({
+      value:slot.poolId,label:t(slot.kind==="pact_slot"?"catalog.conversion_pact_slot":"spell.level",{level:number(slot.level)})
+    }))}));
     if(catalog.dieSides)fields.push(node("p","d"+catalog.dieSides));
     if(catalog.rollDie)fields.push(inputField("ui.extra_dice_faces","featureFaces"));
     if(catalog.variable)fields.push(numField("catalog.healing_amount","amount","1"),node("p",t("catalog.remaining",{amount:number(catalog.remaining)})));
@@ -1297,6 +1302,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
   }
   openDialog("inventory.custom_ability_use",fields,f=>{
     const extra={};
+    if(list(catalog?.slotOptions).length)extra.slotPoolId=formValue(f,"slotPoolId");
     if(catalog?.variable)extra.amount=small(f,"amount",cleanse.length?0:1,Number(catalog.remaining));
     if(catalog?.allocationLimit){const limit=Number(catalog.allocationLimit);extra.amount=small(f,"amount",0,limit);extra.otherAmount=small(f,"otherAmount",0,limit-extra.amount);if(extra.amount+extra.otherAmount===0)throw new APIError("invalid_request",400);}
     if(cleanse.length){const selected=cleanse.filter(id=>checked(f,"cleanse-"+id));if(selected.length)extra.cleanse=selected;}

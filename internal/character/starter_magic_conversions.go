@@ -1,0 +1,50 @@
+package character
+
+import "github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+
+const (
+	starterSorceryPointPool = "class:sorcerer:sorcery-points"
+	starterPactRecoveryPool = "class:warlock:pact-recovery"
+)
+
+func starterMagicPoolState(pools []resource.Recoverable, id string) (resource.State, bool) {
+	for _, pool := range pools {
+		if pool.Pool.Definition.ID == id {
+			return pool.Pool.State, true
+		}
+	}
+	return resource.State{}, false
+}
+
+func starterSorcerySourceSlots(p ProgressionPreview, pools []resource.Recoverable) []SheetRestoreSlot {
+	points, exists := starterMagicPoolState(pools, starterSorceryPointPool)
+	if !exists || points.Remaining >= points.Capacity {
+		return nil
+	}
+	var out []SheetRestoreSlot
+	for _, slot := range p.Progression.Slots.Pools {
+		current, present := starterMagicPoolState(pools, slot.ID)
+		if present && current.Remaining > 0 {
+			out = append(out, SheetRestoreSlot{PoolID: slot.ID, Level: slot.Level, Kind: slot.Kind})
+		}
+	}
+	return out
+}
+
+func starterPactRecovery(p ProgressionPreview, pools []resource.Recoverable, level int) (string, int64) {
+	for _, slot := range p.Progression.Slots.Pools {
+		if slot.Kind != resource.PactSlot {
+			continue
+		}
+		current, exists := starterMagicPoolState(pools, slot.ID)
+		if !exists {
+			return "", 0
+		}
+		limit := current.Capacity
+		if level < 20 {
+			limit = (limit + 1) / 2
+		}
+		return slot.ID, min(limit, current.Capacity-current.Remaining)
+	}
+	return "", 0
+}

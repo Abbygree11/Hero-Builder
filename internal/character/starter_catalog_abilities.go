@@ -30,10 +30,12 @@ type SheetCatalogAbility struct {
 	UsedThisTurn    bool                `json:"usedThisTurn,omitempty"`
 	Cleanse         []string            `json:"cleanse,omitempty"`
 	AllocationLimit int                 `json:"allocationLimit,omitempty"`
+	SlotOptions     []SheetRestoreSlot  `json:"slotOptions,omitempty"`
 }
 
 type StarterCatalogAbilityUse struct {
 	ID           string                  `json:"ID"`
+	SlotPoolID   string                  `json:",omitempty"`
 	Amount       int                     `json:",omitempty"`
 	OtherAmount  int                     `json:",omitempty"`
 	FeatureFaces []int                   `json:",omitempty"`
@@ -157,6 +159,27 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		}
 		add("monk-wholeness", "Wholeness of Body", "class:monk:wholeness-of-body", cost, 1, &StarterActionResolution{Mode: "automatic", Healing: healing}, false, 0)
 	}
+	if levels["sorcerer"] >= 2 {
+		options := starterSorcerySourceSlots(p, pools)
+		if len(options) > 0 {
+			cost := action.Bonus
+			if modern {
+				cost = action.Free
+			}
+			add("sorcerer-slot-to-points", "Convert Slot to Sorcery Points", "", cost, 0, nil, false, 0)
+			out[len(out)-1].SlotOptions = options
+		}
+	}
+	warlockLevel := levels["warlock"]
+	if modern && warlockLevel >= 2 || !modern && warlockLevel >= 20 {
+		if _, amount := starterPactRecovery(p, pools, warlockLevel); amount > 0 {
+			id, name := "warlock-eldritch-master", "Eldritch Master"
+			if modern {
+				id, name = "warlock-magical-cunning", "Magical Cunning"
+			}
+			add(id, name, starterPactRecoveryPool, action.Free, 1, nil, false, 0)
+		}
+	}
 	if level := levels["cleric"]; level >= 2 {
 		add("cleric-turn-undead", "Turn Undead", "class:cleric:channel-divinity", action.Main, 1, nil, false, 0)
 		if subclasses["cleric"] == "life-domain" && (!modern || level >= 3) {
@@ -239,6 +262,10 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	}
 	def := defs[i]
 	s := next.Starter
+	slotIndex := slices.IndexFunc(def.SlotOptions, func(slot SheetRestoreSlot) bool { return slot.PoolID == use.SlotPoolID })
+	if def.ID == "sorcerer-slot-to-points" && slotIndex < 0 || def.ID != "sorcerer-slot-to-points" && use.SlotPoolID != "" {
+		return Document{}, fmt.Errorf("invalid slot conversion source")
+	}
 	if starterMonkActionBlocked(p.Preview, s, def.ID) {
 		return Document{}, fmt.Errorf("monk action unavailable")
 	}
@@ -296,6 +323,16 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	}
 	if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, use.Roll, rng); err != nil {
 		return Document{}, err
+	}
+	switch def.ID {
+	case "sorcerer-slot-to-points":
+		slot := def.SlotOptions[slotIndex]
+		points, _ := starterMagicPoolState(p.Session.Resources, starterSorceryPointPool)
+		s.Remaining[slot.PoolID]--
+		s.Remaining[starterSorceryPointPool] = min(points.Capacity, points.Remaining+int64(slot.Level))
+	case "warlock-magical-cunning", "warlock-eldritch-master":
+		pool, amount := starterPactRecovery(p.Preview, p.Session.Resources, starterClassLevels(p.Preview)["warlock"])
+		s.Remaining[pool] += amount
 	}
 	if def.ID == "monk-flurry" {
 		s.Turn, err = action.GrantFlurry(s.Turn, starterFlurryCount(d.Profile.Edition == ruleset.DnD2024, starterClassLevels(p.Preview)["monk"]))
@@ -405,7 +442,7 @@ func validStarterCatalogAbilityID(id string) bool {
 	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-str", "monk-flurry-dex",
 		"fighter-action-surge", "barbarian-rage", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
-		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead":
+		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "sorcerer-slot-to-points", "warlock-magical-cunning", "warlock-eldritch-master":
 		return true
 	}
 	return false

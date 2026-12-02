@@ -29,6 +29,8 @@ func TestExpandedClassResourceRecovery(t *testing.T) {
 		{ruleset.DnD2024, "cleric", 6, "channel-divinity", 3, resource.FixedRecovery},
 		{ruleset.DnD2014, "paladin", 5, "lay-on-hands", 25, ""},
 		{ruleset.DnD2024, "sorcerer", 4, "sorcery-points", 4, ""},
+		{ruleset.DnD2024, "warlock", 2, "pact-recovery", 1, ""},
+		{ruleset.DnD2014, "warlock", 20, "pact-recovery", 1, ""},
 		{ruleset.DnD2024, "bard", 5, "bardic-inspiration", 3, resource.FullRecovery},
 	} {
 		r := Result{Profile: starter(tc.edition).Profile, Scores: ability.Scores{CHA: 16}}
