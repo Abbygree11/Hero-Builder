@@ -245,7 +245,7 @@ func reconcileStarterConcentration(s *StarterState) error {
 }
 
 func starterCanAct(s *StarterState) bool {
-	return !s.Incapacitated && s.Conditions.Status == health.ActiveLife
+	return !starterHasCondition(s, "incapacitated") && s.Conditions.Status == health.ActiveLife
 }
 
 func SetStarterIncapacitated(d Document, enabled bool) (Document, error) {
@@ -253,7 +253,7 @@ func SetStarterIncapacitated(d Document, enabled bool) (Document, error) {
 	if err != nil {
 		return Document{}, err
 	}
-	if next.Starter.Conditions.Status == health.TerminalLife || next.Starter.Incapacitated == enabled {
+	if next.Starter.Conditions.Status == health.TerminalLife || next.Starter.Incapacitated == enabled || enabled && starterConditionImmune(next.Starter, "incapacitated") {
 		return Document{}, fmt.Errorf("invalid incapacitation change")
 	}
 	next.Starter.Incapacitated = enabled

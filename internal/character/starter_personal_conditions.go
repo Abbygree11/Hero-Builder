@@ -11,7 +11,7 @@ import (
 
 func validStarterPersonalCondition(id string) bool {
 	switch id {
-	case "grappled", "poisoned", "restrained":
+	case "blinded", "charmed", "deafened", "frightened", "grappled", "invisible", "paralyzed", "petrified", "poisoned", "prone", "restrained", "stunned", "unconscious":
 		return true
 	default:
 		return false
@@ -43,7 +43,13 @@ func SetStarterPersonalCondition(d Document, c StarterPersonalConditionChange) (
 		return Document{}, fmt.Errorf("invalid personal condition change")
 	}
 	if c.Enabled {
+		if starterConditionImmune(s, c.ID) {
+			return Document{}, fmt.Errorf("character is immune to condition")
+		}
 		s.PersonalConditions = slices.Insert(s.PersonalConditions, i, c.ID)
+		if c.ID == "unconscious" {
+			addStarterProne(s)
+		}
 	} else {
 		s.PersonalConditions = slices.Delete(s.PersonalConditions, i, i+1)
 		if starterHasLifecycleTrigger(s, lifecycle.ConditionEnded, c.ID) {
@@ -51,6 +57,9 @@ func SetStarterPersonalCondition(d Document, c StarterPersonalConditionChange) (
 				return Document{}, err
 			}
 		}
+	}
+	if err := reconcileStarterConcentration(s); err != nil {
+		return Document{}, err
 	}
 	if err := clampStarterItemHealth(next); err != nil {
 		return Document{}, err
@@ -66,5 +75,49 @@ func starterConditionCheckDisadvantage(s *StarterState, q check.Request) bool {
 }
 
 func starterConditionAttackDisadvantage(s *StarterState) bool {
-	return slices.Contains(s.PersonalConditions, "poisoned") || slices.Contains(s.PersonalConditions, "restrained")
+	return starterHasCondition(s, "poisoned") || starterHasCondition(s, "restrained") || starterHasCondition(s, "blinded") || starterHasCondition(s, "prone")
+}
+
+func starterHasCondition(s *StarterState, id string) bool {
+	if slices.Contains(s.PersonalConditions, id) {
+		return true
+	}
+	switch id {
+	case "unconscious":
+		return s.Conditions.Status == health.UnstableLife || s.Conditions.Status == health.StableLife
+	case "incapacitated":
+		return s.Incapacitated || starterHasCondition(s, "unconscious") ||
+			slices.Contains(s.PersonalConditions, "paralyzed") || slices.Contains(s.PersonalConditions, "petrified") ||
+			slices.Contains(s.PersonalConditions, "stunned")
+	case "prone":
+		return starterHasCondition(s, "unconscious")
+	}
+	return false
+}
+
+func addStarterProne(s *StarterState) {
+	i, found := slices.BinarySearch(s.PersonalConditions, "prone")
+	if !found && !starterConditionImmune(s, "prone") {
+		s.PersonalConditions = slices.Insert(s.PersonalConditions, i, "prone")
+	}
+}
+
+func starterConditionForcedFailure(s *StarterState, q check.Request, sense string) string {
+	if q.Kind == check.SavingThrow {
+		if q.Stat == check.STR || q.Stat == check.DEX {
+			for _, id := range []string{"paralyzed", "petrified", "stunned", "unconscious"} {
+				if starterHasCondition(s, id) {
+					return id
+				}
+			}
+		}
+		return ""
+	}
+	if sense == "sight" && starterHasCondition(s, "blinded") {
+		return "blinded"
+	}
+	if sense == "hearing" && starterHasCondition(s, "deafened") {
+		return "deafened"
+	}
+	return ""
 }

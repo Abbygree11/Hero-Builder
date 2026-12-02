@@ -2,7 +2,6 @@ package character
 
 import (
 	"fmt"
-	"slices"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
@@ -40,8 +39,9 @@ func starterMovementBonus(s *StarterState) int {
 
 func starterSpeedBlocked(s *StarterState) bool {
 	return s.Conditions.Status != health.ActiveLife ||
-		slices.Contains(s.PersonalConditions, "grappled") ||
-		slices.Contains(s.PersonalConditions, "restrained")
+		starterHasCondition(s, "grappled") || starterHasCondition(s, "restrained") ||
+		starterHasCondition(s, "paralyzed") || starterHasCondition(s, "petrified") || starterHasCondition(s, "unconscious") ||
+		s.Turn.Profile.Edition == "2014" && starterHasCondition(s, "stunned")
 }
 
 func starterRemainingMovement(s *StarterState) int {

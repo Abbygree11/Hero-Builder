@@ -84,9 +84,7 @@ func validateStarterItemModifiers(rows []StarterItemModifier) error {
 		return fmt.Errorf("too many item modifiers")
 	}
 	for _, row := range rows {
-		switch row.Condition {
-		case "", "unarmored", "armored", "shield", "no_shield", "poisoned", "grappled", "restrained":
-		default:
+		if row.Condition != "" && !slices.Contains(starterPropertyFacts, row.Condition) {
 			return fmt.Errorf("unsupported item modifier condition: %q", row.Condition)
 		}
 		if err := validateStarterPropertyCondition(row.When); err != nil {
@@ -378,10 +376,8 @@ func starterItemConditionApplies(s *StarterState, condition string) bool {
 		return s.ShieldID != ""
 	case "no_shield":
 		return s.ShieldID == ""
-	case "poisoned", "grappled", "restrained":
-		return slices.Contains(s.PersonalConditions, condition)
 	default:
-		return false
+		return starterHasCondition(s, condition)
 	}
 }
 

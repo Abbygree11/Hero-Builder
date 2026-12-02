@@ -124,6 +124,11 @@ func starterDamageResistances(p ruleset.Ref, s *StarterState, calc ProgressionPr
 			add(kind)
 		}
 	}
+	if starterHasCondition(s, "petrified") {
+		for _, kind := range []damage.Type{"acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"} {
+			add(kind)
+		}
+	}
 	for _, kind := range starterCustomDefenseTypes(s, damage.Resistance) {
 		add(kind)
 	}
