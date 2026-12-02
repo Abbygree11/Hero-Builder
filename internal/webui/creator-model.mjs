@@ -92,6 +92,12 @@ export function filterByCatalogSelection(catalog,items,selection=""){
 export function creatorStages(catalog,d){
   return ["creator.rules","builder.species",...(catalog?.origins.some(o=>o.kind==="variant"&&o.parent===d.species)?["builder.variant"]:[]),"builder.background","builder.class",...(list(selectedClass(catalog,d)?.firstSubclasses).length?["builder.subclass"]:[]),"creator.scores","creator.personal","creator.review"];
 }
+export function classMagicLimits(catalog,d){
+  const m=selectedClass(catalog,d)?.classMagic;
+  if(!m)return null;
+  const total=abilityTotal(catalog,d,m.ability),values=Object.values(m.spellsByScore||{});
+  return {cantrips:m.cantripLimit,spells:total===null?(values.length&&values.every(x=>x===values[0])?values[0]:null):m.spellsByScore[total]??null,known:m.known};
+}
 export function wizardLimits(catalog,d){
   const w=selectedClass(catalog,d)?.wizard;
   if(!w)return null;
@@ -136,6 +142,7 @@ export function creatorPayload(c,d,id){
   if(d.skills.length>klass.skillCount||new Set(d.skills).size!==d.skills.length||d.skills.some(x=>!klass.skills.includes(x)||fixedSkills(c,d).includes(x)))throw invalid();
   const choices={skills:d.skills.length?d.skills.slice():null,wizard:null};
   if(d.languages.length)choices.languages=d.languages.slice();
+  if(klass.classMagic)choices.classSpells=[{classId:klass.id,cantrips:d.cantrips.slice(),spells:d.prepared.slice()}];
   if(d.classID==="wizard")choices.wizard={catalogId:"srd-spells",version:c.wizardSpellVersion,cantrips:d.cantrips.length?d.cantrips.slice():null,
     book:d.book.length?d.book.map(spellId=>({spellId,classLevel:1})):null,prepared:d.prepared.length?d.prepared.slice():null};
   if(magicList(c,d)&&d.initiateAbility&&d.initiateCantrips.length===2&&d.initiateSpell)choices.magicInitiate={ability:d.initiateAbility,cantrips:d.initiateCantrips.slice(),spell:d.initiateSpell};

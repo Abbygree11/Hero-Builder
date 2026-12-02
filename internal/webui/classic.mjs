@@ -302,7 +302,7 @@ function spellPanel(s){
     const key=spell.catalogId+"/"+spell.catalogVersion;
     if(spellQuery.trim()){
       if(!namespaces.has(key))namespaces.set(key,new Set(loc.search(s.profile,spell.catalogId,spell.catalogVersion,"spell",spellQuery).map(x=>x.id)));
-      if(!namespaces.get(key).has(spell.id))continue;
+      if(!namespaces.get(key).has(spell.id)&&!spell.name.toLocaleLowerCase().includes(spellQuery.trim().toLocaleLowerCase()))continue;
     }
     if(spellFilter==="cantrip"&&spell.level!==0)continue;
     if(spellFilter==="available"&&!list(spell.modes).some(mode=>list(mode.options).some(o=>!o.poolId||BigInt(o.remaining)>0n)))continue;
@@ -313,6 +313,7 @@ function spellPanel(s){
     for(const spell of spells){
       const name=content(s,spell.catalogId,spell.catalogVersion,"spell",spell.id,spell.name);
       const box=append(node("div","","spell"),node("strong",name),node("p",term(s,"action",spell.timing,spell.timing)+" · "+term(s,"school",spell.school,spell.school),"muted"));
+      if(spell.castingTime||spell.duration)box.append(node("p",[spell.castingTime,spell.range,spell.components,spell.duration,spell.concentration?t("ui.spell_concentration"):"",spell.ritual?t("ui.spell_ritual"):""].filter(Boolean).join(" · "),"muted"));
       for(const mode of list(spell.modes)){
         const modes=list(mode.options);
         const info=[term(s,"ability",mode.ability,mode.ability),t("ui.source")+": "+(mode.source==="class"?className(s,mode.sourceId):term(s,"source",mode.source,mode.source))];
@@ -322,7 +323,7 @@ function spellPanel(s){
         for(const o of modes){
           const label=o.poolId?t("ui.cast_level",{level:number(o.level)})+" · "+number(o.remaining):t("ui.no_slot");
           const effects=list(o.effects).map(e=>(e.count?e.count+"d"+e.sides:"")+(e.flat?(e.flat>0?"+":"")+e.flat:"")+(e.type?" "+term(s,"damage",e.type,e.type):"")).filter(Boolean).join(" · ");
-          box.append(row(node("span",label+" "+effects),button("spell.cast",()=>openDialog("spell.cast",[node("p",name+" · "+label),node("p",t("ui.no_auto_effects")),checkField("ui.confirm_external","confirmed"),checkField("ui.reaction_confirmed","reaction")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("cast",{accessId:mode.accessId,poolId:o.poolId,reactionConfirmed:checked(f,"reaction")});}),blocked()||Boolean(o.poolId)&&BigInt(o.remaining)<=0n)));
+          box.append(row(node("span",label+" "+effects),button("spell.cast",()=>openDialog("spell.cast",[node("p",name+" · "+label),node("p",t("ui.no_auto_effects")),checkField("ui.confirm_external","confirmed"),checkField("ui.reaction_confirmed","reaction")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("cast",{accessId:mode.accessId,poolId:o.poolId,reactionConfirmed:checked(f,"reaction")});}),blocked()||spell.timing==="other"&&s.turn.mode==="tracked"||Boolean(o.poolId)&&BigInt(o.remaining)<=0n)));
         }
       }
       results.append(box);
@@ -490,6 +491,11 @@ function advancementPolicies(s,step,plan,option,back){
     const prepared=add("ui.prepare_additions",w.preparedCount,[...known,...book],"learn-prepared-",spell=>known.some(o=>o.id===spell.id)||!!learned?.chosen().includes(spell.id));
     if(learned&&prepared)learned.group.addEventListener("change",prepared.refresh);
   }
+  const ordinary=plan.classMagic;
+  if(ordinary){
+    if(ordinary.cantripCount)fields.push(advanceChecks(t("ui.learn_cantrips",{count:number(ordinary.cantripCount)}),list(ordinary.cantripOptions),"class-cantrip-",ordinary.cantripCount,spell=>spellName(s,ordinary,spell)).group);
+    if(ordinary.spellCount)fields.push(advanceChecks(t("ui.prepare_additions",{count:number(ordinary.spellCount)}),list(ordinary.spellOptions),"class-spell-",ordinary.spellCount,spell=>spellName(s,ordinary,spell)).group);
+  }
   fields.push(checkField("ui.confirm_external","confirmed"));
   const show=()=>advancementStage(s,2,fields,async f=>{
     const payload=advancementPayload(step,plan,f),view=await controller.preview(payload,"advancement");
@@ -498,6 +504,9 @@ function advancementPolicies(s,step,plan,option,back){
       for(const [key,ids,options] of [["spell.cantrip",payload.wizard?.cantrips,list(w.cantripOptions)],["spell.book",payload.wizard?.book,list(w.bookOptions)],["spell.prepared",payload.preparedAdditions,[...list(w.knownBook),...list(w.bookOptions)]]]){
         if(list(ids).length)result.push(append(node("section","","advance-section"),node("h3",t(key)),...ids.map(id=>node("p",spellName(s,w,options.find(o=>o.id===id)||{id,name:id})))));
       }
+    }
+    if(ordinary&&payload.classMagic){
+      for(const [key,ids,options] of [["spell.cantrip",payload.classMagic.cantrips,ordinary.cantripOptions],["nav.spells",payload.classMagic.spells,ordinary.spellOptions]])if(list(ids).length)result.push(append(node("section","","advance-section"),node("h3",t(key)),...ids.map(id=>node("p",spellName(s,ordinary,list(options).find(o=>o.id===id)||{id,name:id})))));
     }
     return advancementStage(s,3,result,()=>command("advance_level",payload),show,option);
   },back,option);
@@ -565,6 +574,12 @@ function restDialog(s,event,key,seconds){
       for(const [index,spell] of list(w.book).entries())fields.push(namedCheck("prepared-"+index,spellName(s,w,spell),list(w.prepared).includes(spell.id)));
       if(s.profile.editionId==="2014")fields.push(numField("ui.study_minutes","studyMinutes","0"));
     }
+    for(const [i,m] of list(d.classPreparation).entries()){
+      fields.push(node("h3",className(s,m.classId)+" · "+t("spell.prepared")),checkField("ui.change_prepared","class-prepare-"+i),node("p",t("ui.prepared_quota",{count:number(m.limit)}),"muted"));
+      if(m.maxReplacements===1)fields.push(node("p",t("ui.one_spell_replacement"),"muted"));
+      for(const [index,spell] of list(m.options).entries())fields.push(namedCheck("class-prepared-"+i+"-"+index,spellName(s,m,spell),list(m.prepared).includes(spell.id)));
+      if(s.profile.editionId==="2014")fields.push(numField("ui.study_minutes","class-study-"+i,"0"));
+    }
     if(s.profile.editionId==="2024"&&list(d.mastered).length&&list(d.masteryOptions).length){
       fields.push(node("h3",t("ui.weapon_mastery")),checkField("ui.change_mastery","change-mastery"),
         inputField("ui.mastery_from","masteryFrom",d.mastered[0],{choices:d.mastered.map(id=>({value:id,label:weaponName(s,id)}))}),
@@ -582,6 +597,10 @@ function restDialog(s,event,key,seconds){
       if(prior&&prior.state.remaining!==pool.state.remaining)rows.push(row(node("span",resourceName(s,pool)),node("strong",number(prior.state.remaining)+" → "+number(pool.state.remaining))));
     }
     if(payload.preparation)rows.push(node("h3",t("ui.wizard_preparation")),node("p",list(next.development?.wizard?.book).filter(spell=>list(next.development?.wizard?.prepared).includes(spell.id)).map(spell=>spellName(s,next.development.wizard,spell)).join(", ")));
+    for(const change of list(payload.classPreparation)){
+      const m=list(next.development?.classPreparation).find(x=>x.classId===change.classId);
+      if(m)rows.push(node("h3",className(s,m.classId)+" · "+t("spell.prepared")),node("p",list(m.options).filter(spell=>list(m.prepared).includes(spell.id)).map(spell=>spellName(s,m,spell)).join(", ")));
+    }
     if(payload.mastery)rows.push(row(node("span",t("ui.weapon_mastery")),node("strong",weaponName(s,payload.mastery.from)+" → "+weaponName(s,payload.mastery.to))));
     $("fields").replaceChildren(...rows);
     dialogAction=()=>command("rest",payload);

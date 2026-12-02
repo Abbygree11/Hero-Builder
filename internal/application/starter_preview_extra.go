@@ -62,7 +62,7 @@ func (p *previewFields) balances(key string) map[string]int64 {
 }
 
 func previewRest(raw json.RawMessage) (*StarterRestCommand, error) {
-	p := previewPayload(raw, "confirmed", "event", "sequence", "seconds", "hitDice", "recoveryInputs", "allocation", "preparation", "mastery")
+	p := previewPayload(raw, "confirmed", "event", "sequence", "seconds", "hitDice", "recoveryInputs", "allocation", "preparation", "classPreparation", "mastery")
 	p.confirm()
 	c := &StarterRestCommand{Sequence: p.decimal("sequence"), Seconds: p.decimal("seconds")}
 	c.Completed.Event = resource.Event(p.str("event"))
@@ -100,6 +100,14 @@ func previewRest(raw json.RawMessage) (*StarterRestCommand, error) {
 		c.Completed.Preparation = &magic.WizardPreparation{Prepared: row.strings("prepared"), StudyMinutes: row.integer("studyMinutes")}
 		p.absorb(row)
 	}
+	for _, raw := range p.array("classPreparation") {
+		row := previewPayload(raw, "classId", "spells", "studyMinutes")
+		if !row.has("spells") {
+			row.err = ErrInvalid
+		}
+		c.Completed.ClassPreparation = append(c.Completed.ClassPreparation, magic.ClassPreparation{ClassID: row.str("classId"), Spells: row.strings("spells"), StudyMinutes: row.integer("studyMinutes")})
+		p.absorb(row)
+	}
 	if p.has("mastery") {
 		row := previewPayload(p.f["mastery"], "from", "to")
 		c.Completed.Mastery = &character.WeaponMasteryReplacement{From: row.str("from"), To: row.str("to")}
@@ -112,7 +120,7 @@ func previewRest(raw json.RawMessage) (*StarterRestCommand, error) {
 }
 
 func previewAdvancement(raw json.RawMessage) (character.StarterLevelChange, error) {
-	p := previewPayload(raw, "confirmed", "level", "wizard", "magicInitiate", "preparedAdditions", "hpResize", "resourceResize", "newRemaining")
+	p := previewPayload(raw, "confirmed", "level", "wizard", "magicInitiate", "preparedAdditions", "classMagic", "hpResize", "resourceResize", "newRemaining")
 	p.confirm()
 	q := previewPayload(p.f["level"], "classId", "subclassId", "hpMode", "hpRaw", "asi", "featId", "scholar", "fightingStyle", "replaceFightingStyle", "weaponMastery")
 	level := character.BuilderLevel{ClassID: q.str("classId"), HPMode: health.GainMode(q.str("hpMode")), HPRaw: q.integer("hpRaw")}
@@ -132,6 +140,11 @@ func previewAdvancement(raw json.RawMessage) (character.StarterLevelChange, erro
 	}
 	p.absorb(q)
 	c := character.StarterLevelChange{Level: level, PreparedAdditions: p.strings("preparedAdditions")}
+	if p.has("classMagic") {
+		row := previewPayload(p.f["classMagic"], "classId", "cantrips", "spells")
+		c.ClassMagic = &magic.ClassSpellChoices{ClassID: row.str("classId"), Cantrips: row.strings("cantrips"), Spells: row.strings("spells")}
+		p.absorb(row)
+	}
 	if p.has("wizard") {
 		row := previewPayload(p.f["wizard"], "catalogVersion", "cantrips", "book")
 		if row.has("catalogVersion") {

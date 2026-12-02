@@ -1,7 +1,7 @@
 import {createLocalizer,loadBundles} from "/api/i18n/v1/client.mjs";
 import {paletteFor,readTheme} from "./theme.mjs";
 import {request,APIError,integer} from "./controller.mjs";
-import {STATS,ARRAY,POINTS,pointCost,blankCreator,selectedOrigins,selectedClass,fixedSkills,originGrants,originChoiceOptions,pruneOriginLanguages,abilitySources,abilityTotal,creatorStages,catalogSourceGroups,filterByCatalogSelection,wizardLimits,magicList,originValid,coreValid,createCreatorSession} from "./creator-model.mjs";
+import {STATS,ARRAY,POINTS,pointCost,blankCreator,selectedOrigins,selectedClass,fixedSkills,originGrants,originChoiceOptions,pruneOriginLanguages,abilitySources,abilityTotal,creatorStages,catalogSourceGroups,filterByCatalogSelection,wizardLimits,classMagicLimits,magicList,originValid,coreValid,createCreatorSession} from "./creator-model.mjs";
 import {createMediaController,MAX_IMAGE_BYTES} from "./media-controller.mjs";
 const $=id=>document.getElementById(id);
 let storage;try{storage=localStorage;}catch{}
@@ -174,7 +174,7 @@ function stats(){
     }
     p.append(n("h3",t("sheet.skills")+" · "+d().skills.length+"/"+(klass?.skillCount??0)),grid);
   }
-  if(d().classID==="wizard"&&d().edition==="2014")p.append(n("p",t("creator.preparation_hint"),"muted"));
+  if(d().edition==="2014"&&(d().classID==="wizard"||selectedClass(c(),d())?.classMagic&&!selectedClass(c(),d()).classMagic.known))p.append(n("p",t("creator.preparation_hint"),"muted"));
   return p;
 }
 function spellPicks(title,key,options,limit,origin=false){return checks(title,options.map(s=>[s.id,spellName(s,origin)]),d()[key],limit,(x,v)=>{x[key]=v;if(key==="book")x.prepared=x.prepared.filter(id=>v.includes(id));});}
@@ -192,6 +192,12 @@ function classOptions(){
     p.append(spellPicks(t("creator.cantrips"),"cantrips",spellChoices("wizard",0),limits.cantrips),spellPicks(t("creator.spellbook"),"book",spellChoices("wizard",1),limits.book));
     if(limits.prepared===null)p.append(n("p",t("creator.preparation_hint"),"muted"));
     else p.append(spellPicks(t("creator.prepared"),"prepared",spellChoices("wizard",1).filter(s=>d().book.includes(s.id)),limits.prepared));
+  }
+  const ordinary=classMagicLimits(c(),d());
+  if(ordinary){
+    if(ordinary.cantrips)p.append(spellPicks(t("creator.cantrips"),"cantrips",spellChoices(klass.id,0),ordinary.cantrips));
+    if(ordinary.spells===null)p.append(n("p",t("creator.preparation_hint"),"muted"));
+    else p.append(spellPicks(t(ordinary.known?"creator.known_spells":"creator.prepared"),"prepared",spellChoices(klass.id,1),ordinary.spells));
   }
   const goldID=klass.goldPackage??(d().edition==="2014"?"gold":d().classID==="fighter"?"c":"b");
   p.append(cards(t("creator.equipment"),[[goldID,t("creator.start_gold"),d().edition==="2024"?String(klass.goldGp??0)+" GP":t("creator.gold_note")]],d().equipment,id=>edit(x=>x.equipment=id)));

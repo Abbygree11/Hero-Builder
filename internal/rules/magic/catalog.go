@@ -30,17 +30,21 @@ type Effect struct {
 }
 
 type SpellDefinition struct {
-	ID         string
-	Name       string
-	Level      int
-	School     string
-	Timing     Timing
-	Range      string
-	Components string
-	Classes    []string
-	Attack     bool
-	Save       check.Stat
-	Effects    []Effect
+	ID            string
+	Name          string
+	Level         int
+	School        string
+	Timing        Timing
+	Range         string
+	Components    string
+	Classes       []string
+	Attack        bool
+	Save          check.Stat
+	Effects       []Effect
+	CastingTime   string
+	Duration      string
+	Concentration bool
+	Ritual        bool
 }
 
 type SpellCatalog struct {
@@ -58,7 +62,7 @@ func StarterSpellCatalog(profile ruleset.Ref, id, version string) (SpellCatalog,
 	if _, err := ruleset.Resolve(profile); err != nil {
 		return SpellCatalog{}, err
 	}
-	if id != "srd-spells" || (version != "v1" && version != "v2" && !(version == "v3" && profile.Edition == ruleset.DnD2024)) {
+	if id != "srd-spells" || (version != "v1" && version != "v2" && version != "v4" && !(version == "v3" && profile.Edition == ruleset.DnD2024)) {
 		return SpellCatalog{}, fmt.Errorf("unknown spell catalog")
 	}
 	c := SpellCatalog{
@@ -101,11 +105,14 @@ func StarterSpellCatalog(profile ruleset.Ref, id, version string) (SpellCatalog,
 			Effects: []Effect{{Kind: ArmorClass, Flat: 5, RuleRef: "shield-trigger-duration-and-immunity"}},
 		},
 	}
-	if version == "v2" || version == "v3" {
+	if version == "v2" || version == "v3" || version == "v4" {
 		c.Spells = append(c.Spells, starterSpellV2(profile.Edition)...)
 	}
-	if version == "v3" {
+	if version == "v3" || version == "v4" && profile.Edition == ruleset.DnD2024 {
 		c.Spells = append(c.Spells, starterSpellV3()...)
+	}
+	if version == "v4" {
+		c.Spells = fullSpellCatalog(profile.Edition, c.Spells)
 	}
 	return c, nil
 }

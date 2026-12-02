@@ -52,12 +52,23 @@ type SheetNextClass struct {
 	Blocked               string              `json:"blocked,omitempty"`
 }
 
+type SheetClassPreparation struct {
+	ClassID         string           `json:"classId"`
+	CatalogID       string           `json:"catalogId"`
+	CatalogVersion  string           `json:"catalogVersion"`
+	Limit           wireInt          `json:"limit"`
+	MaxReplacements int              `json:"maxReplacements"`
+	Prepared        []string         `json:"prepared"`
+	Options         []SheetSpellName `json:"options"`
+}
+
 type SheetDevelopment struct {
-	NextClasses    []SheetNextClass `json:"nextClasses"`
-	Sources        []CreatorSource  `json:"sources"`
-	Wizard         *SheetWizardBook `json:"wizard,omitempty"`
-	Mastered       []string         `json:"mastered"`
-	MasteryOptions []string         `json:"masteryOptions"`
+	NextClasses      []SheetNextClass        `json:"nextClasses"`
+	Sources          []CreatorSource         `json:"sources"`
+	Wizard           *SheetWizardBook        `json:"wizard,omitempty"`
+	ClassPreparation []SheetClassPreparation `json:"classPreparation"`
+	Mastered         []string                `json:"mastered"`
+	MasteryOptions   []string                `json:"masteryOptions"`
 }
 
 func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment, error) {
@@ -171,6 +182,25 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 		}
 		out.Wizard = book
 	}
+	for _, c := range r.Classes {
+		limit, ok := p.ClassMagic.Limits[c.ClassID]
+		replacements := magic.DailyPreparationReplacements(r.Profile, c.ClassID)
+		current, index := storedClassSpells(d.Choices.ClassSpells, c.ClassID)
+		if !ok || replacements == 0 || index < 0 {
+			continue
+		}
+		row := SheetClassPreparation{ClassID: c.ClassID, CatalogID: p.ClassMagic.Selection.CatalogID, CatalogVersion: p.ClassMagic.Selection.Version, Limit: wireInt(limit.Spells), MaxReplacements: replacements, Prepared: slices.Clone(current.Spells)}
+		catalog, err := magic.StarterSpellCatalog(r.Profile, row.CatalogID, row.CatalogVersion)
+		if err != nil {
+			return SheetDevelopment{}, err
+		}
+		for _, spell := range catalog.Spells {
+			if spell.Level > 0 && spell.Level <= limit.MaxSpellLevel && slices.Contains(spell.Classes, c.ClassID) {
+				row.Options = append(row.Options, SheetSpellName{ID: spell.ID, Name: spell.Name, Level: wireInt(spell.Level)})
+			}
+		}
+		out.ClassPreparation = append(out.ClassPreparation, row)
+	}
 	return out, nil
 }
 
@@ -194,10 +224,11 @@ type SheetAdvancementChoices struct {
 }
 
 type SheetAdvancementPlan struct {
-	HPBefore wireDecimal              `json:"hpBefore"`
-	HPAfter  wireDecimal              `json:"hpAfter"`
-	Pools    []SheetPoolChange        `json:"pools"`
-	Wizard   *SheetAdvancementChoices `json:"wizard,omitempty"`
+	HPBefore   wireDecimal              `json:"hpBefore"`
+	HPAfter    wireDecimal              `json:"hpAfter"`
+	Pools      []SheetPoolChange        `json:"pools"`
+	Wizard     *SheetAdvancementChoices `json:"wizard,omitempty"`
+	ClassMagic *SheetClassMagicPlan     `json:"classMagic,omitempty"`
 }
 
 // ProjectStarterAdvancementPlan calculates only new maxima and required
@@ -219,7 +250,7 @@ func ProjectStarterAdvancementPlan(d Document, level BuilderLevel) (SheetAdvance
 	draft.Progression.Steps = append(slices.Clone(draft.Progression.Steps), level)
 	newCatalog := level.ClassID == "wizard" && draft.Choices.Wizard == nil
 	if newCatalog {
-		draft.Choices.Wizard = &magic.WizardChoices{CatalogID: "srd-spells", Version: "v2"}
+		draft.Choices.Wizard = &magic.WizardChoices{CatalogID: "srd-spells", Version: "v4"}
 	}
 	after, err := PreviewBuilderDraft(draft)
 	if err != nil {
@@ -256,6 +287,10 @@ func ProjectStarterAdvancementPlan(d Document, level BuilderLevel) (SheetAdvance
 	}
 	for _, entry := range target.Resources {
 		add(entry.Pool)
+	}
+	out.ClassMagic, err = classMagicPlan(r.Profile, level.ClassID, draft.Choices.ClassSpells, before.Preview.ClassMagic, after.ClassMagic)
+	if err != nil {
+		return SheetAdvancementPlan{}, err
 	}
 	if level.ClassID == "wizard" {
 		w, acquired := draft.Choices.Wizard, after.Wizard

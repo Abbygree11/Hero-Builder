@@ -269,7 +269,7 @@ func ApplyStarterCast(d Document, accessID, poolID string, gate action.Gate) (Do
 	}
 	var r SavedStarterCastResult
 	switch {
-	case strings.HasPrefix(accessID, "wizard:"):
+	case strings.HasPrefix(accessID, "wizard:"), strings.HasPrefix(accessID, "class:"):
 		r, err = CastSavedStarterSpell(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate)
 	case strings.HasPrefix(accessID, "origin:magic-initiate:"):
 		r, err = CastSavedMagicInitiate(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate)

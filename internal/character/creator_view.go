@@ -72,22 +72,30 @@ type CreatorOrigin struct {
 }
 
 type CreatorClass struct {
-	ID                    string               `json:"id"`
-	HitDie                int                  `json:"hitDie"`
-	Skills                []check.Skill        `json:"skills"`
-	SkillCount            int                  `json:"skillCount"`
-	Styles                []string             `json:"styles"`
-	MasteryCount          int                  `json:"masteryCount"`
-	Features              []string             `json:"features"`
-	Wizard                *CreatorWizardLimits `json:"wizard,omitempty"`
-	SourceID              string               `json:"sourceId"`
-	FirstSubclasses       []string             `json:"firstSubclasses"`
-	FirstSubclassFeatures map[string][]string  `json:"firstSubclassFeatures,omitempty"`
-	Manual                bool                 `json:"manual"`
-	GoldDice              int                  `json:"goldDice"`
-	GoldMultiplier        int                  `json:"goldMultiplier"`
-	GoldPackage           string               `json:"goldPackage"`
-	GoldGP                int64                `json:"goldGp"`
+	ID                    string                   `json:"id"`
+	HitDie                int                      `json:"hitDie"`
+	Skills                []check.Skill            `json:"skills"`
+	SkillCount            int                      `json:"skillCount"`
+	Styles                []string                 `json:"styles"`
+	MasteryCount          int                      `json:"masteryCount"`
+	Features              []string                 `json:"features"`
+	Wizard                *CreatorWizardLimits     `json:"wizard,omitempty"`
+	ClassMagic            *CreatorClassMagicLimits `json:"classMagic,omitempty"`
+	SourceID              string                   `json:"sourceId"`
+	FirstSubclasses       []string                 `json:"firstSubclasses"`
+	FirstSubclassFeatures map[string][]string      `json:"firstSubclassFeatures,omitempty"`
+	Manual                bool                     `json:"manual"`
+	GoldDice              int                      `json:"goldDice"`
+	GoldMultiplier        int                      `json:"goldMultiplier"`
+	GoldPackage           string                   `json:"goldPackage"`
+	GoldGP                int64                    `json:"goldGp"`
+}
+
+type CreatorClassMagicLimits struct {
+	Ability       check.Stat  `json:"ability"`
+	CantripLimit  int         `json:"cantripLimit"`
+	SpellsByScore map[int]int `json:"spellsByScore"`
+	Known         bool        `json:"known"`
 }
 
 type CreatorWizardLimits struct {
@@ -146,7 +154,7 @@ func coreCreatorSource(profile ruleset.Ref, c origin.Catalog) CreatorSource {
 }
 
 func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
-	out := CreatorCatalog{Version: 1, Profile: profile, Coverage: "starter_partial", OriginVersion: "v1", WizardSpellVersion: "v2"}
+	out := CreatorCatalog{Version: 1, Profile: profile, Coverage: "starter_partial", OriginVersion: "v1", WizardSpellVersion: "v4"}
 	if profile.Edition == ruleset.DnD2024 {
 		out.OriginVersion = "v2"
 	}
@@ -213,6 +221,20 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 					row.FirstSubclassFeatures = map[string][]string{}
 				}
 				row.FirstSubclassFeatures[f.SubclassID] = append(row.FirstSubclassFeatures[f.SubclassID], f.ID)
+			}
+		}
+		if def.ID != "wizard" {
+			limits := &CreatorClassMagicLimits{SpellsByScore: map[int]int{}}
+			for score := 1; score <= 30; score++ {
+				m, err := magic.OrdinaryClassSpellLimit(profile, first.Classes[0], score)
+				if err != nil {
+					return CreatorCatalog{}, err
+				}
+				limits.Ability, limits.CantripLimit, limits.Known = m.Ability, m.Cantrips, m.Known
+				limits.SpellsByScore[score] = m.Spells
+			}
+			if limits.Ability != "" {
+				row.ClassMagic = limits
 			}
 		}
 		if def.ID == "wizard" {

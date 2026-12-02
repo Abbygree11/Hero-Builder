@@ -142,6 +142,9 @@ func RestoreStarterBuild(saved SavedStarterBuild) (SavedStarterView, error) {
 			return SavedStarterView{}, err
 		}
 	}
+	if err := refreshOrdinaryClassSpells(&preview); err != nil {
+		return SavedStarterView{}, err
+	}
 	if err := refreshOriginSpells(&preview); err != nil {
 		return SavedStarterView{}, err
 	}

@@ -91,7 +91,8 @@ function selected(form,prefix,options){
 }
 export function restChoicePayload(s,event,form){
   const out={}, d=s.development||{};
-  if(!form.has("change-prepared")&&!form.has("change-mastery"))return out;
+  const ordinary=list(d.classPreparation).filter((_,i)=>form.has("class-prepare-"+i));
+  if(!form.has("change-prepared")&&!form.has("change-mastery")&&!ordinary.length)return out;
   if(event!=="long_rest")invalid();
   if(form.has("change-prepared")){
     const w=d.wizard;
@@ -101,6 +102,17 @@ export function restChoicePayload(s,event,form){
     const studyMinutes=s.profile.editionId==="2014"?integer(get(form,"studyMinutes"),0,1000000):0;
     out.preparation={prepared,studyMinutes};
   }
+  const classPreparation=[];
+  list(d.classPreparation).forEach((m,i)=>{
+    if(!form.has("class-prepare-"+i))return;
+    const spells=selected(form,"class-prepared-"+i+"-",list(m.options));
+    if(spells.length!==m.limit)invalid();
+    const previous=list(m.prepared);
+    if(m.maxReplacements>0&&(spells.filter(id=>!previous.includes(id)).length>m.maxReplacements||previous.filter(id=>!spells.includes(id)).length>m.maxReplacements))invalid();
+    const studyMinutes=s.profile.editionId==="2014"?integer(get(form,"class-study-"+i),0,1000000):0;
+    classPreparation.push({classId:m.classId,spells,studyMinutes});
+  });
+  if(classPreparation.length)out.classPreparation=classPreparation;
   if(form.has("change-mastery")){
     if(s.profile.editionId!=="2024")invalid();
     const from=get(form,"masteryFrom"),to=get(form,"masteryTo");
@@ -169,6 +181,11 @@ export function advancementPayload(step,plan,form){
     if(prepared.some(id=>!book.includes(id)&&!list(w.knownBook).some(spell=>spell.id===id)))invalid();
     if(w.newCatalog||cantrips.length||book.length)out.wizard={...(w.newCatalog?{catalogVersion:w.catalogVersion}:{}),...(cantrips.length?{cantrips}:{}),...(book.length?{book}:{})};
     if(prepared.length)out.preparedAdditions=prepared;
+  }
+  if(plan.classMagic){
+    const m=plan.classMagic,cantrips=selected(form,"class-cantrip-",list(m.cantripOptions)),spells=selected(form,"class-spell-",list(m.spellOptions));
+    if(cantrips.length!==m.cantripCount||spells.length!==m.spellCount)invalid();
+    out.classMagic={classId:m.classId,cantrips,spells};
   }
   if(!form.has("confirmed"))invalid();
   return out;
