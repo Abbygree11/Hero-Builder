@@ -41,7 +41,7 @@ func testPersistedAdvancement(t *testing.T, store Store) {
 		hp := health.PreserveMissing
 		advance := StarterAdvancementCommand{OperationID: "level2", ExpectedRevision: 4, Profile: p, Change: character.StarterLevelChange{
 			Level:    character.BuilderLevel{ClassID: "fighter", HPMode: health.Fixed},
-			Policies: character.StarterAdvancementPolicies{Resize: character.ResizePolicies{HP: &hp, Resources: map[string]resource.ResizeMode{"hit-dice:fighter": resource.PreserveSpent}}},
+			Policies: character.StarterAdvancementPolicies{Resize: character.ResizePolicies{HP: &hp, Resources: map[string]resource.ResizeMode{"hit-dice:fighter": resource.PreserveSpent}}, NewRemaining: map[string]int64{progression.ActionSurgePoolID: 1}},
 		}}
 		r, err = s.ExecuteStarterAdvancementForVerification(ctx, "owner", id, advance)
 		if err != nil || r.Revision != 5 || len(r.Document.Draft.Progression.Steps) != 2 || r.Document.Starter.CurrentHP <= before.Document.Starter.CurrentHP ||
