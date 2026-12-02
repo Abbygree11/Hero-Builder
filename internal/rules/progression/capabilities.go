@@ -42,6 +42,15 @@ func deriveCapabilities(r Result) Capabilities {
 			Rules: []resource.RecoveryRule{{Event: resource.ShortRest, Mode: resource.FullRecovery}, {Event: resource.LongRest, Mode: resource.FullRecovery}},
 		})
 	}
+	for _, a := range r.MagicInitiates {
+		out.InitialResources = append(out.InitialResources, resource.Recoverable{
+			Pool: resource.Pool{
+				Definition: resource.Definition{ID: a.PoolID, SourceID: "magic-initiate-" + a.List, Name: "Magic Initiate (" + a.List + ")", Kind: resource.Custom},
+				State:      resource.State{Capacity: 1, Remaining: 1},
+			},
+			Rules: []resource.RecoveryRule{{Event: resource.LongRest, Mode: resource.FullRecovery}},
+		})
+	}
 	out.SavingThrows = initialSavingThrows(r.Classes[0].ClassID)
 	grantSave := func(stat check.Stat) {
 		if !slices.Contains(out.SavingThrows, stat) {

@@ -23,6 +23,7 @@ type Step struct {
 	ASI                  []Increase
 	FeatID               string
 	FeatTraining         []string
+	FeatMagic            *magic.MagicInitiateChoices
 	Scholar              check.Skill
 	Expertise            []check.Skill
 	SkillGrants          []check.Skill
@@ -81,6 +82,7 @@ type Result struct {
 	WeaponMastery    WeaponMasteryState
 	Metamagic        MetamagicState
 	Feats            []string
+	MagicInitiates   []magic.MagicInitiateAcquisition
 }
 
 func StarterClasses(profile ruleset.Ref, id, version string) ([]Definition, error) {
@@ -244,6 +246,10 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 			return Result{}, fmt.Errorf("unsupported HP acquisition mode")
 		}
 		out.History = append(out.History, health.Level{ClassID: d.ID, HitDie: d.HitDie, Mode: step.HPMode, Raw: step.HPRaw, Constitution: out.Scores.CON})
+		list := magicInitiateList(step.FeatID)
+		if (list != "") != (step.FeatMagic != nil) {
+			return Result{}, fmt.Errorf("magic initiate requires exactly one choice")
+		}
 		if step.FeatID == "skilled" && len(step.FeatTraining) != 3 || step.FeatID != "skilled" && len(step.FeatTraining) != 0 {
 			return Result{}, fmt.Errorf("invalid feat training selection")
 		}
@@ -257,6 +263,13 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 				}
 				out.Sources = append(out.Sources, src)
 			case featOK:
+				if list != "" {
+					a, err := magic.ResolveFeatMagicInitiate(s.Profile, list, *step.FeatMagic)
+					if err != nil {
+						return Result{}, err
+					}
+					out.MagicInitiates = append(out.MagicInitiates, a)
+				}
 				src, err := featIncreaseSource(feat, step.ASI, i+1)
 				if err != nil {
 					return Result{}, err

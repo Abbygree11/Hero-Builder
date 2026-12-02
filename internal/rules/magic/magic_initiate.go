@@ -22,23 +22,37 @@ type MagicInitiateAcquisition struct {
 	List      string
 	Ability   check.Stat
 	Spell     string
+	PoolID    string
 }
 
 // ResolveMagicInitiate requires the list supplied by the actual background.
 // This bounded 2024 starter origin pins srd-spells/v3; it is not a class
 // level or a freely editable SpellAccess list.
 func ResolveMagicInitiate(profile ruleset.Ref, list string, c MagicInitiateChoices) (MagicInitiateAcquisition, error) {
-	if profile.Edition != ruleset.DnD2024 || (list != "cleric" && list != "wizard") ||
+	return resolveMagicInitiate(profile, list, c, false)
+}
+
+// ResolveFeatMagicInitiate keeps each chosen list and its daily use independent.
+func ResolveFeatMagicInitiate(profile ruleset.Ref, list string, c MagicInitiateChoices) (MagicInitiateAcquisition, error) {
+	return resolveMagicInitiate(profile, list, c, true)
+}
+
+func resolveMagicInitiate(profile ruleset.Ref, list string, c MagicInitiateChoices, feat bool) (MagicInitiateAcquisition, error) {
+	if profile.Edition != ruleset.DnD2024 || (list != "cleric" && list != "wizard" && !(feat && list == "druid")) ||
 		(c.Ability != check.INT && c.Ability != check.WIS && c.Ability != check.CHA) || len(c.Cantrips) != 2 || c.Cantrips[0] == c.Cantrips[1] {
 		return MagicInitiateAcquisition{}, fmt.Errorf("invalid starter magic initiate choice")
 	}
-	catalog, err := StarterSpellCatalog(profile, "srd-spells", "v3")
+	version, pool, prefix, source := "v3", MagicInitiatePoolID, "origin:magic-initiate:", OriginSource
+	if feat {
+		version, pool, prefix, source = "v4", "feat:magic-initiate-"+list, "feat:magic-initiate-"+list+":", FeatureSource
+	}
+	catalog, err := StarterSpellCatalog(profile, "srd-spells", version)
 	if err != nil {
 		return MagicInitiateAcquisition{}, err
 	}
 	out := MagicInitiateAcquisition{
 		Selection: SpellSelection{Profile: profile, CatalogID: catalog.ID, Version: catalog.Version},
-		List:      list, Ability: c.Ability, Spell: c.Spell,
+		List:      list, Ability: c.Ability, Spell: c.Spell, PoolID: pool,
 	}
 	for i, id := range append(slices.Clone(c.Cantrips), c.Spell) {
 		def, err := catalog.lookup(id)
@@ -50,7 +64,7 @@ func ResolveMagicInitiate(profile ruleset.Ref, list string, c MagicInitiateChoic
 			return MagicInitiateAcquisition{}, fmt.Errorf("spell not in selected magic initiate list: %q", id)
 		}
 		out.Selection.Access = append(out.Selection.Access, SpellAccess{
-			ID: "origin:magic-initiate:" + id, SpellID: id, Source: OriginSource,
+			ID: prefix + id, SpellID: id, Source: source,
 			SourceID: "magic-initiate-" + list, Ability: c.Ability, AllowSlots: level > 0,
 		})
 	}
@@ -67,10 +81,10 @@ func PreviewMagicInitiate(a MagicInitiateAcquisition, classes []ClassLevel, slot
 	if len(a.Selection.Access) != 3 {
 		return nil, fmt.Errorf("invalid magic initiate acquisition")
 	}
-	verified, err := ResolveMagicInitiate(a.Selection.Profile, a.List, MagicInitiateChoices{
+	verified, err := resolveMagicInitiate(a.Selection.Profile, a.List, MagicInitiateChoices{
 		Ability: a.Ability, Cantrips: []string{a.Selection.Access[0].SpellID, a.Selection.Access[1].SpellID}, Spell: a.Spell,
-	})
-	if err != nil || a.Selection.CatalogID != verified.Selection.CatalogID || a.Selection.Version != verified.Selection.Version || !slices.Equal(a.Selection.Access, verified.Selection.Access) {
+	}, a.PoolID != MagicInitiatePoolID)
+	if err != nil || a.PoolID != verified.PoolID || a.Selection.CatalogID != verified.Selection.CatalogID || a.Selection.Version != verified.Selection.Version || !slices.Equal(a.Selection.Access, verified.Selection.Access) {
 		return nil, fmt.Errorf("invalid magic initiate acquisition")
 	}
 	views, err := previewSpellList(a.Selection, classes, "", slots, map[check.Stat]int{a.Ability: modifier}, includeExhausted)
@@ -85,7 +99,7 @@ func PreviewMagicInitiate(a MagicInitiateAcquisition, classes []ClassLevel, slot
 		for i := range views {
 			if views[i].Definition.ID == a.Spell {
 				mode := &views[i].Modes[0]
-				free := spellOption(views[i].Definition, layout.CharacterLevel, PoolSpec{ID: MagicInitiatePoolID, Level: 1}, remaining, modifier)
+				free := spellOption(views[i].Definition, layout.CharacterLevel, PoolSpec{ID: a.PoolID, Level: 1}, remaining, modifier)
 				mode.Options = append([]SpellOption{free}, mode.Options...)
 			}
 		}

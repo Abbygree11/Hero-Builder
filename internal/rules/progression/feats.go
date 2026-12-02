@@ -36,6 +36,9 @@ func advancementFeats(profile ruleset.Ref) []advancementFeat {
 			{ID: "alert", Name: "Alert"},
 			{ID: "savage-attacker", Name: "Savage Attacker"},
 			{ID: "skilled", Name: "Skilled"},
+			{ID: "magic-initiate-cleric", Name: "Magic Initiate (Cleric)"},
+			{ID: "magic-initiate-druid", Name: "Magic Initiate (Druid)"},
+			{ID: "magic-initiate-wizard", Name: "Magic Initiate (Wizard)"},
 			{ID: "grappler", Name: "Grappler", MinimumSTR: 13, OrDEX: true, Increase: []effect.Stat{effect.STR, effect.DEX}},
 			{ID: "boon-of-combat-prowess", Name: "Boon of Combat Prowess", MinLevel: 19, Cap: 30, Increase: all},
 			{ID: "boon-of-dimensional-travel", Name: "Boon of Dimensional Travel", MinLevel: 19, Cap: 30, Increase: all},
@@ -120,4 +123,16 @@ func featHasSpellcasting(classes []magic.ClassLevel) bool {
 		}
 	}
 	return false
+}
+
+func magicInitiateList(id string) string {
+	switch id {
+	case "magic-initiate-cleric":
+		return "cleric"
+	case "magic-initiate-druid":
+		return "druid"
+	case "magic-initiate-wizard":
+		return "wizard"
+	}
+	return ""
 }

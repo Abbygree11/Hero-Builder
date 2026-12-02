@@ -99,7 +99,7 @@ func CastMagicInitiate(s State, acquisition magic.MagicInitiateAcquisition, clas
 		if p.Pool.Definition.Kind == resource.SpellSlot || p.Pool.Definition.Kind == resource.PactSlot {
 			slots = append(slots, p)
 		}
-		if id == magic.MagicInitiatePoolID {
+		if id == acquisition.PoolID {
 			if p.Pool.Definition.Kind != resource.Custom || p.Pool.State.Capacity != 1 {
 				return State{}, nil, magic.SpellOption{}, fmt.Errorf("invalid magic initiate pool")
 			}
@@ -119,7 +119,7 @@ func CastMagicInitiate(s State, acquisition magic.MagicInitiateAcquisition, clas
 				if option.PoolID != poolID {
 					continue
 				}
-				event := magic.TurnCast{Timing: view.Definition.Timing, BaseLevel: view.Definition.Level, UsesSlot: poolID != "" && poolID != magic.MagicInitiatePoolID}
+				event := magic.TurnCast{Timing: view.Definition.Timing, BaseLevel: view.Definition.Level, UsesSlot: poolID != "" && poolID != acquisition.PoolID}
 				event, err = magic.WithQuickenedTiming(event, len(quickened) > 0 && quickened[0])
 				if err != nil {
 					return State{}, nil, magic.SpellOption{}, err

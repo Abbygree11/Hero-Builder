@@ -113,7 +113,7 @@ func TestPrerequisitesAndOptions(t *testing.T) {
 	s.Steps = s.Steps[:3]
 	options, err := NextOptions(start, s)
 	if err != nil || len(options) != 12 || !options[0].RequiresASI || len(options[0].Improvements) != 21 ||
-		len(options[0].Feats) != 5 || options[1].Blocked != "new_class_prerequisite" {
+		len(options[0].Feats) != 8 || options[1].Blocked != "new_class_prerequisite" {
 		t.Fatal(options, err)
 	}
 	if _, err := PreviewPlan(start, s, []Step{{ClassID: "wizard", HPMode: health.Fixed}}); err == nil {
