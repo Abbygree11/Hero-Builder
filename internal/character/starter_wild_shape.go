@@ -102,7 +102,7 @@ func ApplyStarterWildShape(d Document, use StarterWildShapeUse, rng roll.RNG) (D
 		return Document{}, action.BlockIneligible
 	}
 	modern := next.Profile.Edition == ruleset.DnD2024
-	if use.Operation != "attack" && (use.AttackID != "" || use.Roll != nil) || use.Operation != "learn" && use.ReplaceID != "" {
+	if (use.Operation != "attack" && use.Operation != "use_action" && use.AttackID != "") || use.Operation != "attack" && use.Roll != nil || use.Operation != "learn" && use.ReplaceID != "" {
 		return Document{}, fmt.Errorf("unexpected form use fields")
 	}
 	switch use.Operation {
@@ -146,6 +146,32 @@ func ApplyStarterWildShape(d Document, use StarterWildShapeUse, rng roll.RNG) (D
 		}
 		s.Turn, _, err = action.Apply(s.Turn, nil, action.Use{Cost: action.Bonus, Eligible: true})
 		s.WildShape = s.WildShape.Revert()
+	case "use_action":
+		if use.FormID != "" || s.WildShape.Active == "" {
+			return Document{}, fmt.Errorf("active form required")
+		}
+		b, e := starterActiveBeast(next.Profile, s)
+		if e != nil {
+			return Document{}, e
+		}
+		i := slices.IndexFunc(b.Actions, func(a shape.Action) bool { return a.ID == use.AttackID })
+		if i < 0 {
+			return Document{}, fmt.Errorf("unknown beast action")
+		}
+		var cost action.Cost
+		switch b.Actions[i].Timing {
+		case "ACTION":
+			cost = action.Main
+		case "BONUS_ACTION":
+			cost = action.Bonus
+		case "REACTION":
+			cost = action.Reaction
+		default:
+			return Document{}, fmt.Errorf("unsupported beast action timing")
+		}
+		// The player confirms external prerequisites and limited-use availability.
+		// No target state or multiattack sequence is created.
+		s.Turn, _, err = action.Apply(s.Turn, nil, action.Use{Cost: cost, Eligible: true, ReactionConfirmed: cost == action.Reaction})
 	case "attack":
 		if use.FormID != "" || s.WildShape.Active == "" {
 			return Document{}, fmt.Errorf("active form required")

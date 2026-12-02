@@ -529,6 +529,8 @@ function wildShapePanel(s){
     for(const a of list(b.actions)){
       const card=append(node("div"),node("strong",a.name),node("p",a.text,"muted"));
       if(a.timing==="ACTION"&&a.damage&&a.attackBonus!==undefined)card.append(button("shape.attack",()=>openDialog("shape.attack",[node("strong",a.name+" · "+sign(a.attackBonus)),node("p",a.text),inputField("inventory.action_target_ac","targetAc"),checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),inputField("ui.d20_faces","attackFaces"),inputField("inventory.action_damage_faces","damageFaces"),node("p",t("shape.attack_hint"),"muted")],f=>{const roll={advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage")},ac=String(formValue(f,"targetAc")).trim();if(ac)roll.targetAc=integer(ac,0,100);for(const [k,max] of [["attackFaces",20],["damageFaces",100]]){const faces=parseFaces(String(formValue(f,k)),max);if(faces)roll[k]=faces;}return confirmed("wild_shape",{operation:"attack",attackId:a.id,roll});}),disabled||s.turn.mode==="tracked"&&!s.turn.mainAvailable));
+      const cost={ACTION:"action",BONUS_ACTION:"bonus",REACTION:"reaction"}[a.timing];
+      if(cost)card.append(button("shape.use_action",()=>openDialog("shape.use_action",[node("strong",a.name),node("p",a.text),node("p",t("inventory.custom_charge_cost_"+cost)),node("p",t("shape.manual_confirm"),"muted")],()=>confirmed("wild_shape",{operation:"use_action",attackId:a.id})),disabled||!customChargeAvailable(s,{cost})));
       p.append(card);
     }
     for(const trait of list(b.traits))p.append(append(node("div"),node("strong",trait.name),node("p",trait.text,"muted")));

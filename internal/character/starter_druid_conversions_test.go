@@ -247,4 +247,36 @@ func testStarterWildShapeModern(t *testing.T, d Document) {
 	if len(out.Starter.WildShape.Known) != 1 {
 		t.Fatal("known form lost")
 	}
+	out, err = ApplyStarterWildShape(out, StarterWildShapeUse{Operation: "learn", FormID: "ape"}, nil)
+	if err != nil {
+		t.Fatal("learn ape", err)
+	}
+	out, err = ApplyStarterWildShape(out, StarterWildShapeUse{Operation: "enter", FormID: "ape"}, nil)
+	if err != nil {
+		t.Fatal("enter ape", err)
+	}
+	out, err = ApplyStarterTracking(out, action.Tracked)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err = StartStarterTurn(out, 1, out.ID, 30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	use := StarterWildShapeUse{Operation: "use_action", AttackID: "multiattack"}
+	used, err := ApplyStarterWildShape(out, use, nil)
+	if err != nil || used.Starter.Turn.MainAvailable || !used.Starter.Turn.BonusAvailable || used.Starter.WildShape.Active != "ape" || !out.Starter.Turn.MainAvailable {
+		t.Fatal("multiattack action accounting", err)
+	}
+	if _, err := ApplyStarterWildShape(used, use, nil); err == nil {
+		t.Fatal("second multiattack accepted")
+	}
+	encoded, err := EncodeDocument(used)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := DecodeDocument(encoded)
+	if err != nil || decoded.Starter.Turn.MainAvailable || decoded.Starter.WildShape.Active != "ape" {
+		t.Fatal("multiattack state lost", err)
+	}
 }
