@@ -371,7 +371,7 @@ func ApplyStarterSpellCast(d Document, accessID, poolID string, gate action.Gate
 			}
 		}
 	}
-	cost, err := starterMetamagicCost(next, v.Build.Preview.Starter.Preview, spell, level, use.Metamagic)
+	metamagic, err := starterMetamagicRecord(next, v.Build.Preview.Starter.Preview, spell, level, use)
 	if err != nil {
 		return Document{}, err
 	}
@@ -389,10 +389,13 @@ func ApplyStarterSpellCast(d Document, accessID, poolID string, gate action.Gate
 	}
 	replaceStarterBuild(&next, r.Build)
 	next.Starter.Turn = r.Turn
-	if cost > 0 {
-		next.Starter.Remaining[starterSorceryPointPool] -= cost
+	level = max(spell.Level, r.Option.Level)
+	if metamagic != nil {
+		next.Starter.Remaining[starterSorceryPointPool] -= metamagic.Cost
+		next.Starter.LastMetamagic = metamagic
+		level = metamagic.EffectiveLevel
 	}
-	if err := finishStarterSpellCast(next, spell, max(spell.Level, r.Option.Level), self, use, rng); err != nil {
+	if err := finishStarterSpellCast(next, spell, level, self, use, rng); err != nil {
 		return Document{}, err
 	}
 	if err := clampStarterItemHealth(next); err != nil {

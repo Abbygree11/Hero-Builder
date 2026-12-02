@@ -152,6 +152,15 @@ func previewStarterSpellUse(p *previewFields) character.StarterSpellUse {
 	if p.has("metamagic") {
 		use.Metamagic = p.str("metamagic")
 	}
+	if p.has("confirmMetamagic") {
+		use.ConfirmMetamagic = p.boolean("confirmMetamagic")
+	}
+	if p.has("damageFrom") {
+		use.DamageFrom = p.str("damageFrom")
+	}
+	if p.has("damageTo") {
+		use.DamageTo = p.str("damageTo")
+	}
 	if p.has("effectFaces") {
 		use.Faces = p.faces("effectFaces")
 		if len(use.Faces) == 0 {
@@ -721,7 +730,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		yes := true
 		session.Stonecunning = &yes
 	case "cast":
-		p = previewPayload(c.Payload, "confirmed", "accessId", "poolId", "reactionConfirmed", "self", "effectFaces", "temporaryChoice", "metamagic")
+		p = previewPayload(c.Payload, "confirmed", "accessId", "poolId", "reactionConfirmed", "self", "effectFaces", "temporaryChoice", "metamagic", "confirmMetamagic", "damageFrom", "damageTo")
 		p.confirm()
 		session.Cast = &StarterCastCommand{AccessID: p.str("accessId"), PoolID: p.str("poolId"), Gate: action.Gate{Eligible: true, ReactionConfirmed: p.boolean("reactionConfirmed")}}
 		if p.has("self") {

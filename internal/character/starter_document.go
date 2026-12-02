@@ -56,6 +56,8 @@ type StarterState struct {
 
 	LastScroll *StarterScrollRecord `json:"lastScroll,omitempty"`
 
+	LastMetamagic *StarterMetamagicRecord `json:"lastMetamagic,omitempty"`
+
 	CreatedSpellSlots map[int]int64      `json:"createdSpellSlots,omitempty"`
 	RollHistory       []StarterRollEntry `json:"rollHistory,omitempty"`
 	Personal          *PersonalDetails   `json:"personal,omitempty"`
@@ -203,6 +205,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, err
 	}
 	if err := s.Turn.Validate(); err != nil {
+		return StarterDocumentView{}, err
+	}
+	if err := validateStarterMetamagic(d); err != nil {
 		return StarterDocumentView{}, err
 	}
 	if err := validateStarterDeathSave(s); err != nil {

@@ -36,6 +36,8 @@ type SheetSpellEffect struct {
 // storage document, an editable builder draft, or proof of ruleset readiness.
 // All int64 values use decimal strings on the wire, including revision.
 type StarterSheet struct {
+	LastMetamagic *StarterMetamagicRecord `json:"lastMetamagic,omitempty"`
+
 	Version                   wireInt             `json:"version"`
 	Revision                  wireDecimal         `json:"revision"`
 	ID                        string              `json:"id"`
@@ -789,6 +791,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		applySheetInnateSorcery(out.Spells)
 	}
 	applySheetMetamagic(next, calc, out.Spells)
+	out.LastMetamagic = s.LastMetamagic
 	return out, nil
 }
 
