@@ -69,6 +69,9 @@ type StarterCustomItemChange struct {
 	ArmorBase          *int
 	ShieldAC           *int
 	WeaponBase         string
+	WeaponDamage       damage.Formula
+	UseAttackAbility   bool
+	WeaponAttacks      []inventory.Attack
 }
 
 func validateStarterItemModifiers(rows []StarterItemModifier) error {
@@ -215,7 +218,7 @@ func starterCustomItemDetails(profile ruleset.Ref, c StarterCustomItemChange) (i
 		kind = inventory.Accessory
 	}
 	d := inventory.Details{Name: c.Name, Kind: kind, Description: c.Description, RequiresAttunement: c.RequiresAttunement}
-	if kind != inventory.Armor && (c.ArmorBase != nil || c.ArmorCategory != "") || kind != inventory.Shield && c.ShieldAC != nil || kind != inventory.Weapon && c.WeaponBase != "" {
+	if kind != inventory.Armor && (c.ArmorBase != nil || c.ArmorCategory != "") || kind != inventory.Shield && c.ShieldAC != nil || kind != inventory.Weapon && (c.WeaponBase != "" || len(c.WeaponDamage) != 0 || c.UseAttackAbility || len(c.WeaponAttacks) != 0) {
 		return inventory.Details{}, fmt.Errorf("defense properties on wrong item kind")
 	}
 	switch kind {
@@ -227,6 +230,23 @@ func starterCustomItemDetails(profile ruleset.Ref, c StarterCustomItemChange) (i
 		d.Damage = template.Details.Damage.Clone()
 		d.WeightMilliLB = template.Details.WeightMilliLB
 		d.Tags = []string{"custom-weapon-base:" + c.WeaponBase}
+		if len(c.WeaponDamage) != 0 {
+			if err := validateStarterWeaponFormula(c.WeaponDamage, c.UseAttackAbility); err != nil {
+				return inventory.Details{}, err
+			}
+			d.Damage = c.WeaponDamage.Clone()
+			mode := "explicit"
+			if c.UseAttackAbility {
+				mode = "attack"
+			}
+			d.Tags = append(d.Tags, "custom-weapon-damage:"+mode)
+		} else if c.UseAttackAbility {
+			return inventory.Details{}, fmt.Errorf("attack ability requires an overridden formula")
+		}
+		if err := validateStarterWeaponAttacks(c.WeaponAttacks); err != nil {
+			return inventory.Details{}, err
+		}
+		d.Attacks = slices.Clone(c.WeaponAttacks)
 	case inventory.Armor:
 		if c.ArmorBase == nil || *c.ArmorBase < 0 || *c.ArmorBase > 30 {
 			return inventory.Details{}, fmt.Errorf("invalid custom base AC")
@@ -263,6 +283,11 @@ func validateStarterCustomItemDetails(profile ruleset.Ref, d inventory.Details) 
 	}
 	if d.Kind == inventory.Weapon {
 		c.WeaponBase = starterCustomWeaponBase(d)
+		if mode := starterCustomWeaponDamageMode(d); mode != "" {
+			c.WeaponDamage = d.Damage
+			c.UseAttackAbility = mode == "attack"
+		}
+		c.WeaponAttacks = d.Attacks
 	}
 	expected, err := starterCustomItemDetails(profile, c)
 	if err != nil || !reflect.DeepEqual(expected.Clone(), d.Clone()) {
@@ -355,4 +380,60 @@ func starterWeaponItemProperties(s *StarterState) map[string]starterWeaponProper
 		out[item.ID] = entry
 	}
 	return out
+}
+
+func starterCustomWeaponDamageMode(d inventory.Details) string {
+	for _, tag := range d.Tags {
+		if mode, ok := strings.CutPrefix(tag, "custom-weapon-damage:"); ok {
+			return mode
+		}
+	}
+	return ""
+}
+
+// The first component supplies the primary weapon dice. Further independent
+// components may use any supported damage type, dice or fixed/ability terms.
+func validateStarterWeaponFormula(f damage.Formula, useAttackAbility bool) error {
+	if len(f) == 0 || len(f) > 8 || f[0].Dice == nil || useAttackAbility && f[0].Ability != nil {
+		return fmt.Errorf("invalid custom weapon primary damage")
+	}
+	if err := f.Validate(); err != nil {
+		return err
+	}
+	for i, row := range f {
+		if row.Flat < -100 || row.Flat > 100 || row.Dice != nil &&
+			(row.Dice.Count > 10 || !slices.Contains([]int{4, 6, 8, 10, 12, 20, 100}, row.Dice.Sides)) ||
+			row.Ability != nil && row.Ability.Coefficient != 1 ||
+			i > 0 && row.Dice == nil && row.Ability == nil && row.Flat == 0 {
+			return fmt.Errorf("invalid custom weapon damage row")
+		}
+	}
+	return nil
+}
+
+// Named variants share the ordinary weapon attack budget, range, grip,
+// training and mastery. More general action specs are a separate feature.
+func validateStarterWeaponAttacks(attacks []inventory.Attack) error {
+	if len(attacks) > 8 {
+		return fmt.Errorf("too many custom weapon attacks")
+	}
+	for _, a := range attacks {
+		if !lifecycleID(a.ID) || strings.TrimSpace(a.Name) != a.Name || a.Name == "" || len(a.Name) > 128 ||
+			a.Spec != nil || a.Description != "" || a.Notes != "" || a.InheritDescription {
+			return fmt.Errorf("unsupported custom weapon attack definition")
+		}
+		switch a.Mode {
+		case inventory.InheritDamage:
+			if len(a.Damage) != 0 {
+				return fmt.Errorf("inherited attack contains a formula override")
+			}
+		case inventory.OverrideDamage:
+			if err := validateStarterWeaponFormula(a.Damage, false); err != nil {
+				return err
+			}
+		default:
+			return fmt.Errorf("unsupported custom weapon attack mode")
+		}
+	}
+	return nil
 }

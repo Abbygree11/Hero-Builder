@@ -255,6 +255,7 @@ type SheetRoll struct {
 	Source       roll.Source      `json:"source"`
 	WeaponID     string           `json:"weaponId,omitempty"`
 	WeaponName   string           `json:"weaponName,omitempty"`
+	AttackName   string           `json:"attackName,omitempty"`
 	Outcome      string           `json:"outcome,omitempty"`
 	D20          []int            `json:"d20"`
 	Selected     wireInt          `json:"selected"`
@@ -378,6 +379,7 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 		w := e.Weapon
 		out.Kind, out.WeaponID, out.Outcome, r = "weapon", w.Evidence.WeaponID, string(w.Outcome.Kind), w.Outcome.Roll
 		out.WeaponName = w.Evidence.WeaponName
+		out.AttackName = w.Evidence.AttackName
 		if d := w.Outcome.Damage; d != nil {
 			out.Damage = &SheetRollDamage{Initial: d.Initial, Rerolls: d.Rerolls, Effective: d.Effective, Flat: wireInt(d.Flat), Type: string(d.Type), Total: wireDecimal(d.Total)}
 			if len(d.ByType) != 0 {
@@ -602,6 +604,12 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		name := w.Name
 		if item.Origin == nil {
 			name = item.Details.Name
+			if starterCustomWeaponDamageMode(item.Details) != "" {
+				w.Dice, w.DamageType = *item.Details.Damage[0].Dice, item.Details.Damage[0].Type
+				if w.Has(weapon.Versatile) {
+					w.VersatileSides = w.Dice.Sides
+				}
+			}
 		}
 		out.Weapons = append(out.Weapons, SheetWeapon{
 			ItemID: item.ID, CatalogID: weapon.StarterCatalogID, CatalogVersion: weapon.StarterVersion,

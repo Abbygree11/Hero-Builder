@@ -66,7 +66,7 @@ func NewWeaponDamagePlan(p WeaponAttackPreview, critical, applyStyle bool) (Star
 		return StarterWeaponDamagePlan{}, fmt.Errorf("expected resolved starter weapon damage")
 	}
 	c := p.Damage[0]
-	if c.Dice.Count > 2 || c.Dice.Sides < 4 || c.Dice.Sides > 12 {
+	if c.Dice.Count > 10 || !slices.Contains([]int{4, 6, 8, 10, 12, 20, 100}, c.Dice.Sides) {
 		return StarterWeaponDamagePlan{}, fmt.Errorf("unsupported starter weapon dice")
 	}
 	switch p.DiceRule {
@@ -109,7 +109,7 @@ func NewWeaponDamagePlan(p WeaponAttackPreview, critical, applyStyle bool) (Star
 }
 
 func (p StarterWeaponDamagePlan) valid() bool {
-	return p.count >= 1 && p.count <= 5 && p.sides >= 4 && p.sides <= 12
+	return p.count >= 1 && p.count <= 21 && slices.Contains([]int{4, 6, 8, 10, 12, 20, 100}, p.sides)
 }
 
 func (p StarterWeaponDamagePlan) DiceCount() int { return p.count }
@@ -232,7 +232,7 @@ func (p StarterWeaponDamagePlan) Digital(rng roll.RNG) (WeaponDamageResult, erro
 // zero floor as Manual. At most five d12s (including critical dice) keep
 // the denominator within uint64 even for the reroll policy.
 func (p StarterWeaponDamagePlan) Distribution() (WeaponDamageDistribution, error) {
-	if !p.valid() || p.extra != nil {
+	if !p.valid() || p.extra != nil || p.count > 5 || p.sides > 12 {
 		return WeaponDamageDistribution{}, fmt.Errorf("invalid weapon damage plan")
 	}
 	faces := map[int]uint64{}
