@@ -84,23 +84,23 @@ func ammunitionKind(w weapon.Definition) string {
 // not a client assertion of ownership. The existing inventory.Instance and
 // Equipment types are reused. Held IDs are not yet persisted in the main store.
 type OwnedWeaponContext struct {
-	Items            []inventory.Instance
-	Equipment        inventory.Equipment
-	ItemID           string
-	AttackID         string
-	OtherItemID      string
-	AmmunitionItemID string
-	Mode             weapon.Kind
-	Hands            int
-	Stat             check.Stat
-	Distance         int
-	CloseEnemy       bool
-	Advantage        bool
-	Disadvantage     bool
-	Eligible         bool
-	LightExtra       bool
-	UseNick          bool
-	SneakAttack      bool
+	Items               []inventory.Instance
+	Equipment           inventory.Equipment
+	ItemID              string
+	AttackID            string
+	OtherItemID         string
+	AmmunitionItemID    string
+	Mode                weapon.Kind
+	Hands               int
+	Stat                check.Stat
+	Distance            int
+	CloseEnemy          bool
+	Advantage           bool
+	Disadvantage        bool
+	Eligible            bool
+	LightExtra          bool
+	UseNick             bool
+	SneakAttack         bool
 	SneakAttackAlly     bool
 	CunningStrikes      []string
 	CunningPoisonKit    bool
@@ -285,7 +285,9 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 		preview.Damage[0].Flat -= damageAbility
 	}
 	cost := action.AttackPart
-	if c.LightExtra {
+	if turn.Mode == action.Untracked && !c.LightExtra {
+		cost = action.Free
+	} else if c.LightExtra {
 		cost = action.Bonus
 		if c.UseNick {
 			cost = action.Free
@@ -363,9 +365,6 @@ func ExecuteSavedOwnedWeaponAttack(s SavedStarterBuild, turn action.State, c Own
 	}
 	if !p.view.Availability.Available {
 		return OwnedWeaponAttackResult{}, p.view.Availability.Reason
-	}
-	if c.SneakAttack && target.UnknownAC {
-		return OwnedWeaponAttackResult{}, fmt.Errorf("sneak attack requires known target AC")
 	}
 	outcome, err := resolveWeaponOutcome(p.view.Preview, target, choice, dice)
 	if err != nil {

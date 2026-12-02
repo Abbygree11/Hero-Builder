@@ -82,6 +82,9 @@ func ApplyStarterTracking(d Document, mode action.Mode) (Document, error) {
 	if next.Starter.Turn.Mode == mode {
 		return Document{}, fmt.Errorf("tracking mode unchanged")
 	}
+	// Keep journal evidence, but an unresolved roll from another tracking
+	// epoch must not become eligible in a new turn with the same sequence.
+	next.Starter.LastWeaponAttack = nil
 	next.Starter.Turn, err = action.NewState(next.Profile, mode, next.ID)
 	next.Starter.Movement = nil
 	next.Starter.DeathSaveTurn = 0

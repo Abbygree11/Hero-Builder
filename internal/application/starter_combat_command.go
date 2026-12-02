@@ -17,6 +17,7 @@ type StarterCombatCommand struct {
 	Profile          ruleset.Ref
 	Life             *character.StarterLifeChange
 	Weapon           *character.StarterWeaponChange
+	ConfirmWeapon    *character.StarterWeaponConfirmation `json:",omitempty"`
 
 	Digital bool `json:"Digital,omitempty"`
 }
@@ -29,10 +30,16 @@ func (s *Service) ExecuteStarterCombatForVerification(ctx context.Context, owner
 }
 
 func (s *Service) executeStarterCombat(ctx context.Context, owner, id string, c StarterCombatCommand, rng roll.RNG) (Result, error) {
-	if !builderID(owner) || !builderID(id) || !builderID(c.OperationID) || c.ExpectedRevision < 1 || (c.Life == nil) == (c.Weapon == nil) {
+	count := 0
+	for _, present := range []bool{c.Life != nil, c.Weapon != nil, c.ConfirmWeapon != nil} {
+		if present {
+			count++
+		}
+	}
+	if !builderID(owner) || !builderID(id) || !builderID(c.OperationID) || c.ExpectedRevision < 1 || count != 1 {
 		return Result{}, ErrInvalid
 	}
-	if c.Digital && (rng == nil || c.Life != nil && c.Life.DeathSave == nil) {
+	if c.Digital && (rng == nil || c.ConfirmWeapon != nil || c.Life != nil && c.Life.DeathSave == nil) {
 		return Result{}, ErrInvalid
 	}
 	payload, err := json.Marshal(c)
@@ -60,6 +67,8 @@ func (s *Service) executeStarterCombat(ctx context.Context, owner, id string, c 
 			next, err = character.ApplyStarterDigitalDeathSave(d, *command.Life, rng)
 		case command.Life != nil:
 			next, err = character.ApplyStarterLife(d, *command.Life)
+		case command.ConfirmWeapon != nil:
+			next, err = character.ApplyStarterWeaponConfirmation(d, *command.ConfirmWeapon)
 		case command.Digital:
 			next, err = character.ApplyStarterDigitalWeaponAttack(d, *command.Weapon, rng)
 		default:

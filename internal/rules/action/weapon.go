@@ -119,7 +119,10 @@ func ApplyWeaponAttack(s State, pools []resource.Recoverable, u WeaponAttackUse)
 		return State{}, nil, err
 	}
 	if s.Mode != Tracked {
-		return State{}, nil, BlockTracking
+		if !u.Eligible || r.Extra || r.Nick || r.AttackAction != 0 {
+			return State{}, nil, BlockTracking
+		}
+		return s, slices.Clone(pools), nil
 	}
 	if !u.Eligible || s.TurnOwner != s.Actor || s.Sequence == 0 {
 		return State{}, nil, BlockIneligible

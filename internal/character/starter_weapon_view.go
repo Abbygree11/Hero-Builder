@@ -11,25 +11,25 @@ import (
 )
 
 type StarterWeaponView struct {
-	Version           wireInt               `json:"version"`
-	Revision          wireDecimal           `json:"revision"`
-	Profile           ruleset.Ref           `json:"profile"`
-	ItemID            string                `json:"itemId"`
-	WeaponID          string                `json:"weaponId"`
-	AttackID          string                `json:"attackId,omitempty"`
-	AttackName        string                `json:"attackName,omitempty"`
-	Available         bool                  `json:"available"`
-	Reason            action.Block          `json:"reason,omitempty"`
-	Cost              action.Cost           `json:"cost"`
-	AttackBonus       wireDecimal           `json:"attackBonus"`
-	Advantage         bool                  `json:"advantage"`
-	Disadvantage      bool                  `json:"disadvantage"`
-	Terms             []SheetContribution   `json:"terms"`
-	Damage            []wireDamageComponent `json:"damage"`
-	CriticalThreshold wireInt               `json:"criticalThreshold"`
-	Mastery           weapon.Mastery        `json:"mastery"`
-	NormalDiceCount   wireInt               `json:"normalDiceCount"`
-	CriticalDiceCount wireInt               `json:"criticalDiceCount"`
+	Version           wireInt                  `json:"version"`
+	Revision          wireDecimal              `json:"revision"`
+	Profile           ruleset.Ref              `json:"profile"`
+	ItemID            string                   `json:"itemId"`
+	WeaponID          string                   `json:"weaponId"`
+	AttackID          string                   `json:"attackId,omitempty"`
+	AttackName        string                   `json:"attackName,omitempty"`
+	Available         bool                     `json:"available"`
+	Reason            action.Block             `json:"reason,omitempty"`
+	Cost              action.Cost              `json:"cost"`
+	AttackBonus       wireDecimal              `json:"attackBonus"`
+	Advantage         bool                     `json:"advantage"`
+	Disadvantage      bool                     `json:"disadvantage"`
+	Terms             []SheetContribution      `json:"terms"`
+	Damage            []wireDamageComponent    `json:"damage"`
+	CriticalThreshold wireInt                  `json:"criticalThreshold"`
+	Mastery           weapon.Mastery           `json:"mastery"`
+	NormalDiceCount   wireInt                  `json:"normalDiceCount"`
+	CriticalDiceCount wireInt                  `json:"criticalDiceCount"`
 	DiceSides         wireInt                  `json:"diceSides"`
 	CunningStrikes    []CunningStrikeCandidate `json:"cunningStrikes,omitempty"`
 }
@@ -38,12 +38,12 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 	if revision < 1 || c.TargetID != "" || len(c.Attack.D20) != 0 || len(c.Attack.Terms) != 0 || c.Damage != nil {
 		return StarterWeaponView{}, fmt.Errorf("invalid weapon preview inputs")
 	}
-	if c.SneakAttack && starterWeaponTarget(c).UnknownAC {
-		return StarterWeaponView{}, fmt.Errorf("sneak attack requires known target AC")
-	}
 	next, err := copyInitializedStarter(d)
 	if err != nil {
 		return StarterWeaponView{}, err
+	}
+	if pendingStarterWeaponSequence(next.Starter) != 0 && next.Starter.LastWeaponAttack.Input.SneakAttack {
+		return StarterWeaponView{}, fmt.Errorf("confirm previous sneak attack before another weapon attack")
 	}
 	v, err := ProjectStarterDocument(next)
 	if err != nil {

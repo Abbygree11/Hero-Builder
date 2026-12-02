@@ -492,7 +492,9 @@ func previewWeapon(raw json.RawMessage) (character.StarterWeaponChange, bool, er
 	if p.has("tacticalReplace") {
 		c.Choice.TacticalReplace = weapon.Mastery(p.str("tacticalReplace"))
 	}
-	c.CunningStrikes = p.strings("cunningStrikes")
+	if p.has("cunningStrikes") {
+		c.CunningStrikes = p.strings("cunningStrikes")
+	}
 	c.Target.UnknownAC = true
 	if p.has("targetAc") {
 		ac := p.decimal("targetAc")
@@ -758,6 +760,15 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 			input.Faces.D20 = p.faces("faces")
 		}
 		combat.Life = &character.StarterLifeChange{DeathSave: &input}
+	case "confirm_weapon_attack":
+		p = previewPayload(c.Payload, "confirmed", "sequence", "hit")
+		p.confirm()
+		input := character.StarterWeaponConfirmation{Sequence: p.decimal("sequence"), Hit: p.boolean("hit")}
+		if p.err != nil || input.Sequence < 1 {
+			return Result{}, ErrInvalid
+		}
+		combat.ConfirmWeapon = &input
+		return s.ExecuteStarterCombatForVerification(ctx, owner, id, combat)
 	case "weapon_attack":
 		input, digital, err := previewWeapon(c.Payload)
 		if err != nil {

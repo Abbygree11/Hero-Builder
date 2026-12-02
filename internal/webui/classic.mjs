@@ -347,7 +347,7 @@ function weaponDialog(s,w){
     inputField("ui.hands","hands",handChoices[0].value,{choices:handChoices}),
     checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),
     checkField("ui.close_enemy","closeEnemy"),
-    inputField("roll.target_ac","targetAc"),checkField("ui.confirm_external","confirmed")];
+    inputField("roll.target_ac_optional","targetAc"),checkField("ui.confirm_external","confirmed")];
   const rogue=list(s.classes).find(c=>c.id==="rogue");
   if(rogue&&(has("finesse")||w.kind==="ranged")){
     if(s.turn.sneakAttackUsed)fields.push(node("p",t("catalog.sneak_attack_used"),"muted"));
@@ -390,6 +390,7 @@ function weaponDialog(s,w){
       node("p",t("ui.critical_threshold",{value:number(v.criticalThreshold)})),
       node("p",v.available?t("sheet.available"):t("block."+v.reason)),node("p",t("ui.no_auto_effects"),"muted")];
     if(v.cost)notes.push(node("p",term(s,"action",v.cost,v.cost)));
+    if(v.available&&!target)notes.push(node("p",t("roll.unknown_target_hint"),"muted"));
     if(v.available)notes.push(node("p",t("ui.manual_attack_help"),"muted"),inputField("ui.d20_faces","attackFaces"),inputField("ui.damage_faces","damageFaces"),inputField("ui.reroll_faces","rerolls"));
     const additional=list(v.damage).slice(1);
     for(const c of additional)notes.push(node("p",damagePropertyText(s,c)));
@@ -434,6 +435,7 @@ function actionPanel(s){
     const label=append(node("div"),node("strong",t("catalog.ability."+entry.id)),node("small",details.join(" · "),"muted"));
     p.append(row(label,button("catalog.use",()=>customActionUseDialog(s,null,a,false,entry),blocked()||s.cannotAct||entry.usedThisTurn||Number(entry.remaining)<a.charges||!customChargeAvailable(s,a))));
   }
+  const pendingWeapon=weaponConfirmationControls(s);if(pendingWeapon)p.append(pendingWeapon);
   for(const w of list(s.weapons)){
     p.append(row(node("span",ownedWeaponName(s,w)+" · "+w.baseDice.count+"d"+w.baseDice.sides),button("ui.preview_attack",()=>weaponDialog(s,w),blocked())));
   }
@@ -801,8 +803,15 @@ function restPanel(s){
   p.append(button("inventory.advance_rounds",()=>openDialog("inventory.advance_rounds",[numField("inventory.expiration_rounds","rounds","1")],f=>confirmed("advance_rounds",{sequence:nextSequence(s.lifecycle.sequence),rounds:dec(f,"rounds")})),blocked()));
   return p;
 }
+function weaponConfirmationControls(s){
+  if(!s.pendingWeaponConfirmation||s.pendingWeaponConfirmation==="0")return null;
+  const e=list(s.rollHistory).find(x=>x.sequence===s.pendingWeaponConfirmation);
+  if(!e)return null;
+  return append(node("section","","stack"),node("p",t("roll.confirm_weapon_hint",{total:number(e.total)})),row(button("roll.confirm_hit",()=>confirmed("confirm_weapon_attack",{sequence:e.sequence,hit:true}),blocked()),button("roll.confirm_miss",()=>confirmed("confirm_weapon_attack",{sequence:e.sequence,hit:false}),blocked())));
+}
 function historyPanel(s){
   const p=panel("nav.history");
+  const pending=weaponConfirmationControls(s);if(pending)p.append(pending);
   for(const e of [...list(s.rollHistory)].reverse()){
     const label=e.effectSave?e.effectSave.name+" · "+t("inventory.effect_save"):e.actionName?(e.catalogAbilityId?t("catalog.ability."+e.catalogAbilityId):e.actionName)+" · "+t("inventory.action_phase_"+e.actionPhase):e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?((e.weaponName||weaponName(s,e.weaponId))+(e.attackName?" · "+e.attackName:"")):t("roll."+e.kind);
     const desc=[list(e.d20).join(", "),e.effectiveD20?t("roll.reliable_talent_applied",{from:number(e.natural),to:number(e.effectiveD20)}):"",e.concentrationDc?t("roll.concentration_dc",{dc:number(e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");

@@ -55,12 +55,12 @@ type MasteryCandidate struct {
 }
 
 type WeaponOutcome struct {
-	Kind     inventory.AttackOutcomeKind
-	Roll     roll.Result
-	Damage   *WeaponDamageResult
-	Mastery  MasteryCandidate
-	Critical      critical.Result
-	CunningStrikes []CunningStrikeCandidate `json:",omitempty"`
+	Kind           inventory.AttackOutcomeKind
+	Roll           roll.Result
+	Damage         *WeaponDamageResult
+	Mastery        MasteryCandidate
+	Critical       critical.Result
+	CunningStrikes []CunningStrikeCandidate    `json:",omitempty"`
 }
 
 func (t WeaponTarget) validate() error {

@@ -41,24 +41,24 @@ const (
 )
 
 type WeaponAttackPreview struct {
-	Profile           ruleset.Ref
-	Weapon            weapon.Definition
-	Mode              weapon.Kind
-	Stat              check.Stat
-	TrainingSources   []string
-	AbilityModifier   int
-	ProficiencyBonus  int
-	StyleAttackBonus  int
-	StyleDamageBonus  int
-	AttackBonus       int64
-	CriticalThreshold int
-	SavageAttacks     bool
-	TacticalMaster    bool
-	CharacterPB       int
-	TwoWeaponFighting bool
-	Roll              roll.Request
-	Damage            damage.Formula
-	DiceRule          WeaponDiceRule
+	Profile            ruleset.Ref
+	Weapon             weapon.Definition
+	Mode               weapon.Kind
+	Stat               check.Stat
+	TrainingSources    []string
+	AbilityModifier    int
+	ProficiencyBonus   int
+	StyleAttackBonus   int
+	StyleDamageBonus   int
+	AttackBonus        int64
+	CriticalThreshold  int
+	SavageAttacks      bool
+	TacticalMaster     bool
+	CharacterPB        int
+	TwoWeaponFighting  bool
+	Roll               roll.Request
+	Damage             damage.Formula
+	DiceRule           WeaponDiceRule
 	Mastery            weapon.Mastery
 	CunningStrikes     []CunningStrikeCandidate
 	CunningRogueLevel  int
