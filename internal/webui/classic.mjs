@@ -192,7 +192,7 @@ function healthPanel(s){
   const canEndure=endurance&&BigInt(endurance.pool.state.remaining)>0n&&c.status==="active";
   if(canEndure)damageFields.push(checkField("ui.use_relentless_endurance","endure"));
   const spellEffects=list(s.spellEffects);
-  const concentrating=spellEffects.some(effect=>effect.concentration);
+  const concentrating=spellEffects.some(effect=>effect.concentration)||list(s.customEffects).some(effect=>list(effect.triggers).some(tr=>tr.kind==="concentration_lost"));
   if(concentrating)damageFields.push(
     inputField("ui.concentration_faces","concentrationFaces"),
     checkField("roll.advantage","concentrationAdvantage"),
