@@ -406,12 +406,16 @@ try{
       await js("(()=>{const e=document.querySelector('[name=kind]');e.value='consumable';e.dispatchEvent(new Event('change',{bubbles:true}));})()");
       await click("Add ability");await fill("ability-ability-1-name","Vigor");await fill("ability-ability-1-seconds","60");await fill("ability-ability-1-consume",true);
       await js("[...document.querySelector('[data-custom-action-id=ability-1]').querySelectorAll('button')].find(b=>b.textContent==='Add modifier').click()");
+      await js("(()=>{const e=document.querySelector('[name=ability-ability-1-roll-mode]');e.value='automatic';e.dispatchEvent(new Event('change',{bubbles:true}));})()");
+      await js("document.querySelector('[name=ability-ability-1-roll-temporary-enabled]').click()");
+      await fill("ability-ability-1-roll-temporary-count","0");await fill("ability-ability-1-roll-temporary-flat","4");
       await submit();await closed();
       const tonicBefore=await api(id), tonic=tonicBefore.items.find(i=>i.details.name==="Test tonic");
       assert.equal(tonicBefore.customItemActions[tonic.id][0].name,"Vigor");
-      await click("Use ability");await submit();await closed();
+      await click("Use ability");await fill("temporaryChoice","replace");await submit();await closed();
       const tonicAfter=await api(id);assert.ok(!tonicAfter.items.some(i=>i.id===tonic.id));
       assert.equal(tonicAfter.abilities.str,tonicBefore.abilities.str+2);assert.equal(tonicAfter.customEffects[0].seconds,"60");
+      assert.equal(tonicAfter.session.hp.temporary,"4");assert.ok(tonicAfter.rollHistory.some(e=>e.actionName==="Vigor"&&e.actionPhase==="temporary"&&e.total==="4"));
     }
     console.log("New creator browser flow "+edition+" passed");
   }

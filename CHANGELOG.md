@@ -346,3 +346,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-EFFECTS: customizable weapon damage rows and named attack variants with independent damage overrides, shared weapon action budget and immutable roll evidence. CI pending.
 
 - HB-EFFECTS: custom item charges, action costs, recovery policies and named abilities with consumable use and persisted timed self-modifiers. CI pending.
+
+- HB-EFFECTS: typed custom action resolution for attacks, external saving throws, compound damage, self healing and temporary HP with recorded dice. User-approved cross-chat report example. CI pending.
