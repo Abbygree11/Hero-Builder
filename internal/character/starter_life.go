@@ -9,6 +9,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
@@ -204,6 +205,11 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 	}
 	if err != nil {
 		return Document{}, err
+	}
+	if starterSelfSpellActive(s, "false-life") && (life.HP.Temporary == 0 || c.Temporary != nil && c.Temporary.Choice == health.ReplaceTemporary) {
+		if err := advanceStarterEffect(s, lifecycle.ManualEnd, starterFalseLifeID, 0); err != nil {
+			return Document{}, err
+		}
 	}
 	s.CurrentHP, s.TemporaryHP = life.HP.Current, life.HP.Temporary
 	s.Conditions.Status, s.Conditions.Successes, s.Conditions.Failures = life.Status, life.Successes, life.Failures

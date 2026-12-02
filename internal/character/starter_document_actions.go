@@ -9,6 +9,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -216,7 +217,7 @@ func AdvanceStarterTime(d Document, sequence, seconds int64) (Document, error) {
 	if err != nil {
 		return Document{}, err
 	}
-	next.Starter.Lifecycle = r.State
+	applyStarterLifecycleResult(next.Starter, r)
 	return validatedStarterCandidate(next)
 }
 
@@ -265,7 +266,8 @@ func ApplyStarterRest(d Document, completed ConfirmedStarterRest, sequence, seco
 		return Document{}, err
 	}
 	replaceStarterBuild(&next, r.Build)
-	next.Starter.Lifecycle = ended.State
+	applyStarterLifecycleResult(next.Starter, elapsed)
+	applyStarterLifecycleResult(next.Starter, ended)
 	return validatedStarterCandidate(next)
 }
 
@@ -294,6 +296,10 @@ func ApplyStarterCast(d Document, accessID, poolID string, gate action.Gate) (Do
 }
 
 func ApplyStarterTargetedCast(d Document, accessID, poolID string, gate action.Gate, self bool) (Document, error) {
+	return ApplyStarterSpellCast(d, accessID, poolID, gate, self, StarterSpellUse{}, roll.RandomFace)
+}
+
+func ApplyStarterSpellCast(d Document, accessID, poolID string, gate action.Gate, self bool, use StarterSpellUse, rng roll.RNG) (Document, error) {
 	next, err := copyInitializedStarter(d)
 	if err != nil {
 		return Document{}, err
@@ -324,10 +330,10 @@ func ApplyStarterTargetedCast(d Document, accessID, poolID string, gate action.G
 	if err != nil {
 		return Document{}, err
 	}
-	if err := startStarterSpellEffect(next, spell, max(spell.Level, r.Option.Level), self); err != nil {
-		return Document{}, err
-	}
 	replaceStarterBuild(&next, r.Build)
 	next.Starter.Turn = r.Turn
+	if err := finishStarterSpellCast(next, spell, max(spell.Level, r.Option.Level), self, use, rng); err != nil {
+		return Document{}, err
+	}
 	return validatedStarterCandidate(next)
 }

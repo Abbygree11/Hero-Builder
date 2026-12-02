@@ -9,6 +9,7 @@ import (
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/rest"
@@ -22,12 +23,13 @@ const (
 // SavedStarterBuild is a bounded integration checkpoint, not an enabled
 // gameplay Document. Maxima, definitions and grants are derived on restore.
 type SavedStarterBuild struct {
-	Version    int
-	Draft      BuilderDraft
-	CurrentHP  int64
-	Temporary  int64
-	Remaining  map[string]int64
-	Conditions Conditions
+	Version        int
+	Draft          BuilderDraft
+	CurrentHP      int64
+	Temporary      int64
+	Remaining      map[string]int64
+	Conditions     Conditions
+	abilitySources []effect.Source // derived from active items by the document
 }
 
 type SavedStarterView struct {
@@ -132,6 +134,9 @@ func RestoreStarterBuild(saved SavedStarterBuild) (SavedStarterView, error) {
 		return SavedStarterView{}, err
 	}
 	preview.Starter.Session = session
+	if err := applyStarterAbilityItems(&preview.Starter.Preview.Snapshot, saved.abilitySources); err != nil {
+		return SavedStarterView{}, err
+	}
 	if preview.Wizard != nil {
 		mod, err := ability.Modifier(preview.Starter.Preview.Snapshot.Abilities.Scores.INT)
 		if err != nil {
