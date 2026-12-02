@@ -156,6 +156,7 @@ func CastSavedStarterSpell(saved SavedStarterBuild, turn action.State, accessID,
 			pools = append(pools, r)
 		}
 	}
+	pools = appendStarterCreatedPools(pools, saved.createdSlots)
 	next, balances, option, err := action.Cast(turn, selection, p.Starter.Preview.Progression.Classes, "", pools, mods, accessID, poolID, gate.Eligible, gate.ReactionConfirmed)
 	if err != nil {
 		return SavedStarterCastResult{}, err
@@ -169,6 +170,7 @@ func CastSavedStarterSpell(saved SavedStarterBuild, turn action.State, accessID,
 			session.Resources[i] = v
 		}
 	}
+	saved.createdSlots = captureStarterCreatedSlots(balances)
 	build, err := saved.capture(saved.Draft, session, view.Conditions)
 	if err != nil {
 		return SavedStarterCastResult{}, err
@@ -261,6 +263,9 @@ func CompleteSavedStarterRest(saved SavedStarterBuild, completed ConfirmedStarte
 	if next.HP.Current > 0 {
 		conditions.Status = health.ActiveLife
 		conditions.Successes, conditions.Failures = 0, 0
+	}
+	if completed.Event == resource.LongRest {
+		saved.createdSlots = nil
 	}
 	build, err := saved.capture(d, next, conditions)
 	if err != nil {

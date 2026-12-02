@@ -135,6 +135,10 @@ func PreviewCast(profile ruleset.Ref, classes []ClassLevel, rounding RoundingPol
 	if access == nil || grant.BaseLevel > access.MaxSpellLevel {
 		return Preview{}, fmt.Errorf("spell not available at source class level")
 	}
+	layout, err = layoutWithCreatedSlots(layout, classes, pools)
+	if err != nil {
+		return Preview{}, err
+	}
 	states, err := validatePools(layout, pools)
 	if err != nil {
 		return Preview{}, err

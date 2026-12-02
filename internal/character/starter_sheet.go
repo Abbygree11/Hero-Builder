@@ -110,6 +110,7 @@ type StarterSheet struct {
 	CustomEffects     []SheetCustomEffect                `json:"customEffects,omitempty"`
 	PersonalAbilities []SheetPersonalAbilityGroup        `json:"personalAbilities,omitempty"`
 	CatalogAbilities  []SheetCatalogAbility              `json:"catalogAbilities,omitempty"`
+	CreatedSpellSlots []SheetCreatedSlot                 `json:"createdSpellSlots,omitempty"`
 
 	ItemCharges      []SheetItemCharge `json:"itemCharges"`
 	ItemDawnSequence wireDecimal       `json:"itemDawnSequence"`
@@ -530,7 +531,12 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	out.CustomItemCharges = s.CustomItemCharges
 	out.CustomItemActions = s.CustomItemActions
 	out.PersonalAbilities = sheetPersonalAbilities(s, snap.Level, snap.Proficiency, starterClassLevels(calc))
-	out.CatalogAbilities = starterCatalogAbilities(calc, p.Starter.Session.Resources)
+	for level := 1; level <= 5; level++ {
+		if count := s.CreatedSpellSlots[level]; count > 0 {
+			out.CreatedSpellSlots = append(out.CreatedSpellSlots, SheetCreatedSlot{Level: level, Count: wireDecimal(count)})
+		}
+	}
+	out.CatalogAbilities = starterCatalogAbilities(calc, appendStarterCreatedPools(p.Starter.Session.Resources, s.CreatedSpellSlots))
 	for i := range out.CatalogAbilities {
 		a := &out.CatalogAbilities[i]
 		starterAdjustUnarmed(calc, s, a)

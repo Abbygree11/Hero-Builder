@@ -130,6 +130,10 @@ func previewSpellList(selection SpellSelection, classes []ClassLevel, rounding R
 	if err != nil {
 		return nil, err
 	}
+	layout, err = layoutWithCreatedSlots(layout, classes, pools)
+	if err != nil {
+		return nil, err
+	}
 	states, err := validatePools(layout, pools)
 	if err != nil {
 		return nil, err

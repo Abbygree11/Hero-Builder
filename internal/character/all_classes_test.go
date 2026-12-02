@@ -351,6 +351,7 @@ func testStarterMagicConversion(t *testing.T, d Document, classID string) {
 	}
 	switch classID {
 	case "sorcerer":
+		testStarterCreatedSpellSlots(t, d)
 		const slot = "magic:slot:1"
 		d, err = ApplyStarterResourceCorrection(d, starterSorceryPointPool, 1)
 		if err != nil {

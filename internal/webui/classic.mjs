@@ -545,6 +545,7 @@ function spellPanel(s){
     const option=node("option",t(label));option.value=id;filter.append(option);
   }
   filter.value=spellFilter;
+  for(const slot of list(s.createdSpellSlots))p.append(node("p",t("catalog.created_slot_count",{level:number(slot.level),count:number(slot.count)}),"muted"));
   p.append(append(node("div","","spell-filters"),search,filter),results);
   function show(){
   results.replaceChildren();
@@ -572,7 +573,7 @@ function spellPanel(s){
         if(mode.saveDc!==undefined)info.push(t("spell.save_dc")+" "+number(mode.saveDc));
         box.append(node("p",info.join(" · "),"muted"));
         for(const o of modes){
-          const label=o.poolId?t("ui.cast_level",{level:number(o.level)})+" · "+number(o.remaining):t("ui.no_slot");
+          const label=o.poolId?t(o.poolId.startsWith("magic:created-slot:")?"catalog.created_slot_level":"ui.cast_level",{level:number(o.level)})+" · "+number(o.remaining):t("ui.no_slot");
           const duration=o.durationOverride;
           if(duration){
             const text=duration.untilDispelled?t("ui.until_dispelled"):t("ui.duration_seconds",{seconds:number(duration.seconds)});
@@ -856,6 +857,10 @@ function restDialog(s,event,key,seconds){
     for(const entry of [...list(next.session.hitDice),...list(next.session.resources)]){
       const pool=entry.pool, prior=before.find(x=>x.pool.definition.id===pool.definition.id)?.pool;
       if(prior&&prior.state.remaining!==pool.state.remaining)rows.push(row(node("span",resourceName(s,pool)),node("strong",number(prior.state.remaining)+" → "+number(pool.state.remaining))));
+    }
+    for(const slot of list(s.createdSpellSlots)){
+      const remaining=list(next.createdSpellSlots).find(after=>after.level===slot.level)?.count||"0";
+      if(remaining!==slot.count)rows.push(row(node("span",t("catalog.created_slot_level",{level:number(slot.level)})),node("strong",number(slot.count)+" → "+number(remaining))));
     }
     if(payload.preparation)rows.push(node("h3",t("ui.wizard_preparation")),node("p",list(next.development?.wizard?.book).filter(spell=>list(next.development?.wizard?.prepared).includes(spell.id)).map(spell=>spellName(s,next.development.wizard,spell)).join(", ")));
     for(const change of list(payload.classPreparation)){
@@ -1283,7 +1288,11 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     fields.push(node("p",t("catalog.hint."+catalog.id),"muted"));
     const slots=list(catalog.slotOptions);
     if(slots.length)fields.push(inputField("catalog.conversion_slot","slotPoolId",slots[0].poolId,{choices:slots.map(slot=>({
-      value:slot.poolId,label:t(slot.kind==="pact_slot"?"catalog.conversion_pact_slot":"spell.level",{level:number(slot.level)})
+      value:slot.poolId,label:t(slot.poolId.startsWith("magic:created-slot:")?"catalog.created_slot_level":slot.kind==="pact_slot"?"catalog.conversion_pact_slot":"spell.level",{level:number(slot.level)})
+    }))}));
+    const creation=list(catalog.slotCreation);
+    if(creation.length)fields.push(inputField("catalog.created_slot_choice","slotLevel",String(creation[0].level),{choices:creation.map(slot=>({
+      value:String(slot.level),label:t("catalog.created_slot_cost",{level:number(slot.level),cost:number(slot.cost)})
     }))}));
     if(catalog.dieSides)fields.push(node("p","d"+catalog.dieSides));
     if(catalog.rollDie)fields.push(inputField("ui.extra_dice_faces","featureFaces"));
@@ -1303,6 +1312,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
   openDialog("inventory.custom_ability_use",fields,f=>{
     const extra={};
     if(list(catalog?.slotOptions).length)extra.slotPoolId=formValue(f,"slotPoolId");
+    if(list(catalog?.slotCreation).length)extra.slotLevel=small(f,"slotLevel",1,5);
     if(catalog?.variable)extra.amount=small(f,"amount",cleanse.length?0:1,Number(catalog.remaining));
     if(catalog?.allocationLimit){const limit=Number(catalog.allocationLimit);extra.amount=small(f,"amount",0,limit);extra.otherAmount=small(f,"otherAmount",0,limit-extra.amount);if(extra.amount+extra.otherAmount===0)throw new APIError("invalid_request",400);}
     if(cleanse.length){const selected=cleanse.filter(id=>checked(f,"cleanse-"+id));if(selected.length)extra.cleanse=selected;}

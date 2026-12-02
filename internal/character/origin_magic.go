@@ -2,6 +2,7 @@ package character
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
@@ -84,6 +85,7 @@ func refreshOriginSpells(p *StarterChoicePreview) error {
 			remaining = r.Pool.State.Remaining
 		}
 	}
+	slots = appendStarterCreatedPools(slots, p.createdSlots)
 	p.OriginSpells, err = magic.PreviewMagicInitiate(*p.MagicInitiate, p.Starter.Preview.Progression.Classes, slots, modifier, remaining, true)
 	return err
 }
@@ -105,11 +107,14 @@ func CastSavedMagicInitiate(s SavedStarterBuild, turn action.State, accessID, po
 		return SavedStarterCastResult{}, err
 	}
 	session := copySession(p.Starter.Session)
-	next, pools, option, err := action.CastMagicInitiate(turn, *p.MagicInitiate, p.Starter.Preview.Progression.Classes, session.Resources, mod, accessID, poolID, gate.Eligible, gate.ReactionConfirmed)
+	next, pools, option, err := action.CastMagicInitiate(turn, *p.MagicInitiate, p.Starter.Preview.Progression.Classes, appendStarterCreatedPools(session.Resources, s.createdSlots), mod, accessID, poolID, gate.Eligible, gate.ReactionConfirmed)
 	if err != nil {
 		return SavedStarterCastResult{}, err
 	}
-	session.Resources = pools
+	s.createdSlots = captureStarterCreatedSlots(pools)
+	session.Resources = slices.DeleteFunc(pools, func(pool resource.Recoverable) bool {
+		return magic.CreatedSlotLevel(pool.Pool.Definition.ID) > 0
+	})
 	build, err := s.capture(s.Draft, session, v.Conditions)
 	if err != nil {
 		return SavedStarterCastResult{}, err

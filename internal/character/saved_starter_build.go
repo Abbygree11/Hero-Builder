@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"unicode/utf8"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
@@ -34,6 +35,7 @@ type SavedStarterBuild struct {
 	itemDamage       starterItemDamage
 	weaponProperties map[string]starterWeaponProperties
 	raging           bool
+	createdSlots     map[int]int64
 }
 
 type SavedStarterView struct {
@@ -82,6 +84,7 @@ func (runtime SavedStarterBuild) capture(d BuilderDraft, current rest.State, con
 		itemDamage:       runtime.itemDamage,
 		weaponProperties: runtime.weaponProperties,
 		raging:           runtime.raging,
+		createdSlots:     maps.Clone(runtime.createdSlots),
 	}
 	for _, p := range current.HitDice {
 		saved.Remaining[p.Pool.Definition.ID] = p.Pool.State.Remaining
@@ -152,7 +155,12 @@ func RestoreStarterBuild(saved SavedStarterBuild) (SavedStarterView, error) {
 	if err := validateStarterSession(session, preview.Starter.Session); err != nil {
 		return SavedStarterView{}, err
 	}
+	if err := validateStarterCreatedSlots(preview.Starter.Preview, saved.createdSlots); err != nil {
+		return SavedStarterView{}, err
+	}
+	preview.createdSlots = maps.Clone(saved.createdSlots)
 	preview.Starter.Session = session
+	spellPools = appendStarterCreatedPools(spellPools, saved.createdSlots)
 	snapshot := &preview.Starter.Preview.Snapshot
 	for _, pair := range []struct {
 		formula damage.Formula
@@ -199,33 +207,36 @@ func RestoreStarterBuild(saved SavedStarterBuild) (SavedStarterView, error) {
 
 // The separate wire form preserves int64 exactly even in a JavaScript client.
 type savedStarterWire struct {
-	Version    wireInt                `json:"version"`
-	Draft      BuilderDraft           `json:"draft"`
-	CurrentHP  wireDecimal            `json:"currentHp"`
-	Temporary  wireDecimal            `json:"temporaryHp"`
-	Remaining  map[string]wireDecimal `json:"remaining"`
-	Conditions wireConditions         `json:"conditions"`
+	Version      wireInt                `json:"version"`
+	Draft        BuilderDraft           `json:"draft"`
+	CurrentHP    wireDecimal            `json:"currentHp"`
+	Temporary    wireDecimal            `json:"temporaryHp"`
+	Remaining    map[string]wireDecimal `json:"remaining"`
+	Conditions   wireConditions         `json:"conditions"`
+	CreatedSlots map[int]wireDecimal    `json:"createdSpellSlots,omitempty"`
 }
 
 func toSavedStarterWire(s SavedStarterBuild) savedStarterWire {
 	return savedStarterWire{
-		Version:    wireInt(s.Version),
-		Draft:      s.Draft,
-		CurrentHP:  wireDecimal(s.CurrentHP),
-		Temporary:  wireDecimal(s.Temporary),
-		Remaining:  wireMap(s.Remaining, func(v int64) wireDecimal { return wireDecimal(v) }),
-		Conditions: toWireConditions(s.Conditions),
+		Version:      wireInt(s.Version),
+		Draft:        s.Draft,
+		CurrentHP:    wireDecimal(s.CurrentHP),
+		Temporary:    wireDecimal(s.Temporary),
+		Remaining:    wireMap(s.Remaining, func(v int64) wireDecimal { return wireDecimal(v) }),
+		Conditions:   toWireConditions(s.Conditions),
+		CreatedSlots: wireMap(s.createdSlots, func(v int64) wireDecimal { return wireDecimal(v) }),
 	}
 }
 
 func fromSavedStarterWire(w savedStarterWire) SavedStarterBuild {
 	return SavedStarterBuild{
-		Version:    int(w.Version),
-		Draft:      w.Draft,
-		CurrentHP:  int64(w.CurrentHP),
-		Temporary:  int64(w.Temporary),
-		Remaining:  wireMap(w.Remaining, func(v wireDecimal) int64 { return int64(v) }),
-		Conditions: fromWireConditions(w.Conditions),
+		Version:      int(w.Version),
+		Draft:        w.Draft,
+		CurrentHP:    int64(w.CurrentHP),
+		Temporary:    int64(w.Temporary),
+		Remaining:    wireMap(w.Remaining, func(v wireDecimal) int64 { return int64(v) }),
+		Conditions:   fromWireConditions(w.Conditions),
+		createdSlots: wireMap(w.CreatedSlots, func(v wireDecimal) int64 { return int64(v) }),
 	}
 }
 

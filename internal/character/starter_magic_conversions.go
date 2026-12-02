@@ -1,6 +1,9 @@
 package character
 
-import "github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+import (
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+)
 
 const (
 	starterSorceryPointPool = "class:sorcerer:sorcery-points"
@@ -26,6 +29,12 @@ func starterSorcerySourceSlots(p ProgressionPreview, pools []resource.Recoverabl
 		current, present := starterMagicPoolState(pools, slot.ID)
 		if present && current.Remaining > 0 {
 			out = append(out, SheetRestoreSlot{PoolID: slot.ID, Level: slot.Level, Kind: slot.Kind})
+		}
+	}
+	for _, pool := range pools {
+		id := pool.Pool.Definition.ID
+		if level := magic.CreatedSlotLevel(id); level > 0 && pool.Pool.State.Remaining > 0 {
+			out = append(out, SheetRestoreSlot{PoolID: id, Level: level, Kind: resource.SpellSlot})
 		}
 	}
 	return out

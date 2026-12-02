@@ -56,8 +56,9 @@ type StarterState struct {
 
 	LastScroll *StarterScrollRecord `json:"lastScroll,omitempty"`
 
-	RollHistory []StarterRollEntry `json:"rollHistory,omitempty"`
-	Personal    *PersonalDetails   `json:"personal,omitempty"`
+	CreatedSpellSlots map[int]int64      `json:"createdSpellSlots,omitempty"`
+	RollHistory       []StarterRollEntry `json:"rollHistory,omitempty"`
+	Personal          *PersonalDetails   `json:"personal,omitempty"`
 }
 
 type StarterDocumentView struct {
@@ -172,7 +173,7 @@ func (d Document) savedStarter() SavedStarterBuild {
 	s := d.Starter
 	return SavedStarterBuild{
 		Version: SavedStarterBuildVersion, Draft: *d.Draft, CurrentHP: s.CurrentHP, Temporary: s.TemporaryHP,
-		Remaining: s.Remaining, Conditions: s.Conditions, itemSources: starterItemSources(d.Profile, s), itemDamage: activeStarterItemDamage(s), weaponProperties: starterWeaponItemProperties(s), raging: starterRageBenefits(s),
+		Remaining: s.Remaining, Conditions: s.Conditions, createdSlots: s.CreatedSpellSlots, itemSources: starterItemSources(d.Profile, s), itemDamage: activeStarterItemDamage(s), weaponProperties: starterWeaponItemProperties(s), raging: starterRageBenefits(s),
 	}
 }
 
