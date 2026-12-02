@@ -388,6 +388,17 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		} else {
 			inv.Change.Unattune = &itemID
 		}
+	case "drink_potion":
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "faces")
+		p.confirm()
+		use := character.StarterPotionUse{InstanceID: p.str("instanceId")}
+		if _, present := p.f["faces"]; present {
+			use.Faces = p.faces("faces")
+			if len(use.Faces) == 0 {
+				p.err = ErrInvalid
+			}
+		}
+		inv.Change.DrinkPotion = &use
 	case "activate_magic_item", "deactivate_magic_item":
 		p = previewPayload(c.Payload, "confirmed", "instanceId")
 		p.confirm()
@@ -412,7 +423,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		return s.ExecuteStarterForVerification(ctx, owner, id, v)
 	case combat.Life != nil:
 		return s.ExecuteStarterCombatForVerification(ctx, owner, id, combat)
-	case inv.Change.Acquire != nil || inv.Change.Remove != nil || inv.Change.Equip != nil || inv.Change.Attune != nil || inv.Change.Unattune != nil || inv.Change.ActivateMagic != nil || inv.Change.DeactivateMagic != nil:
+	case inv.Change.Acquire != nil || inv.Change.Remove != nil || inv.Change.Equip != nil || inv.Change.Attune != nil || inv.Change.Unattune != nil || inv.Change.ActivateMagic != nil || inv.Change.DeactivateMagic != nil || inv.Change.DrinkPotion != nil:
 		return s.ExecuteStarterInventoryForVerification(ctx, owner, id, inv)
 	default:
 		return s.ExecuteStarterSessionForVerification(ctx, owner, id, session)

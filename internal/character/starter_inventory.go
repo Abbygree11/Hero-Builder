@@ -9,6 +9,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -41,6 +42,8 @@ type StarterInventoryChange struct {
 
 	ActivateMagic   *string
 	DeactivateMagic *string
+
+	DrinkPotion *StarterPotionUse
 }
 
 func starterAcquisitionTemplate(p ruleset.Ref, catalog, id string) (inventory.Template, error) {
@@ -82,22 +85,30 @@ func validateAcquiredStarterItem(p ruleset.Ref, item inventory.Instance) error {
 }
 
 func ApplyStarterInventory(d Document, change StarterInventoryChange, acquisitionID string) (Document, error) {
+	return ApplyStarterInventoryWithRNG(d, change, acquisitionID, nil)
+}
+
+// ApplyStarterInventoryWithRNG uses an injected die source only for a digital potion roll.
+func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acquisitionID string, rng roll.RNG) (Document, error) {
 	next, err := copyInitializedStarter(d)
 	if err != nil {
 		return Document{}, err
 	}
 	s := next.Starter
-	if s.Turn.Mode != action.Untracked || s.Conditions.Status != health.ActiveLife {
-		return Document{}, fmt.Errorf("inventory change requires active untracked character")
-	}
 	count := 0
-	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil, change.Attune != nil, change.Unattune != nil, change.ActivateMagic != nil, change.DeactivateMagic != nil} {
+	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil, change.Attune != nil, change.Unattune != nil, change.ActivateMagic != nil, change.DeactivateMagic != nil, change.DrinkPotion != nil} {
 		if present {
 			count++
 		}
 	}
 	if count != 1 || (change.Acquire != nil) != (acquisitionID != "") {
 		return Document{}, fmt.Errorf("exactly one inventory change required")
+	}
+	if change.DrinkPotion != nil {
+		return drinkStarterHealingPotion(next, *change.DrinkPotion, rng)
+	}
+	if s.Turn.Mode != action.Untracked || s.Conditions.Status != health.ActiveLife {
+		return Document{}, fmt.Errorf("inventory change requires active untracked character")
 	}
 	switch {
 	case change.Acquire != nil:

@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"github.com/Abbygree11/Hero-Builder/internal/character"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -47,7 +48,7 @@ func (s *Service) ExecuteStarterInventoryForVerification(ctx context.Context, ow
 		if d.Schema != character.BuilderDocumentSchema || d.Starter == nil || d.ID != id || d.Profile != command.Profile {
 			return nil, ErrInvalid
 		}
-		next, err := character.ApplyStarterInventory(d, command.Change, instanceID)
+		next, err := character.ApplyStarterInventoryWithRNG(d, command.Change, instanceID, roll.RandomFace)
 		if err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
 		}

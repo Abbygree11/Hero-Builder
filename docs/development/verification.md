@@ -658,3 +658,5 @@ HB-ITEMS browser regression now dispatches actual search input event and checks 
 HB-ITEMS passive item integration tests: acquisition versus attunement versus worn use, cumulative compatible AC/save bonuses, actual save roll, luckstone initiative, bracers blocked by armor, cleanup after release/removal; browser cloak wear/release. CI pending.
 
 #122 CI #304 (46849627453): Compose passed, Go formatting parser failed because the inserted regexp literal was malformed. Repaired literal and aligned new Go fields; #305 superseded by latest head. Full CI still required.
+
+Healing potion tests both editions: invalid dice, real tracked action or bonus use, second use rejection, cap HP, digital roll and final stack removal. New head CI pending.

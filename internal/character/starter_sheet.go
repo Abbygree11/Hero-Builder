@@ -67,6 +67,8 @@ type StarterSheet struct {
 
 	ActiveMagicItemIDs      []string `json:"activeMagicItemIds"`
 	ActivatableMagicItemIDs []string `json:"activatableMagicItemIds"`
+
+	HealingPotions []SheetHealingPotion `json:"healingPotions"`
 }
 
 // SheetWeight is a known subtotal, not a claim that all items have a known mass.
@@ -371,6 +373,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	out.AttunementLimit = starterAttunementLimit
 	out.ActiveMagicItemIDs = append([]string(nil), s.ActiveMagicItemIDs...)
 	for _, item := range s.Items {
+		if formula, ok := starterPotionFormula(next.Profile, item); ok {
+			out.HealingPotions = append(out.HealingPotions, SheetHealingPotion{ItemID: item.ID, Count: wireInt(formula.count), Flat: wireInt(formula.flat), Cost: formula.cost})
+		}
 		if starterPassiveMagicID(next.Profile, item) != "" {
 			out.ActivatableMagicItemIDs = append(out.ActivatableMagicItemIDs, item.ID)
 		}

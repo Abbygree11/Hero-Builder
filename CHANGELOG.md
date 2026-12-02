@@ -305,3 +305,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-ITEMS: armor consequences for current equipment, personal checks and spellcasting restriction, armor-adjusted walking speed and RU/EN explanations; safe catalog ID normalization. CI pending.
 
 - HB-ITEMS: actual worn/carried passive effects for four SRD magic items in each edition; derived AC, ability checks/saves and initiative; explicit use and release; CI pending.
+
+- HB-ITEMS: healing potion variants and atomic self-use with actual action expenditure, HP, stack and journal; manual/digital dice. CI pending.

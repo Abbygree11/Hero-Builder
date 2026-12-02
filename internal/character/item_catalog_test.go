@@ -16,7 +16,7 @@ func TestExpandedEquipmentCatalog(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(rows) != map[ruleset.EditionID]int{ruleset.DnD2014: 578, ruleset.DnD2024: 438}[edition] {
+		if len(rows) != map[ruleset.EditionID]int{ruleset.DnD2014: 578, ruleset.DnD2024: 440}[edition] {
 			t.Fatal("incomplete acquisition view", len(rows))
 		}
 		validID := regexp.MustCompile("^[a-z0-9][a-z0-9_-]*$")
