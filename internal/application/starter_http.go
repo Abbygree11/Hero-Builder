@@ -207,6 +207,13 @@ func previewCustomItem(p *previewFields) character.StarterCustomItemChange {
 	if p.has("kind") {
 		c.Kind = inventory.Kind(p.str("kind"))
 	}
+	if p.has("charges") {
+		f := previewPayload(p.f["charges"], "capacity", "maxSpend", "cost", "recoveryEvent", "recoverySides", "recoveryFlat")
+		c.Charges = &character.StarterCustomChargeRule{Capacity: f.integer("capacity"), MaxSpend: f.integer("maxSpend"), Cost: action.Cost(f.str("cost")), RecoveryEvent: f.str("recoveryEvent"), RecoverySides: f.integer("recoverySides"), RecoveryFlat: f.integer("recoveryFlat")}
+		if f.err != nil {
+			p.err = ErrInvalid
+		}
+	}
 	if p.has("weaponBase") {
 		c.WeaponBase = p.str("weaponBase")
 	}
@@ -547,7 +554,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		inv.Change.Acquire = &character.StarterItemAcquisition{CatalogID: p.str("catalogId"), ItemID: p.str("itemId"), Quantity: p.decimal("quantity"), TotalCP: p.decimal("totalCp")}
 	case "save_custom_item":
-		p = previewPayload(c.Payload, "confirmed", "instanceId", "name", "description", "requiresAttunement", "modifiers", "kind", "armorCategory", "armorBase", "shieldAC", "weaponBase", "weaponDamage", "useAttackAbility", "weaponAttacks")
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "name", "description", "requiresAttunement", "modifiers", "kind", "armorCategory", "armorBase", "shieldAC", "weaponBase", "weaponDamage", "useAttackAbility", "weaponAttacks", "charges")
 		p.confirm()
 		item := previewCustomItem(p)
 		inv.Change.Custom = &item
