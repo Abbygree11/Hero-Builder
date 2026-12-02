@@ -298,7 +298,7 @@ function healthPanel(s){
   }
   if(c.status==="unstable"){
     status.append(row(node("span",t("ui.successes")+": "+number(c.successes)),node("span",t("ui.failures")+": "+number(c.failures))),
-      row(button("roll.death_save",()=>openDialog("roll.death_save",rollFields(),f=>confirmed("death_save",rollPayload(f))),blocked()),
+      row(button("roll.death_save",()=>{const defy=s.profile.editionId==="2024"&&list(s.classes).some(x=>x.id==="fighter"&&x.subclassId==="champion"&&Number(x.level)>=18);openDialog("roll.death_save",[...(defy?[node("p",t("catalog.defy_death_hint"))]:[]),...rollFields()],f=>confirmed("death_save",{...rollPayload(f),...(defy?{advantage:true}:{})}));},blocked()),
       button("ui.stabilize",()=>openDialog("ui.stabilize",[checkField("ui.confirm_external","confirmed")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("stabilize");}),blocked())));
   }
   return [panel("sheet.hit_points",node("div",number(h.current)+" / "+number(h.maximum),"hpbig"),meter,node("p",t("sheet.temporary_hp")+": "+number(h.temporary)),buttons),status];
@@ -852,7 +852,7 @@ function historyPanel(s){
     const desc=[list(e.d20).join(", "),e.effectiveD20?t("roll.reliable_talent_applied",{from:number(e.natural),to:number(e.effectiveD20)}):"",e.concentrationDc?t("roll.concentration_dc",{dc:number(e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
     const damage=e.damage?.byType?Object.entries(e.damage.byType).map(([type,value])=>number(value)+" "+term(s,"damage",type,type)).join(" · "):
       e.damage?number(e.damage.total)+" "+term(s,"damage",e.damage.type,e.damage.type):"";
-    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[]),...list(e.cunningStrikes).map(c=>node("p",cunningStrikeText(s,c))),...(e.rerollFeature?[node("p",t("catalog.reroll_"+e.rerollFeature))]:[]),...(superseded.has(e.sequence)?[node("small",t("catalog.reroll_replaced"),"muted")]:[])));
+    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[]),...list(e.cunningStrikes).map(c=>node("p",cunningStrikeText(s,c))),...(e.rerollFeature?[node("p",t("catalog.reroll_"+e.rerollFeature))]:[]),...(e.defyDeath&&Number(e.natural)>=18?[node("p",t("catalog.defy_death_applied"))]:[]),...(superseded.has(e.sequence)?[node("small",t("catalog.reroll_replaced"),"muted")]:[])));
   }
   if(!list(s.rollHistory).length)p.append(node("p",t("ui.no_history"),"muted"));
   return p;
@@ -1223,6 +1223,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     if(catalog.dieSides)fields.push(node("p","d"+catalog.dieSides));
     if(catalog.rollDie)fields.push(inputField("ui.extra_dice_faces","featureFaces"));
     if(catalog.variable)fields.push(numField("catalog.healing_amount","amount","1"),node("p",t("catalog.remaining",{amount:number(catalog.remaining)})));
+    if(catalog.allocationLimit)fields.push(node("p",t("catalog.preserve_limit",{amount:number(catalog.allocationLimit)})),numField("catalog.preserve_self","amount","0"),numField("catalog.preserve_other","otherAmount","0"));
     if(cleanse.length)fields.push(node("p",t("catalog.cleanse_hint"),"muted"),...cleanse.map(id=>checkField(id==="disease"?"catalog.disease":"condition."+id,"cleanse-"+id)));
   }
   if(a){
@@ -1237,6 +1238,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
   openDialog("inventory.custom_ability_use",fields,f=>{
     const extra={};
     if(catalog?.variable)extra.amount=small(f,"amount",cleanse.length?0:1,Number(catalog.remaining));
+    if(catalog?.allocationLimit){const limit=Number(catalog.allocationLimit);extra.amount=small(f,"amount",0,limit);extra.otherAmount=small(f,"otherAmount",0,limit-extra.amount);if(extra.amount+extra.otherAmount===0)throw new APIError("invalid_request",400);}
     if(cleanse.length){const selected=cleanse.filter(id=>checked(f,"cleanse-"+id));if(selected.length)extra.cleanse=selected;}
     if(catalog?.rollDie){const faces=parseFaces(String(formValue(f,"featureFaces")),catalog.dieSides);if(faces)extra.featureFaces=faces;}
     if(!a)return confirmed(kind,{...identity,...extra});

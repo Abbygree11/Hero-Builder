@@ -85,7 +85,7 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 		}),
 		Damage:            wireSlice(p.Damage, func(c damage.Component) wireDamageComponent { return toWireDamageComponent(c) }),
 		CriticalThreshold: wireInt(p.CriticalThreshold), Mastery: mastery,
-		CunningStrikes: p.CunningStrikes,
+		CunningStrikes:  p.CunningStrikes,
 		NormalDiceCount: wireInt(normal.DiceCount()), CriticalDiceCount: wireInt(critical.DiceCount()), DiceSides: wireInt(normal.DiceSides()),
 	}, nil
 }

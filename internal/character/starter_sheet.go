@@ -312,6 +312,7 @@ type SheetRoll struct {
 	EffectSave      *StarterEffectSaveEvidence `json:"effectSave,omitempty"`
 	RerollOf        wireDecimal                `json:"rerollOf,omitempty"`
 	RerollFeature   string                     `json:"rerollFeature,omitempty"`
+	DefyDeath       bool                       `json:"defyDeath,omitempty"`
 }
 
 type SheetRollTerm struct {
@@ -457,6 +458,7 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 		}
 	case e.DeathSave != nil:
 		out.Kind, r = "death_save", e.DeathSave.Result
+		out.DefyDeath = e.DeathSave.DefyDeath
 	}
 	out.Source, out.D20, out.Selected, out.Natural, out.Total = r.Source, r.D20, wireInt(r.Selected), wireInt(r.Natural), wireDecimal(r.Total)
 	out.EffectiveD20 = wireInt(r.EffectiveD20)

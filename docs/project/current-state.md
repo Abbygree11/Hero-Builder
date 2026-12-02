@@ -400,3 +400,5 @@ HB-FEATURES: пакет защитных реакций/перебросов/р�
 HB-FEATURES: monk Deflect Missiles/Attacks/Energy and Slow Fall integrated with personal damage and reaction. Redirect and mixed incoming damage still manual. CI pending.
 
 HB-FEATURES: initiative resources for bard/monk, Uncanny Metabolism with healing and long-rest pool. CI pending.
+
+HB-FEATURES: Champion Survivor/Defy Death, Life Domain Preserve Life allocation, Turn Undead using Channel Divinity. Последний известный CI #387 остановился на форматировании starter_weapon_view.go, исправлено. Итоговый CI обязателен. Ручная приемка не проведена.

@@ -148,7 +148,11 @@ func StartStarterTurn(d Document, sequence int64, owner string, movement int) (D
 	if err := clampStarterItemHealth(next); err != nil {
 		return Document{}, err
 	}
-	return validatedStarterCandidate(next)
+	next, err = validatedStarterCandidate(next)
+	if err != nil || owner != next.ID {
+		return next, err
+	}
+	return applyStarterChampionRally(next)
 }
 
 // EndStarterOwnTurn leaves the personal tracker active between own turns.
