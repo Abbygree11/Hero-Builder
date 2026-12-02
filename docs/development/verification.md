@@ -674,3 +674,5 @@ Modern starter package matrix covers all 12 classes and 13 standard packages, ex
 HB-PACKS #123 pack-only CI #312 (46852481764) green. Added standard carry limit/known-overload and size/Powerful Build tests. Current head CI pending.
 
 2014 grouped class package matrix for all 12 classes: resolved items, exact gold, no pending contents, unique IDs, owned focus and rejection of unknown groups. CI pending.
+
+HB starter equipment and packs: runs 312, 313, 314 and 315 passed (pack recipes, modern and legacy standard class equipment, carrying capacity). Container placement adds regression tests for cycles, nested weight, persistence, overcapacity and released contents. Final CI required before merge.

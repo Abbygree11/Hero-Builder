@@ -68,6 +68,9 @@ type StarterSheet struct {
 	ActiveMagicItemIDs      []string `json:"activeMagicItemIds"`
 	ActivatableMagicItemIDs []string `json:"activatableMagicItemIds"`
 
+	ItemContainers map[string]string `json:"itemContainers"`
+	Containers     []SheetContainer  `json:"containers"`
+
 	HealingPotions []SheetHealingPotion `json:"healingPotions"`
 
 	ItemCharges      []SheetItemCharge `json:"itemCharges"`
@@ -373,6 +376,11 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Equipment: toWireEquipment(v.Equipment), CoinsCP: wireDecimal(s.CoinsCP), FocusItemID: s.FocusItemID,
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
 		RollHistory: wireSlice(s.RollHistory, sheetRoll),
+	}
+	out.ItemContainers = s.ItemContainers
+	out.Containers, err = projectStarterContainers(next.Profile, s)
+	if err != nil {
+		return StarterSheet{}, err
 	}
 	out.AttunedItemIDs = append([]string(nil), s.AttunedItemIDs...)
 	out.AttunementLimit = starterAttunementLimit

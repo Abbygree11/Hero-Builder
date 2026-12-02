@@ -41,6 +41,8 @@ type StarterState struct {
 	ItemCharges      map[string]int `json:"itemCharges,omitempty"`
 	ItemDawnSequence int64          `json:"itemDawnSequence,omitempty"`
 
+	ItemContainers map[string]string `json:"itemContainers,omitempty"`
+
 	RollHistory []StarterRollEntry `json:"rollHistory,omitempty"`
 	Personal    *PersonalDetails   `json:"personal,omitempty"`
 }
@@ -233,6 +235,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, err
 	}
 	if err := validateStarterItemCharges(d.Profile, s); err != nil {
+		return StarterDocumentView{}, err
+	}
+	if _, err := projectStarterContainers(d.Profile, s); err != nil {
 		return StarterDocumentView{}, err
 	}
 	if s.FocusItemID != "" && (!owned[s.FocusItemID] || s.FocusItemID != v.Preview.CreationEquipment.FocusItemID) {
