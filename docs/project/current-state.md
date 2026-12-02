@@ -326,3 +326,5 @@ HB-MAGIC-ITEMS: ten resistance ring/potion types each edition, actual active res
 HB-MAGIC-ITEMS: Pearl of Power actual slot restore, attunement/action/daily use, fixed dawn recovery, RU/EN. #320 scroll transition tests green; added resistance/lifecycle and pearl transition tests. Final CI pending.
 
 HB-MAGIC-ITEMS final integration: #321 green on resistance and typed damage head; #322 failed formatting only in starter_item_charges.go, Compose passed. Fixed alignment, added owner/replay/reload tests for resistance and noncaster scroll rejection plus real browser typed damage and scroll success/failure. Latest CI pending.
+
+2026-12-02 — HB-MAGIC-ITEMS влит в main через PR #124 после зеленого CI №323 (46858004149). HB-EFFECTS подключает длительности и концентрацию к обычному применению, Magic Initiate и успешным свиткам. Лист сохраняет проверки концентрации, поддерживает ручную недееспособность и собственные эффекты Shield, Shield of Faith, Longstrider и Pass without Trace. Объем и ограничения описаны в [модуле эффектов](../modules/starter-spell-effects.md). CI пакета ожидается.

@@ -52,6 +52,10 @@ func testPersistedSession(t *testing.T, store Store) {
 	if r.Document.Starter.Remaining[character.MagicInitiatePoolID] != 0 || r.Document.Starter.Turn.MainAvailable || len(r.Document.Starter.Turn.Casts) != 1 || r.Document.Starter.Turn.Casts[0].UsesSlot {
 		t.Fatal(r)
 	}
+	sheet, err := character.ProjectStarterSheet(r.Document, r.Revision)
+	if err != nil || len(sheet.SpellEffects) != 1 || sheet.SpellEffects[0].SpellID != "bless" || !sheet.SpellEffects[0].Concentration {
+		t.Fatal(sheet.SpellEffects, err)
+	}
 	if replay := run(cast); replay.Revision != 6 || !reflect.DeepEqual(replay.Document, r.Document) {
 		t.Fatal(replay)
 	}

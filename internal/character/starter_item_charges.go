@@ -8,7 +8,6 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/dice"
-	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
@@ -129,7 +128,7 @@ func starterItemDie(s *StarterState, item inventory.Instance, id string, sides, 
 
 func spendStarterItemCharges(next Document, spend StarterChargeSpend, rng roll.RNG) (Document, error) {
 	s := next.Starter
-	if s.Conditions.Status != health.ActiveLife {
+	if !starterCanAct(s) {
 		return Document{}, fmt.Errorf("inactive character cannot use item")
 	}
 	at := slices.IndexFunc(s.Items, func(item inventory.Instance) bool { return item.ID == spend.InstanceID })

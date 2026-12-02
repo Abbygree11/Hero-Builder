@@ -686,3 +686,5 @@ CI #319 (46855967151) green on initial scroll code, including Compose and Chromi
 #320 (46856423808) passed scroll regression head. New resistance tests cover 2014 vs 2024 attunement and action cost, nonstacking damage halving, Magic Missile immunity, explicit game seconds expiry and protection death save. Pearl tests cover actual slot use/restore, full slot rejection, action, daily balance, fixed dawn and duplicate event. CI pending.
 
 #124 CI #321 (46856876708) green, including browser and Compose; #322 (46857238662) stopped at Go formatting, Compose green. Fixed alignment and extended service Memory/Postgres and browser regression coverage. Final head CI pending.
+
+2026-12-02 — PR #124 влит после зеленого CI №323 (46858004149), включая Go с race detector, PostgreSQL, desktop/mobile Chromium и сборку Compose. HB-EFFECTS: локальные проверки описаны в PR. Регрессии обеих редакций покрывают таймеры, слоты, свитки, КД, иммунитет, скорость, исходы концентрации, временные HP, недееспособность и ручное понижение HP до нуля. Общий тест Memory/PostgreSQL проверяет отображение и повтор квитанции Magic Initiate. Локальная ручная приемка не проводилась.

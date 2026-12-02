@@ -7,7 +7,6 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/dice"
-	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
@@ -63,7 +62,7 @@ func starterPotionFormula(p ruleset.Ref, item inventory.Instance) (potionFormula
 // stay with the GM. No separate HP correction or item deletion is needed.
 func drinkStarterHealingPotion(next Document, use StarterPotionUse, rng roll.RNG) (Document, error) {
 	s := next.Starter
-	if s.Conditions.Status != health.ActiveLife {
+	if !starterCanAct(s) {
 		return Document{}, fmt.Errorf("inactive character cannot drink potion")
 	}
 	at := slices.IndexFunc(s.Items, func(item inventory.Instance) bool { return item.ID == use.InstanceID })

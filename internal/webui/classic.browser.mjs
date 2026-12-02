@@ -337,6 +337,17 @@ try{
       assert.equal(failedScroll.lastScroll.success,false);
       assert.equal((failedScroll.scrolls||[]).length,0);
       assert.deepEqual(failedScroll.session.resources,beforeScroll.session.resources);
+      await buyScroll("detect-magic");
+      await click("Cast from scroll");await submit();await closed();
+      const concentrating=await api(id);
+      assert.equal(concentrating.spellEffects[0].spellId,"detect-magic");
+      assert.equal(concentrating.spellEffects[0].concentration,true);
+      await wait("document.querySelector('.play')?.textContent.includes('Detect Magic')","active concentration effect");
+      await click("Damage");await fill("amount","1");await fill("concentrationFaces","1");await submit();await closed();
+      const broken=await api(id);
+      assert.equal((broken.spellEffects||[]).length,0);
+      assert.equal(broken.rollHistory.at(-1).outcome,"concentration_lost");
+      assert.equal(broken.rollHistory.at(-1).concentrationDc,"10");
     }
     console.log("New creator browser flow "+edition+" passed");
   }

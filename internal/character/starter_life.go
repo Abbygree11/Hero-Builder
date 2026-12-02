@@ -6,9 +6,11 @@ import (
 	"slices"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 // StarterLifeChange is a trusted confirmed outcome or roll, not a public
@@ -27,8 +29,11 @@ type StarterDamage struct {
 	Critical               bool
 	UseRelentlessEndurance bool `json:"UseRelentlessEndurance,omitempty"`
 
-	Type         damage.Type `json:"Type,omitempty"`
-	MagicMissile bool        `json:"MagicMissile,omitempty"`
+	Type                      damage.Type `json:"Type,omitempty"`
+	MagicMissile              bool        `json:"MagicMissile,omitempty"`
+	ConcentrationFaces        []int       `json:",omitempty"`
+	ConcentrationAdvantage    bool        `json:",omitempty"`
+	ConcentrationDisadvantage bool        `json:",omitempty"`
 }
 
 type StarterTemporary struct {
@@ -69,6 +74,13 @@ func validateStarterDeathSave(s *StarterState) error {
 
 func ApplyStarterLife(d Document, c StarterLifeChange) (Document, error) {
 	return applyStarterLife(d, c, nil)
+}
+
+func ApplyStarterDamage(d Document, c StarterLifeChange, rng roll.RNG) (Document, error) {
+	if c.Damage == nil {
+		return Document{}, fmt.Errorf("damage required")
+	}
+	return applyStarterLife(d, c, rng)
 }
 
 func ApplyStarterDigitalDeathSave(d Document, c StarterLifeChange, rng roll.RNG) (Document, error) {
@@ -124,6 +136,28 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 			s.Remaining[poolID] = 0
 		}
 		life = r.Life
+		if amount > 0 && life.Status == health.ActiveLife && starterConcentration(s) >= 0 {
+			dc := max(10, amount/2)
+			if next.Profile.Edition == ruleset.DnD2024 {
+				dc = min(30, dc)
+			}
+			save := StarterCheckRoll{Kind: check.SavingThrow, ID: string(check.CON), Advantage: c.Damage.ConcentrationAdvantage, Disadvantage: c.Damage.ConcentrationDisadvantage}
+			if c.Damage.ConcentrationFaces != nil {
+				save.Faces = &roll.Faces{D20: c.Damage.ConcentrationFaces}
+			}
+			next, err = ApplyStarterCheckRoll(next, save, rng)
+			if err != nil {
+				return Document{}, err
+			}
+			s = next.Starter
+			record := s.RollHistory[len(s.RollHistory)-1].Free
+			record.ConcentrationDC = dc
+			if record.Result.Total < dc {
+				if err := endStarterConcentration(s); err != nil {
+					return Document{}, err
+				}
+			}
+		}
 	case c.Healing != nil:
 		life, err = life.HealLife(*c.Healing)
 	case c.Temporary != nil:
@@ -173,9 +207,13 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 	}
 	s.CurrentHP, s.TemporaryHP = life.HP.Current, life.HP.Temporary
 	s.Conditions.Status, s.Conditions.Successes, s.Conditions.Failures = life.Status, life.Successes, life.Failures
+	if err := reconcileStarterConcentration(s); err != nil {
+		return Document{}, err
+	}
 	if life.Status == health.TerminalLife {
 		s.AttunedItemIDs = nil
 		s.ActiveMagicItemIDs = nil
+		s.Incapacitated = false
 	}
 	if c.DeathSave != nil {
 		if err := appendStarterRoll(s, StarterRollEntry{DeathSave: s.LastDeathSave}); err != nil {

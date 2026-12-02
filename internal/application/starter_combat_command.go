@@ -54,6 +54,8 @@ func (s *Service) executeStarterCombat(ctx context.Context, owner, id string, c 
 		}
 		var next character.Document
 		switch {
+		case command.Life != nil && command.Life.Damage != nil:
+			next, err = character.ApplyStarterDamage(d, *command.Life, rng)
 		case command.Life != nil && command.Digital:
 			next, err = character.ApplyStarterDigitalDeathSave(d, *command.Life, rng)
 		case command.Life != nil:

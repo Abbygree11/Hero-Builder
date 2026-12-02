@@ -7,6 +7,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 // A confirmed correction changes only an existing balance, never capacity.
@@ -88,7 +89,7 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		if initiative {
 			result = starterInitiativeResult(v.Build.Preview.Starter.Preview, result)
 		}
-		result = applyStarterArmorCheck(v.Armor, request, result, c.Advantage, c.Disadvantage)
+		result = applyStarterArmorCheck(v.Armor, request, result, c.Advantage, c.Disadvantage || initiative && d.Starter.Incapacitated && d.Profile.Edition == ruleset.DnD2024)
 		q, err := roll.FromCheck(result, terms)
 		if err != nil {
 			return Document{}, err

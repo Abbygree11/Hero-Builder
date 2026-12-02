@@ -42,6 +42,9 @@ func ApplyStarterManualHP(d Document, value int64) (Document, error) {
 	next.Starter.Conditions.Status = life.Status
 	next.Starter.Conditions.Successes = life.Successes
 	next.Starter.Conditions.Failures = life.Failures
+	if err := reconcileStarterConcentration(next.Starter); err != nil {
+		return Document{}, err
+	}
 	if err := next.Validate(); err != nil {
 		return Document{}, err
 	}
@@ -53,7 +56,7 @@ func ApplyStarterSecondWind(d Document, face int, eligible bool) (Document, erro
 	if err != nil {
 		return Document{}, err
 	}
-	r, err := UseSavedStarterSecondWind(next.savedStarter(), next.Starter.Turn, face, eligible)
+	r, err := UseSavedStarterSecondWind(next.savedStarter(), next.Starter.Turn, face, eligible && starterCanAct(next.Starter))
 	if err != nil {
 		return Document{}, err
 	}
@@ -118,6 +121,11 @@ func StartStarterTurn(d Document, sequence int64, owner string, movement int) (D
 	if err != nil {
 		return Document{}, err
 	}
+	if owner == next.ID && starterSelfSpellActive(next.Starter, "shield") {
+		if err := advanceStarterEffect(next.Starter, lifecycle.TurnStart, owner, 1); err != nil {
+			return Document{}, err
+		}
+	}
 	return validatedStarterCandidate(next)
 }
 
@@ -151,7 +159,7 @@ func ApplyStarterManualSpend(d Document, c StarterManualSpend) (Document, error)
 		return Document{}, err
 	}
 	s := next.Starter
-	if !c.Confirmed || s.Turn.Mode != action.Tracked || s.Conditions.Status != health.ActiveLife {
+	if !c.Confirmed || s.Turn.Mode != action.Tracked || s.Conditions.Status != health.ActiveLife || s.Incapacitated && c.Cost != action.Move {
 		return Document{}, action.BlockIneligible
 	}
 	switch c.Cost {
@@ -250,7 +258,7 @@ func ApplyStarterStonecunning(d Document, eligible bool) (Document, error) {
 	if next.Profile.Edition != ruleset.DnD2024 {
 		return Document{}, ruleset.ErrUnavailable
 	}
-	r, err := UseSavedStonecunning(next.savedStarter(), next.Starter.Turn, next.Starter.Lifecycle, eligible)
+	r, err := UseSavedStonecunning(next.savedStarter(), next.Starter.Turn, next.Starter.Lifecycle, eligible && starterCanAct(next.Starter))
 	if err != nil {
 		return Document{}, err
 	}
@@ -260,9 +268,12 @@ func ApplyStarterStonecunning(d Document, eligible bool) (Document, error) {
 }
 
 // ApplyStarterCast persists the acquired spell's action and resource cost.
-// The trusted gate establishes components, targets and reaction eligibility;
-// spell effects and concentration are not automatically applied by this slice.
+// The trusted gate establishes components, targets and reaction eligibility.
 func ApplyStarterCast(d Document, accessID, poolID string, gate action.Gate) (Document, error) {
+	return ApplyStarterTargetedCast(d, accessID, poolID, gate, false)
+}
+
+func ApplyStarterTargetedCast(d Document, accessID, poolID string, gate action.Gate, self bool) (Document, error) {
 	next, err := copyInitializedStarter(d)
 	if err != nil {
 		return Document{}, err
@@ -270,6 +281,9 @@ func ApplyStarterCast(d Document, accessID, poolID string, gate action.Gate) (Do
 	v, err := ProjectStarterDocument(next)
 	if err != nil {
 		return Document{}, err
+	}
+	if !starterCanAct(next.Starter) {
+		return Document{}, action.BlockIneligible
 	}
 	if v.Armor.SpellcastingBlocked {
 		return Document{}, fmt.Errorf("spellcasting blocked by untrained armor")
@@ -284,6 +298,13 @@ func ApplyStarterCast(d Document, accessID, poolID string, gate action.Gate) (Do
 		return Document{}, fmt.Errorf("unsupported spell access source")
 	}
 	if err != nil {
+		return Document{}, err
+	}
+	spell, err := starterSpellDefinition(next, accessID, v)
+	if err != nil {
+		return Document{}, err
+	}
+	if err := startStarterSpellEffect(next, spell, self); err != nil {
 		return Document{}, err
 	}
 	replaceStarterBuild(&next, r.Build)

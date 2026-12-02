@@ -24,8 +24,9 @@ type StarterFreeRoll struct {
 	Faces   roll.Faces
 	Result  roll.Result
 
-	CheckKind check.Kind `json:"CheckKind,omitempty"`
-	CheckID   string     `json:"CheckID,omitempty"`
+	CheckKind       check.Kind `json:"CheckKind,omitempty"`
+	CheckID         string     `json:"CheckID,omitempty"`
+	ConcentrationDC int64      `json:",omitempty"`
 }
 
 type StarterRollEntry struct {
@@ -59,6 +60,9 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 		switch {
 		case e.Free != nil:
 			f := e.Free
+			if f.ConcentrationDC != 0 && (f.ConcentrationDC < 10 || f.CheckKind != check.SavingThrow || f.CheckID != string(check.CON) || profile.Edition == ruleset.DnD2024 && f.ConcentrationDC > 30) {
+				return fmt.Errorf("invalid concentration save history")
+			}
 			if f.CheckKind != "" || f.CheckID != "" {
 				if !f.Request.D20 || !validSheetCheckIdentity(f.CheckKind, f.CheckID) {
 					return fmt.Errorf("invalid historical check identity")
