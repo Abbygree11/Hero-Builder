@@ -438,6 +438,22 @@ try{
       const paralyzed=await api(id);assert.equal(paralyzed.cannotAct,true);assert.equal(paralyzed.effectiveSpeed,0);assert.equal(paralyzed.checks.find(c=>c.kind==="save"&&c.id==="str").forcedFailure,"paralyzed");
       await click("Change condition");await fill("id","paralyzed");await submit();await closed();
       const unbound=await api(id);assert.equal(unbound.cannotAct,false);assert.ok(!unbound.checks.find(c=>c.kind==="save"&&c.id==="str").forcedFailure);
+      await click("Create custom item");await fill("name","Test save charm");await click("Add ability");
+      await fill("ability-ability-1-name","Saving guard");await fill("ability-ability-1-cost","free");
+      await js("document.querySelector('[name=ability-ability-1-end-saveEnabled]').click()");await fill("ability-ability-1-end-saveDC","10");
+      await js("[...document.querySelector('[data-custom-action-id=ability-1]').querySelectorAll('button')].find(b=>b.textContent==='Add modifier').click()");
+      await submit();await closed();
+      await js("[...document.querySelectorAll('button')].find(b=>b.textContent==='Use ability'&&b.parentElement.textContent.includes('Saving guard')).click()");await submit();await closed();
+      await click("Repeat saving throw");await fill("faces","1");await fill("flat","-100");await submit();await closed();
+      const saveFailed=await api(id);assert.ok(saveFailed.customEffects.some(e=>e.name==="Saving guard"));assert.equal(saveFailed.rollHistory.at(-1).effectSave.success,false);
+      await click("Repeat saving throw");await fill("faces","20");await fill("flat","100");await submit();await closed();
+      const savePassed=await api(id);assert.ok(!savePassed.customEffects.some(e=>e.name==="Saving guard"));assert.equal(savePassed.rollHistory.at(-1).effectSave.success,true);
+      await click("Create personal ability group");await fill("name","Test personal focus");await fill("base","1");await click("Add ability");
+      await fill("ability-ability-1-name","Personal focus");await fill("ability-ability-1-cost","free");await fill("ability-ability-1-charges","1");await fill("ability-ability-1-seconds","60");
+      await js("[...document.querySelector('[data-custom-action-id=ability-1]').querySelectorAll('button')].find(b=>b.textContent==='Add modifier').click()");await submit();await closed();
+      const personalBefore=await api(id), personalGroup=personalBefore.personalAbilities.find(g=>g.name==="Test personal focus");assert.equal(personalGroup.capacity,1+personalBefore.proficiency);assert.equal(personalGroup.remaining,personalGroup.capacity);
+      await js("[...document.querySelectorAll('button')].find(b=>b.textContent==='Use ability'&&b.parentElement.textContent.includes('Personal focus')).click()");await submit();await closed();
+      const personalAfter=await api(id);assert.equal(personalAfter.personalAbilities.find(g=>g.id===personalGroup.id).remaining,personalGroup.capacity-1);assert.equal(personalAfter.items.length,personalBefore.items.length);assert.ok(personalAfter.customEffects.some(e=>e.name==="Personal focus"));
     }
     console.log("New creator browser flow "+edition+" passed");
   }

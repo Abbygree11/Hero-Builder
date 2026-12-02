@@ -33,11 +33,12 @@ type StarterFreeRoll struct {
 }
 
 type StarterRollEntry struct {
-	Sequence  int64                   `json:"sequence"`
-	Free      *StarterFreeRoll        `json:"free,omitempty"`
-	Weapon    *StarterAttackRecord    `json:"weapon,omitempty"`
-	DeathSave *StarterDeathSaveRecord `json:"deathSave,omitempty"`
-	Forced    *StarterForcedCheck     `json:"forced,omitempty"`
+	Sequence   int64                      `json:"sequence"`
+	Free       *StarterFreeRoll           `json:"free,omitempty"`
+	Weapon     *StarterAttackRecord       `json:"weapon,omitempty"`
+	DeathSave  *StarterDeathSaveRecord    `json:"deathSave,omitempty"`
+	Forced     *StarterForcedCheck        `json:"forced,omitempty"`
+	EffectSave *StarterEffectSaveEvidence `json:"effectSave,omitempty"`
 }
 
 func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []StarterRollEntry) error {
@@ -60,6 +61,9 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 		}
 		if count != 1 {
 			return fmt.Errorf("invalid roll history entry")
+		}
+		if e.EffectSave != nil && !validStarterEffectSaveEvidence(e) {
+			return fmt.Errorf("invalid effect save evidence")
 		}
 		switch {
 		case e.Free != nil:

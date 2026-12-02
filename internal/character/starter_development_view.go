@@ -224,11 +224,21 @@ type SheetAdvancementChoices struct {
 }
 
 type SheetAdvancementPlan struct {
-	HPBefore   wireDecimal              `json:"hpBefore"`
-	HPAfter    wireDecimal              `json:"hpAfter"`
-	Pools      []SheetPoolChange        `json:"pools"`
-	Wizard     *SheetAdvancementChoices `json:"wizard,omitempty"`
-	ClassMagic *SheetClassMagicPlan     `json:"classMagic,omitempty"`
+	HPBefore      wireDecimal               `json:"hpBefore"`
+	HPAfter       wireDecimal               `json:"hpAfter"`
+	Pools         []SheetPoolChange         `json:"pools"`
+	Wizard        *SheetAdvancementChoices  `json:"wizard,omitempty"`
+	ClassMagic    *SheetClassMagicPlan      `json:"classMagic,omitempty"`
+	PersonalPools []SheetPersonalPoolChange `json:"personalPools,omitempty"`
+}
+
+type SheetPersonalPoolChange struct {
+	ID              string `json:"id"`
+	Name            string `json:"name"`
+	CapacityBefore  int    `json:"capacityBefore"`
+	CapacityAfter   int    `json:"capacityAfter"`
+	RemainingBefore int    `json:"remainingBefore"`
+	RemainingAfter  int    `json:"remainingAfter"`
 }
 
 // ProjectStarterAdvancementPlan calculates only new maxima and required
@@ -265,6 +275,13 @@ func ProjectStarterAdvancementPlan(d Document, level BuilderLevel) (SheetAdvance
 	}
 	old, target := before.Preview.Starter.Session, after.Starter.Session
 	out := SheetAdvancementPlan{HPBefore: wireDecimal(old.HP.Maximum), HPAfter: wireDecimal(target.HP.Maximum)}
+	oldSnap, newSnap := before.Preview.Starter.Preview.Snapshot, after.Starter.Preview.Snapshot
+	for _, g := range sheetPersonalAbilities(next.Starter, oldSnap.Level, oldSnap.Proficiency) {
+		capacity := g.StarterPersonalAbilityGroup.capacity(newSnap.Level, newSnap.Proficiency)
+		if capacity != g.Capacity {
+			out.PersonalPools = append(out.PersonalPools, SheetPersonalPoolChange{ID: g.ID, Name: g.Name, CapacityBefore: g.Capacity, CapacityAfter: capacity, RemainingBefore: g.Remaining, RemainingAfter: max(0, capacity-g.Spent)})
+		}
+	}
 	existing := map[string]int64{}
 	for _, entry := range old.HitDice {
 		existing[entry.Pool.Definition.ID] = entry.Pool.State.Capacity

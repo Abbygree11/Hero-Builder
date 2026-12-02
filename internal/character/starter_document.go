@@ -44,9 +44,10 @@ type StarterState struct {
 	ActiveMagicItemIDs  []string                         `json:"activeMagicItemIds,omitempty"`
 	CustomItemModifiers map[string][]StarterItemModifier `json:"customItemModifiers,omitempty"`
 
-	CustomItemCharges map[string]StarterCustomChargeRule `json:"customItemCharges,omitempty"`
-	CustomItemActions map[string][]StarterCustomAction   `json:"customItemActions,omitempty"`
-	CustomEffects     map[string]StarterCustomEffect     `json:"customEffects,omitempty"`
+	CustomItemCharges map[string]StarterCustomChargeRule     `json:"customItemCharges,omitempty"`
+	CustomItemActions map[string][]StarterCustomAction       `json:"customItemActions,omitempty"`
+	CustomEffects     map[string]StarterCustomEffect         `json:"customEffects,omitempty"`
+	PersonalAbilities map[string]StarterPersonalAbilityGroup `json:"personalAbilities,omitempty"`
 
 	ItemCharges      map[string]int `json:"itemCharges,omitempty"`
 	ItemDawnSequence int64          `json:"itemDawnSequence,omitempty"`
@@ -301,6 +302,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, err
 	}
 	if err := validateStarterScrollRecord(d.Profile, s.LastScroll); err != nil {
+		return StarterDocumentView{}, err
+	}
+	if err := validateStarterPersonalAbilities(s, p.Snapshot.Level, p.Snapshot.Proficiency); err != nil {
 		return StarterDocumentView{}, err
 	}
 	if err := validateStarterCustomActions(s); err != nil {

@@ -295,6 +295,7 @@ func ApplyStarterRest(d Document, completed ConfirmedStarterRest, sequence, seco
 	applyStarterLifecycleResult(next.Starter, elapsed)
 	applyStarterLifecycleResult(next.Starter, ended)
 	recoverStarterCustomRestCharges(next.Starter, completed.Event == resource.LongRest)
+	recoverStarterPersonalAbilities(next.Starter, completed.Event == resource.LongRest)
 	if err := clampStarterItemHealth(next); err != nil {
 		return Document{}, err
 	}

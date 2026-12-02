@@ -107,6 +107,7 @@ type StarterSheet struct {
 	CustomItemCharges map[string]StarterCustomChargeRule `json:"customItemCharges,omitempty"`
 	CustomItemActions map[string][]StarterCustomAction   `json:"customItemActions,omitempty"`
 	CustomEffects     []SheetCustomEffect                `json:"customEffects,omitempty"`
+	PersonalAbilities []SheetPersonalAbilityGroup        `json:"personalAbilities,omitempty"`
 
 	ItemCharges      []SheetItemCharge `json:"itemCharges"`
 	ItemDawnSequence wireDecimal       `json:"itemDawnSequence"`
@@ -119,6 +120,7 @@ type SheetCustomEffect struct {
 	Modifiers []StarterItemModifier `json:"modifiers"`
 	Triggers  []SheetEffectTrigger  `json:"triggers"`
 	Group     string                `json:"group,omitempty"`
+	Save      *StarterEffectSave    `json:"save,omitempty"`
 }
 
 type SheetEffectTrigger struct {
@@ -294,10 +296,11 @@ type SheetRoll struct {
 	Terms         []SheetRollTerm  `json:"terms"`
 	Damage        *SheetRollDamage `json:"damage,omitempty"`
 
-	CheckKind       check.Kind  `json:"checkKind,omitempty"`
-	CheckID         string      `json:"checkId,omitempty"`
-	ConcentrationDC wireDecimal `json:"concentrationDc,omitempty"`
-	ConditionReason string      `json:"conditionReason,omitempty"`
+	CheckKind       check.Kind                 `json:"checkKind,omitempty"`
+	CheckID         string                     `json:"checkId,omitempty"`
+	ConcentrationDC wireDecimal                `json:"concentrationDc,omitempty"`
+	ConditionReason string                     `json:"conditionReason,omitempty"`
+	EffectSave      *StarterEffectSaveEvidence `json:"effectSave,omitempty"`
 }
 
 type SheetRollTerm struct {
@@ -388,7 +391,7 @@ func sheetSpell(p ruleset.Ref, v magic.SpellView, selection magic.SpellSelection
 }
 
 func sheetRoll(e StarterRollEntry) SheetRoll {
-	out := SheetRoll{Sequence: wireDecimal(e.Sequence)}
+	out := SheetRoll{Sequence: wireDecimal(e.Sequence), EffectSave: e.EffectSave}
 	var r roll.Result
 	switch {
 	case e.Free != nil:
@@ -489,6 +492,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	out.CustomItemModifiers = s.CustomItemModifiers
 	out.CustomItemCharges = s.CustomItemCharges
 	out.CustomItemActions = s.CustomItemActions
+	out.PersonalAbilities = sheetPersonalAbilities(s, snap.Level, snap.Proficiency)
 	for _, e := range s.Lifecycle.Active {
 		if def, ok := s.CustomEffects[e.ID]; ok {
 			row := SheetCustomEffect{ID: e.ID, Name: def.Name, Modifiers: def.Modifiers, Group: def.Group}
@@ -497,6 +501,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 				if t.Kind == lifecycle.GameSeconds {
 					row.Seconds = wireDecimal(t.Remaining)
 				}
+			}
+			if def.Expiration != nil {
+				row.Save = def.Expiration.Save
 			}
 			out.CustomEffects = append(out.CustomEffects, row)
 		}
