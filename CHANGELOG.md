@@ -315,3 +315,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-PACKS: standard equipment packages for all 12 modern classes, explicit tool/instrument/holy symbol choices, actual catalog items and shared creator definitions. CI pending.
 
 - HB-PACKS: derived carrying capacity, size and Powerful Build, known-overload warning, explicit uncounted coin/unknown weight. CI pending.
+
+- HB-PACKS: all 12 legacy class standard equipment plans, explicit independent choice groups and shared creator/server definitions, 2014 Life Domain heavy armor proficiency. CI pending.

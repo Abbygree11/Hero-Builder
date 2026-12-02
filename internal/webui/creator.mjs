@@ -60,7 +60,7 @@ function sourcePicker(parent,key,items,selectedID){
 function sourceName(item){return list(c()?.sources).find(s=>s.id===item.sourceId)?.name||"";}
 function cards(title,items,value,fn){const g=n("div","","creator-options");for(const [id,text,desc] of items){const button=b("",()=>fn(id),blocked(),value===id);button.dataset.choice=id;button.append(n("strong",text));if(desc)button.append(n("small",desc));g.append(button);}return a(n("div","","stack"),n("h3",title),g);}
 function checks(title,items,selected,limit,fn){const g=n("div","","creator-choice-list");g.append(n("h3",title+" · "+selected.length+"/"+limit));for(const [id,text] of items){const box=n("input");box.type="checkbox";box.value=id;box.checked=selected.includes(id);box.disabled=blocked()||(!box.checked&&selected.length>=limit);box.onchange=()=>run(()=>edit(x=>fn(x,box.checked?[...selected,id]:selected.filter(v=>v!==id))));g.append(a(n("label"),box,n("span",text)));}return g;}
-function resetClass(x){Object.assign(x,{subclassID:"",skills:[],style:"",mastery:[],cantrips:[],book:[],prepared:[],equipment:"",goldFaces:"",gearChoice:""});wizard=null;}
+function resetClass(x){Object.assign(x,{subclassID:"",skills:[],style:"",mastery:[],cantrips:[],book:[],prepared:[],equipment:"",goldFaces:"",gearChoice:"",legacyPicks:{},legacyPrayer:""});wizard=null;}
 function selectOrigin(key,id){edit(x=>{
   if(x[key]===id)return;
   delete x.originChoices[x[key]];
@@ -200,13 +200,20 @@ function classOptions(){
     else p.append(spellPicks(t(ordinary.known?"creator.known_spells":"creator.prepared"),"prepared",spellChoices(klass.id,1),ordinary.spells));
   }
   const goldID=klass.goldPackage??(d().edition==="2014"?"gold":d().classID==="fighter"?"c":"b");
-  const packages=list(klass.equipmentPackages);
+  const packages=list(klass.equipmentPackages),legacy=klass.legacyPackage;
   const packageLabel=item=>localized(item.catalogId,"v1",item.catalogId==="srd-weapons"?"weapon":"item",item.id,item.name)+(item.quantity>1?" × "+item.quantity:"");
-  p.append(cards(t("creator.equipment"),[...packages.map(pkg=>[pkg.id,t("creator.equipment_package",{id:pkg.id.toUpperCase()}),[...list(pkg.items).map(packageLabel),pkg.options?.length?t("creator.equipment_choice"):"",String(pkg.goldGp)+" GP"].filter(Boolean).join(" · ")]),[goldID,t("creator.start_gold"),d().edition==="2024"?String(klass.goldGp??0)+" GP":t("creator.gold_note")]],d().equipment,id=>edit(x=>{x.equipment=id;x.gearChoice="";})));
+  p.append(cards(t("creator.equipment"),[...(legacy&&d().background==="acolyte"?[["standard",t("creator.standard_equipment"),list(legacy.fixed).map(packageLabel).join(" · ")]]:[]),...packages.map(pkg=>[pkg.id,t("creator.equipment_package",{id:pkg.id.toUpperCase()}),[...list(pkg.items).map(packageLabel),pkg.options?.length?t("creator.equipment_choice"):"",String(pkg.goldGp)+" GP"].filter(Boolean).join(" · ")]),[goldID,t("creator.start_gold"),d().edition==="2024"?String(klass.goldGp??0)+" GP":t("creator.gold_note")]],d().equipment,id=>edit(x=>{x.equipment=id;x.gearChoice="";x.legacyPicks={};x.legacyPrayer="";})));
   const selectedPackage=packages.find(pkg=>pkg.id===d().equipment);
   if(selectedPackage?.options?.length)p.append(select(t(selectedPackage.choiceKind==="monk-tool"?"creator.monk_tool_choice":"creator.equipment_choice"),d().gearChoice,selectedPackage.options.map(item=>[item.id,packageLabel(item)]),(x,v)=>x.gearChoice=v));
+  if(legacy&&d().equipment==="standard"){
+    p.append(select(t("creator.prayer_choice"),d().legacyPrayer,[["book",t("creator.prayer_book")],["wheel",t("creator.prayer_wheel")]],(x,v)=>x.legacyPrayer=v));
+    for(const group of list(legacy.groups)){
+      const opts=list(group.options).filter(o=>!o.requirement||o.requirement==="dwarf"&&d().species==="dwarf"||o.requirement==="life-domain"&&d().subclassID==="life-domain");
+      p.append(select(t("creator.equipment_group_"+group.id),d().legacyPicks[group.id]||"",opts.map(o=>[o.id,list(o.items).map(packageLabel).join(" + ")]),(x,v)=>{if(v)x.legacyPicks[group.id]=v;else delete x.legacyPicks[group.id];}));
+    }
+  }
   if(d().edition==="2014"&&d().equipment==="gold")p.append(input(t("creator.gold_faces",{count:klass.goldDice??(d().classID==="fighter"?5:4)}),d().goldFaces,(x,v)=>x.goldFaces=v));
-  if(d().edition==="2014")p.append(n("p",t("creator.equipment_limit"),"muted"));return p;
+  return p;
 }
 function subclassStage(){
   const p=n("div","","stack"),klass=selectedClass(c(),d());

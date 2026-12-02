@@ -15,6 +15,8 @@ type StarterEquipmentChoices struct {
 	Legacy        *LegacyClassEquipment `json:"legacy,omitempty"`
 	GoldRolls     []int                 `json:"goldRolls,omitempty"`
 	GearChoice    string                `json:"gearChoice,omitempty"`
+
+	LegacyPicks map[string]string `json:"legacyPicks,omitempty"`
 }
 
 type PendingEquipment struct {
@@ -64,6 +66,10 @@ func starterGear(profile ruleset.Ref, item startingItem) inventory.Template {
 }
 
 func PreviewStarterEquipment(d OriginDraft, firstClass string, c *StarterEquipmentChoices) (StarterEquipmentPreview, error) {
+	return previewStarterEquipment(d, firstClass, "", c)
+}
+
+func previewStarterEquipment(d OriginDraft, firstClass, firstSubclass string, c *StarterEquipmentChoices) (StarterEquipmentPreview, error) {
 	catalog, err := d.catalog()
 	if err != nil {
 		return StarterEquipmentPreview{}, err
@@ -131,7 +137,7 @@ func PreviewStarterEquipment(d OriginDraft, firstClass string, c *StarterEquipme
 			return StarterEquipmentPreview{}, fmt.Errorf("modern equipment choice in 2014")
 		}
 		if choices.ClassPackage == "gold" {
-			if choices.Legacy != nil || choices.AcolytePrayer != "" {
+			if choices.Legacy != nil || choices.AcolytePrayer != "" || len(choices.LegacyPicks) != 0 {
 				return StarterEquipmentPreview{}, fmt.Errorf("starting wealth replaces class and background equipment")
 			}
 			gold, err := legacyStartingGold(firstClass, choices.GoldRolls)
@@ -141,10 +147,10 @@ func PreviewStarterEquipment(d OriginDraft, firstClass string, c *StarterEquipme
 			out.GoldGP = gold
 			return out, nil
 		}
-		if len(choices.GoldRolls) != 0 || (choices.ClassPackage != "" && choices.ClassPackage != "standard") || choices.ClassPackage == "" && choices.Legacy != nil {
+		if len(choices.GoldRolls) != 0 || (choices.ClassPackage != "" && choices.ClassPackage != "standard") || choices.ClassPackage == "" && (choices.Legacy != nil || len(choices.LegacyPicks) != 0) || choices.Legacy != nil && len(choices.LegacyPicks) != 0 {
 			return StarterEquipmentPreview{}, fmt.Errorf("invalid 2014 equipment mode")
 		}
-		if choices.Legacy == nil {
+		if choices.Legacy == nil && choices.ClassPackage != "standard" {
 			out.Missing = append(out.Missing, "class-equipment-2014")
 		}
 		if d.Selection.BackgroundID != "acolyte" {
@@ -196,10 +202,38 @@ func PreviewStarterEquipment(d OriginDraft, firstClass string, c *StarterEquipme
 				return StarterEquipmentPreview{}, err
 			}
 			out.FocusItemID = plan.FocusItemID
+		} else if choices.ClassPackage == "standard" {
+			plan, err := legacyCreatorPackage(profile, firstClass)
+			if err != nil {
+				return StarterEquipmentPreview{}, err
+			}
+			parts, missing, focus, err := resolveLegacyPackage(plan, choices.LegacyPicks, d.Selection.SpeciesID, firstSubclass)
+			if err != nil {
+				return StarterEquipmentPreview{}, err
+			}
+			out.Missing = append(out.Missing, missing...)
+			for _, part := range parts {
+				if _, ok := starterPackContents(profile, part.ID); ok && part.CatalogID == "srd-gear" {
+					if err := gear("class", startingItem{part.ID, part.Name, inventory.Container, 1}); err != nil {
+						return StarterEquipmentPreview{}, err
+					}
+					continue
+				}
+				t, err := starterAcquisitionTemplate(profile, part.CatalogID, part.ID)
+				if err != nil {
+					return StarterEquipmentPreview{}, err
+				}
+				if err := add("class", t, part.Quantity, t.Details.Kind != inventory.Consumable); err != nil {
+					return StarterEquipmentPreview{}, err
+				}
+			}
+			if focus != "" {
+				out.FocusItemID = "starter:class:" + focus + ":1"
+			}
 		}
 		return out, nil
 	}
-	if profile.Edition != ruleset.DnD2024 || choices.AcolytePrayer != "" || choices.Legacy != nil || len(choices.GoldRolls) != 0 {
+	if profile.Edition != ruleset.DnD2024 || choices.AcolytePrayer != "" || choices.Legacy != nil || len(choices.LegacyPicks) != 0 || len(choices.GoldRolls) != 0 {
 		return StarterEquipmentPreview{}, fmt.Errorf("invalid equipment profile or choice")
 	}
 	pick := d.Selection.Choices[d.Selection.BackgroundID]["equipment"]

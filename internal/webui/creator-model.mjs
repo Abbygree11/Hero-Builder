@@ -9,7 +9,7 @@ export const blankCreator=()=>({
   edition:"",name:"",species:"",variant:"",background:"",originChoices:{},asi:{},
   classID:"",subclassID:"",method:"",scores:Object.fromEntries(STATS.map(k=>[k,""])),skills:[],languages:[],
   style:"",mastery:[],cantrips:[],book:[],prepared:[],initiateAbility:"",initiateCantrips:[],initiateSpell:"",
-  equipment:"",goldFaces:"",gearChoice:"",personal:{biography:"",appearance:"",notes:""}
+  equipment:"",goldFaces:"",gearChoice:"",legacyPicks:{},legacyPrayer:"",personal:{biography:"",appearance:"",notes:""}
 });
 export const selectedOrigins=(catalog,d)=>[d.species,d.variant,d.background].filter(Boolean).map(id=>catalog?.origins.find(o=>o.id===id)).filter(Boolean);
 export const selectedClass=(catalog,d)=>catalog?.classes.find(c=>c.id===d.classID);
@@ -150,6 +150,14 @@ export function creatorPayload(c,d,id){
     const faces=d.goldFaces.trim().split(/[ ,]+/);
     const count=klass.goldDice??(d.classID==="fighter"?5:4);
     if(faces.length===count&&faces.every(x=>/^[1-4]$/.test(x)))choices.equipment={classPackage:"gold",goldRolls:faces.map(Number)};
+  }else if(d.edition==="2014"&&d.equipment==="standard"&&klass.legacyPackage){
+    const picks={};
+    for(const group of list(klass.legacyPackage.groups)){
+      const value=d.legacyPicks[group.id];if(!value)continue;
+      if(!list(group.options).some(o=>o.id===value&&(!o.requirement||o.requirement==="dwarf"&&d.species==="dwarf"||o.requirement==="life-domain"&&d.subclassID==="life-domain")))continue;
+      picks[group.id]=value;
+    }
+    choices.equipment={classPackage:"standard",acolytePrayer:d.legacyPrayer,legacyPicks:picks};
   }else if(d.edition==="2024"){
     const pkg=list(klass.equipmentPackages).find(p=>p.id===d.equipment);
     if(pkg){if(d.gearChoice&&!list(pkg.options).some(o=>o.id===d.gearChoice))throw invalid();choices.equipment={classPackage:pkg.id,...(d.gearChoice?{gearChoice:d.gearChoice}:{})};}

@@ -316,3 +316,5 @@ HB-ITEMS: CI #308 (46850707176) and #309 (46850933603) green, including Go/race,
 HB-PACKS: 13 standard modern class packages for all 12 classes, shared server definition in creator and issued inventory, validated choice for instrument/tool/holy symbol; real weapons, ammunition, pack contents, focus and remaining gold. 2014 still gold for classes other than Fighter/Wizard; manual class tool training. CI pending.
 
 HB-PACKS: standard carrying limit from effective STR and permanent size/Powerful Build, known-overload warning and RU/EN load display. Actual coin count and optional encumbrance remain unmodeled. Intermediate pack-only CI #312 (46852481764) green; expanded batch CI pending.
+
+HB-PACKS: 2014 standard group choices for all 12 classes, actual selected items and focus, creator projection, conditional cleric options and Life Domain heavy armor proficiency, independent choices and explicit missing state; special item mechanics still manual. CI pending.

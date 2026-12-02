@@ -672,3 +672,5 @@ HB-ITEMS #122: runs #308 (46850707176) and #309 (46850933603) passed test and lo
 Modern starter package matrix covers all 12 classes and 13 standard packages, exact gold, no pending contents, invalid/missing variable choices, unique item IDs and focus ownership. Creator receives actual package list, not duplicated JS class tables. CI pending.
 
 HB-PACKS #123 pack-only CI #312 (46852481764) green. Added standard carry limit/known-overload and size/Powerful Build tests. Current head CI pending.
+
+2014 grouped class package matrix for all 12 classes: resolved items, exact gold, no pending contents, unique IDs, owned focus and rejection of unknown groups. CI pending.
