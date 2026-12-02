@@ -490,6 +490,10 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		RollHistory: wireSlice(s.RollHistory, sheetRoll),
 	}
 	out.ConditionImmunities = starterConditionProtections(s, "condition_immunity")
+	if starterCatalogConditionImmune(calc, s, "frightened") && !slices.Contains(out.ConditionImmunities, "frightened") {
+		out.ConditionImmunities = append(out.ConditionImmunities, "frightened")
+		slices.Sort(out.ConditionImmunities)
+	}
 	out.ConditionSaveAdvantages = starterConditionProtections(s, "condition_save_advantage")
 	out.ItemContainers = s.ItemContainers
 	out.CustomItemModifiers = s.CustomItemModifiers
@@ -642,6 +646,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	}
 	for i, q := range requests {
 		result := applyStarterMagicCheck(next.Profile, s, q, snap.Checks[i], snap.Numeric)
+		result = starterCatalogCheck(calc, s, q, result)
 		stat := q.Stat
 		if q.Skill != "" {
 			stat, err = check.DefaultStat(q.Skill)

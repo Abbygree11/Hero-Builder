@@ -152,6 +152,7 @@ function contributionName(s,c){
   if(c.id==="ability")return term(s,"ability",c.name,c.name);
   if(c.id==="proficiency")return t("sheet.proficiency");
   if(c.id==="origin:alert")return term(s,"feat","alert",c.name);
+  if(c.id==="class:paladin:aura-of-protection")return t("catalog.aura_of_protection");
   if(c.id?.startsWith("spell:"))return content(s,"srd-spells","v4","spell",c.id.slice(6),c.name||c.id);
   if(c.id?.startsWith("magic-item:")){
     const item=list(s.items).find(i=>i.id===c.id.slice("magic-item:".length));

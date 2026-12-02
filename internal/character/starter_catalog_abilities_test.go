@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
@@ -76,6 +77,46 @@ func TestLayOnHandsConditionOptions(t *testing.T) {
 		use.Cleanse = []string{"poisoned"}
 		if err := validateStarterLayOnHands(def, use, modern, nil); err == nil {
 			t.Fatal("inactive own condition")
+		}
+	}
+}
+
+func TestCatalogPaladinAura(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		d := completeStarterDocument(t, edition)
+		p := ProgressionPreview{Progression: progression.Result{Profile: d.Profile, Classes: []magic.ClassLevel{{ClassID: "paladin", Level: 6}}}}
+		p.Snapshot.Abilities.Scores.CHA = 16
+		s := &StarterState{}
+		q := check.Request{Kind: check.SavingThrow, Stat: check.WIS}
+		base := check.Result{Stat: check.WIS, Total: 2}
+		if got := starterCatalogCheck(p, s, q, base); got.Total != 5 || len(got.Contributions) != 1 {
+			t.Fatal("missing aura", got)
+		}
+		if got := starterCatalogCheck(p, s, check.Request{Kind: check.SkillCheck}, base); got.Total != 2 {
+			t.Fatal("aura leaked into skill", got)
+		}
+		p.Snapshot.Abilities.Scores.CHA = 8
+		if got := starterCatalogCheck(p, s, q, base); got.Total != 3 {
+			t.Fatal("minimum aura bonus", got)
+		}
+		if starterCatalogConditionImmune(p, s, "frightened") {
+			t.Fatal("early courage")
+		}
+		p.Progression.Classes[0].Level = 10
+		if !starterCatalogConditionImmune(p, s, "frightened") {
+			t.Fatal("missing courage")
+		}
+		s.Incapacitated = true
+		want := int64(3)
+		if edition == ruleset.DnD2024 {
+			want = 2
+		}
+		if got := starterCatalogCheck(p, s, q, base); got.Total != want {
+			t.Fatal("incapacitated aura edition", got)
+		}
+		s.PersonalConditions = []string{"unconscious"}
+		if got := starterCatalogCheck(p, s, q, base); got.Total != 2 || starterCatalogConditionImmune(p, s, "frightened") {
+			t.Fatal("unconscious aura", got)
 		}
 	}
 }

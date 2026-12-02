@@ -43,7 +43,11 @@ func SetStarterPersonalCondition(d Document, c StarterPersonalConditionChange) (
 		return Document{}, fmt.Errorf("invalid personal condition change")
 	}
 	if c.Enabled {
-		if starterConditionImmune(s, c.ID) {
+		v, err := ProjectStarterDocument(next)
+		if err != nil {
+			return Document{}, err
+		}
+		if starterConditionImmune(s, c.ID) || starterCatalogConditionImmune(v.Build.Preview.Starter.Preview, s, c.ID) {
 			return Document{}, fmt.Errorf("character is immune to condition")
 		}
 		s.PersonalConditions = slices.Insert(s.PersonalConditions, i, c.ID)
