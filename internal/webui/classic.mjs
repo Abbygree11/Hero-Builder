@@ -203,7 +203,12 @@ function healthPanel(s){
   const endurance=list(s.session.resources).find(x=>x.pool.definition.id.endsWith(":relentless-endurance"));
   const damageFields=[checkField("ui.critical_damage","critical"),inputField("inventory.damage_type","damageType","",{choices:[{value:"",label:t("inventory.damage_final")},...["acid","bludgeoning","cold","fire","force","lightning","necrotic","piercing","poison","psychic","radiant","slashing","thunder"].map(id=>({value:id,label:term(s,"damage",id,id)}))]}),checkField("inventory.magic_missile","magicMissile")];
   const rogueLevel=Number(list(s.classes).find(x=>x.id==="rogue")?.level||0),monkLevel=Number(list(s.classes).find(x=>x.id==="monk")?.level||0);
-  const canDodge=rogueLevel>=5&&!s.cannotAct&&!list(s.personalConditions).includes("blinded")&&(s.turn.mode==="untracked"||s.turn.reactionAvailable);
+  const canReact=!s.cannotAct&&(s.turn.mode==="untracked"||s.turn.reactionAvailable);
+  const canDodge=rogueLevel>=5&&canReact&&!list(s.personalConditions).includes("blinded");
+  if(monkLevel>=3&&canReact){
+    const modern=s.profile.editionId==="2024";
+    damageFields.push(inputField("catalog.monk_defense","monkDefense","",{choices:[{value:"",label:t("app.none")},{value:"deflect",label:t(modern?monkLevel>=13?"catalog.deflect_energy":"catalog.deflect_attacks":"catalog.deflect_missiles")},...(monkLevel>=4?[{value:"slow-fall",label:t("catalog.ability.monk-slow-fall")}]:[])]}),node("small",t(modern?"catalog.deflect_hint_2024":"catalog.deflect_hint_2014"),"muted"),inputField("catalog.deflect_face","monkDefenseFaces"));
+  }
   if(canDodge)damageFields.push(checkField("catalog.uncanny_dodge","uncannyDodge"),node("small",t("catalog.uncanny_dodge_hint"),"muted"));
   damageFields.push(inputField("catalog.dex_save_half","dexSaveHalf","",{choices:[{value:"",label:t("app.none")},{value:"success",label:t("inventory.action_outcome_success")},{value:"failure",label:t("inventory.action_outcome_failure")}]}));
   if(rogueLevel>=7||monkLevel>=7)damageFields.push(node("small",t("catalog.evasion_hint"),"muted"));
@@ -223,6 +228,8 @@ function healthPanel(s){
       return {
         critical:checked(f,"critical"),
         ...(canDodge&&checked(f,"uncannyDodge")?{uncannyDodge:true}:{}),
+        ...(formValue(f,"monkDefense")?{monkDefense:formValue(f,"monkDefense")}:{}),
+        ...(formValue(f,"monkDefenseFaces")?{monkDefenseFaces:parseFaces(String(formValue(f,"monkDefenseFaces")),10)}:{}),
         ...(formValue(f,"dexSaveHalf")?{dexSaveHalf:formValue(f,"dexSaveHalf")}:{}),
         ...(formValue(f,"damageType")?{damageType:formValue(f,"damageType")}:{}),
         ...(checked(f,"magicMissile")?{magicMissile:true}:{}),

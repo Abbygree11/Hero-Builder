@@ -230,6 +230,10 @@ func validateStarterActionRollHistory(f *StarterFreeRoll) error {
 		if f.Request.D20 || f.ActionOutcome != "success" && f.ActionOutcome != "failure" && f.ActionOutcome != "unresolved" {
 			return fmt.Errorf("invalid action save evidence")
 		}
+	case "defense":
+		if f.Request.D20 || f.ActionOutcome != "" || len(f.Request.Terms) != 1 || f.Request.Terms[0].ID != "feature-reduction" || f.Request.Terms[0].Dice != nil && (f.Request.Terms[0].Dice.Count != 1 || f.Request.Terms[0].Dice.Sides != 10) {
+			return fmt.Errorf("invalid defensive reduction evidence")
+		}
 	case "feature_die":
 		if f.Request.D20 || f.ActionOutcome != "" || len(f.Request.Terms) != 1 || f.Request.Terms[0].ID != "feature-die" || f.Request.Terms[0].Dice == nil || f.Request.Terms[0].Dice.Count != 1 || !validStarterActionDie(f.Request.Terms[0].Dice.Sides) || f.Request.Terms[0].Flat != 0 {
 			return fmt.Errorf("invalid feature die evidence")

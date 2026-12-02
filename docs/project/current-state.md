@@ -396,3 +396,5 @@ PR #142: промежуточный CI #381 (46925369251) зеленый; пос
 HB-FEATURES PR #142: возвращена граница личного листа: КД цели необязательна, подтверждение результата в журнале, обычное оружие в untracked, личная защита Evasion/Uncanny Dodge и контекст спасброска. CI #382 зеленый на 10c1dc6, итоговый head требует проверки. Следующий пакет: перебросы спасбросков и классовые ресурсы, черты.
 
 HB-FEATURES: пакет защитных реакций/перебросов/ресурсов/подклассов. Indomitable и monk save reroll используют общий журнал и канонические ресурсы. Итоговый CI ожидается.
+
+HB-FEATURES: monk Deflect Missiles/Attacks/Energy and Slow Fall integrated with personal damage and reaction. Redirect and mixed incoming damage still manual. CI pending.

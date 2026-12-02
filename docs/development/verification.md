@@ -766,3 +766,5 @@ CI #381 (46925369251) на 3114937 полностью пройден (Go, race, 
 CI #382 (46927057981) на 10c1dc6 полностью зеленый. Последующие Cunning Strike и optional AC + подтверждение требуют итогового CI. Новые тесты: режимы tracked/untracked, подтверждение попадания/промаха с теми же кубиками, без второго расхода действия, запрет повтора, сохранение, Evasion/Uncanny Dodge и реакция. Ручная приемка не проводилась.
 
 HB-FEATURES PR #142: Indomitable и monk save reroll, canonical pool, evidence replay, UI/API. CI ожидается; предыдущий run #384 на 5840a5e остановился на gofmt; последующий 3cd73e6 не подтвержден CI. Не сливать до зеленого head.
+
+HB-FEATURES: monk Deflect/Slow Fall, reaction and incoming damage pipeline, manual/digital reduction journal, tests for levels, edition/type and reaction exhaustion. CI pending.

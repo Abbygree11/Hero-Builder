@@ -15,6 +15,9 @@ func starterClassDamageReduction(profile ruleset.Ref, s *StarterState, p Progres
 	if input.Amount < 0 || input.UseUncannyDodge && input.DexSaveHalf != "" || input.MagicMissile && (input.UseUncannyDodge || input.DexSaveHalf != "") {
 		return StarterDamage{}, action.State{}, fmt.Errorf("invalid incoming damage context")
 	}
+	if input.MonkDefense != "" && (input.UseUncannyDodge || input.DexSaveHalf != "" || input.MagicMissile) || input.MonkDefense == "" && input.MonkDefenseFaces != nil {
+		return StarterDamage{}, action.State{}, fmt.Errorf("incompatible monk defense context")
+	}
 	levels := starterClassLevels(p)
 	if input.UseUncannyDodge {
 		if levels["rogue"] < 5 || !starterCanAct(s) || starterHasCondition(s, "blinded") || input.Amount == 0 {

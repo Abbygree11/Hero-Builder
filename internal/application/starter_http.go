@@ -719,7 +719,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		session.Condition = &character.StarterPersonalConditionChange{ID: p.str("id"), Enabled: p.boolean("enabled")}
 	case "damage":
-		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance", "damageType", "magicMissile", "concentrationFaces", "concentrationAdvantage", "concentrationDisadvantage", "uncannyDodge", "dexSaveHalf")
+		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance", "damageType", "magicMissile", "concentrationFaces", "concentrationAdvantage", "concentrationDisadvantage", "uncannyDodge", "dexSaveHalf", "monkDefense", "monkDefenseFaces")
 		p.confirm()
 		input := &character.StarterDamage{Amount: p.decimal("amount"), Critical: p.boolean("critical")}
 		if p.has("useRelentlessEndurance") {
@@ -730,6 +730,15 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		if p.has("uncannyDodge") {
 			input.UseUncannyDodge = p.boolean("uncannyDodge")
+		}
+		if p.has("monkDefense") {
+			input.MonkDefense = p.str("monkDefense")
+		}
+		if p.has("monkDefenseFaces") {
+			input.MonkDefenseFaces = p.faces("monkDefenseFaces")
+			if len(input.MonkDefenseFaces) != 1 {
+				p.err = ErrInvalid
+			}
 		}
 		if p.has("dexSaveHalf") {
 			input.DexSaveHalf = p.str("dexSaveHalf")
