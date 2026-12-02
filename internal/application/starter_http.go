@@ -334,6 +334,10 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		enabled := p.boolean("enabled")
 		session.Incapacitated = &enabled
+	case "set_personal_condition":
+		p = previewPayload(c.Payload, "confirmed", "id", "enabled")
+		p.confirm()
+		session.Condition = &character.StarterPersonalConditionChange{ID: p.str("id"), Enabled: p.boolean("enabled")}
 	case "damage":
 		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance", "damageType", "magicMissile", "concentrationFaces", "concentrationAdvantage", "concentrationDisadvantage")
 		p.confirm()

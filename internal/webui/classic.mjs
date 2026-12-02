@@ -211,6 +211,19 @@ function healthPanel(s){
     button("sheet.temporary_hp",()=>askAmount("sheet.temporary_hp","temporary_hp","amount",h.temporary,[checkField("ui.replace_temporary","replace")],f=>({replace:checked(f,"replace")})),blocked())
   );
   const status=panel("sheet.conditions",row(node("span",term(s,"condition",c.status,c.status),"tag"),node("span",t("ui.exhaustion",{value:number(c.exhaustion)}))));
+  const personalConditions=list(s.personalConditions);
+  for(const id of personalConditions)status.append(node("span",t("condition."+id),"tag"));
+  if(c.status!=="terminal"){
+    const choices=["grappled","poisoned","restrained"].map(id=>({
+      value:id,label:t(personalConditions.includes(id)?"ui.remove_condition":"ui.add_condition",{name:t("condition."+id)})
+    }));
+    status.append(button("ui.personal_conditions",()=>openDialog("ui.personal_conditions",[
+      inputField("ui.personal_conditions","id",choices[0].value,{choices})
+    ],f=>{
+      const id=formValue(f,"id");
+      return confirmed("set_personal_condition",{id,enabled:!personalConditions.includes(id)});
+    }),blocked()));
+  }
   if(c.status==="active"||s.incapacitated){
     const key=s.incapacitated?"ui.clear_incapacitated":"ui.set_incapacitated";
     status.append(row(node("span",s.incapacitated?t("ui.incapacitated"):""),
@@ -223,7 +236,8 @@ function healthPanel(s){
     const name=content(s,"srd-spells","v4","spell",effect.spellId,effect.spellId);
     const details=[
       effect.concentration?t("ui.spell_concentration"):"",
-      effect.seconds?t("ui.effect_seconds",{seconds:number(effect.seconds)}):""
+      effect.seconds?t("ui.effect_seconds",{seconds:number(effect.seconds)}):"",
+      effect.untilDispelled?t("ui.until_dispelled"):""
     ].filter(Boolean);
     const end=button("ui.end_spell_effect",()=>openDialog("ui.end_spell_effect",[node("p",name)],()=>confirmed("end_spell_effect",{effectId:effect.id})),blocked());
     status.append(row(append(node("div"),node("strong",name),node("p",details.join(" · "),"muted")),end));
@@ -358,6 +372,11 @@ function spellPanel(s){
         box.append(node("p",info.join(" · "),"muted"));
         for(const o of modes){
           const label=o.poolId?t("ui.cast_level",{level:number(o.level)})+" · "+number(o.remaining):t("ui.no_slot");
+          const duration=o.durationOverride;
+          if(duration){
+            const text=duration.untilDispelled?t("ui.until_dispelled"):t("ui.duration_seconds",{seconds:number(duration.seconds)});
+            box.append(node("p",[label,text,duration.concentration?t("ui.spell_concentration"):""].filter(Boolean).join(" · "),"muted"));
+          }
           const effects=list(o.effects).map(e=>(e.count?e.count+"d"+e.sides:"")+(e.flat?(e.flat>0?"+":"")+e.flat:"")+(e.type?" "+term(s,"damage",e.type,e.type):"")).filter(Boolean).join(" · ");
           box.append(row(node("span",label+" "+effects),button("spell.cast",()=>openDialog("spell.cast",[node("p",name+" · "+label),node("p",t("ui.spell_cast_effects")),checkField("ui.confirm_external","confirmed"),checkField("ui.reaction_confirmed","reaction"),...(spell.selectSelf?[checkField("ui.spell_self","self")]:[])],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("cast",{accessId:mode.accessId,poolId:o.poolId,reactionConfirmed:checked(f,"reaction"),...(spell.selectSelf?{self:checked(f,"self")}:{})});}),blocked()||s.armorConsequences?.spellcastingBlocked||spell.timing==="other"&&s.turn.mode==="tracked"||Boolean(o.poolId)&&BigInt(o.remaining)<=0n)));
         }

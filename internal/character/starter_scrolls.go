@@ -155,7 +155,7 @@ func scrollCheck(d Document, v StarterDocumentView, stat check.Stat) (check.Resu
 	for i, q := range requests {
 		if q.Kind == check.AbilityCheck && q.Stat == stat {
 			r := applyStarterMagicCheck(d.Profile, d.Starter, q, p.Snapshot.Checks[i])
-			return applyStarterArmorCheck(v.Armor, q, r, false, false), nil
+			return applyStarterArmorCheck(v.Armor, q, r, false, starterConditionCheckDisadvantage(d.Starter, q)), nil
 		}
 	}
 	return check.Result{}, fmt.Errorf("missing casting ability check")
@@ -271,7 +271,7 @@ func castStarterScroll(next Document, use StarterScrollUse, rng roll.RNG) (Docum
 	}
 	s.LastScroll, s.Turn = &record, turn
 	if record.Check == nil || record.Check.Result.Total >= int64(record.DC) {
-		if err := startStarterSpellEffect(next, spell, use.Self); err != nil {
+		if err := startStarterSpellEffect(next, spell, spell.Level, use.Self); err != nil {
 			return Document{}, err
 		}
 	}

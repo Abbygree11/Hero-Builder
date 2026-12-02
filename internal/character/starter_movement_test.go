@@ -1,0 +1,82 @@
+package character
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+func TestStarterMovementConditionChanges(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		t.Run(string(edition), func(t *testing.T) {
+			d := scrollWizard(t, edition)
+			must := func(next Document, err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+				d = next
+			}
+			move := func(distance int) {
+				t.Helper()
+				must(ApplyStarterManualSpend(d, StarterManualSpend{Cost: action.Move, Distance: distance, Confirmed: true}))
+			}
+			rest := func(want int) {
+				t.Helper()
+				if got := d.Starter.Turn.MovementRemaining; got != want {
+					t.Fatalf("remaining movement = %d, want %d", got, want)
+				}
+			}
+			condition := func(id string, enabled bool) {
+				t.Helper()
+				must(SetStarterPersonalCondition(d, StarterPersonalConditionChange{ID: id, Enabled: enabled}))
+			}
+			for i := 1; i <= 2; i++ {
+				id := fmt.Sprintf("acquired:%064x", i)
+				must(ApplyStarterInventory(d, StarterInventoryChange{Acquire: &StarterItemAcquisition{CatalogID: starterScrollCatalogID, ItemID: "longstrider", Quantity: 1}}, id))
+			}
+			cast := func(index int) {
+				t.Helper()
+				id := fmt.Sprintf("acquired:%064x", index)
+				must(ApplyStarterInventory(d, StarterInventoryChange{CastScroll: &StarterScrollUse{InstanceID: id, ClassID: "wizard", Self: true}}, ""))
+			}
+			must(ApplyStarterTracking(d, action.Tracked))
+			must(StartStarterTurn(d, 1, d.ID, 30))
+			move(20)
+			cast(1)
+			rest(20)
+			move(15)
+			condition("grappled", true)
+			condition("restrained", true)
+			rest(0)
+			condition("grappled", false)
+			rest(0)
+			condition("restrained", false)
+			rest(5)
+			must(AdvanceStarterTime(d, d.Starter.Lifecycle.Sequence+1, 3600))
+			rest(0)
+			must(StartStarterTurn(d, 2, d.ID, 30))
+			cast(2)
+			rest(40)
+			must(EndStarterSpellEffect(d, "spell:self:longstrider"))
+			rest(30)
+			condition("poisoned", true)
+			condition("restrained", true)
+			must(ApplyStarterCheckRoll(d, StarterCheckRoll{Kind: check.SavingThrow, ID: "dex", Faces: &roll.Faces{D20: []int{15, 3}}}, nil))
+			must(ApplyStarterCheckRoll(d, StarterCheckRoll{Kind: check.AbilityCheck, ID: "int", Faces: &roll.Faces{D20: []int{15, 4}}}, nil))
+			for _, entry := range d.Starter.RollHistory {
+				if !entry.Free.Result.Disadvantage || entry.Free.Result.Natural > 4 {
+					t.Fatal("condition disadvantage not applied to roll", entry)
+				}
+			}
+			must(ApplyStarterCheckRoll(d, StarterCheckRoll{Kind: check.SavingThrow, ID: "con", Faces: &roll.Faces{D20: []int{15}}}, nil))
+			if d.Starter.RollHistory[2].Free.Result.Disadvantage {
+				t.Fatal("condition disadvantaged unrelated save")
+			}
+		})
+	}
+}

@@ -89,7 +89,9 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		if initiative {
 			result = starterInitiativeResult(v.Build.Preview.Starter.Preview, result)
 		}
-		result = applyStarterArmorCheck(v.Armor, request, result, c.Advantage, c.Disadvantage || initiative && d.Starter.Incapacitated && d.Profile.Edition == ruleset.DnD2024)
+		disadvantage := c.Disadvantage || starterConditionCheckDisadvantage(d.Starter, request) ||
+			initiative && d.Starter.Incapacitated && d.Profile.Edition == ruleset.DnD2024
+		result = applyStarterArmorCheck(v.Armor, request, result, c.Advantage, disadvantage)
 		q, err := roll.FromCheck(result, terms)
 		if err != nil {
 			return Document{}, err
