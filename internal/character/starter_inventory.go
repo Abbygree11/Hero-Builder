@@ -138,7 +138,7 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 	}
 	switch {
 	case change.Custom != nil:
-		if err := applyStarterCustomItem(s, *change.Custom, acquisitionID); err != nil {
+		if err := applyStarterCustomItem(next.Profile, s, *change.Custom, acquisitionID); err != nil {
 			return Document{}, err
 		}
 	case change.Acquire != nil:
@@ -247,16 +247,23 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 		}
 		removeActiveStarterMagic(s, *change.DeactivateMagic)
 	}
-	// Equipment may change derived maximum HP, but never heals on activation.
-	preview, err := PreviewBuilderDraft(*next.Draft)
-	if err != nil {
+	if err := clampStarterItemHealth(next); err != nil {
 		return Document{}, err
 	}
-	if err := applyStarterRuntimeItemEffects(&preview.Starter, starterItemSources(next.Profile, s)); err != nil {
-		return Document{}, err
-	}
-	s.CurrentHP = min(s.CurrentHP, preview.Starter.Session.HP.Maximum)
 	return validatedStarterCandidate(next)
+}
+
+// Equipment may change derived maximum HP, but never heals on activation.
+func clampStarterItemHealth(d Document) error {
+	preview, err := PreviewBuilderDraft(*d.Draft)
+	if err != nil {
+		return err
+	}
+	if err := applyStarterRuntimeItemEffects(&preview.Starter, starterItemSources(d.Profile, d.Starter)); err != nil {
+		return err
+	}
+	d.Starter.CurrentHP = min(d.Starter.CurrentHP, preview.Starter.Session.HP.Maximum)
+	return nil
 }
 
 const starterAttunementLimit = 3

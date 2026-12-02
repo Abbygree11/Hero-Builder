@@ -29,11 +29,13 @@ var starterItemEffectDefinitions = map[string]starterItemEffectDefinition{
 func starterItemSources(p ruleset.Ref, s *StarterState) []effect.Source {
 	var sources []effect.Source
 	for _, item := range s.Items {
-		if !slices.Contains(s.ActiveMagicItemIDs, item.ID) || item.Details.RequiresAttunement && !slices.Contains(s.AttunedItemIDs, item.ID) {
+		if item.Origin == nil {
+			if starterCustomItemActive(s, item) {
+				sources = append(sources, starterCustomItemSource(s, item, s.CustomItemModifiers[item.ID], false))
+			}
 			continue
 		}
-		if item.Origin == nil {
-			sources = append(sources, starterCustomItemSource(item, s.CustomItemModifiers[item.ID]))
+		if !slices.Contains(s.ActiveMagicItemIDs, item.ID) || item.Details.RequiresAttunement && !slices.Contains(s.AttunedItemIDs, item.ID) {
 			continue
 		}
 		def, ok := starterItemEffectDefinitions[starterPassiveMagicID(p, item)]

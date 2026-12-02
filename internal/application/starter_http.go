@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/Abbygree11/Hero-Builder/internal/character"
+	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
@@ -167,6 +168,23 @@ func previewCustomItem(p *previewFields) character.StarterCustomItemChange {
 			p.err = ErrInvalid
 		}
 	}
+	if p.has("kind") {
+		c.Kind = inventory.Kind(p.str("kind"))
+	}
+	if p.has("weaponBase") {
+		c.WeaponBase = p.str("weaponBase")
+	}
+	if p.has("armorCategory") {
+		c.ArmorCategory = inventory.ArmorCategory(p.str("armorCategory"))
+	}
+	if p.has("armorBase") {
+		value := p.integer("armorBase")
+		c.ArmorBase = &value
+	}
+	if p.has("shieldAC") {
+		value := p.integer("shieldAC")
+		c.ShieldAC = &value
+	}
 	raw := p.f["modifiers"]
 	var rows []json.RawMessage
 	if len(raw) == 0 || raw[0] != '[' || json.Unmarshal(raw, &rows) != nil || len(rows) > 16 {
@@ -174,8 +192,11 @@ func previewCustomItem(p *previewFields) character.StarterCustomItemChange {
 		return c
 	}
 	for _, row := range rows {
-		f := previewPayload(row, "target", "amount", "perLevel", "component")
+		f := previewPayload(row, "target", "amount", "perLevel", "component", "condition")
 		modifier := character.StarterItemModifier{Target: f.str("target")}
+		if f.has("condition") {
+			modifier.Condition = f.str("condition")
+		}
 		if !f.has("component") || f.has("amount") {
 			modifier.Amount = f.integer("amount")
 		}
@@ -483,7 +504,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		inv.Change.Acquire = &character.StarterItemAcquisition{CatalogID: p.str("catalogId"), ItemID: p.str("itemId"), Quantity: p.decimal("quantity"), TotalCP: p.decimal("totalCp")}
 	case "save_custom_item":
-		p = previewPayload(c.Payload, "confirmed", "instanceId", "name", "description", "requiresAttunement", "modifiers")
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "name", "description", "requiresAttunement", "modifiers", "kind", "armorCategory", "armorBase", "shieldAC", "weaponBase")
 		p.confirm()
 		item := previewCustomItem(p)
 		inv.Change.Custom = &item

@@ -6,9 +6,11 @@ import (
 	"slices"
 
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/weapon"
@@ -48,8 +50,14 @@ func matchStarterItem(item inventory.Instance, t inventory.Template) bool {
 }
 
 func ownedStarterWeapon(p ruleset.Ref, item inventory.Instance) (weapon.Definition, error) {
-	if item.Origin == nil || item.Quantity != 1 {
-		return weapon.Definition{}, fmt.Errorf("held starter weapon must be an individual catalog item")
+	if item.Quantity != 1 {
+		return weapon.Definition{}, fmt.Errorf("held starter weapon must be an individual item")
+	}
+	if item.Origin == nil {
+		if item.Details.Kind != inventory.Weapon || validateStarterCustomItemDetails(p, item.Details) != nil {
+			return weapon.Definition{}, fmt.Errorf("invalid custom weapon")
+		}
+		return weapon.Lookup(p, weapon.StarterCatalogID, weapon.StarterVersion, starterCustomWeaponBase(item.Details))
 	}
 	t, err := StarterWeaponTemplate(p, item.Origin.ID)
 	if err != nil || !matchStarterItem(item, t) {
@@ -194,6 +202,20 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 	}
 	q := WeaponAttackRequest{WeaponID: w.ID, Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
 		OtherWeapon: c.OtherItemID != "", Shield: c.Equipment.ShieldID != "", CloseEnemy: c.CloseEnemy, Advantage: c.Advantage, Disadvantage: dis}
+	if local, ok := s.weaponProperties[c.ItemID]; ok {
+		numeric, err := effect.ResolveNumeric(p.Snapshot.Level, []effect.Source{local.source}, nil)
+		if err != nil {
+			return ownedWeaponPlan{}, err
+		}
+		p.Snapshot.Numeric.Contributions = append(p.Snapshot.Numeric.Contributions, numeric.Contributions...)
+		if len(local.damage) != 0 {
+			resolved, err := local.damage.Resolve(&p.Snapshot.Abilities.Scores, ability.Standard)
+			if err != nil {
+				return ownedWeaponPlan{}, err
+			}
+			p.Snapshot.itemDamage.Weapon = append(p.Snapshot.itemDamage.Weapon, resolved...)
+		}
+	}
 	preview, err := previewWeaponAttack(p, q)
 	if err != nil {
 		return ownedWeaponPlan{}, err

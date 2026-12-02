@@ -24,8 +24,11 @@ type SheetContainer struct {
 }
 
 func starterContainerRule(p ruleset.Ref, i inventory.Instance) (int64, bool) {
-	if i.Origin == nil || i.Quantity != 1 || i.Details.Kind != inventory.Container {
+	if i.Quantity != 1 || i.Details.Kind != inventory.Container {
 		return 0, false
+	}
+	if i.Origin == nil {
+		return 0, true // custom container capacity is not inferred
 	}
 	switch i.Origin.ID {
 	case "backpack", "sack":

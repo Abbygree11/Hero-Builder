@@ -291,6 +291,10 @@ function statsPanel(s){
   }
   return p;
 }
+function ownedWeaponName(s,w){
+  const item=list(s.items).find(i=>i.id===w.itemId);
+  return item?itemName(s,item):content(s,w.catalogId,w.catalogVersion,"weapon",w.weaponId,w.name);
+}
 function weaponDialog(s,w){
   const ammo=list(s.items).filter(i=>i.origin?.id===w.ammunitionId);
   const properties=list(w.properties), has=x=>properties.includes(x);
@@ -307,7 +311,7 @@ function weaponDialog(s,w){
   if(has("finesse"))fields.push(inputField("ui.attack_ability","stat","",{choices:[{value:"",label:t("ui.default_ability")},{value:"str",label:term(s,"ability","str")},{value:"dex",label:term(s,"ability","dex")}]}));
   if(has("light")){
     const other=list(s.weapons).filter(i=>i.itemId!==w.itemId&&list(i.properties).includes("light"));
-    fields.push(inputField("ui.other_weapon","otherItemId","",{choices:[{value:"",label:t("app.none")},...other.map(i=>({value:i.itemId,label:content(s,i.catalogId,i.catalogVersion,"weapon",i.weaponId,i.name)}))]}),checkField("ui.light_extra","lightExtra"));
+    fields.push(inputField("ui.other_weapon","otherItemId","",{choices:[{value:"",label:t("app.none")},...other.map(i=>({value:i.itemId,label:ownedWeaponName(s,i)}))]}),checkField("ui.light_extra","lightExtra"));
     if(w.mastery==="nick")fields.push(checkField("ui.use_nick","useNick"));
   }
   if(w.mastery)fields.push(checkField("ui.use_mastery","useMastery"));
@@ -340,7 +344,7 @@ function weaponDialog(s,w){
 function actionPanel(s){
   const p=panel("sheet.attacks",button("roll.free",freeRoll,blocked()));
   for(const w of list(s.weapons)){
-    p.append(row(node("span",content(s,w.catalogId,w.catalogVersion,"weapon",w.weaponId,w.name)+" · "+w.baseDice.count+"d"+w.baseDice.sides),button("ui.preview_attack",()=>weaponDialog(s,w),blocked())));
+    p.append(row(node("span",ownedWeaponName(s,w)+" · "+w.baseDice.count+"d"+w.baseDice.sides),button("ui.preview_attack",()=>weaponDialog(s,w),blocked())));
   }
   if(!list(s.weapons).length)p.append(node("p",t("ui.no_weapons"),"muted"));
   for(const f of list(s.features))if(f.id==="second-wind")p.append(row(node("span",feature(s,f.id)),button("ui.feature_second_wind",()=>openDialog("ui.feature_second_wind",[numField("ui.face","face","1")],x=>confirmed("second_wind",{face:small(x,"face",1,10)})),blocked())));
@@ -703,7 +707,7 @@ function restPanel(s){
 function historyPanel(s){
   const p=panel("nav.history");
   for(const e of [...list(s.rollHistory)].reverse()){
-    const label=e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?weaponName(s,e.weaponId):t("roll."+e.kind);
+    const label=e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?(e.weaponName||weaponName(s,e.weaponId)):t("roll."+e.kind);
     const desc=[list(e.d20).join(", "),e.concentrationDc?t("roll.concentration_dc",{dc:number(e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
     const damage=e.damage?.byType?Object.entries(e.damage.byType).map(([type,value])=>number(value)+" "+term(s,"damage",type,type)).join(" · "):
       e.damage?number(e.damage.total)+" "+term(s,"damage",e.damage.type,e.damage.type):"";
@@ -739,6 +743,9 @@ function customTargetLabel(s,id){
   if(customAbilityTargets.includes(id))return term(s,"ability",id);
   return t(id==="armor_class"?"sheet.armor_class":"inventory.custom_"+id);
 }
+const customItemKinds=["accessory","weapon","armor","shield","tool","consumable","container","other"];
+const customItemConditions=["","unarmored","armored","shield","no_shield"];
+function customConditionLabel(id){return t("inventory.custom_condition_"+(id||"always"));}
 function customItemDialog(s,item){
   const key=item?"inventory.custom_edit":"inventory.custom_create";
   const choices=[...customAbilityTargets,...customNumericTargets].map(value=>({value,label:customTargetLabel(s,value)}));
@@ -749,6 +756,7 @@ function customItemDialog(s,item){
     if(rows.children.length>=16)return;
     const id=String(next++);
     const target=inputField("inventory.custom_effect","target"+id,modifier.target,{choices});
+    const condition=inputField("inventory.custom_condition","condition"+id,modifier.condition||"",{choices:customItemConditions.map(value=>({value,label:customConditionLabel(value)}))});
     const c=modifier.component;
     const type=inputField("inventory.property_damage_type","damageType"+id,c?.type||(customDamageTargets.includes(modifier.target)?"":"fire"),{choices:[
       {value:"",label:t("inventory.base_damage_type")},...damageTypes.map(value=>({value,label:term(s,"damage",value,value)}))
@@ -770,7 +778,7 @@ function customItemDialog(s,item){
     type.addEventListener("change",sync);
     sync();
     const remove=button("inventory.custom_remove",()=>{entry.remove();add.disabled=false;});
-    const entry=append(node("div","","stack"),target,numField("inventory.custom_amount","amount"+id,String(c?.flat??modifier.amount??0)),type,count,sides,stat,remove);
+    const entry=append(node("div","","stack"),target,numField("inventory.custom_amount","amount"+id,String(c?.flat??modifier.amount??0)),condition,type,count,sides,stat,remove);
     entry.dataset.modifierIndex=id;
     if(modifier.perLevel){
       entry.dataset.legacyTarget=modifier.target;
@@ -781,24 +789,51 @@ function customItemDialog(s,item){
     add.disabled=rows.children.length>=16;
   }
   for(const modifier of list(s.customItemModifiers?.[item?.id]))addRow(modifier);
+  const kind=inputField("inventory.custom_kind","kind",item?.details.kind||"accessory",{choices:customItemKinds.map(value=>({value,label:t("inventory.custom_kind_"+value)}))});
+  const weaponBases=list(s.acquisitions).filter(a=>a.catalogId==="srd-weapons");
+  const existingBase=list(item?.details.tags).find(tag=>tag.startsWith("custom-weapon-base:"))?.slice("custom-weapon-base:".length);
+  const weaponBase=inputField("inventory.custom_weapon_base","weaponBase",existingBase||weaponBases[0]?.id||"",{choices:weaponBases.map(a=>({value:a.id,label:content(s,a.catalogId,a.catalogVersion,"weapon",a.id,a.name)}))});
+  const weaponHint=node("p",t("inventory.custom_weapon_scope"),"muted");
+  const category=inputField("inventory.custom_armor_category","armorCategory",item?.details.armor?.category||"light",{choices:["light","medium","heavy"].map(value=>({value,label:t("inventory.custom_armor_"+value)}))});
+  const base=numField("inventory.custom_armor_base","armorBase",String(item?.details.armor?.formula?.base??12));
+  const shield=numField("inventory.custom_shield_bonus","shieldAC",String(item?.details.shieldAc??2));
+  const syncKind=()=>{
+    const value=kind.querySelector("select").value;
+    weaponHint.hidden=value!=="weapon";
+    for(const field of [category,base,shield,weaponBase]){
+      field.hidden=value!==(field===weaponBase?"weapon":field===shield?"shield":"armor");
+      field.querySelector("input,select").disabled=field.hidden;
+    }
+  };
+  if(item)kind.querySelector("select").disabled=true;
+  kind.addEventListener("change",syncKind);
+  syncKind();
   openDialog(key,[
     inputField("inventory.custom_name","name",item?.details.name||""),
+    kind,weaponBase,weaponHint,category,base,shield,
     inputField("inventory.custom_description","description",item?.details.description||""),
     checkField("inventory.custom_attunement","requiresAttunement",Boolean(item?.details.requiresAttunement)),
     rows,add
-  ],f=>confirmed("save_custom_item",{
+  ],f=>{
+    const selectedKind=item?.details.kind||formValue(f,"kind");
+    return confirmed("save_custom_item",{
     ...(item?{instanceId:item.id}:{}),
+    kind:selectedKind,
+    ...(selectedKind==="weapon"?{weaponBase:formValue(f,"weaponBase")}:{}),    ...(selectedKind==="armor"?{armorCategory:formValue(f,"armorCategory"),armorBase:small(f,"armorBase",0,30)}:{}),
+    ...(selectedKind==="shield"?{shieldAC:small(f,"shieldAC",0,20)}:{}),
     name:String(formValue(f,"name")).trim(),
     description:String(formValue(f,"description")),
     requiresAttunement:checked(f,"requiresAttunement"),
     modifiers:[...rows.children].map(entry=>{
       const i=entry.dataset.modifierIndex,target=formValue(f,"target"+i),amount=small(f,"amount"+i,-20,20);
+      const condition=formValue(f,"condition"+i);
       const type=customDamageTargets.includes(target)?formValue(f,"damageType"+i):"";
-      if(!type)return {target,amount,...(target===entry.dataset.legacyTarget?{perLevel:Number(entry.dataset.legacyPerLevel)}:{})};
+      if(!type)return {target,amount,...(condition?{condition}:{}),...(target===entry.dataset.legacyTarget?{perLevel:Number(entry.dataset.legacyPerLevel)}:{})};
       const count=small(f,"damageCount"+i,0,10),stat=formValue(f,"damageStat"+i);
-      return {target,component:{type,flat:amount,...(count?{dice:{count,sides:small(f,"damageSides"+i,4,100)}}:{}),...(stat?{ability:{stat,coefficient:1}}:{})}};
+      return {target,...(condition?{condition}:{}),component:{type,flat:amount,...(count?{dice:{count,sides:small(f,"damageSides"+i,4,100)}}:{}),...(stat?{ability:{stat,coefficient:1}}:{})}};
     })
-  }));
+  });
+  });
 }
 function inventoryPanel(s){
   const disabled=blocked()||!canBookkeep(s);
@@ -832,7 +867,7 @@ function inventoryPanel(s){
     itemRow.dataset.instanceId=item.id;
     if(Object.hasOwn(s.customItemModifiers||{},item.id)){
       const modifiers=list(s.customItemModifiers[item.id]);
-      const summary=modifiers.map(m=>customTargetLabel(s,m.target)+" "+(m.component?damagePropertyText(s,m.component):sign(m.amount)+(m.perLevel?" "+sign(m.perLevel)+" × "+t("ui.level_unit"):"")));
+      const summary=modifiers.map(m=>customTargetLabel(s,m.target)+" "+(m.component?damagePropertyText(s,m.component):sign(m.amount)+(m.perLevel?" "+sign(m.perLevel)+" × "+t("ui.level_unit"):""))+(m.condition?" ("+customConditionLabel(m.condition)+")":""));
       if(summary.length)itemRow.append(node("small",summary.join(" · "),"muted"));
       itemRow.append(button("inventory.custom_edit",()=>customItemDialog(s,item),disabled));
     }

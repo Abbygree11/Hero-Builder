@@ -24,14 +24,15 @@ const (
 // SavedStarterBuild is a bounded integration checkpoint, not an enabled
 // gameplay Document. Maxima, definitions and grants are derived on restore.
 type SavedStarterBuild struct {
-	Version     int
-	Draft       BuilderDraft
-	CurrentHP   int64
-	Temporary   int64
-	Remaining   map[string]int64
-	Conditions  Conditions
-	itemSources []effect.Source // derived from active items by the document
-	itemDamage  starterItemDamage
+	Version          int
+	Draft            BuilderDraft
+	CurrentHP        int64
+	Temporary        int64
+	Remaining        map[string]int64
+	Conditions       Conditions
+	itemSources      []effect.Source // derived from active items by the document
+	itemDamage       starterItemDamage
+	weaponProperties map[string]starterWeaponProperties
 }
 
 type SavedStarterView struct {
@@ -70,14 +71,15 @@ func (runtime SavedStarterBuild) capture(d BuilderDraft, current rest.State, con
 		return SavedStarterBuild{}, err
 	}
 	saved := SavedStarterBuild{
-		Version:     SavedStarterBuildVersion,
-		Draft:       draft,
-		CurrentHP:   current.HP.Current,
-		Temporary:   current.HP.Temporary,
-		Remaining:   make(map[string]int64, len(current.HitDice)+len(current.Resources)),
-		Conditions:  conditions,
-		itemSources: runtime.itemSources,
-		itemDamage:  runtime.itemDamage,
+		Version:          SavedStarterBuildVersion,
+		Draft:            draft,
+		CurrentHP:        current.HP.Current,
+		Temporary:        current.HP.Temporary,
+		Remaining:        make(map[string]int64, len(current.HitDice)+len(current.Resources)),
+		Conditions:       conditions,
+		itemSources:      runtime.itemSources,
+		itemDamage:       runtime.itemDamage,
+		weaponProperties: runtime.weaponProperties,
 	}
 	for _, p := range current.HitDice {
 		saved.Remaining[p.Pool.Definition.ID] = p.Pool.State.Remaining

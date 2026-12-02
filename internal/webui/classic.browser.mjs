@@ -379,6 +379,17 @@ try{
       assert.equal(editedCharm.customItemModifiers[charm.id][1].component.type,"fire");
       const fireBolt=editedCharm.spells.find(spell=>spell.id==="fire-bolt");
       assert.ok(fireBolt.modes[0].options[0].effects.some(e=>e.type==="fire"&&e.count===2&&e.sides===6));
+      await click("Create custom item");await fill("name","Test shield");
+      await js("(()=>{const e=document.querySelector('[name=kind]');e.value='shield';e.dispatchEvent(new Event('change',{bubbles:true}));})()");
+      await fill("shieldAC","3");await click("Add modifier");await fill("target0","armor_class");await fill("condition0","shield");await submit();await closed();
+      const shielded=await api(id), shield=shielded.items.find(i=>i.details.name==="Test shield");
+      assert.equal(shield.details.shieldAc,3);assert.equal(shielded.customItemModifiers[shield.id][0].condition,"shield");
+      assert.equal(shielded.armorClass,editedCharm.armorClass);
+      await click("Create custom item");await fill("name","Ember dagger");
+      await js("(()=>{const e=document.querySelector('[name=kind]');e.value='weapon';e.dispatchEvent(new Event('change',{bubbles:true}));})()");
+      await fill("weaponBase","dagger");await click("Add modifier");await fill("target0","weapon_attack");await submit();await closed();
+      const armed=await api(id), dagger=armed.items.find(i=>i.details.name==="Ember dagger");
+      assert.ok(armed.weapons.some(w=>w.itemId===dagger.id&&w.weaponId==="dagger"&&w.name==="Ember dagger"));
     }
     console.log("New creator browser flow "+edition+" passed");
   }
