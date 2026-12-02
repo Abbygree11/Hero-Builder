@@ -58,3 +58,5 @@ PR #150: метамагия, Wild Shape и ряд личных классовы�
 Следующий срез: Grappler 2024 и общий контракт выбора повышения характеристики чертой; внешнее удержание остается ручным. Тесты добавлены, CI ожидается.
 
 Добавлены подтверждаемые действия монахов, берсеркеров, бардов, следопытов, колдунов и паладинов; 8 расовых действий великанов/драконорожденных, включая общий временный эффект Большой формы. Внешние условия, лимит раз за ход Stunning Strike 2024, полет и результаты цели подтверждаются игроком; собственный бонус скорости/преимущество Большой формы рассчитываются. Новые пулы Dark One’s Own Luck и Cleansing Touch с восстановлением по редакции. CI #429: Go/Race и Compose пройдены, Chromium упал на асинхронном close; ожидание события исправлено без удаления проверки. Итоговый CI ожидается.
+
+- HB-CONTENT: added edition-aware numerical damage previews for a further group of SRD spells, preserving existing slot and cantrip scaling. External outcomes remain manual; no new licensed source pack imported. CI pending.

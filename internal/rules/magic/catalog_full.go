@@ -686,6 +686,11 @@ func fullSpellCatalog(edition ruleset.EditionID, implemented []SpellDefinition) 
 				break
 			}
 		}
+		if len(out[i].Effects) == 1 && out[i].Effects[0].Kind == ManualEffect && out[i].Effects[0].RuleRef == "srd-spell-manual-effect" {
+			if effects := expandedSpellEffects(edition, def.ID); len(effects) != 0 {
+				out[i].Effects = effects
+			}
+		}
 	}
 	return out
 }
