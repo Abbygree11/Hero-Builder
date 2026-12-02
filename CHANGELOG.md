@@ -332,3 +332,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-MAGIC-ITEMS: Pearl of Power restores an actual expended slot and recharges its daily use at dawn. CI pending.
 
 - HB-MAGIC-ITEMS: service receipt/reload checks and Chromium typed damage and actual scroll use scenarios; final CI pending.
+
+- HB-EFFECTS: independent numeric property rows can share a target; each contributes separately through the common effect resolver. CI pending.

@@ -300,9 +300,15 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	e := inventory.Equipment{ArmorID: s.ArmorID, ShieldID: s.ShieldID, ShieldTrained: s.ShieldID != "" && trainedArmor(p, "shield")}
 	in := Input{Items: s.Items, Equipment: e}
 	var bonuses []armor.Bonus
+	itemBonusIndex := map[string]int{}
 	for _, row := range p.Snapshot.Numeric.Contributions {
 		if row.Target.Kind == effect.ArmorClass && strings.HasPrefix(row.SourceID, "magic-item:") {
-			bonuses = append(bonuses, armor.Bonus{ID: row.SourceID, Value: int(row.Value), Requirement: armor.AnyArmor})
+			if at, ok := itemBonusIndex[row.SourceID]; ok {
+				bonuses[at].Value += int(row.Value)
+			} else {
+				itemBonusIndex[row.SourceID] = len(bonuses)
+				bonuses = append(bonuses, armor.Bonus{ID: row.SourceID, Value: int(row.Value), Requirement: armor.AnyArmor})
+			}
 		}
 	}
 	if starterSelfSpellActive(s, "shield") {
