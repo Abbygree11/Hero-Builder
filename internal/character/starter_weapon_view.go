@@ -37,6 +37,9 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 	if revision < 1 || c.TargetID != "" || len(c.Attack.D20) != 0 || len(c.Attack.Terms) != 0 || c.Damage != nil {
 		return StarterWeaponView{}, fmt.Errorf("invalid weapon preview inputs")
 	}
+	if c.SneakAttack && starterWeaponTarget(c).UnknownAC {
+		return StarterWeaponView{}, fmt.Errorf("sneak attack requires known target AC")
+	}
 	next, err := copyInitializedStarter(d)
 	if err != nil {
 		return StarterWeaponView{}, err
@@ -51,7 +54,7 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
 		Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
 		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage || adv, Disadvantage: c.Disadvantage || dis || starterConditionAttackDisadvantage(next.Starter),
-		Eligible: c.Eligible && starterCanAct(next.Starter), LightExtra: c.LightExtra, UseNick: c.UseNick,
+		Eligible: c.Eligible && starterCanAct(next.Starter), LightExtra: c.LightExtra, UseNick: c.UseNick, SneakAttack: c.SneakAttack, SneakAttackAlly: c.SneakAttackAlly,
 	}
 	view, err := PreviewSavedOwnedWeaponAttack(next.savedStarter(), next.Starter.Turn, ctx, c.Choice)
 	if err != nil {

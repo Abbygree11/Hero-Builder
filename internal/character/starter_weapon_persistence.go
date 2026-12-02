@@ -34,6 +34,8 @@ type StarterWeaponChange struct {
 	Eligible         bool
 	LightExtra       bool
 	UseNick          bool
+	SneakAttack      bool `json:",omitempty"`
+	SneakAttackAlly  bool `json:",omitempty"`
 	Choice           WeaponResolutionChoice
 	Attack           roll.Faces
 	Damage           *WeaponDamageFaces
@@ -140,6 +142,9 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 	if !starterCanAct(next.Starter) {
 		return Document{}, action.BlockIneligible
 	}
+	if c.SneakAttack && starterWeaponTarget(c).UnknownAC {
+		return Document{}, fmt.Errorf("sneak attack requires known target AC")
+	}
 	if !validStarterTarget(next.ID, c.TargetID) {
 		return Document{}, fmt.Errorf("invalid external target identity")
 	}
@@ -154,7 +159,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
 		Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
 		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage || adv, Disadvantage: c.Disadvantage || dis || starterConditionAttackDisadvantage(s),
-		Eligible: c.Eligible, LightExtra: c.LightExtra, UseNick: c.UseNick,
+		Eligible: c.Eligible, LightExtra: c.LightExtra, UseNick: c.UseNick, SneakAttack: c.SneakAttack, SneakAttackAlly: c.SneakAttackAlly,
 	}
 	plan, err := prepareOwnedWeapon(next.savedStarter(), s.Turn, ctx, c.Choice)
 	if err != nil {
@@ -177,6 +182,10 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 		if out.Damage != nil {
 			c.Damage = &WeaponDamageFaces{Initial: out.Damage.Initial, Rerolls: out.Damage.Rerolls, Extra: out.Damage.Extra}
 		}
+	}
+	plan.turn, err = finishStarterSneakAttack(plan.turn, c.SneakAttack, out)
+	if err != nil {
+		return Document{}, err
 	}
 	customName := ""
 	for _, item := range s.Items {

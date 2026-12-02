@@ -202,6 +202,7 @@ type SheetTurn struct {
 	MainAvailable     bool        `json:"mainAvailable"`
 	SurgeAvailable    bool        `json:"surgeAvailable,omitempty"`
 	FlurryRemaining   wireInt     `json:"flurryRemaining,omitempty"`
+	SneakAttackUsed   bool        `json:"sneakAttackUsed,omitempty"`
 	BonusAvailable    bool        `json:"bonusAvailable"`
 	ReactionAvailable bool        `json:"reactionAvailable"`
 	MovementRemaining wireInt     `json:"movementRemaining"`
@@ -343,7 +344,7 @@ func sheetTurn(s action.State) SheetTurn {
 	}
 	return SheetTurn{
 		Mode: s.Mode, Phase: phase, Sequence: wireDecimal(s.Sequence),
-		MainAvailable: s.MainAvailable, SurgeAvailable: s.SurgeAvailable, FlurryRemaining: wireInt(s.FlurryRemaining), BonusAvailable: s.BonusAvailable,
+		MainAvailable: s.MainAvailable, SurgeAvailable: s.SurgeAvailable, FlurryRemaining: wireInt(s.FlurryRemaining), SneakAttackUsed: s.SneakAttackUsed, BonusAvailable: s.BonusAvailable,
 		ReactionAvailable: s.ReactionAvailable, MovementRemaining: wireInt(s.MovementRemaining),
 		AttacksPerAction: wireInt(s.AttacksPerAction), AttacksRemaining: wireInt(s.AttacksRemaining),
 	}

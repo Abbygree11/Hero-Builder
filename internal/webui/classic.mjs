@@ -342,6 +342,11 @@ function weaponDialog(s,w){
     checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),
     checkField("ui.close_enemy","closeEnemy"),
     inputField("roll.target_ac","targetAc"),checkField("ui.confirm_external","confirmed")];
+  const rogue=list(s.classes).find(c=>c.id==="rogue");
+  if(rogue&&(has("finesse")||w.kind==="ranged")){
+    if(s.turn.sneakAttackUsed)fields.push(node("p",t("catalog.sneak_attack_used"),"muted"));
+    else fields.push(checkField("catalog.sneak_attack","sneakAttack"),checkField("catalog.sneak_attack_ally","sneakAttackAlly"),node("p",t("catalog.sneak_attack_hint",{dice:Math.ceil(Number(rogue.level)/2)}),"muted"));
+  }
   const variants=list(list(s.items).find(i=>i.id===w.itemId)?.details.attacks);
   if(variants.length)fields.unshift(inputField("inventory.custom_attack_select","attackId","",{choices:[{value:"",label:t("inventory.custom_attack_default")},...variants.map(a=>({value:a.id,label:a.name}))]}));
   if(has("finesse"))fields.push(inputField("ui.attack_ability","stat","",{choices:[{value:"",label:t("ui.default_ability")},{value:"str",label:term(s,"ability","str")},{value:"dex",label:term(s,"ability","dex")}]}));
@@ -358,7 +363,7 @@ function weaponDialog(s,w){
     const payload={confirmed:true,itemId:w.itemId,mode:formValue(f,"mode"),hands:small(f,"hands",1,2),distance:small(f,"distance",0,1000000),advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),
       ...(target?{targetAc:decimal(target)}:{}),...(formValue(f,"ammo")?{ammunitionItemId:formValue(f,"ammo")}:{})};
     for(const key of ["stat","otherItemId","attackId"])if(formValue(f,key))payload[key]=formValue(f,key);
-    for(const key of ["closeEnemy","lightExtra","useNick","useMastery"])if(checked(f,key))payload[key]=true;
+    for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly"])if(checked(f,key))payload[key]=true;
     const v=await controller.preview(payload);
     const notes=[...(v.attackName?[node("h3",v.attackName)]:[]),node("p",t("ui.attack_bonus")+": "+sign(v.attackBonus)),
       ...list(v.damage).slice(0,1).map(c=>node("p",damagePropertyText(s,c))),

@@ -469,7 +469,7 @@ func previewFreeRoll(raw json.RawMessage) (roll.Request, *roll.Faces, error) {
 }
 
 func previewWeapon(raw json.RawMessage) (character.StarterWeaponChange, bool, error) {
-	p := previewPayload(raw, "confirmed", "itemId", "attackId", "otherItemId", "ammunitionItemId", "mode", "hands", "stat", "distance", "closeEnemy", "advantage", "disadvantage", "lightExtra", "useNick", "applyStyle", "useMastery", "tacticalReplace", "targetAc", "attackFaces", "damageFaces", "rerolls", "extraDamageFaces")
+	p := previewPayload(raw, "confirmed", "itemId", "attackId", "otherItemId", "ammunitionItemId", "mode", "hands", "stat", "distance", "closeEnemy", "advantage", "disadvantage", "lightExtra", "useNick", "applyStyle", "useMastery", "tacticalReplace", "sneakAttack", "sneakAttackAlly", "targetAc", "attackFaces", "damageFaces", "rerolls", "extraDamageFaces")
 	p.confirm()
 	c := character.StarterWeaponChange{
 		ItemID: p.str("itemId"), Mode: weapon.Kind(p.str("mode")), Hands: p.integer("hands"),
@@ -481,7 +481,7 @@ func previewWeapon(raw json.RawMessage) (character.StarterWeaponChange, bool, er
 			*dst = p.str(key)
 		}
 	}
-	for key, dst := range map[string]*bool{"closeEnemy": &c.CloseEnemy, "lightExtra": &c.LightExtra, "useNick": &c.UseNick, "applyStyle": &c.Choice.ApplyStyle, "useMastery": &c.Choice.UseMastery} {
+	for key, dst := range map[string]*bool{"closeEnemy": &c.CloseEnemy, "lightExtra": &c.LightExtra, "useNick": &c.UseNick, "applyStyle": &c.Choice.ApplyStyle, "useMastery": &c.Choice.UseMastery, "sneakAttack": &c.SneakAttack, "sneakAttackAlly": &c.SneakAttackAlly} {
 		if p.has(key) {
 			*dst = p.boolean(key)
 		}

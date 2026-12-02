@@ -100,6 +100,8 @@ type OwnedWeaponContext struct {
 	Eligible         bool
 	LightExtra       bool
 	UseNick          bool
+	SneakAttack      bool
+	SneakAttackAlly  bool
 }
 
 type OwnedWeaponView struct {
@@ -260,6 +262,9 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 		}
 	}
 	preview.Damage[0].Flat += starterRageWeaponBonus(p.Progression.Profile, s.raging, starterClassLevels(p)["barbarian"], preview.Stat, preview.Mode == weapon.Melee)
+	if err := addStarterSneakAttack(p, turn, &preview, c.SneakAttack, c.SneakAttackAlly); err != nil {
+		return ownedWeaponPlan{}, err
+	}
 	m, err := selectedMastery(preview, choice)
 	if err != nil {
 		return ownedWeaponPlan{}, err
@@ -353,7 +358,14 @@ func ExecuteSavedOwnedWeaponAttack(s SavedStarterBuild, turn action.State, c Own
 	if !p.view.Availability.Available {
 		return OwnedWeaponAttackResult{}, p.view.Availability.Reason
 	}
+	if c.SneakAttack && target.UnknownAC {
+		return OwnedWeaponAttackResult{}, fmt.Errorf("sneak attack requires known target AC")
+	}
 	outcome, err := resolveWeaponOutcome(p.view.Preview, target, choice, dice)
+	if err != nil {
+		return OwnedWeaponAttackResult{}, err
+	}
+	p.turn, err = finishStarterSneakAttack(p.turn, c.SneakAttack, outcome)
 	if err != nil {
 		return OwnedWeaponAttackResult{}, err
 	}
