@@ -107,6 +107,7 @@ type StarterSheet struct {
 	CustomItemCharges map[string]StarterCustomChargeRule `json:"customItemCharges,omitempty"`
 	CustomItemActions map[string][]StarterCustomAction   `json:"customItemActions,omitempty"`
 	CustomEffects     []SheetCustomEffect                `json:"customEffects,omitempty"`
+	PersonalAbilities []SheetPersonalAbilityGroup        `json:"personalAbilities,omitempty"`
 
 	ItemCharges      []SheetItemCharge `json:"itemCharges"`
 	ItemDawnSequence wireDecimal       `json:"itemDawnSequence"`
@@ -491,6 +492,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	out.CustomItemModifiers = s.CustomItemModifiers
 	out.CustomItemCharges = s.CustomItemCharges
 	out.CustomItemActions = s.CustomItemActions
+	out.PersonalAbilities = sheetPersonalAbilities(s, snap.Level, snap.Proficiency)
 	for _, e := range s.Lifecycle.Active {
 		if def, ok := s.CustomEffects[e.ID]; ok {
 			row := SheetCustomEffect{ID: e.ID, Name: def.Name, Modifiers: def.Modifiers, Group: def.Group}

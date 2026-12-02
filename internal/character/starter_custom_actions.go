@@ -85,13 +85,17 @@ func setStarterCustomActions(s *StarterState, id string, defs []StarterCustomAct
 	if s.CustomItemActions == nil {
 		s.CustomItemActions = make(map[string][]StarterCustomAction)
 	}
+	s.CustomItemActions[id] = cloneStarterActionDefinitions(defs)
+}
+
+func cloneStarterActionDefinitions(defs []StarterCustomAction) []StarterCustomAction {
 	copy := slices.Clone(defs)
 	for i := range copy {
 		copy[i].Modifiers = cloneStarterItemModifiers(copy[i].Modifiers)
 		copy[i].Resolution = cloneStarterActionResolution(copy[i].Resolution)
 		copy[i].Expiration = cloneStarterExpiration(copy[i].Expiration)
 	}
-	s.CustomItemActions[id] = copy
+	return copy
 }
 
 func validateStarterCustomActions(s *StarterState) error {
@@ -129,11 +133,11 @@ func validateStarterCustomEffects(s *StarterState) error {
 		count++
 		raw, prefix := strings.CutPrefix(e.ID, starterCustomEffectPrefix)
 		itemID, actionID, split := strings.Cut(raw, ":")
-		if split && itemID == "acquired" {
+		if split && (itemID == "acquired" || itemID == "personal") {
 			hexID, rest, ok := strings.Cut(actionID, ":")
 			itemID, actionID, split = itemID+":"+hexID, rest, ok
 		}
-		if !prefix || !split || !acquiredStarterID(itemID) || !lifecycleID(actionID) || len(actionID) > 48 || strings.Contains(actionID, ":") || e.SourceID != e.ID ||
+		if !prefix || !split || !validStarterActionSource(itemID) || !lifecycleID(actionID) || len(actionID) > 48 || strings.Contains(actionID, ":") || e.SourceID != e.ID ||
 			def.Name == "" || strings.TrimSpace(def.Name) != def.Name || len(def.Name) > 128 ||
 			len(def.Modifiers) == 0 || validateStarterEffectDefinition(def.DurationSeconds, def.Expiration, def.Group, def.Modifiers) != nil ||
 			!validStarterEffectTriggers(s, e, def) || def.Group != "" && groups[def.Group] ||
@@ -172,20 +176,11 @@ func useStarterCustomAction(next Document, use StarterCustomActionUse, rng roll.
 	if def.Charges > s.ItemCharges[item.ID] {
 		return Document{}, fmt.Errorf("not enough item charges")
 	}
-	turn, _, err := action.Apply(s.Turn, nil, action.Use{Cost: def.Cost, Eligible: true, ReactionConfirmed: def.Cost == action.Reaction})
-	if err != nil {
-		return Document{}, err
-	}
-	if err := resolveStarterCustomAction(next, def, use.Roll, rng); err != nil {
+	if err := executeStarterActionCore(next, item.ID, def, use.Roll, rng); err != nil {
 		return Document{}, err
 	}
 	if def.Charges > 0 {
 		s.ItemCharges[item.ID] -= def.Charges
-	}
-	if len(def.Modifiers) > 0 {
-		if err := startStarterCustomEffect(next, item.ID, def); err != nil {
-			return Document{}, err
-		}
 	}
 	if def.Consume {
 		s.Items = slices.Delete(s.Items, at, at+1)
@@ -202,7 +197,6 @@ func useStarterCustomAction(next Document, use StarterCustomActionUse, rng roll.
 			s.Items = nil
 		}
 	}
-	s.Turn = turn
 	if err := clampStarterItemHealth(next); err != nil {
 		return Document{}, err
 	}
@@ -224,4 +218,27 @@ func EndStarterCustomEffect(d Document, id string) (Document, error) {
 		return Document{}, err
 	}
 	return validatedStarterCandidate(next)
+}
+
+// All owned ability sources share the same action budget, roll resolution
+// and lifecycle. Callers verify ownership and balances before this step.
+func executeStarterActionCore(d Document, source string, def StarterCustomAction, input *StarterActionRollInput, rng roll.RNG) error {
+	s := d.Starter
+	if !starterCanAct(s) {
+		return action.BlockIneligible
+	}
+	turn, _, err := action.Apply(s.Turn, nil, action.Use{Cost: def.Cost, Eligible: true, ReactionConfirmed: def.Cost == action.Reaction})
+	if err != nil {
+		return err
+	}
+	if err := resolveStarterCustomAction(d, def, input, rng); err != nil {
+		return err
+	}
+	if len(def.Modifiers) > 0 {
+		if err := startStarterCustomEffect(d, source, def); err != nil {
+			return err
+		}
+	}
+	s.Turn = turn
+	return nil
 }
