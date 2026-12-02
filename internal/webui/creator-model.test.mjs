@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {blankCreator,creatorPayload,createCreatorSession,scoresValid,creatorStages,abilityTotal,fixedSkills,filterBySource,catalogSources,catalogSourceGroups,filterByCatalogSelection,originChoiceOptions,pruneOriginLanguages,originValid} from "./creator-model.mjs";
+import {blankCreator,creatorPayload,createCreatorSession,scoresValid,creatorStages,abilityTotal,fixedSkills,filterBySource,catalogSources,catalogSourceGroups,filterByCatalogSelection,originChoiceOptions,pruneOriginLanguages,originValid,originSkilledCount,originSkilledOptions} from "./creator-model.mjs";
 const profile={systemId:"dnd5e",editionId:"2014",rulesetVersion:"v1"};
 const catalog={version:1,coverage:"starter_partial",profile,originVersion:"v1",wizardSpellVersion:"v2",origins:[
   {id:"dwarf",kind:"species",requiresVariant:true,choices:[{id:"artisan-tool",count:1,options:[{id:"mason"}]}]},
@@ -104,4 +104,17 @@ test("2014 first-level subclass stage and per-class wealth",()=>{
   assert.throws(()=>creatorPayload(c,d,"hero"));
   d.subclassID="life-domain";assert.equal(creatorPayload(c,d,"hero").draft.progression.steps[0].subclassId,"life-domain");
   d.subclassID="thief";assert.throws(()=>creatorPayload(c,d,"hero"));
+});
+
+test("creation Skilled choices are stored and exclude existing proficiencies",()=>{
+  const d=blankCreator();fill(d);d.edition="2024";
+  const c=structuredClone(catalog);c.profile.editionId="2024";
+  c.origins[0].grants=[{kind:"feat",target:"skilled"},{kind:"tool",target:"smith-tools"}];
+  c.skilledTraining=["skill:arcana","skill:history","skill:athletics","tool:smiths-tools","tool:herbalism-kit"];
+  assert.equal(originSkilledCount(c,d),3);
+  assert.deepEqual(originSkilledOptions(c,d),["skill:arcana","skill:history","tool:herbalism-kit"]);
+  d.originSkilled=["skill:arcana","skill:history","tool:herbalism-kit"];
+  assert.ok(fixedSkills(c,d).includes("arcana"));
+  assert.deepEqual(creatorPayload(c,d,"hero").draft.choices.originSkilled,d.originSkilled);
+  d.originSkilled=["skill:athletics"];assert.throws(()=>creatorPayload(c,d,"hero"));
 });

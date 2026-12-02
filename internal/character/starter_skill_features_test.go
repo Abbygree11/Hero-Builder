@@ -101,4 +101,16 @@ func TestOriginSkilledTraining(t *testing.T) {
 	if _, err := resolveStarterSkillFeatures(o, s, nil, "skill:arcana"); err == nil {
 		t.Fatal("origin feat not owned")
 	}
+	o.Entitlements = []origin.Entitlement{{SourceID: "human", Grant: origin.Grant{Kind: origin.Feat, Target: "skilled"}}}
+	out, err := resolveStarterSkillFeatures(o, s, []check.Skill{check.Athletics}, "skill:arcana", "tool:herbalism-kit")
+	if err != nil || out.MissingSkills != 1 || !slices.Contains(out.ClassSkills, check.Arcana) || len(out.FeatTools) != 1 {
+		t.Fatal(out, err)
+	}
+	out, err = resolveStarterSkillFeatures(o, s, []check.Skill{check.Athletics}, "skill:arcana", "tool:herbalism-kit", "skill:history")
+	if err != nil || out.MissingSkills != 0 || !slices.Contains(out.ClassSkills, check.History) {
+		t.Fatal(out, err)
+	}
+	if _, err := resolveStarterSkillFeatures(o, s, []check.Skill{check.Athletics}, "skill:athletics"); err == nil {
+		t.Fatal("duplicate initial skill")
+	}
 }

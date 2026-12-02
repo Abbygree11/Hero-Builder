@@ -37,29 +37,29 @@ func resolveStarterSkillFeatures(o origin.Result, s progression.Selection, initi
 	trained := starterTrainedSkills(o, initial)
 	tools := starterOriginToolIDs(o)
 	applyTraining := func(picks []string) error {
-	for _, id := range picks {
-		kind, target, ok := strings.Cut(id, ":")
-		if !ok {
-			return fmt.Errorf("invalid feat proficiency")
-		}
-		switch kind {
-		case "skill":
-			skill := check.Skill(target)
-			if _, err := check.DefaultStat(skill); err != nil || slices.Contains(trained, skill) {
-				return fmt.Errorf("invalid or duplicate feat skill")
+		for _, id := range picks {
+			kind, target, ok := strings.Cut(id, ":")
+			if !ok {
+				return fmt.Errorf("invalid feat proficiency")
 			}
-			trained = append(trained, skill)
-			out.ClassSkills = append(out.ClassSkills, skill)
-		case "tool":
-			if !starterSkilledTool(target) || slices.Contains(tools, target) {
-				return fmt.Errorf("invalid or duplicate feat tool")
+			switch kind {
+			case "skill":
+				skill := check.Skill(target)
+				if _, err := check.DefaultStat(skill); err != nil || slices.Contains(trained, skill) {
+					return fmt.Errorf("invalid or duplicate feat skill")
+				}
+				trained = append(trained, skill)
+				out.ClassSkills = append(out.ClassSkills, skill)
+			case "tool":
+				if !starterSkilledTool(target) || slices.Contains(tools, target) {
+					return fmt.Errorf("invalid or duplicate feat tool")
+				}
+				tools = append(tools, target)
+				out.FeatTools = append(out.FeatTools, target)
+			default:
+				return fmt.Errorf("unsupported feat proficiency")
 			}
-			tools = append(tools, target)
-			out.FeatTools = append(out.FeatTools, target)
-		default:
-			return fmt.Errorf("unsupported feat proficiency")
 		}
-	}
 		return nil
 	}
 	originCount := 0
