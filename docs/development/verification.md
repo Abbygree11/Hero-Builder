@@ -772,3 +772,9 @@ HB-FEATURES: monk Deflect/Slow Fall, reaction and incoming damage pipeline, manu
 HB-FEATURES: Uncanny Metabolism canonical long-rest counter, initiative-triggered Focus/Ki/Bardic Inspiration refill, manual/digital healing journal, level/edition tests. CI pending.
 
 CI #387 (46930853934) на 3cd73e6: Compose green, formatting only starter_weapon_view.go; выравнивание composite literal исправлено. Champion Survivor/Defy Death, Preserve Life allocation, Turn Undead; tests for thresholds and budget. Итоговый CI ожидается.
+
+## HB-FEATURES PR #142 — проверка защитных способностей и классовых ресурсов
+
+- На `d5c60ba` локально прошли все 38 тестов JavaScript из задания Go CI и проверка синтаксиса `classic.mjs` и `creator.mjs` (Node.js 24.22.3).
+- На `3cd73e6` [CI №387](https://github.com/Abbygree11/Hero-Builder/actions/runs/46930853934) подтвердил `local-compose`; задание `test` остановилось на `gofmt`, до Vet, Go/Race и Chromium. Для `d5c60ba` после переоткрытия PR запуск не подтвержден. Слияние требует успешной проверки актуального head.
+- Локальные Go, Docker Compose, Chromium и ручная приемка для `d5c60ba` не выполнялись.
