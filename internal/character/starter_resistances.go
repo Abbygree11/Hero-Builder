@@ -138,7 +138,7 @@ func starterDamageResistances(p ruleset.Ref, s *StarterState, calc ProgressionPr
 
 func starterDamageImmunities(s *StarterState, calc ProgressionPreview) []damage.Type {
 	out := starterCustomDefenseTypes(s, damage.Immunity)
-	if calc.Progression.Profile.Edition == ruleset.DnD2014 && (starterClassLevels(calc)["monk"] >= 10 || starterCatalogSubclass(calc, "druid", "land", 10)) && !slices.Contains(out, damage.Poison) {
+	if calc.Progression.Profile.Edition == ruleset.DnD2014 && (starterClassLevels(calc)["monk"] >= 10 || starterCatalogSubclass(calc, "druid", "circle-of-the-land", 10)) && !slices.Contains(out, damage.Poison) {
 		out = append(out, damage.Poison)
 	}
 	slices.Sort(out)
