@@ -24,6 +24,10 @@ func starterSorcerySourceSlots(p ProgressionPreview, pools []resource.Recoverabl
 	if !exists || points.Remaining >= points.Capacity {
 		return nil
 	}
+	return starterAvailableConversionSlots(p, pools)
+}
+
+func starterAvailableConversionSlots(p ProgressionPreview, pools []resource.Recoverable) []SheetRestoreSlot {
 	var out []SheetRestoreSlot
 	for _, slot := range p.Progression.Slots.Pools {
 		current, present := starterMagicPoolState(pools, slot.ID)

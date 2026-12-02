@@ -87,6 +87,7 @@ function resourceName(s,pool){
   if(d.id.includes("second-wind"))return term(s,"resource","second-wind",d.name);
   if(d.id==="class:fighter:indomitable")return t("catalog.reroll_fighter-indomitable");
   if(d.id==="class:monk:uncanny-metabolism")return t("catalog.ability.monk-uncanny-metabolism");
+  if(d.id==="class:druid:wild-resurgence")return t("catalog.ability.druid-shape-to-slot");
   if(d.id==="class:warlock:pact-recovery")return t("catalog.ability."+(s.profile.editionId==="2024"?"warlock-magical-cunning":"warlock-eldritch-master"));
   if(d.id.includes("stonecunning"))return term(s,"feature","stonecunning",d.name);
   if(d.id.endsWith(":relentless-endurance"))return term(s,"feature","relentless-endurance-"+s.profile.editionId,d.name);
