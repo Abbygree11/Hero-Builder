@@ -49,6 +49,7 @@ type StarterInventoryChange struct {
 	SpendCharges *StarterChargeSpend
 	ItemDawn     *StarterItemDawn
 	CastScroll   *StarterScrollUse
+	RestoreSlot  *StarterSlotRestore
 }
 
 func starterAcquisitionTemplate(p ruleset.Ref, catalog, id string) (inventory.Template, error) {
@@ -106,13 +107,16 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 	}
 	s := next.Starter
 	count := 0
-	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil, change.Attune != nil, change.Unattune != nil, change.ActivateMagic != nil, change.DeactivateMagic != nil, change.DrinkPotion != nil, change.SpendCharges != nil, change.ItemDawn != nil, change.Move != nil, change.CastScroll != nil} {
+	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil, change.Attune != nil, change.Unattune != nil, change.ActivateMagic != nil, change.DeactivateMagic != nil, change.DrinkPotion != nil, change.SpendCharges != nil, change.ItemDawn != nil, change.Move != nil, change.CastScroll != nil, change.RestoreSlot != nil} {
 		if present {
 			count++
 		}
 	}
 	if count != 1 || (change.Acquire != nil) != (acquisitionID != "") {
 		return Document{}, fmt.Errorf("exactly one inventory change required")
+	}
+	if change.RestoreSlot != nil {
+		return restoreStarterItemSlot(next, *change.RestoreSlot)
 	}
 	if change.CastScroll != nil {
 		return castStarterScroll(next, *change.CastScroll, rng)

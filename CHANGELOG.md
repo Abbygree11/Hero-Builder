@@ -323,3 +323,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-MAGIC-ITEMS: spell-specific scroll acquisition, class eligibility, fixed DC/attack, check and actual consumption with no spell slot expenditure. CI pending.
 
 - HB-MAGIC-ITEMS: concrete resistance ring/potion types, 1-hour actual potion effects, optional typed damage with supported resistance and brooch immunity, death save item bonuses. CI pending.
+
+- HB-MAGIC-ITEMS: Pearl of Power restores an actual expended slot and recharges its daily use at dawn. CI pending.

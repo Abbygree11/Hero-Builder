@@ -322,3 +322,5 @@ HB-PACKS: 2014 standard group choices for all 12 classes, actual selected items 
 2026-12-02 — #123 merged after green CI #317 (46854641978). HB-MAGIC-ITEMS next group: concrete spell scrolls for both independent open spell catalogs, actual casting/check/consumption/turn ledger, RU/EN read-model and controls. Generic scroll placeholders replaced, previous test saves may require recreation. CI pending.
 
 HB-MAGIC-ITEMS: ten resistance ring/potion types each edition, actual active resistance and brooch force/Magic Missile defense, typed damage optional (already-mitigated default preserved), one-hour game lifecycle potion, nonstacking damage mitigation, death save passive bonuses. #319 initial scroll CI green; latest batch CI pending.
+
+HB-MAGIC-ITEMS: Pearl of Power actual slot restore, attunement/action/daily use, fixed dawn recovery, RU/EN. #320 scroll transition tests green; added resistance/lifecycle and pearl transition tests. Final CI pending.

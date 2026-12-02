@@ -408,7 +408,12 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 			out.Scrolls = append(out.Scrolls, row)
 		}
 		if rule, ok := starterChargeRule(next.Profile, item); ok {
-			out.ItemCharges = append(out.ItemCharges, SheetItemCharge{ItemID: item.ID, Remaining: wireInt(s.ItemCharges[item.ID]), Capacity: wireInt(rule.capacity), MaxSpend: wireInt(rule.maxSpend), RecoverySides: wireInt(rule.recoverySides), RecoveryFlat: wireInt(rule.recoveryFlat), DestroyOnEmpty: rule.destroyOnEmpty})
+			row := SheetItemCharge{ItemID: item.ID, Remaining: wireInt(s.ItemCharges[item.ID]), Capacity: wireInt(rule.capacity), MaxSpend: wireInt(rule.maxSpend), RecoverySides: wireInt(rule.recoverySides), RecoveryFlat: wireInt(rule.recoveryFlat), DestroyOnEmpty: rule.destroyOnEmpty}
+			if item.Origin.ID == "pearl-of-power" {
+				row.SlotRestorer = true
+				row.RestoreSlots = starterPearlSlots(s, calc)
+			}
+			out.ItemCharges = append(out.ItemCharges, row)
 		}
 		if kind, ok := starterResistancePotion(next.Profile, item); ok {
 			out.ResistancePotions = append(out.ResistancePotions, SheetResistancePotion{ItemID: item.ID, Type: kind, Cost: starterPotionCost(next.Profile)})

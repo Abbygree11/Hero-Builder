@@ -682,3 +682,5 @@ HB starter equipment and packs: runs 312, 313, 314 and 315 passed (pack recipes,
 Scroll integration regressions cover a complete Wizard in both editions: actual stack decrement, normal spell and required high-level check, failed check consuming action and item but no cast record, digital roll, no slot spend, noncaster rejection and persisted result. Final CI pending.
 
 CI #319 (46855967151) green on initial scroll code, including Compose and Chromium. Typed resistance and potion lifecycle group adds regression tests in same PR; final CI pending.
+
+#320 (46856423808) passed scroll regression head. New resistance tests cover 2014 vs 2024 attunement and action cost, nonstacking damage halving, Magic Missile immunity, explicit game seconds expiry and protection death save. Pearl tests cover actual slot use/restore, full slot rejection, action, daily balance, fixed dawn and duplicate event. CI pending.
