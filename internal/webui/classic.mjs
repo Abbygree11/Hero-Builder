@@ -250,7 +250,7 @@ function healthPanel(s){
   }
   for(const effect of list(s.customEffects)){
     const end=button("ui.end_spell_effect",()=>openDialog("ui.end_spell_effect",[node("p",effect.name)],()=>confirmed("end_custom_item_effect",{effectId:effect.id})),blocked());
-    status.append(row(append(node("div"),node("strong",effect.name),node("p",t("ui.effect_seconds",{seconds:number(effect.seconds)}),"muted")),end));
+    status.append(row(append(node("div"),node("strong",effect.name),node("p",list(effect.triggers).length?list(effect.triggers).map(tr=>t("inventory.expiration_trigger_"+tr.kind,{count:number(tr.remaining),condition:tr.kind==="condition_ended"?customConditionLabel(tr.key):""})).join(" · "):t("inventory.expiration_manual"),"muted")),end));
   }
   if(c.status==="unstable"){
     status.append(row(node("span",t("ui.successes")+": "+number(c.successes)),node("span",t("ui.failures")+": "+number(c.failures))),
@@ -711,6 +711,7 @@ function restPanel(s){
   for(const [key,event,seconds] of [["sheet.short_rest","short_rest","3600"],["sheet.long_rest","long_rest","28800"]])p.append(button(key,()=>restDialog(s,event,key,seconds),blocked()||!canBookkeep(s)));
   p.append(button("sheet.advance_level",()=>advancementDialog(s),blocked()||!canBookkeep(s)||s.conditions.exhaustion!==0||!list(s.development?.nextClasses).some(o=>!o.blocked)));
   p.append(button("ui.time",()=>openDialog("ui.time",[numField("ui.rest_seconds","seconds","600")],f=>confirmed("advance_time",{sequence:nextSequence(s.lifecycle.sequence),seconds:dec(f,"seconds")})),blocked()));
+  p.append(button("inventory.advance_rounds",()=>openDialog("inventory.advance_rounds",[numField("inventory.expiration_rounds","rounds","1")],f=>confirmed("advance_rounds",{sequence:nextSequence(s.lifecycle.sequence),rounds:dec(f,"rounds")})),blocked()));
   return p;
 }
 function historyPanel(s){
@@ -979,6 +980,22 @@ function actionResolutionEditor(s,prefix,a){
     return {mode,flat:gate?small(f,prefix+"flat",-100,100):0,proficiency:gate&&checked(f,prefix+"pb"),halfOnSave:mode==="save"&&checked(f,prefix+"half"),...(ability?{ability}:{}),...(mode==="save"?{saveStat:formValue(f,prefix+"save")}:{}),...(checked(f,prefix+"damage")?{damage:damage.read(f).damage}:{}),...(heal?{healing:heal}:{}),...(temp?{temporary:temp}:{})};
   }};
 }
+function customExpirationEditor(prefix,a){
+  const root=node("details","","stack"),e=a?.expiration;
+  root.append(node("summary",t("inventory.expiration_options")));
+  for(const key of ["rounds","turnStarts","turnEnds"])root.append(numField("inventory.expiration_"+key,prefix+key,String(e?.[key]??0)));
+  for(const key of ["shortRest","longRest","concentration","manual"])root.append(checkField("inventory.expiration_"+key,prefix+key,Boolean(e?.[key])));
+  root.append(inputField("inventory.expiration_conditionEnded",prefix+"conditionEnded",e?.conditionEnded||"",{choices:[{value:"",label:t("app.none")},...["poisoned","grappled","restrained"].map(value=>({value,label:customConditionLabel(value)}))]}),
+    inputField("inventory.expiration_group",prefix+"group",a?.effectGroup||""));
+  if(e||a?.effectGroup)root.open=true;
+  return {root,read:f=>{
+    const expiration={};for(const key of ["rounds","turnStarts","turnEnds"])expiration[key]=small(f,prefix+key,0,10000);
+    for(const key of ["shortRest","longRest","concentration","manual"])expiration[key]=checked(f,prefix+key);
+    const condition=formValue(f,prefix+"conditionEnded");if(condition)expiration.conditionEnded=condition;
+    const effectGroup=String(formValue(f,prefix+"group")).trim();
+    return {...(Object.values(expiration).some(Boolean)?{expiration}:{}),...(effectGroup?{effectGroup}:{})};
+  }};
+}
 function customActionEditor(s,item){
   const root=node("div","","stack"),rows=node("div","","stack"),editors=new Map();
   let next=0;
@@ -991,21 +1008,22 @@ function customActionEditor(s,item){
     const prefix="ability-"+id+"-";
     const modifiers=customModifierEditor(s,a?.modifiers,prefix);
     const resolution=actionResolutionEditor(s,prefix+"roll-",a?.resolution);
+    const expiration=customExpirationEditor(prefix+"end-",a);
     const entry=append(node("div","","stack"),
       inputField("inventory.custom_ability_name",prefix+"name",a?.name||""),
       inputField("inventory.custom_charge_cost",prefix+"cost",a?.cost||"action",{choices:["action","bonus","reaction","free"].map(value=>({value,label:t("inventory.custom_charge_cost_"+value)}))}),
       numField("inventory.custom_ability_charges",prefix+"charges",String(a?.charges??0)),
       checkField("inventory.custom_ability_consume",prefix+"consume",Boolean(a?.consume)),
       numField("inventory.custom_ability_duration",prefix+"seconds",String(a?.durationSeconds??0)),
-      modifiers.root,resolution.root,
+      expiration.root,modifiers.root,resolution.root,
       button("inventory.custom_ability_remove",()=>{entry.remove();editors.delete(id);add.disabled=false;}));
-    entry.dataset.customActionId=id;editors.set(id,{modifiers,resolution});rows.append(entry);add.disabled=rows.children.length>=8;
+    entry.dataset.customActionId=id;editors.set(id,{modifiers,resolution,expiration});rows.append(entry);add.disabled=rows.children.length>=8;
   }
   for(const a of list(s.customItemActions?.[item?.id]))addRow(a);
   root.append(node("h3",t("inventory.custom_abilities")),rows,add);
   return {root,read:f=>[...rows.children].map(entry=>{
     const id=entry.dataset.customActionId,prefix="ability-"+id+"-",editor=editors.get(id),resolution=editor.resolution.read(f);
-    return {id,name:String(formValue(f,prefix+"name")).trim(),cost:formValue(f,prefix+"cost"),charges:small(f,prefix+"charges",0,100),consume:checked(f,prefix+"consume"),durationSeconds:small(f,prefix+"seconds",0,31536000),modifiers:editor.modifiers.read(f),...(resolution?{resolution}:{})};
+    return {id,name:String(formValue(f,prefix+"name")).trim(),cost:formValue(f,prefix+"cost"),charges:small(f,prefix+"charges",0,100),consume:checked(f,prefix+"consume"),durationSeconds:small(f,prefix+"seconds",0,31536000),...editor.expiration.read(f),modifiers:editor.modifiers.read(f),...(resolution?{resolution}:{})};
   })};
 }
 function customItemDialog(s,item){
