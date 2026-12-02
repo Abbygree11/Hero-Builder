@@ -72,6 +72,7 @@ type StarterCustomItemChange struct {
 	WeaponDamage       damage.Formula
 	UseAttackAbility   bool
 	WeaponAttacks      []inventory.Attack
+	Charges            *StarterCustomChargeRule
 }
 
 func validateStarterItemModifiers(rows []StarterItemModifier) error {
@@ -116,6 +117,11 @@ func validateStarterItemModifiers(rows []StarterItemModifier) error {
 func applyStarterCustomItem(profile ruleset.Ref, s *StarterState, c StarterCustomItemChange, newID string) error {
 	if strings.TrimSpace(c.Name) != c.Name || len(c.Name) > 128 || len(c.Description) > 4000 {
 		return fmt.Errorf("invalid custom item text")
+	}
+	if c.Charges != nil {
+		if err := c.Charges.Validate(); err != nil {
+			return err
+		}
 	}
 	if err := validateStarterItemModifiers(c.Modifiers); err != nil {
 		return err
@@ -166,6 +172,7 @@ func applyStarterCustomItem(profile ruleset.Ref, s *StarterState, c StarterCusto
 		}
 	}
 	s.CustomItemModifiers[id] = rows
+	setStarterCustomCharges(s, id, c.Charges)
 	return nil
 }
 

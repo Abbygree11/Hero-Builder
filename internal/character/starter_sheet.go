@@ -99,6 +99,8 @@ type StarterSheet struct {
 	Scrolls    []SheetScroll      `json:"scrolls"`
 	LastScroll *SheetScrollResult `json:"lastScroll,omitempty"`
 
+	CustomItemCharges map[string]StarterCustomChargeRule `json:"customItemCharges,omitempty"`
+
 	ItemCharges      []SheetItemCharge `json:"itemCharges"`
 	ItemDawnSequence wireDecimal       `json:"itemDawnSequence"`
 }
@@ -443,6 +445,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	}
 	out.ItemContainers = s.ItemContainers
 	out.CustomItemModifiers = s.CustomItemModifiers
+	out.CustomItemCharges = s.CustomItemCharges
 	for _, change := range snap.Abilities.Changes {
 		if strings.HasPrefix(change.SourceID, "magic-item:") {
 			out.AbilityItemChanges = append(out.AbilityItemChanges, change)
@@ -486,9 +489,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 			}
 			out.Scrolls = append(out.Scrolls, row)
 		}
-		if rule, ok := starterChargeRule(next.Profile, item); ok {
-			row := SheetItemCharge{ItemID: item.ID, Remaining: wireInt(s.ItemCharges[item.ID]), Capacity: wireInt(rule.capacity), MaxSpend: wireInt(rule.maxSpend), RecoverySides: wireInt(rule.recoverySides), RecoveryFlat: wireInt(rule.recoveryFlat), DestroyOnEmpty: rule.destroyOnEmpty}
-			if item.Origin.ID == "pearl-of-power" {
+		if rule, ok := ownedStarterChargeRule(next.Profile, s, item); ok {
+			row := SheetItemCharge{ItemID: item.ID, Remaining: wireInt(s.ItemCharges[item.ID]), Capacity: wireInt(rule.capacity), MaxSpend: wireInt(rule.maxSpend), RecoverySides: wireInt(rule.recoverySides), RecoveryFlat: wireInt(rule.recoveryFlat), DestroyOnEmpty: rule.destroyOnEmpty, Cost: starterChargeCost(s, item), RecoveryEvent: starterChargeRecovery(s, item)}
+			if item.Origin != nil && item.Origin.ID == "pearl-of-power" {
 				row.SlotRestorer = true
 				row.RestoreSlots = starterPearlSlots(s, calc)
 			}

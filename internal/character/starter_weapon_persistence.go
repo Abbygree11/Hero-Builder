@@ -197,6 +197,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 			s.FocusItemID = ""
 		}
 		delete(s.CustomItemModifiers, id)
+		deleteStarterItemCharges(s, id)
 		removeActiveStarterMagic(s, id)
 		s.AttunedItemIDs = slices.DeleteFunc(s.AttunedItemIDs, func(bound string) bool { return bound == id })
 		if len(s.AttunedItemIDs) == 0 {

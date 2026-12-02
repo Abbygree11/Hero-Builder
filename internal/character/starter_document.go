@@ -44,6 +44,8 @@ type StarterState struct {
 	ActiveMagicItemIDs  []string                         `json:"activeMagicItemIds,omitempty"`
 	CustomItemModifiers map[string][]StarterItemModifier `json:"customItemModifiers,omitempty"`
 
+	CustomItemCharges map[string]StarterCustomChargeRule `json:"customItemCharges,omitempty"`
+
 	ItemCharges      map[string]int `json:"itemCharges,omitempty"`
 	ItemDawnSequence int64          `json:"itemDawnSequence,omitempty"`
 
