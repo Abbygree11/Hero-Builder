@@ -145,3 +145,5 @@ HB-EFFECTS: единый PR для сохраняемых эффектов, ко
 HB-FEATURES #140 merged after green CI #369. Working branch continuation: paladin condition removal and aura projection with both-edition regressions. CI pending; remaining class/subclass/species automation stays open.
 
 HB-FEATURES PR #141: #371 paladin and #372 rage green. Next internal commits add Action Surge with extra budget, Loading/Magic gates, martial arts and Flurry with independent strikes, and passive class/species checks. #373/#374 gofmt failures corrected; final CI pending.
+
+HB-FEATURES PR #141: после серверно-зеленого #377 исправлен Chromium сценарий Action Surge, добавлены отдельные независимые расчетные коммиты: альтернативная КД и Draconic Resilience, классовая скорость, поздние спасброски и половина мастерства. Итоговый CI ожидается.

@@ -22,7 +22,10 @@ func starterPaladinAuraActive(p ProgressionPreview, s *StarterState, level int) 
 }
 
 func starterCatalogCheck(p ProgressionPreview, s *StarterState, q check.Request, r check.Result) check.Result {
-	if q.Kind != check.SavingThrow || !starterPaladinAuraActive(p, s, 6) {
+	if q.Kind != check.SavingThrow {
+		return starterCatalogPartialProficiency(p, q, r)
+	}
+	if !starterPaladinAuraActive(p, s, 6) {
 		return r
 	}
 	mod, err := ability.Modifier(p.Snapshot.Abilities.Scores.CHA)
@@ -90,4 +93,36 @@ func starterCatalogCheckAdvantage(p ProgressionPreview, s *StarterState, q check
 		return true
 	}
 	return champion && q.Kind == check.SkillCheck && q.Skill == check.Athletics
+}
+
+// Partial proficiency is not an extra bonus on a trained check. When more
+// than one rule applies, keep only the highest rounded contribution.
+func starterCatalogPartialProficiency(p ProgressionPreview, q check.Request, r check.Result) check.Result {
+	if q.Kind != check.AbilityCheck && q.Kind != check.SkillCheck || q.Rank != check.None || q.ToolTrained {
+		return r
+	}
+	for _, c := range r.Contributions {
+		if c.ID == "proficiency" && c.Value != 0 {
+			return r
+		}
+	}
+	modern := p.Progression.Profile.Edition == ruleset.DnD2024
+	pb := p.Snapshot.Proficiency
+	id, name, value := "", "", 0
+	if starterClassLevels(p)["bard"] >= 2 && (!modern || q.Kind == check.SkillCheck) {
+		id, name, value = "class:bard:jack-of-all-trades", "Jack of All Trades", pb/2
+	}
+	if !modern && starterCatalogSubclass(p, "fighter", "champion", 7) && (r.Stat == check.STR || r.Stat == check.DEX || r.Stat == check.CON) && (pb+1)/2 > value {
+		id, name, value = "subclass:champion:remarkable-athlete", "Remarkable Athlete", (pb+1)/2
+	}
+	if value == 0 {
+		return r
+	}
+	r.Contributions = append(append([]check.Contribution(nil), r.Contributions...), check.Contribution{ID: id, Name: name, Value: int64(value)})
+	r.Total += int64(value)
+	if r.Passive != nil {
+		v := *r.Passive + int64(value)
+		r.Passive = &v
+	}
+	return r
 }

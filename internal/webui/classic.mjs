@@ -153,6 +153,8 @@ function contributionName(s,c){
   if(c.id==="proficiency")return t("sheet.proficiency");
   if(c.id==="origin:alert")return term(s,"feat","alert",c.name);
   if(c.id==="class:paladin:aura-of-protection")return t("catalog.aura_of_protection");
+  if(c.id==="class:bard:jack-of-all-trades")return t("catalog.jack_of_all_trades");
+  if(c.id==="subclass:champion:remarkable-athlete")return t("catalog.remarkable_athlete");
   if(c.id?.startsWith("spell:"))return content(s,"srd-spells","v4","spell",c.id.slice(6),c.name||c.id);
   if(c.id?.startsWith("magic-item:")){
     const item=list(s.items).find(i=>i.id===c.id.slice("magic-item:".length));

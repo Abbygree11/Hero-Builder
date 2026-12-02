@@ -162,3 +162,31 @@ func TestCatalogPassiveClassGates(t *testing.T) {
 		}
 	}
 }
+
+func TestCatalogPartialProficiency(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		p := ProgressionPreview{Progression: progression.Result{Profile: ruleset.Ref{Edition: edition}, Classes: []magic.ClassLevel{{ClassID: "bard", Level: 2}, {ClassID: "fighter", Level: 7, SubclassID: "champion"}}}, Snapshot: Snapshot{Proficiency: 3}}
+		passive := int64(11)
+		r := check.Result{Stat: check.DEX, Total: 1, Passive: &passive, Contributions: []check.Contribution{{ID: "proficiency"}}}
+		got := starterCatalogCheck(p, &StarterState{}, check.Request{Kind: check.SkillCheck, Skill: check.Stealth}, r)
+		want := int64(2)
+		if edition == ruleset.DnD2014 {
+			want = 3
+		}
+		if got.Total != want || *got.Passive != 10+want || len(got.Contributions) != 2 || r.Total != 1 || *r.Passive != 11 {
+			t.Fatal("partial proficiency", edition, got)
+		}
+		abilityCheck := starterCatalogCheck(p, &StarterState{}, check.Request{Kind: check.AbilityCheck, Stat: check.DEX}, r)
+		want = 1
+		if edition == ruleset.DnD2014 {
+			want = 3
+		}
+		if abilityCheck.Total != want {
+			t.Fatal("ability and initiative edition", edition, abilityCheck)
+		}
+		r.Contributions[0].Value = 3
+		if got := starterCatalogCheck(p, &StarterState{}, check.Request{Kind: check.SkillCheck, Skill: check.Stealth}, r); got.Total != r.Total {
+			t.Fatal("stacked proficiency", got)
+		}
+	}
+}

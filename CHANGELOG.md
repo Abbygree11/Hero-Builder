@@ -362,3 +362,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-FEATURES: shared Lay on Hands condition removal by edition, Restoring Touch level gate, personal Aura of Protection and Aura of Courage acquisition guard; Classic RU/EN. CI pending.
 
 - HB-FEATURES: Rage with canonical pool and timed resistances/Strength checks/damage, Action Surge independent turn budget, unarmed and Martial Arts strikes, Flurry independent strikes and conditional class/origin/subclass passives. CI pending for combined slice.
+
+- HB-FEATURES: альтернативные классовые формулы AC, Draconic Resilience HP, классовая скорость, поздние владения спасбросками, Jack of All Trades и Remarkable Athlete. CI pending.

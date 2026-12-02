@@ -35,7 +35,17 @@ func TestAllCoreClassHistories(t *testing.T) {
 					}
 					s.Steps = append(s.Steps, step)
 					r, err := Resolve(start, s)
-					if err != nil || len(r.History) != level || len(r.Capabilities.InitialHitDice) != 1 || r.Capabilities.InitialHitDice[0].Sides != d.HitDie || len(r.Capabilities.SavingThrows) != 2 {
+					wantSaves := 2
+					if d.ID == "monk" && level >= 14 {
+						wantSaves = 6
+					}
+					if d.ID == "rogue" && level >= 15 {
+						wantSaves = 3
+						if edition == ruleset.DnD2024 {
+							wantSaves = 4
+						}
+					}
+					if err != nil || len(r.History) != level || len(r.Capabilities.InitialHitDice) != 1 || r.Capabilities.InitialHitDice[0].Sides != d.HitDie || len(r.Capabilities.SavingThrows) != wantSaves {
 						t.Fatal(level, r, err)
 					}
 				}

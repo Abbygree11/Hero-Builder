@@ -188,6 +188,8 @@
     "catalog.healing_amount": "Healing points",
     "catalog.cleanse_hint": "Each selected condition costs 5 points, in addition to healing. Set healing to 0 for removal only; in 2014 use healing or removal, not both. Confirm the underlying poison or disease at the table.",
     "catalog.disease": "Disease (confirmed at the table)",
+    "catalog.jack_of_all_trades": "Jack of All Trades",
+    "catalog.remarkable_athlete": "Remarkable Athlete",
     "catalog.aura_of_protection": "Aura of Protection",
     "inventory.custom_charge_cost_attack_part": "One attack in the Attack action",
     "inventory.action_phase_feature_die": "Feature die",

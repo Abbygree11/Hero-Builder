@@ -1,6 +1,8 @@
 package progression
 
 import (
+	"slices"
+
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
@@ -30,8 +32,24 @@ type Capabilities struct {
 func deriveCapabilities(r Result) Capabilities {
 	out := Capabilities{Training: classTraining(r), InitialResources: magic.InitialPools(r.Slots)}
 	out.SavingThrows = initialSavingThrows(r.Classes[0].ClassID)
+	grantSave := func(stat check.Stat) {
+		if !slices.Contains(out.SavingThrows, stat) {
+			out.SavingThrows = append(out.SavingThrows, stat)
+		}
+	}
 	defs, _ := StarterClasses(r.Profile, "srd-progression", "v1")
 	for _, c := range r.Classes {
+		if c.ClassID == "monk" && c.Level >= 14 {
+			for _, stat := range []check.Stat{check.STR, check.DEX, check.CON, check.INT, check.WIS, check.CHA} {
+				grantSave(stat)
+			}
+		}
+		if c.ClassID == "rogue" && c.Level >= 15 {
+			grantSave(check.WIS)
+			if r.Profile.Edition == ruleset.DnD2024 {
+				grantSave(check.CHA)
+			}
+		}
 		sides := 0
 		for _, d := range defs {
 			if d.ID == c.ClassID {
