@@ -75,6 +75,35 @@ func testStarterInventory(t *testing.T, store Store) {
 		if err != nil || !reflect.DeepEqual(current, r) {
 			t.Fatal(current, err)
 		}
+		beforeAC, err := character.ProjectStarterDocument(r.Document)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cloak := StarterInventoryCommand{OperationID: "magic-cloak", ExpectedRevision: r.Revision, Profile: p, Change: character.StarterInventoryChange{Acquire: &character.StarterItemAcquisition{CatalogID: "srd-magic-items", ItemID: "cloak-of-protection", Quantity: 1}}}
+		r, err = s.ExecuteStarterInventoryForVerification(ctx, "owner", id, cloak)
+		if err != nil {
+			t.Fatal(err)
+		}
+		owned := r.Document.Starter.Items[len(r.Document.Starter.Items)-1]
+		if owned.Origin.ID != "cloak-of-protection" || !owned.Details.RequiresAttunement || owned.Details.Rarity != "Uncommon" {
+			t.Fatal(owned)
+		}
+		afterAC, err := character.ProjectStarterDocument(r.Document)
+		if err != nil || afterAC.AC.AC != beforeAC.AC.AC {
+			t.Fatal("manual magic item must not silently grant AC", afterAC, err)
+		}
+		wrongOrb := "dragon-orb"
+		if edition == ruleset.DnD2024 {
+			wrongOrb = "orb-of-dragonkind"
+		}
+		badMagic := StarterInventoryCommand{OperationID: "foreign-artifact", ExpectedRevision: r.Revision, Profile: p, Change: character.StarterInventoryChange{Acquire: &character.StarterItemAcquisition{CatalogID: "srd-magic-items", ItemID: wrongOrb, Quantity: 1}}}
+		if _, err := s.ExecuteStarterInventoryForVerification(ctx, "owner", id, badMagic); !errors.Is(err, ErrInvalid) {
+			t.Fatal("foreign edition artifact accepted", err)
+		}
+		current, err = s.LoadStarterForVerification(ctx, "owner", id)
+		if err != nil || !reflect.DeepEqual(current, r) {
+			t.Fatal("magic item round trip", current, err)
+		}
 	}
 }
 

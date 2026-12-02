@@ -180,3 +180,22 @@ func TestSavedWeaponAttackUsesCurrentMasteryAndNoMutation(t *testing.T) {
 		t.Fatal("attack preview mutated save", err)
 	}
 }
+
+func TestExpandedWeaponReach(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		d := builderDraftFixture(t, edition)
+		q := WeaponAttackRequest{WeaponID: "glaive", Mode: weapon.Melee, Hands: 2, Distance: 10}
+		r, err := PreviewBuilderWeaponAttack(d, q)
+		if err != nil || !r.Weapon.Has(weapon.Reach) || r.Damage[0].Dice.Sides != 10 {
+			t.Fatal(r, err)
+		}
+		q.Distance = 11
+		if _, err := PreviewBuilderWeaponAttack(d, q); err == nil {
+			t.Fatal("attack outside reach accepted")
+		}
+		q.WeaponID, q.Distance = "greatsword", 10
+		if _, err := PreviewBuilderWeaponAttack(d, q); err == nil {
+			t.Fatal("ordinary weapon received extended reach")
+		}
+	}
+}
