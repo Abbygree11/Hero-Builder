@@ -381,6 +381,7 @@
     "ui.distance": "Distance (ft)",
     "ui.edit_portrait": "Edit portrait",
     "ui.effect_seconds": "{seconds} sec of game time left",
+    "ui.effective_speed": "Effective speed (ft)",
     "ui.end_spell_effect": "End spell effect",
     "ui.equipped": "Equipped",
     "ui.exhaustion": "Exhaustion: {value}",

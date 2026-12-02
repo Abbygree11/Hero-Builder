@@ -342,7 +342,6 @@ try{
       const concentrating=await api(id);
       assert.equal(concentrating.spellEffects[0].spellId,"detect-magic");
       assert.equal(concentrating.spellEffects[0].concentration,true);
-      await click("Character sheet");
       await wait("document.querySelector('.play')?.textContent.includes('Detect Magic')","active concentration effect");
       await click("Damage");await fill("amount","1");await fill("concentrationFaces","1");await submit();await closed();
       const broken=await api(id);

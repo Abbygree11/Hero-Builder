@@ -381,6 +381,7 @@
     "ui.distance": "Дистанция (футы)",
     "ui.edit_portrait": "Изменить портрет",
     "ui.effect_seconds": "Осталось {seconds} с игрового времени",
+    "ui.effective_speed": "Текущая скорость (футы)",
     "ui.end_spell_effect": "Завершить эффект",
     "ui.equipped": "Экипировано",
     "ui.exhaustion": "Истощение: {value}",

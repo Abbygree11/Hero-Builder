@@ -912,10 +912,14 @@ function render(){
   initiative.setAttribute("aria-label",t("sheet.initiative")+" "+sign(s.initiative.total));
   const lastInitiative=[...list(s.rollHistory)].reverse().find(x=>x.checkKind==="initiative");
   if(lastInitiative)initiative.append(node("small",t("ui.last_roll",{value:number(lastInitiative.total)})));
-  const speed=append(node("div","","metric"),node("b",s.baseSpeed==null?"—":number(s.effectiveSpeed??s.baseSpeed)),node("span",t(s.armorConsequences?.speedPenalty?"inventory.armor_adjusted_speed":"ui.base_speed")));
+  const speed=append(node("div","","metric"),node("b",s.baseSpeed==null?"-":number(s.effectiveSpeed??s.baseSpeed)),node("span",t(s.effectiveSpeed!==s.baseSpeed?"ui.effective_speed":"ui.base_speed")));
   metrics.append(initiative,speed);
   const ac=append(node("details","","calculation panel"),node("summary",t("ui.ac_details")));
   for(const detail of list(s.acDetails)){
+    if(detail.id.startsWith("spell:")){
+      ac.append(row(node("span",contributionName(s,detail)),node("strong",sign(detail.value))));
+      continue;
+    }
     const label=detail.id.startsWith("magic-item:")?t("inventory.magic_bonus")+": "+itemName(s,list(s.items).find(i=>i.id===detail.id.slice("magic-item:".length))):detail.id==="shield"?t("ui.shield"):detail.id==="progression:fighting-style:defense"?t("ui.defense_style"):detail.id==="equipment:unarmored"?t("ui.unarmored"):t("ui.ac_component");
     ac.append(row(node("span",label),node("strong",sign(detail.value))));
   }
