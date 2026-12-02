@@ -36,45 +36,48 @@ type SheetSpellEffect struct {
 // storage document, an editable builder draft, or proof of ruleset readiness.
 // All int64 values use decimal strings on the wire, including revision.
 type StarterSheet struct {
-	Version            wireInt             `json:"version"`
-	Revision           wireDecimal         `json:"revision"`
-	ID                 string              `json:"id"`
-	Name               string              `json:"name"`
-	Profile            ruleset.Ref         `json:"profile"`
-	ProfileStatus      ruleset.Status      `json:"profileStatus"`
-	Coverage           string              `json:"coverage"`
-	Level              wireInt             `json:"level"`
-	Proficiency        wireInt             `json:"proficiency"`
-	Abilities          wireScores          `json:"abilities"`
-	Modifiers          ability.Modifiers   `json:"modifiers"`
-	AbilityItemChanges []effect.Change     `json:"abilityItemChanges,omitempty"`
-	Classes            []SheetClass        `json:"classes"`
-	Origin             SheetOrigin         `json:"origin"`
-	Features           []SheetFeature      `json:"features"`
-	Languages          []string            `json:"languages"`
-	Checks             []SheetCheck        `json:"checks"`
-	ArmorClass         wireDecimal         `json:"armorClass"`
-	Session            wireSession         `json:"session"`
-	Conditions         wireConditions      `json:"conditions"`
-	Incapacitated      bool                `json:"incapacitated,omitempty"`
-	PersonalConditions []string            `json:"personalConditions,omitempty"`
-	Items              []wireItem          `json:"items"`
-	Equipment          wireEquipment       `json:"equipment"`
-	CoinsCP            wireDecimal         `json:"coinsCp"`
-	FocusItemID        string              `json:"focusItemId"`
-	Turn               SheetTurn           `json:"turn"`
-	Lifecycle          wireLifecycleState  `json:"lifecycle"`
-	SpellEffects       []SheetSpellEffect  `json:"spellEffects,omitempty"`
-	Weapons            []SheetWeapon       `json:"weapons"`
-	Spells             []SheetSpell        `json:"spells"`
-	RollHistory        []SheetRoll         `json:"rollHistory"`
-	Acquisitions       []SheetAcquisition  `json:"acquisitions"`
-	Development        SheetDevelopment    `json:"development"`
-	Initiative         SheetCheck          `json:"initiative"`
-	BaseSpeed          *wireInt            `json:"baseSpeed,omitempty"`
-	ACDetails          []SheetContribution `json:"acDetails"`
-	Training           []SheetTraining     `json:"training"`
-	Personal           PersonalDetails     `json:"personal"`
+	Version                 wireInt             `json:"version"`
+	Revision                wireDecimal         `json:"revision"`
+	ID                      string              `json:"id"`
+	Name                    string              `json:"name"`
+	Profile                 ruleset.Ref         `json:"profile"`
+	ProfileStatus           ruleset.Status      `json:"profileStatus"`
+	Coverage                string              `json:"coverage"`
+	Level                   wireInt             `json:"level"`
+	Proficiency             wireInt             `json:"proficiency"`
+	Abilities               wireScores          `json:"abilities"`
+	Modifiers               ability.Modifiers   `json:"modifiers"`
+	AbilityItemChanges      []effect.Change     `json:"abilityItemChanges,omitempty"`
+	Classes                 []SheetClass        `json:"classes"`
+	Origin                  SheetOrigin         `json:"origin"`
+	Features                []SheetFeature      `json:"features"`
+	Languages               []string            `json:"languages"`
+	Checks                  []SheetCheck        `json:"checks"`
+	ArmorClass              wireDecimal         `json:"armorClass"`
+	Session                 wireSession         `json:"session"`
+	Conditions              wireConditions      `json:"conditions"`
+	Incapacitated           bool                `json:"incapacitated,omitempty"`
+	CannotAct               bool                `json:"cannotAct"`
+	PersonalConditions      []string            `json:"personalConditions,omitempty"`
+	ConditionImmunities     []string            `json:"conditionImmunities,omitempty"`
+	ConditionSaveAdvantages []string            `json:"conditionSaveAdvantages,omitempty"`
+	Items                   []wireItem          `json:"items"`
+	Equipment               wireEquipment       `json:"equipment"`
+	CoinsCP                 wireDecimal         `json:"coinsCp"`
+	FocusItemID             string              `json:"focusItemId"`
+	Turn                    SheetTurn           `json:"turn"`
+	Lifecycle               wireLifecycleState  `json:"lifecycle"`
+	SpellEffects            []SheetSpellEffect  `json:"spellEffects,omitempty"`
+	Weapons                 []SheetWeapon       `json:"weapons"`
+	Spells                  []SheetSpell        `json:"spells"`
+	RollHistory             []SheetRoll         `json:"rollHistory"`
+	Acquisitions            []SheetAcquisition  `json:"acquisitions"`
+	Development             SheetDevelopment    `json:"development"`
+	Initiative              SheetCheck          `json:"initiative"`
+	BaseSpeed               *wireInt            `json:"baseSpeed,omitempty"`
+	ACDetails               []SheetContribution `json:"acDetails"`
+	Training                []SheetTraining     `json:"training"`
+	Personal                PersonalDetails     `json:"personal"`
 
 	AttunedItemIDs  []string    `json:"attunedItemIds"`
 	AttunementLimit wireInt     `json:"attunementLimit"`
@@ -185,6 +188,7 @@ type SheetCheck struct {
 	Advantage     bool                `json:"advantage"`
 	Disadvantage  bool                `json:"disadvantage"`
 	Contributions []SheetContribution `json:"contributions"`
+	ForcedFailure string              `json:"forcedFailure,omitempty"`
 }
 
 type SheetTurn struct {
@@ -293,6 +297,7 @@ type SheetRoll struct {
 	CheckKind       check.Kind  `json:"checkKind,omitempty"`
 	CheckID         string      `json:"checkId,omitempty"`
 	ConcentrationDC wireDecimal `json:"concentrationDc,omitempty"`
+	ConditionReason string      `json:"conditionReason,omitempty"`
 }
 
 type SheetRollTerm struct {
@@ -407,6 +412,10 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 				out.Outcome = "concentration_lost"
 			}
 		}
+	case e.Forced != nil:
+		out.Kind, out.CheckKind, out.CheckID = "check", e.Forced.Kind, e.Forced.ID
+		out.Outcome, out.ConditionReason = "automatic_failure", e.Forced.Reason
+		return out
 	case e.Weapon != nil:
 		w := e.Weapon
 		out.Kind, out.WeaponID, out.Outcome, r = "weapon", w.Evidence.WeaponID, string(w.Outcome.Kind), w.Outcome.Roll
@@ -468,11 +477,14 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Languages: p.Languages, ArmorClass: wireDecimal(v.AC.AC), Session: toWireSession(p.Starter.Session),
 		Conditions: toWireConditions(s.Conditions), Items: wireSlice(s.Items, toWireItem),
 		Incapacitated:      s.Incapacitated,
+		CannotAct:          !starterCanAct(s),
 		PersonalConditions: slices.Clone(s.PersonalConditions),
 		Equipment:          toWireEquipment(v.Equipment), CoinsCP: wireDecimal(s.CoinsCP), FocusItemID: s.FocusItemID,
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
 		RollHistory: wireSlice(s.RollHistory, sheetRoll),
 	}
+	out.ConditionImmunities = starterConditionProtections(s, "condition_immunity")
+	out.ConditionSaveAdvantages = starterConditionProtections(s, "condition_save_advantage")
 	out.ItemContainers = s.ItemContainers
 	out.CustomItemModifiers = s.CustomItemModifiers
 	out.CustomItemCharges = s.CustomItemCharges
@@ -627,10 +639,12 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		conditionDisadvantage := starterConditionCheckDisadvantage(s, q)
 		adv, dis := starterCustomCheckModes(s, q, result.Stat, false)
 		row := sheetCheck(q, applyStarterArmorCheck(v.Armor, q, result, adv, conditionDisadvantage || dis))
+		row.ForcedFailure = starterConditionForcedFailure(s, q, "")
 		out.Checks = append(out.Checks, row)
 		if q.Kind == check.AbilityCheck && q.Stat == check.DEX {
 			adv, dis := starterCustomCheckModes(s, q, result.Stat, true)
-			row = sheetCheck(q, applyStarterArmorCheck(v.Armor, q, starterInitiativeResult(calc, result), adv, dis || conditionDisadvantage || s.Incapacitated && next.Profile.Edition == ruleset.DnD2024))
+			adv = adv || next.Profile.Edition == ruleset.DnD2024 && starterHasCondition(s, "invisible")
+			row = sheetCheck(q, applyStarterArmorCheck(v.Armor, q, starterInitiativeResult(calc, result), adv, dis || conditionDisadvantage || starterHasCondition(s, "incapacitated") && next.Profile.Edition == ruleset.DnD2024))
 			row.Kind, row.ID, row.Passive = starterInitiativeKind, "initiative", nil
 			out.Initiative = row
 		}

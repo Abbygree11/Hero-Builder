@@ -50,7 +50,7 @@ func validateStarterExtendedProperty(row StarterItemModifier) error {
 		if !starterPropertyStat(row.TargetID) {
 			return fmt.Errorf("invalid ability check or save target")
 		}
-	case effect.Initiative, effect.WeaponAttack, effect.SpellAttack:
+	case effect.Initiative, effect.WeaponAttack:
 		if row.TargetID != "" {
 			return fmt.Errorf("unexpected property target ID")
 		}
@@ -217,13 +217,3 @@ func starterConditionProtections(s *StarterState, target string) []string {
 	return out
 }
 
-func starterCustomSpellModes(s *StarterState) (bool, bool) {
-	var adv, dis bool
-	for _, row := range activeStarterProperties(s, "") {
-		if row.Target == string(effect.SpellAttack) {
-			adv = adv || row.Operation == "advantage"
-			dis = dis || row.Operation == "disadvantage"
-		}
-	}
-	return adv, dis
-}

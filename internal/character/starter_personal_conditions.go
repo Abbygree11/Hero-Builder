@@ -71,7 +71,7 @@ func starterConditionCheckDisadvantage(s *StarterState, q check.Request) bool {
 	if q.Kind == check.SavingThrow {
 		return q.Stat == check.DEX && slices.Contains(s.PersonalConditions, "restrained")
 	}
-	return slices.Contains(s.PersonalConditions, "poisoned")
+	return starterHasCondition(s, "poisoned")
 }
 
 func starterConditionAttackDisadvantage(s *StarterState) bool {
@@ -79,6 +79,9 @@ func starterConditionAttackDisadvantage(s *StarterState) bool {
 }
 
 func starterHasCondition(s *StarterState, id string) bool {
+	if id == "poisoned" && slices.Contains(s.PersonalConditions, "petrified") {
+		return false
+	}
 	if slices.Contains(s.PersonalConditions, id) {
 		return true
 	}

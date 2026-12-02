@@ -221,7 +221,7 @@ func previewCustomModifiers(p *previewFields, raw json.RawMessage) []character.S
 					continue
 				}
 				raw := w.f[key]
-				if len(raw) == 0 || raw[0] != '[' || json.Unmarshal(raw, dest) != nil || len(*dest) > 7 {
+				if len(raw) == 0 || raw[0] != '[' || json.Unmarshal(raw, dest) != nil || len(*dest) > 18 {
 					w.err = ErrInvalid
 				}
 			}
@@ -532,13 +532,19 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		return s.ExecuteStarterAdvancementForVerification(ctx, owner, id, StarterAdvancementCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, Change: change})
 	case "check_roll":
-		p = previewPayload(c.Payload, "checkKind", "checkId", "advantage", "disadvantage", "flat", "faces")
+		p = previewPayload(c.Payload, "checkKind", "checkId", "advantage", "disadvantage", "flat", "faces", "againstCondition", "sense")
 		input := character.StarterCheckRoll{
 			Kind: check.Kind(p.str("checkKind")), ID: p.str("checkId"),
 			Advantage: p.boolean("advantage"), Disadvantage: p.boolean("disadvantage"), Flat: p.decimal("flat"),
 		}
 		if p.has("faces") {
 			input.Faces = &roll.Faces{D20: p.faces("faces")}
+		}
+		if p.has("againstCondition") {
+			input.AgainstCondition = p.str("againstCondition")
+		}
+		if p.has("sense") {
+			input.Sense = p.str("sense")
 		}
 		if p.err != nil || !builderID(input.ID) || input.Flat < -roll.MaxFlat || input.Flat > roll.MaxFlat {
 			return Result{}, ErrInvalid
