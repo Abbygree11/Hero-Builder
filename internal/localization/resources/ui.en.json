@@ -2,6 +2,12 @@
   "version": 1,
   "locale": "en",
   "entries": {
+    "catalog.ability.bard-slot-to-inspiration": "Font of Inspiration",
+    "catalog.hint.bard-slot-to-inspiration": "Expend an available spell slot to restore one expended use of Bardic Inspiration. No action is required.",
+    "catalog.ability.druid-slot-to-shape": "Wild Resurgence: Wild Shape",
+    "catalog.hint.druid-slot-to-shape": "Expend an available spell slot to regain one Wild Shape use when none remain. Once on your turn; confirm that limit in untracked play.",
+    "catalog.ability.druid-shape-to-slot": "Wild Resurgence: Spell Slot",
+    "catalog.hint.druid-shape-to-slot": "Expend one Wild Shape use to restore an expended level 1 spell slot, once per long rest.",
     "catalog.ability.sorcerer-create-slot": "Create Spell Slot",
     "catalog.hint.sorcerer-create-slot": "The extra slot can be spent until your next long rest.",
     "catalog.created_slot_choice": "Spell slot to create",

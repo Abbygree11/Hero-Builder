@@ -3,11 +3,13 @@ package character
 import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 const (
-	starterSorceryPointPool = "class:sorcerer:sorcery-points"
-	starterPactRecoveryPool = "class:warlock:pact-recovery"
+	starterSorceryPointPool    = "class:sorcerer:sorcery-points"
+	starterPactRecoveryPool    = "class:warlock:pact-recovery"
+	starterBardInspirationPool = "class:bard:bardic-inspiration"
 )
 
 func starterMagicPoolState(pools []resource.Recoverable, id string) (resource.State, bool) {
@@ -24,6 +26,10 @@ func starterSorcerySourceSlots(p ProgressionPreview, pools []resource.Recoverabl
 	if !exists || points.Remaining >= points.Capacity {
 		return nil
 	}
+	return starterAvailableConversionSlots(p, pools)
+}
+
+func starterAvailableConversionSlots(p ProgressionPreview, pools []resource.Recoverable) []SheetRestoreSlot {
 	var out []SheetRestoreSlot
 	for _, slot := range p.Progression.Slots.Pools {
 		current, present := starterMagicPoolState(pools, slot.ID)
@@ -56,4 +62,15 @@ func starterPactRecovery(p ProgressionPreview, pools []resource.Recoverable, lev
 		return slot.ID, min(limit, current.Capacity-current.Remaining)
 	}
 	return "", 0
+}
+
+func starterBardInspirationSlots(p ProgressionPreview, pools []resource.Recoverable, level int) []SheetRestoreSlot {
+	if p.Progression.Profile.Edition != ruleset.DnD2024 || level < 5 {
+		return nil
+	}
+	state, ok := starterMagicPoolState(pools, starterBardInspirationPool)
+	if !ok || state.Remaining >= state.Capacity {
+		return nil
+	}
+	return starterAvailableConversionSlots(p, pools)
 }

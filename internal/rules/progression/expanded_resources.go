@@ -87,6 +87,9 @@ func expandedClassPools(r Result, c magic.ClassLevel) []resource.Recoverable {
 				n = 3
 			}
 			add("wild-shape", "Wild Shape", n, 1)
+			if c.Level >= 5 {
+				add("wild-resurgence", "Wild Resurgence", 1, 0)
+			}
 		}
 	case "monk":
 		if c.Level >= 2 {

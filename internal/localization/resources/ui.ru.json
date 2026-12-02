@@ -2,6 +2,12 @@
   "version": 1,
   "locale": "ru",
   "entries": {
+    "catalog.ability.bard-slot-to-inspiration": "Источник вдохновения",
+    "catalog.hint.bard-slot-to-inspiration": "Потратьте доступную ячейку, чтобы вернуть одно потраченное применение Вдохновения барда. Действие не требуется.",
+    "catalog.ability.druid-slot-to-shape": "Дикое возрождение: Дикий облик",
+    "catalog.hint.druid-slot-to-shape": "Потратьте доступную ячейку, чтобы вернуть одно применение Дикого облика при пустом запасе. Один раз в свой ход; без учёта ходов подтвердите ограничение самостоятельно.",
+    "catalog.ability.druid-shape-to-slot": "Дикое возрождение: ячейка заклинания",
+    "catalog.hint.druid-shape-to-slot": "Потратьте одно применение Дикого облика, чтобы вернуть потраченную ячейку 1-го круга. Один раз за продолжительный отдых.",
     "catalog.ability.sorcerer-create-slot": "Создать ячейку заклинания",
     "catalog.hint.sorcerer-create-slot": "Дополнительную ячейку можно потратить до следующего продолжительного отдыха.",
     "catalog.created_slot_choice": "Круг создаваемой ячейки",

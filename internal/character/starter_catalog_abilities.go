@@ -95,7 +95,11 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		case level >= 5:
 			die = 8
 		}
-		add("bard-inspiration", "Bardic Inspiration", "class:bard:bardic-inspiration", action.Bonus, 1, nil, false, die)
+		add("bard-inspiration", "Bardic Inspiration", starterBardInspirationPool, action.Bonus, 1, nil, false, die)
+		if options := starterBardInspirationSlots(p, pools, level); len(options) > 0 {
+			add("bard-slot-to-inspiration", "Font of Inspiration", "", action.Free, 0, nil, false, 0)
+			out[len(out)-1].SlotOptions = options
+		}
 		if level >= 3 && subclasses["bard"] == "lore" {
 			before := len(out)
 			add("bard-cutting-words", "Cutting Words", "class:bard:bardic-inspiration", action.Reaction, 1, nil, false, die)
@@ -183,6 +187,20 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 			}
 			add("sorcerer-slot-to-points", "Convert Slot to Sorcery Points", "", cost, 0, nil, false, 0)
 			out[len(out)-1].SlotOptions = options
+		}
+	}
+	if modern && levels["druid"] >= 5 {
+		if shape, ok := starterMagicPoolState(pools, starterWildShapePool); ok {
+			if shape.Remaining == 0 {
+				if options := starterAvailableConversionSlots(p, pools); len(options) > 0 {
+					add("druid-slot-to-shape", "Wild Resurgence: Wild Shape", "", action.Free, 0, nil, false, 0)
+					out[len(out)-1].SlotOptions = options
+				}
+			} else if starterDruidRecoverySlot(p, pools) != "" {
+				if limit, ok := starterMagicPoolState(pools, starterWildResurgencePool); ok && limit.Remaining > 0 {
+					add("druid-shape-to-slot", "Wild Resurgence: Spell Slot", starterWildResurgencePool, action.Free, 1, nil, false, 0)
+				}
+			}
 		}
 	}
 	warlockLevel := levels["warlock"]
@@ -278,8 +296,12 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	def := defs[i]
 	s := next.Starter
 	slotIndex := slices.IndexFunc(def.SlotOptions, func(slot SheetRestoreSlot) bool { return slot.PoolID == use.SlotPoolID })
-	if def.ID == "sorcerer-slot-to-points" && slotIndex < 0 || def.ID != "sorcerer-slot-to-points" && use.SlotPoolID != "" {
+	usesSlot := def.ID == "sorcerer-slot-to-points" || def.ID == "druid-slot-to-shape" || def.ID == "bard-slot-to-inspiration"
+	if usesSlot && slotIndex < 0 || !usesSlot && use.SlotPoolID != "" {
 		return Document{}, fmt.Errorf("invalid slot conversion source")
+	}
+	if def.ID == "druid-slot-to-shape" && starterWildResurgenceBlocked(s.Turn) {
+		return Document{}, fmt.Errorf("wild resurgence unavailable this turn")
 	}
 	if def.ID == "sorcerer-create-slot" {
 		index := slices.IndexFunc(def.SlotCreation, func(slot SheetSlotCreation) bool { return slot.Level == use.SlotLevel })
@@ -352,16 +374,20 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	case "sorcerer-slot-to-points":
 		slot := def.SlotOptions[slotIndex]
 		points, _ := starterMagicPoolState(p.Session.Resources, starterSorceryPointPool)
-		if level := magic.CreatedSlotLevel(slot.PoolID); level > 0 {
-			if s.CreatedSpellSlots[level] == 1 {
-				delete(s.CreatedSpellSlots, level)
-			} else {
-				s.CreatedSpellSlots[level]--
-			}
-		} else {
-			s.Remaining[slot.PoolID]--
-		}
+		starterSpendConversionSlot(s, slot.PoolID)
 		s.Remaining[starterSorceryPointPool] = min(points.Capacity, points.Remaining+int64(slot.Level))
+	case "bard-slot-to-inspiration":
+		starterSpendConversionSlot(s, def.SlotOptions[slotIndex].PoolID)
+		s.Remaining[starterBardInspirationPool]++
+	case "druid-slot-to-shape":
+		starterSpendConversionSlot(s, def.SlotOptions[slotIndex].PoolID)
+		s.Remaining[starterWildShapePool] = 1
+		if s.Turn.Mode == action.Tracked {
+			s.Turn.WildResurgenceUsed = true
+		}
+	case "druid-shape-to-slot":
+		s.Remaining[starterWildShapePool]--
+		s.Remaining[starterDruidRecoverySlot(p.Preview, p.Session.Resources)]++
 	case "sorcerer-create-slot":
 		if s.CreatedSpellSlots == nil {
 			s.CreatedSpellSlots = make(map[int]int64)
@@ -477,9 +503,9 @@ func validateStarterLayOnHands(def SheetCatalogAbility, use StarterCatalogAbilit
 func validStarterCatalogAbilityID(id string) bool {
 	switch id {
 	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-str", "monk-flurry-dex",
-		"fighter-action-surge", "barbarian-rage", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
+		"fighter-action-surge", "barbarian-rage", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
-		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "sorcerer-slot-to-points", "sorcerer-create-slot", "warlock-magical-cunning", "warlock-eldritch-master":
+		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master":
 		return true
 	}
 	return false

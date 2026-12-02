@@ -545,6 +545,8 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 			a.UsedThisTurn = true
 		}
 		switch a.ID {
+		case "druid-slot-to-shape":
+			a.UsedThisTurn = starterWildResurgenceBlocked(s.Turn)
 		case "fighter-action-surge":
 			a.UsedThisTurn = s.Turn.Mode != action.Tracked || s.Turn.TurnOwner != s.Turn.Actor || s.Turn.SurgeGranted
 		case "barbarian-rage":

@@ -207,6 +207,9 @@ func TestNewCoreClassCreators(t *testing.T) {
 				if klass.ID == "sorcerer" || klass.ID == "warlock" && edition == ruleset.DnD2024 {
 					testStarterMagicConversion(t, reloaded, klass.ID)
 				}
+				if klass.ID == "druid" && edition == ruleset.DnD2024 {
+					testStarterDruidResurgence(t, reloaded)
+				}
 				if klass.ID == "monk" || klass.ID == "rogue" {
 					level := BuilderLevel{ClassID: klass.ID, HPMode: health.Fixed}
 					plan, err := ProjectStarterAdvancementPlan(reloaded, level)
