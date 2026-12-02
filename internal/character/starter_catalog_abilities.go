@@ -7,8 +7,10 @@ import (
 	"strings"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/dice"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
@@ -70,6 +72,33 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 			remaining = pools[i].Pool.State.Remaining
 		}
 		out = append(out, SheetCatalogAbility{ID: id, PoolID: pool, Remaining: wireDecimal(remaining), Action: StarterCustomAction{ID: id, Name: name, Cost: cost, Charges: charges, Resolution: resolution}, Dash: dash, DieSides: die})
+	}
+	retaliationLevel := 14
+	if modern {
+		retaliationLevel = 10
+	}
+	if starterCatalogSubclass(p, "barbarian", "berserker", retaliationLevel) {
+		add("barbarian-retaliation", "Retaliation", "", action.Reaction, 0, nil, false, 0)
+	}
+	if levels["bard"] >= 6 && !modern || levels["bard"] >= 7 && modern {
+		cost := action.Main
+		if modern {
+			cost = action.Reaction
+		}
+		add("bard-countercharm", "Countercharm", "", cost, 0, nil, false, 0)
+	}
+	if !modern && levels["ranger"] >= 14 {
+		add("ranger-vanish", "Vanish", "", action.Bonus, 0, nil, false, 0)
+	}
+	if starterCatalogSubclass(p, "warlock", "fiend", 6) {
+		before := len(out)
+		add("warlock-dark-luck", "Dark One’s Own Luck", "class:warlock:dark-luck", action.Free, 1, nil, false, 10)
+		if len(out) > before {
+			out[len(out)-1].RollDie = true
+		}
+	}
+	if !modern && levels["paladin"] >= 14 {
+		add("paladin-cleansing-touch", "Cleansing Touch", "class:paladin:cleansing-touch", action.Main, 1, nil, false, 0)
 	}
 	if !modern && slices.Contains(p.Progression.Feats, "grappler") && p.Snapshot.Abilities.Scores.STR >= 13 {
 		add("feat-grappler-pin", "Grappler: Pin", "", action.Main, 0, nil, false, 0)
@@ -143,6 +172,10 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 			pool = "class:monk:focus"
 			add("monk-disengage", "Patient Defense: Disengage", "", action.Bonus, 0, nil, false, 0)
 			add("monk-dash", "Step of the Wind: Dash", "", action.Bonus, 0, nil, true, 0)
+		}
+		if level >= 5 {
+			add("monk-stunning-strike", "Stunning Strike", pool, action.Free, 1,
+				&StarterActionResolution{Mode: "save", Ability: damage.WIS, Proficiency: true, SaveStat: damage.CON}, false, 0)
 		}
 		add("monk-flurry", "Flurry of Blows", pool, action.Bonus, 1, nil, false, 0)
 		for _, stat := range []damage.Stat{damage.STR, damage.DEX} {
@@ -318,6 +351,47 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		break
 	}
 	if modern {
+		for _, row := range []struct {
+			id, name, pool string
+			cost           action.Cost
+			damageType     damage.Type
+			sides          int
+		}{
+			{"goliath-cloud", "Cloud’s Jaunt", "origin:goliath:giant-boon-cloud", action.Bonus, "", 0},
+			{"goliath-fire", "Fire’s Burn", "origin:goliath:giant-boon-fire", action.Free, damage.Fire, 10},
+			{"goliath-frost", "Frost’s Chill", "origin:goliath:giant-boon-frost", action.Free, damage.Cold, 6},
+			{"goliath-hill", "Hill’s Tumble", "origin:goliath:giant-boon-hill", action.Free, "", 0},
+			{"goliath-stone", "Stone’s Endurance", "origin:goliath:giant-boon-stone", action.Reaction, "", 12},
+			{"goliath-storm", "Storm’s Thunder", "origin:goliath:giant-boon-storm", action.Reaction, damage.Thunder, 8},
+			{"goliath-large", "Large Form", "origin:goliath:large-form", action.Bonus, "", 0},
+			{"dragonborn-flight", "Draconic Flight", "origin:dragonborn:draconic-flight", action.Bonus, "", 0},
+		} {
+			var resolution *StarterActionResolution
+			if row.damageType != "" {
+				resolution = &StarterActionResolution{Mode: "automatic", Damage: damage.Formula{{Type: row.damageType, Dice: &dice.Pool{Count: 1, Sides: row.sides}}}}
+			}
+			before := len(out)
+			die := 0
+			if row.id == "goliath-stone" {
+				die = row.sides
+			}
+			add(row.id, row.name, row.pool, row.cost, 1, resolution, false, die)
+			if len(out) == before {
+				continue
+			}
+			a := &out[len(out)-1]
+			if row.id == "goliath-stone" {
+				a.RollDie = true
+			}
+			if row.id == "goliath-large" {
+				a.Action.DurationSeconds = 600
+				a.Action.EffectGroup = "goliath-large"
+				a.Action.Modifiers = []StarterItemModifier{
+					{Target: "walking_speed", Amount: 10},
+					{Target: string(effect.AbilityCheckBonus), TargetID: string(check.STR), Operation: "advantage"},
+				}
+			}
+		}
 		add("orc-adrenaline-rush", "Adrenaline Rush", "origin:orc:adrenaline-rush", action.Bonus, 1,
 			&StarterActionResolution{Mode: "automatic", Temporary: &StarterActionAmount{Flat: p.Snapshot.Proficiency}}, true, 0)
 	}
@@ -574,7 +648,8 @@ func validStarterCatalogAbilityID(id string) bool {
 	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-str", "monk-flurry-dex",
 		"fighter-action-surge", "barbarian-rage", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
-		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead", "sorcerer-innate", "sorcerer-incarnate", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master", "warlock-dark-blessing", "monk-stillness-charmed", "monk-stillness-frightened", "rogue-fast-hands", "ranger-tireless", "paladin-divine-sense-2014", "paladin-divine-sense-2024", "feat-grappler-pin":
+		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead", "sorcerer-innate", "sorcerer-incarnate", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master", "warlock-dark-blessing", "monk-stillness-charmed", "monk-stillness-frightened", "rogue-fast-hands", "ranger-tireless", "paladin-divine-sense-2014", "paladin-divine-sense-2024", "feat-grappler-pin",
+		"monk-stunning-strike", "barbarian-retaliation", "bard-countercharm", "ranger-vanish", "warlock-dark-luck", "paladin-cleansing-touch", "goliath-cloud", "goliath-fire", "goliath-frost", "goliath-hill", "goliath-stone", "goliath-storm", "goliath-large", "dragonborn-flight":
 		return true
 	}
 	return false

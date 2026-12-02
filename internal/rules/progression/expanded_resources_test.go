@@ -79,3 +79,30 @@ func TestLegacyWildShapeCapstoneHasNoFinitePool(t *testing.T) {
 		}
 	}
 }
+
+func TestDarkLuckPoolByEdition(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		r := Result{Profile: starter(edition).Profile, Scores: ability.Scores{CHA: 16}}
+		pools := expandedClassPools(r, magic.ClassLevel{ClassID: "warlock", Level: 6, SubclassID: "fiend"})
+		want := int64(1)
+		if edition == ruleset.DnD2024 {
+			want = 3
+		}
+		found := false
+		for _, p := range pools {
+			if p.Pool.Definition.ID != "class:warlock:dark-luck" {
+				continue
+			}
+			found = true
+			if p.Pool.State.Capacity != want {
+				t.Fatal("dark luck capacity or recovery", p)
+			}
+			if edition == ruleset.DnD2024 && len(p.Rules) != 1 || edition == ruleset.DnD2014 && len(p.Rules) != 2 {
+				t.Fatal("dark luck recovery", p)
+			}
+		}
+		if !found {
+			t.Fatal("missing dark luck")
+		}
+	}
+}

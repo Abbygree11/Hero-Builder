@@ -273,3 +273,39 @@ func TestGrapplerActionProjection(t *testing.T) {
 		}
 	}
 }
+
+func TestAdditionalConfirmedCatalogActions(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		p := ProgressionPreview{Progression: progression.Result{
+			Profile: completeStarterDocument(t, edition).Profile,
+			Classes: []magic.ClassLevel{{ClassID: "monk", Level: 5}, {ClassID: "warlock", Level: 6, SubclassID: "fiend"}},
+		}}
+		var pools []resource.Recoverable
+		monk := "class:monk:ki"
+		if edition == ruleset.DnD2024 {
+			monk = "class:monk:focus"
+		}
+		for _, id := range []string{monk, "class:warlock:dark-luck", "origin:goliath:giant-boon-fire", "origin:goliath:large-form"} {
+			pools = append(pools, resource.Recoverable{Pool: resource.Pool{Definition: resource.Definition{ID: id}, State: resource.State{Capacity: 2, Remaining: 1}}})
+		}
+		s := StarterSheet{CatalogAbilities: starterCatalogAbilities(p, pools)}
+		a := findTestCatalogAbility(t, s, "monk-stunning-strike")
+		if a.Action.Cost != action.Free || a.PoolID != monk || a.Action.Resolution.SaveStat != "con" || a.Action.Charges != 1 {
+			t.Fatal("stunning strike", a)
+		}
+		a = findTestCatalogAbility(t, s, "warlock-dark-luck")
+		if !a.RollDie || a.DieSides != 10 || a.Remaining != 1 {
+			t.Fatal("dark luck", a)
+		}
+		if edition == ruleset.DnD2024 {
+			a = findTestCatalogAbility(t, s, "goliath-fire")
+			if a.Action.Resolution.Damage[0].Dice.Sides != 10 || a.Action.Cost != action.Free {
+				t.Fatal("giant fire", a)
+			}
+			a = findTestCatalogAbility(t, s, "goliath-large")
+			if a.Action.DurationSeconds != 600 || len(a.Action.Modifiers) != 2 || a.Action.Cost != action.Bonus {
+				t.Fatal("large form", a)
+			}
+		}
+	}
+}

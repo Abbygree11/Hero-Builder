@@ -118,6 +118,10 @@ func expandedClassPools(r Result, c magic.ClassLevel) []resource.Recoverable {
 			add("tireless", "Tireless", int64(max(1, mod)), 0)
 		}
 	case "paladin":
+		if !modern && c.Level >= 14 {
+			mod, _ := ability.Modifier(r.Scores.CHA)
+			add("cleansing-touch", "Cleansing Touch", int64(max(1, mod)), 0)
+		}
 		if !modern {
 			mod, _ := ability.Modifier(r.Scores.CHA)
 			add("divine-sense", "Divine Sense", int64(max(1, 1+mod)), 0)
@@ -134,6 +138,14 @@ func expandedClassPools(r Result, c magic.ClassLevel) []resource.Recoverable {
 			add("channel-divinity", "Channel Divinity", n, short)
 		}
 	case "warlock":
+		if c.Level >= 6 && c.SubclassID == "fiend" {
+			capacity, short := 1, -1
+			if modern {
+				mod, _ := ability.Modifier(r.Scores.CHA)
+				capacity, short = max(1, mod), 0
+			}
+			add("dark-luck", "Dark One’s Own Luck", int64(capacity), short)
+		}
 		if modern && c.Level >= 2 {
 			add("pact-recovery", "Magical Cunning", 1, 0)
 		} else if !modern && c.Level >= 20 {
