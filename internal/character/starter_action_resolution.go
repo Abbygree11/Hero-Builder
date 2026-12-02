@@ -30,6 +30,7 @@ type StarterActionAmount struct {
 	Dice    *dice.Pool          `json:"dice,omitempty"`
 	Flat    int                 `json:"flat"`
 	Ability *damage.AbilityTerm `json:"ability,omitempty"`
+	Minimum int                 `json:"minimum,omitempty"`
 }
 
 type StarterActionRollInput struct {
@@ -53,7 +54,7 @@ func cloneStarterActionAmount(a *StarterActionAmount) *StarterActionAmount {
 		return nil
 	}
 	c := actionAmountFormula(a).Clone()[0]
-	return &StarterActionAmount{Dice: c.Dice, Flat: c.Flat, Ability: c.Ability}
+	return &StarterActionAmount{Dice: c.Dice, Flat: c.Flat, Ability: c.Ability, Minimum: a.Minimum}
 }
 
 func cloneStarterActionResolution(a *StarterActionResolution) *StarterActionResolution {
@@ -130,6 +131,9 @@ func validateStarterActionResolution(a *StarterActionResolution) error {
 	}
 	for _, amount := range []*StarterActionAmount{a.Healing, a.Temporary} {
 		if amount != nil {
+			if amount.Minimum < 0 || amount.Minimum > 100 {
+				return fmt.Errorf("invalid action amount minimum")
+			}
 			if err := validateStarterActionFormula(actionAmountFormula(amount)); err != nil {
 				return err
 			}
@@ -225,6 +229,14 @@ func validateStarterActionRollHistory(f *StarterFreeRoll) error {
 	case "save":
 		if f.Request.D20 || f.ActionOutcome != "success" && f.ActionOutcome != "failure" && f.ActionOutcome != "unresolved" {
 			return fmt.Errorf("invalid action save evidence")
+		}
+	case "feature_die":
+		if f.Request.D20 || f.ActionOutcome != "" || len(f.Request.Terms) != 1 || f.Request.Terms[0].ID != "feature-die" || f.Request.Terms[0].Dice == nil || f.Request.Terms[0].Dice.Count != 1 || !validStarterActionDie(f.Request.Terms[0].Dice.Sides) || f.Request.Terms[0].Flat != 0 {
+			return fmt.Errorf("invalid feature die evidence")
+		}
+	case "feature_amount":
+		if f.Request.D20 || f.ActionOutcome != "" || len(f.Request.Terms) != 1 || f.Request.Terms[0].ID != "feature-amount" || f.Request.Terms[0].Dice != nil || f.Request.Terms[0].Flat < 1 || f.Request.Terms[0].Flat > 100 {
+			return fmt.Errorf("invalid feature amount evidence")
 		}
 	case "damage", "healing", "temporary":
 		if f.ActionPhase == "damage" {
@@ -360,7 +372,7 @@ func resolveStarterCustomAction(d Document, def StarterCustomAction, input *Star
 		if err != nil {
 			return err
 		}
-		n := max(0, result.Total)
+		n := max(int64(entry.def.Minimum), result.Total)
 		if entry.phase == "healing" {
 			hp := v.Build.Preview.Starter.Session.HP
 			hp.Current, hp.Temporary = s.CurrentHP, s.TemporaryHP

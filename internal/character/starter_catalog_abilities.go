@@ -24,11 +24,15 @@ type SheetCatalogAbility struct {
 	Action    StarterCustomAction `json:"action"`
 	Dash      bool                `json:"dash,omitempty"`
 	DieSides  int                 `json:"dieSides,omitempty"`
+	RollDie   bool                `json:"rollDie,omitempty"`
+	Variable  bool                `json:"variable,omitempty"`
 }
 
 type StarterCatalogAbilityUse struct {
-	ID   string
-	Roll *StarterActionRollInput `json:",omitempty"`
+	ID           string
+	Amount       int
+	FeatureFaces []int
+	Roll         *StarterActionRollInput `json:",omitempty"`
 }
 
 func validStarterCatalogSource(id string) bool {
@@ -39,6 +43,10 @@ func validStarterCatalogSource(id string) bool {
 func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable) []SheetCatalogAbility {
 	modern := p.Progression.Profile.Edition == ruleset.DnD2024
 	levels := starterClassLevels(p)
+	subclasses := map[string]string{}
+	for _, c := range p.Progression.Classes {
+		subclasses[c.ClassID] = c.SubclassID
+	}
 	var out []SheetCatalogAbility
 	add := func(id, name, pool string, cost action.Cost, charges int, resolution *StarterActionResolution, dash bool, die int) {
 		var remaining int64
@@ -62,6 +70,13 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 			die = 8
 		}
 		add("bard-inspiration", "Bardic Inspiration", "class:bard:bardic-inspiration", action.Bonus, 1, nil, false, die)
+		if level >= 3 && subclasses["bard"] == "lore" {
+			before := len(out)
+			add("bard-cutting-words", "Cutting Words", "class:bard:bardic-inspiration", action.Reaction, 1, nil, false, die)
+			if len(out) > before {
+				out[len(out)-1].RollDie = true
+			}
+		}
 	}
 	if levels["rogue"] >= 2 {
 		add("rogue-dash", "Cunning Action: Dash", "", action.Bonus, 0, nil, true, 0)
@@ -92,6 +107,35 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		} else {
 			add("monk-wind-dash", "Step of the Wind: Dash", pool, action.Bonus, 1, nil, true, 0)
 			add("monk-wind-disengage", "Step of the Wind: Disengage", pool, action.Bonus, 1, nil, false, 0)
+		}
+	}
+	if level := levels["monk"]; level >= 6 && subclasses["monk"] == "open-hand" {
+		cost := action.Main
+		healing := &StarterActionAmount{Flat: 3 * level}
+		if modern {
+			cost = action.Bonus
+			die := 8
+			if level >= 11 {
+				die = 10
+			}
+			if level >= 17 {
+				die = 12
+			}
+			healing = &StarterActionAmount{Dice: &dice.Pool{Count: 1, Sides: die}, Ability: &damage.AbilityTerm{Stat: damage.WIS, Coefficient: 1}, Minimum: 1}
+		}
+		add("monk-wholeness", "Wholeness of Body", "class:monk:wholeness-of-body", cost, 1, &StarterActionResolution{Mode: "automatic", Healing: healing}, false, 0)
+	}
+	if levels["paladin"] > 0 {
+		cost := action.Main
+		if modern {
+			cost = action.Bonus
+		}
+		for _, target := range []string{"self", "other"} {
+			before := len(out)
+			add("paladin-lay-on-hands-"+target, "Lay on Hands", "class:paladin:lay-on-hands", cost, 1, nil, false, 0)
+			if len(out) > before {
+				out[len(out)-1].Variable = true
+			}
 		}
 	}
 	// The dragonborn resistance identifies the selected ancestry in the
@@ -152,11 +196,37 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	}
 	def := defs[i]
 	s := next.Starter
+	if def.Variable {
+		if use.Amount < 1 || use.Amount > 100 {
+			return Document{}, fmt.Errorf("invalid healing pool amount")
+		}
+		def.Action.Charges = use.Amount
+		if def.ID == "paladin-lay-on-hands-self" {
+			def.Action.Resolution = &StarterActionResolution{Mode: "automatic", Healing: &StarterActionAmount{Flat: use.Amount}}
+		}
+	} else if use.Amount != 0 {
+		return Document{}, fmt.Errorf("unexpected variable amount")
+	}
+	if !def.RollDie && use.FeatureFaces != nil {
+		return Document{}, fmt.Errorf("unexpected feature dice")
+	}
 	if def.Action.Charges > int(def.Remaining) {
 		return Document{}, fmt.Errorf("not enough catalog resource uses")
 	}
 	if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, use.Roll, rng); err != nil {
 		return Document{}, err
+	}
+	if def.RollDie {
+		q := roll.Request{Terms: []roll.Term{{ID: "feature-die", Name: def.Action.Name, Dice: &dice.Pool{Count: 1, Sides: def.DieSides}}}}
+		if _, err := starterActionRoll(s, def.Action.Name, "feature_die", "", q, use.FeatureFaces, rng); err != nil {
+			return Document{}, err
+		}
+	}
+	if def.Variable && def.ID == "paladin-lay-on-hands-other" {
+		q := roll.Request{Terms: []roll.Term{{ID: "feature-amount", Name: def.Action.Name, Flat: int64(use.Amount)}}}
+		if _, err := starterActionRoll(s, def.Action.Name, "feature_amount", "", q, []int{}, nil); err != nil {
+			return Document{}, err
+		}
 	}
 	if def.Action.Charges > 0 {
 		s.Remaining[def.PoolID] -= int64(def.Action.Charges)

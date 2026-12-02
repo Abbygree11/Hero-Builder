@@ -83,6 +83,14 @@ func expandedClassPools(r Result, c magic.ClassLevel) []resource.Recoverable {
 			}
 			add(id, name, int64(c.Level), -1)
 		}
+		if c.Level >= 6 && c.SubclassID == "open-hand" {
+			capacity := 1
+			if modern {
+				mod, _ := ability.Modifier(r.Scores.WIS)
+				capacity = max(1, mod)
+			}
+			add("wholeness-of-body", "Wholeness of Body", int64(capacity), 0)
+		}
 	case "paladin":
 		add("lay-on-hands", "Lay on Hands", int64(5*c.Level), 0)
 		if c.Level >= 3 {

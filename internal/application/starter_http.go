@@ -624,9 +624,15 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		session.PersonalAbility = &character.StarterPersonalAbilityChange{ID: p.str("groupId"), Remove: true}
 	case "use_catalog_ability":
-		p = previewPayload(c.Payload, "confirmed", "abilityId", "roll")
+		p = previewPayload(c.Payload, "confirmed", "abilityId", "roll", "amount", "featureFaces")
 		p.confirm()
 		use := &character.StarterCatalogAbilityUse{ID: p.str("abilityId")}
+		if p.has("amount") {
+			use.Amount = p.integer("amount")
+		}
+		if p.has("featureFaces") {
+			use.FeatureFaces = p.faces("featureFaces")
+		}
 		if p.has("roll") {
 			use.Roll = previewActionRoll(p, p.f["roll"])
 		}
