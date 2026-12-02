@@ -2,6 +2,7 @@ package character
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
@@ -61,12 +62,14 @@ func starterInitiativeResult(p ProgressionPreview, r check.Result) check.Result 
 
 // A check selects a calculated sheet row and explicit situational modifiers.
 type StarterCheckRoll struct {
-	Kind         check.Kind
-	ID           string
-	Advantage    bool
-	Disadvantage bool
-	Flat         int64
-	Faces        *roll.Faces
+	Kind             check.Kind
+	ID               string
+	Advantage        bool
+	Disadvantage     bool
+	Flat             int64
+	Faces            *roll.Faces
+	AgainstCondition string `json:",omitempty"`
+	Sense            string `json:",omitempty"`
 }
 
 func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Document, error) {
@@ -88,6 +91,12 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		if !initiative && (request.Kind != c.Kind || id != c.ID) {
 			continue
 		}
+		if c.AgainstCondition != "" && (request.Kind != check.SavingThrow || !validStarterPersonalCondition(c.AgainstCondition) && c.AgainstCondition != "incapacitated") || c.Sense != "" && (initiative || request.Kind == check.SavingThrow || c.Sense != "sight" && c.Sense != "hearing") {
+			return Document{}, fmt.Errorf("invalid check context")
+		}
+		if reason := starterConditionForcedFailure(d.Starter, request, c.Sense); !initiative && reason != "" {
+			return recordStarterForcedFailure(d, c, reason)
+		}
 		var terms []roll.Term
 		if c.Flat != 0 {
 			terms = []roll.Term{{ID: "situational-modifier", Name: "Situational modifier", Flat: c.Flat}}
@@ -97,8 +106,9 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 			result = starterInitiativeResult(v.Build.Preview.Starter.Preview, result)
 		}
 		disadvantage := c.Disadvantage || starterConditionCheckDisadvantage(d.Starter, request) ||
-			initiative && d.Starter.Incapacitated && d.Profile.Edition == ruleset.DnD2024
+			initiative && starterHasCondition(d.Starter, "incapacitated") && d.Profile.Edition == ruleset.DnD2024
 		adv, dis := starterCustomCheckModes(d.Starter, request, result.Stat, initiative)
+		adv = adv || initiative && d.Profile.Edition == ruleset.DnD2024 && starterHasCondition(d.Starter, "invisible") || c.AgainstCondition != "" && slices.Contains(starterConditionProtections(d.Starter, "condition_save_advantage"), c.AgainstCondition)
 		result = applyStarterArmorCheck(v.Armor, request, result, c.Advantage || adv, disadvantage || dis)
 		q, err := roll.FromCheck(result, terms)
 		if err != nil {

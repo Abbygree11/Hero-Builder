@@ -188,7 +188,7 @@ func ApplyStarterManualSpend(d Document, c StarterManualSpend) (Document, error)
 		return Document{}, err
 	}
 	s := next.Starter
-	if !c.Confirmed || s.Turn.Mode != action.Tracked || s.Conditions.Status != health.ActiveLife || s.Incapacitated && c.Cost != action.Move {
+	if !c.Confirmed || s.Turn.Mode != action.Tracked || s.Conditions.Status != health.ActiveLife || starterHasCondition(s, "incapacitated") && c.Cost != action.Move {
 		return Document{}, action.BlockIneligible
 	}
 	switch c.Cost {

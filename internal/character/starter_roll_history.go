@@ -37,6 +37,7 @@ type StarterRollEntry struct {
 	Free      *StarterFreeRoll        `json:"free,omitempty"`
 	Weapon    *StarterAttackRecord    `json:"weapon,omitempty"`
 	DeathSave *StarterDeathSaveRecord `json:"deathSave,omitempty"`
+	Forced    *StarterForcedCheck     `json:"forced,omitempty"`
 }
 
 func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []StarterRollEntry) error {
@@ -52,7 +53,7 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 			return fmt.Errorf("invalid roll history sequence")
 		}
 		count := 0
-		for _, present := range []bool{e.Free != nil, e.Weapon != nil, e.DeathSave != nil} {
+		for _, present := range []bool{e.Free != nil, e.Weapon != nil, e.DeathSave != nil, e.Forced != nil} {
 			if present {
 				count++
 			}
@@ -77,6 +78,10 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 			r, err := roll.Replay(f.Request, f.Faces, f.Result.Source)
 			if err != nil || !reflect.DeepEqual(r, f.Result) {
 				return fmt.Errorf("invalid free roll evidence")
+			}
+		case e.Forced != nil:
+			if !validStarterForcedCheck(*e.Forced) {
+				return fmt.Errorf("invalid automatic failure evidence")
 			}
 		case e.Weapon != nil:
 			if err := validateStarterAttack(profile, actor, e.Weapon); err != nil {
@@ -153,4 +158,43 @@ func applyStarterRecordedRoll(d Document, q roll.Request, faces *roll.Faces, rng
 		return Document{}, err
 	}
 	return DecodeDocument(b)
+}
+
+type StarterForcedCheck struct {
+	Kind   check.Kind `json:"kind"`
+	ID     string     `json:"id"`
+	Reason string     `json:"reason"`
+	Sense  string     `json:"sense,omitempty"`
+}
+
+func validStarterForcedCheck(e StarterForcedCheck) bool {
+	if !validSheetCheckIdentity(e.Kind, e.ID) {
+		return false
+	}
+	switch e.Reason {
+	case "paralyzed", "petrified", "stunned", "unconscious":
+		return e.Kind == check.SavingThrow && (e.ID == string(check.STR) || e.ID == string(check.DEX)) && e.Sense == ""
+	case "blinded", "deafened":
+		return (e.Kind == check.AbilityCheck || e.Kind == check.SkillCheck) &&
+			(e.Reason == "blinded" && e.Sense == "sight" || e.Reason == "deafened" && e.Sense == "hearing")
+	}
+	return false
+}
+
+func recordStarterForcedFailure(d Document, c StarterCheckRoll, reason string) (Document, error) {
+	if c.Faces != nil {
+		return Document{}, fmt.Errorf("automatic failure does not accept dice")
+	}
+	next, err := copyInitializedStarter(d)
+	if err != nil {
+		return Document{}, err
+	}
+	e := StarterForcedCheck{Kind: c.Kind, ID: c.ID, Reason: reason, Sense: c.Sense}
+	if !validStarterForcedCheck(e) {
+		return Document{}, fmt.Errorf("invalid automatic failure")
+	}
+	if err := appendStarterRoll(next.Starter, StarterRollEntry{Forced: &e}); err != nil {
+		return Document{}, err
+	}
+	return validatedStarterCandidate(next)
 }

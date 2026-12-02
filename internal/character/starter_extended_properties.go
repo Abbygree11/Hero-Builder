@@ -19,11 +19,11 @@ func starterRollMode(row StarterItemModifier) bool {
 }
 
 func starterNonnumericProperty(row StarterItemModifier) bool {
-	return starterDefenseProperty(row.Target) || row.Target == "walking_speed" || starterRollMode(row)
+	return starterDefenseProperty(row.Target) || starterConditionProperty(row.Target) || row.Target == "walking_speed" || starterRollMode(row)
 }
 
 func starterExtendedProperty(row StarterItemModifier) bool {
-	return row.TargetID != "" || row.Operation != "" || row.Target == "walking_speed" || row.Target == string(effect.Initiative) || starterDefenseProperty(row.Target)
+	return row.TargetID != "" || row.Operation != "" || row.Target == "walking_speed" || row.Target == string(effect.Initiative) || starterDefenseProperty(row.Target) || starterConditionProperty(row.Target)
 }
 
 func starterPropertyStat(id string) bool {
@@ -55,6 +55,12 @@ func validateStarterExtendedProperty(row StarterItemModifier) error {
 			return fmt.Errorf("unexpected property target ID")
 		}
 	default:
+		if starterConditionProperty(row.Target) {
+			if !validStarterPersonalCondition(row.TargetID) && row.TargetID != "incapacitated" || row.Operation != "" || row.Amount != 0 || row.PerLevel != 0 {
+				return fmt.Errorf("invalid condition protection property")
+			}
+			return nil
+		}
 		if starterDefenseProperty(row.Target) {
 			if row.Operation != "" || row.Amount != 0 || row.PerLevel != 0 {
 				return fmt.Errorf("invalid damage defense property")
@@ -154,7 +160,7 @@ func starterCustomWeaponModes(s *StarterState, id string) (bool, bool) {
 
 // Only observed inventory and personal-condition facts are admitted. No
 // formula can depend on its own derived score, HP or attack outcome.
-var starterPropertyFacts = []string{"unarmored", "armored", "shield", "no_shield", "poisoned", "grappled", "restrained"}
+var starterPropertyFacts = []string{"unarmored", "armored", "shield", "no_shield", "blinded", "charmed", "deafened", "frightened", "grappled", "incapacitated", "invisible", "paralyzed", "petrified", "poisoned", "prone", "restrained", "stunned", "unconscious"}
 
 func validateStarterPropertyCondition(w *effect.FactCondition) error {
 	if w == nil {
@@ -187,4 +193,26 @@ func starterModifierApplies(s *StarterState, row StarterItemModifier) bool {
 		facts[id] = starterItemConditionApplies(s, id)
 	}
 	return row.When.MatchesFacts(facts)
+}
+
+func starterConditionProperty(target string) bool {
+	return target == "condition_immunity" || target == "condition_save_advantage"
+}
+
+func starterConditionImmune(s *StarterState, id string) bool {
+	return slices.Contains(starterConditionProtections(s, "condition_immunity"), id)
+}
+
+func starterConditionProtections(s *StarterState, target string) []string {
+	var out []string
+	if target == "condition_immunity" && starterHasCondition(s, "petrified") {
+		out = append(out, "poisoned")
+	}
+	for _, row := range activeStarterProperties(s, "") {
+		if row.Target == target && !slices.Contains(out, row.TargetID) {
+			out = append(out, row.TargetID)
+		}
+	}
+	slices.Sort(out)
+	return out
 }

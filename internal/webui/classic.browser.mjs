@@ -434,6 +434,10 @@ try{
       const roundActive=await api(id);assert.ok(roundActive.customEffects.some(e=>e.name==="Round guard"&&e.triggers.some(t=>t.kind==="rounds"&&t.remaining==="2")));
       await click("Advance rounds");await fill("rounds","2");await submit();await closed();
       const roundEnded=await api(id);assert.ok(!roundEnded.customEffects.some(e=>e.name==="Round guard"));
+      await click("Change condition");await fill("id","paralyzed");await submit();await closed();
+      const paralyzed=await api(id);assert.equal(paralyzed.cannotAct,true);assert.equal(paralyzed.effectiveSpeed,0);assert.equal(paralyzed.checks.find(c=>c.kind==="save"&&c.id==="str").forcedFailure,"paralyzed");
+      await click("Change condition");await fill("id","paralyzed");await submit();await closed();
+      const unbound=await api(id);assert.equal(unbound.cannotAct,false);assert.ok(!unbound.checks.find(c=>c.kind==="save"&&c.id==="str").forcedFailure);
     }
     console.log("New creator browser flow "+edition+" passed");
   }

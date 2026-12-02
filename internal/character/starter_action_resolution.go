@@ -288,7 +288,7 @@ func resolveStarterCustomAction(d Document, def StarterCustomAction, input *Star
 		if input.TargetAC != nil && (*input.TargetAC < 0 || *input.TargetAC > 100) {
 			return fmt.Errorf("invalid external target AC")
 		}
-		q := roll.Request{D20: true, Advantage: input.Advantage, Disadvantage: input.Disadvantage, Terms: []roll.Term{{ID: "action-bonus", Name: def.Name, Flat: int64(bonus)}}}
+		q := roll.Request{D20: true, Advantage: input.Advantage, Disadvantage: input.Disadvantage || starterConditionAttackDisadvantage(s), Terms: []roll.Term{{ID: "action-bonus", Name: def.Name, Flat: int64(bonus)}}}
 		var result roll.Result
 		if input.AttackFaces == nil {
 			result, err = roll.Digital(q, rng)
