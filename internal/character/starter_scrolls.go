@@ -282,6 +282,9 @@ func castStarterScroll(next Document, use StarterScrollUse, rng roll.RNG) (Docum
 			return Document{}, err
 		}
 	}
+	if err := clampStarterItemHealth(next); err != nil {
+		return Document{}, err
+	}
 	return validatedStarterCandidate(next)
 }
 

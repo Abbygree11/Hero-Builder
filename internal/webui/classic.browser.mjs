@@ -423,6 +423,17 @@ try{
       await submit();await closed();
       const extended=await api(id), extendedItem=extended.items.find(i=>i.details.name==="Test extended charm"), rows=extended.customItemModifiers[extendedItem.id];
       assert.equal(rows[0].targetId,"cold");assert.equal(rows[1].targetId,"stealth");assert.deepEqual(rows[1].when,{all:["unarmored"],none:["restrained"]});
+      await click("Create custom item");await fill("name","Test round charm");await click("Add ability");
+      await fill("ability-ability-1-name","Round guard");await fill("ability-ability-1-cost","free");
+      await fill("ability-ability-1-end-rounds","2");await fill("ability-ability-1-end-group","guard");
+      await js("[...document.querySelector('[data-custom-action-id=ability-1]').querySelectorAll('button')].find(b=>b.textContent==='Add modifier').click()");
+      await submit();await closed();
+      const roundBefore=await api(id), roundCharm=roundBefore.items.find(i=>i.details.name==="Test round charm");
+      assert.equal(roundBefore.customItemActions[roundCharm.id][0].expiration.rounds,2);
+      await click("Use ability");await submit();await closed();
+      const roundActive=await api(id);assert.ok(roundActive.customEffects.some(e=>e.name==="Round guard"&&e.triggers.some(t=>t.kind==="rounds"&&t.remaining==="2")));
+      await click("Advance rounds");await fill("rounds","2");await submit();await closed();
+      const roundEnded=await api(id);assert.ok(!roundEnded.customEffects.some(e=>e.name==="Round guard"));
     }
     console.log("New creator browser flow "+edition+" passed");
   }

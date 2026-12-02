@@ -46,6 +46,9 @@ func ApplyStarterManualHP(d Document, value int64) (Document, error) {
 	if err := reconcileStarterConcentration(next.Starter); err != nil {
 		return Document{}, err
 	}
+	if err := clampStarterItemHealth(next); err != nil {
+		return Document{}, err
+	}
 	reconcileStarterMovement(next.Starter)
 	if err := next.Validate(); err != nil {
 		return Document{}, err
@@ -135,10 +138,13 @@ func StartStarterTurn(d Document, sequence int64, owner string, movement int) (D
 	if err != nil {
 		return Document{}, err
 	}
-	if owner == next.ID && starterSelfSpellActive(next.Starter, "shield") {
+	if owner == next.ID && starterHasLifecycleTrigger(next.Starter, lifecycle.TurnStart, owner) {
 		if err := advanceStarterEffect(next.Starter, lifecycle.TurnStart, owner, 1); err != nil {
 			return Document{}, err
 		}
+	}
+	if err := clampStarterItemHealth(next); err != nil {
+		return Document{}, err
 	}
 	return validatedStarterCandidate(next)
 }
@@ -152,6 +158,14 @@ func EndStarterOwnTurn(d Document) (Document, error) {
 	next.Starter.Turn, err = action.EndOwnTurn(next.Starter.Turn)
 	next.Starter.Movement = nil
 	if err != nil {
+		return Document{}, err
+	}
+	if starterHasLifecycleTrigger(next.Starter, lifecycle.TurnEnd, next.ID) {
+		if err := advanceStarterEffect(next.Starter, lifecycle.TurnEnd, next.ID, 1); err != nil {
+			return Document{}, err
+		}
+	}
+	if err := clampStarterItemHealth(next); err != nil {
 		return Document{}, err
 	}
 	return validatedStarterCandidate(next)
@@ -209,11 +223,20 @@ func ApplyStarterManualSpend(d Document, c StarterManualSpend) (Document, error)
 // AdvanceStarterTime accepts explicit game seconds, not wall-clock time.
 // No round-to-seconds conversion or implicit turn scheduling is performed.
 func AdvanceStarterTime(d Document, sequence, seconds int64) (Document, error) {
+	return advanceStarterCounter(d, sequence, lifecycle.GameSeconds, seconds)
+}
+
+// Rounds are explicitly confirmed by the player, never inferred from turns.
+func AdvanceStarterRounds(d Document, sequence, rounds int64) (Document, error) {
+	return advanceStarterCounter(d, sequence, lifecycle.Rounds, rounds)
+}
+
+func advanceStarterCounter(d Document, sequence int64, kind lifecycle.Kind, amount int64) (Document, error) {
 	next, err := copyInitializedStarter(d)
 	if err != nil {
 		return Document{}, err
 	}
-	r, err := lifecycle.Advance(next.Starter.Lifecycle, lifecycle.Event{Sequence: sequence, Kind: lifecycle.GameSeconds, Amount: seconds})
+	r, err := lifecycle.Advance(next.Starter.Lifecycle, lifecycle.Event{Sequence: sequence, Kind: kind, Amount: amount})
 	if err != nil {
 		return Document{}, err
 	}
@@ -340,6 +363,9 @@ func ApplyStarterSpellCast(d Document, accessID, poolID string, gate action.Gate
 	replaceStarterBuild(&next, r.Build)
 	next.Starter.Turn = r.Turn
 	if err := finishStarterSpellCast(next, spell, max(spell.Level, r.Option.Level), self, use, rng); err != nil {
+		return Document{}, err
+	}
+	if err := clampStarterItemHealth(next); err != nil {
 		return Document{}, err
 	}
 	return validatedStarterCandidate(next)

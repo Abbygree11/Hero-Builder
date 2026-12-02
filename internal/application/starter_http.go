@@ -396,9 +396,22 @@ func previewCustomItem(p *previewFields) character.StarterCustomItemChange {
 			return c
 		}
 		for _, row := range actions {
-			f := previewPayload(row, "id", "name", "cost", "charges", "consume", "durationSeconds", "modifiers", "resolution")
+			f := previewPayload(row, "id", "name", "cost", "charges", "consume", "durationSeconds", "modifiers", "resolution", "expiration", "effectGroup")
 			def := character.StarterCustomAction{ID: f.str("id"), Name: f.str("name"), Cost: action.Cost(f.str("cost")), Charges: f.integer("charges"), Consume: f.boolean("consume"), DurationSeconds: int64(f.integer("durationSeconds"))}
 			def.Modifiers = previewCustomModifiers(f, f.f["modifiers"])
+			if f.has("effectGroup") {
+				def.EffectGroup = f.str("effectGroup")
+			}
+			if f.has("expiration") {
+				x := previewPayload(f.f["expiration"], "rounds", "turnStarts", "turnEnds", "shortRest", "longRest", "concentration", "conditionEnded", "manual")
+				def.Expiration = &character.StarterEffectExpiration{Rounds: x.integer("rounds"), TurnStarts: x.integer("turnStarts"), TurnEnds: x.integer("turnEnds"), ShortRest: x.boolean("shortRest"), LongRest: x.boolean("longRest"), Concentration: x.boolean("concentration"), Manual: x.boolean("manual")}
+				if x.has("conditionEnded") {
+					def.Expiration.ConditionEnded = x.str("conditionEnded")
+				}
+				if x.err != nil {
+					f.err = ErrInvalid
+				}
+			}
 			if f.has("resolution") {
 				def.Resolution = previewActionResolution(f, f.f["resolution"])
 			}
@@ -577,6 +590,10 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p = previewPayload(c.Payload, "confirmed", "cost", "distance")
 		p.confirm()
 		session.ManualSpend = &character.StarterManualSpend{Cost: action.Cost(p.str("cost")), Distance: p.integer("distance"), Confirmed: true}
+	case "advance_rounds":
+		p = previewPayload(c.Payload, "confirmed", "sequence", "rounds")
+		p.confirm()
+		session.Time = &StarterTimeCommand{Sequence: p.decimal("sequence"), Rounds: p.decimal("rounds")}
 	case "advance_time":
 		p = previewPayload(c.Payload, "confirmed", "sequence", "seconds")
 		p.confirm()

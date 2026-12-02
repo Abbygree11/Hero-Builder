@@ -114,6 +114,14 @@ type SheetCustomEffect struct {
 	Name      string                `json:"name"`
 	Seconds   wireDecimal           `json:"seconds"`
 	Modifiers []StarterItemModifier `json:"modifiers"`
+	Triggers  []SheetEffectTrigger  `json:"triggers"`
+	Group     string                `json:"group,omitempty"`
+}
+
+type SheetEffectTrigger struct {
+	Kind      lifecycle.Kind `json:"kind"`
+	Key       string         `json:"key,omitempty"`
+	Remaining wireDecimal    `json:"remaining"`
 }
 
 // SheetWeight is a known subtotal, not a claim that all items have a known mass.
@@ -471,7 +479,14 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	out.CustomItemActions = s.CustomItemActions
 	for _, e := range s.Lifecycle.Active {
 		if def, ok := s.CustomEffects[e.ID]; ok {
-			out.CustomEffects = append(out.CustomEffects, SheetCustomEffect{ID: e.ID, Name: def.Name, Seconds: wireDecimal(e.Triggers[0].Remaining), Modifiers: def.Modifiers})
+			row := SheetCustomEffect{ID: e.ID, Name: def.Name, Modifiers: def.Modifiers, Group: def.Group}
+			for _, t := range e.Triggers {
+				row.Triggers = append(row.Triggers, SheetEffectTrigger{Kind: t.Kind, Key: t.Key, Remaining: wireDecimal(t.Remaining)})
+				if t.Kind == lifecycle.GameSeconds {
+					row.Seconds = wireDecimal(t.Remaining)
+				}
+			}
+			out.CustomEffects = append(out.CustomEffects, row)
 		}
 	}
 	for _, change := range snap.Abilities.Changes {

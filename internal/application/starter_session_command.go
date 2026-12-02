@@ -42,6 +42,7 @@ type StarterTurnCommand struct {
 type StarterTimeCommand struct {
 	Sequence int64
 	Seconds  int64
+	Rounds   int64 `json:",omitempty"`
 }
 
 type StarterRestCommand struct {
@@ -125,7 +126,13 @@ func (s *Service) ExecuteStarterSessionForVerification(ctx context.Context, owne
 		case command.ManualSpend != nil:
 			next, err = character.ApplyStarterManualSpend(d, *command.ManualSpend)
 		case command.Time != nil:
-			next, err = character.AdvanceStarterTime(d, command.Time.Sequence, command.Time.Seconds)
+			if command.Time.Rounds != 0 && command.Time.Seconds == 0 {
+				next, err = character.AdvanceStarterRounds(d, command.Time.Sequence, command.Time.Rounds)
+			} else if command.Time.Rounds == 0 {
+				next, err = character.AdvanceStarterTime(d, command.Time.Sequence, command.Time.Seconds)
+			} else {
+				err = ErrInvalid
+			}
 		case command.Rest != nil:
 			next, err = character.ApplyStarterRest(d, command.Rest.Completed, command.Rest.Sequence, command.Rest.Seconds)
 		case command.Stonecunning != nil:

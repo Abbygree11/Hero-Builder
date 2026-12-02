@@ -242,6 +242,11 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 			continue
 		}
 		if _, ok := s.CustomEffects[e.ID]; ok {
+			for _, trigger := range e.Triggers {
+				if trigger.Kind == lifecycle.ConcentrationLost {
+					concentrating++
+				}
+			}
 			continue
 		}
 		if e.ID != StonecunningEffectID {

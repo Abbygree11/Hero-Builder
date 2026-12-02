@@ -350,3 +350,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-EFFECTS: typed custom action resolution for attacks, external saving throws, compound damage, self healing and temporary HP with recorded dice. User-approved cross-chat report example. CI pending.
 
 - HB-EFFECTS: extended properties for skills, saves, initiative, walking speed, ability bounds, roll modes, typed defenses and combined owned facts. CI pending.
+
+- HB-EFFECTS: alternative expiration triggers, explicit round advancement, shared concentration and mutually exclusive replacement groups. CI pending.
