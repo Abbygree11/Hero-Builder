@@ -9,6 +9,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
@@ -210,6 +211,11 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 		}
 	case change.Equip != nil:
 		s.ArmorID = change.Equip.ArmorID
+		if s.ArmorID != "" && starterSelfSpellActive(s, "mage-armor") {
+			if err := advanceStarterEffect(s, lifecycle.ManualEnd, starterMageArmorID, 0); err != nil {
+				return Document{}, err
+			}
+		}
 		s.ShieldID = change.Equip.ShieldID
 		delete(s.ItemContainers, s.ArmorID)
 		delete(s.ItemContainers, s.ShieldID)

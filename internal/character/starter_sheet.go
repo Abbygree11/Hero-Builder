@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
@@ -45,6 +47,7 @@ type StarterSheet struct {
 	Proficiency        wireInt             `json:"proficiency"`
 	Abilities          wireScores          `json:"abilities"`
 	Modifiers          ability.Modifiers   `json:"modifiers"`
+	AbilityItemChanges []effect.Change     `json:"abilityItemChanges,omitempty"`
 	Classes            []SheetClass        `json:"classes"`
 	Origin             SheetOrigin         `json:"origin"`
 	Features           []SheetFeature      `json:"features"`
@@ -227,6 +230,7 @@ type SheetSpellOption struct {
 	Remaining        wireDecimal         `json:"remaining"`
 	Effects          []SheetSpellFormula `json:"effects"`
 	DurationOverride *SheetSpellDuration `json:"durationOverride,omitempty"`
+	TemporaryHP      *SheetTemporaryHP   `json:"temporaryHp,omitempty"`
 }
 
 type SheetSpellDuration struct {
@@ -324,7 +328,7 @@ func sheetSpell(p ruleset.Ref, v magic.SpellView, selection magic.SpellSelection
 		CatalogID: selection.CatalogID, CatalogVersion: selection.Version,
 		ID: d.ID, Name: d.Name, Level: wireInt(d.Level), Timing: d.Timing,
 		CastingTime: d.CastingTime, Duration: d.Duration, Concentration: d.Concentration, Ritual: d.Ritual,
-		SelectSelf: supportsStarterSelfSpell(d.ID) && d.ID != "shield",
+		SelectSelf: supportsStarterSelfSpell(d.ID) && d.ID != "shield" && d.ID != "false-life",
 		School:     d.School, Range: d.Range, Components: d.Components,
 		Modes: wireSlice(v.Modes, func(m magic.SpellMode) SheetSpellMode {
 			return SheetSpellMode{
@@ -339,6 +343,7 @@ func sheetSpell(p ruleset.Ref, v magic.SpellView, selection magic.SpellSelection
 					return SheetSpellOption{
 						PoolID: o.PoolID, Level: wireInt(o.Level), Remaining: wireDecimal(o.Remaining),
 						DurationOverride: override,
+						TemporaryHP:      sheetTemporaryHP(p, d.ID, max(d.Level, o.Level)),
 						Effects: wireSlice(o.Effects, func(f magic.Formula) SheetSpellFormula {
 							return SheetSpellFormula{Kind: f.Kind, Type: f.Type, Count: wireInt(f.Count), Sides: wireInt(f.Sides), Flat: wireInt(f.Flat), RuleRef: f.RuleRef}
 						}),
@@ -425,6 +430,11 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		RollHistory: wireSlice(s.RollHistory, sheetRoll),
 	}
 	out.ItemContainers = s.ItemContainers
+	for _, change := range snap.Abilities.Changes {
+		if strings.HasPrefix(change.SourceID, "magic-item:") {
+			out.AbilityItemChanges = append(out.AbilityItemChanges, change)
+		}
+	}
 	for _, e := range s.Lifecycle.Active {
 		id, self := starterSpellEffectID(e.ID)
 		if id == "" {

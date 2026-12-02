@@ -357,6 +357,12 @@ try{
       const released=await api(id);
       assert.equal(released.effectiveSpeed,broken.effectiveSpeed);
       assert.equal((released.personalConditions||[]).length,0);
+      await buyScroll("false-life");
+      await click("Cast from scroll");await fill("effectFaces","3,2");await submit();await closed();
+      const buffed=await api(id);
+      assert.equal(buffed.session.hp.temporary,"9");
+      assert.equal(buffed.rollHistory.at(-1).total,"9");
+      assert.deepEqual(buffed.session.resources,released.session.resources);
     }
     console.log("New creator browser flow "+edition+" passed");
   }

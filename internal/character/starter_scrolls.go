@@ -111,7 +111,8 @@ type StarterScrollUse struct {
 	InstanceID string
 	ClassID    string
 	Faces      []int
-	Self       bool `json:",omitempty"`
+	Self       bool            `json:",omitempty"`
+	Effect     StarterSpellUse `json:",omitempty,omitzero"`
 }
 
 type StarterScrollRecord struct {
@@ -138,6 +139,7 @@ type SheetScroll struct {
 	AttackBonus int               `json:"attackBonus"`
 	Modes       []SheetScrollMode `json:"modes"`
 	SelectSelf  bool              `json:"selectSelf,omitempty"`
+	TemporaryHP *SheetTemporaryHP `json:"temporaryHp,omitempty"`
 }
 
 type SheetScrollResult struct {
@@ -164,7 +166,8 @@ func scrollCheck(d Document, v StarterDocumentView, stat check.Stat) (check.Resu
 func projectStarterScroll(d Document, v StarterDocumentView, itemID string, spell magic.SpellDefinition) (SheetScroll, error) {
 	stats := starterScrollStats(spell.Level)
 	out := SheetScroll{ItemID: itemID, SpellID: spell.ID, Level: spell.Level, Timing: spell.Timing, CastingTime: spell.CastingTime, SaveDC: stats.dc, AttackBonus: stats.attack}
-	out.SelectSelf = supportsStarterSelfSpell(spell.ID) && spell.ID != "shield"
+	out.SelectSelf = supportsStarterSelfSpell(spell.ID) && spell.ID != "shield" && spell.ID != "false-life"
+	out.TemporaryHP = sheetTemporaryHP(d.Profile, spell.ID, spell.Level)
 	p := v.Build.Preview.Starter.Preview.Progression
 	for _, access := range p.Slots.Classes {
 		if !slices.Contains(spell.Classes, access.ClassID) {
@@ -209,6 +212,9 @@ func castStarterScroll(next Document, use StarterScrollUse, rng roll.RNG) (Docum
 	}
 	if use.Self && !supportsStarterSelfSpell(spell.ID) {
 		return Document{}, fmt.Errorf("unsupported automated self spell effect")
+	}
+	if spell.ID != "false-life" && (len(use.Effect.Faces) > 0 || use.Effect.TemporaryChoice != "") {
+		return Document{}, fmt.Errorf("unexpected temporary hit points options")
 	}
 	v, err := ProjectStarterDocument(next)
 	if err != nil || v.Armor.SpellcastingBlocked {
@@ -271,7 +277,7 @@ func castStarterScroll(next Document, use StarterScrollUse, rng roll.RNG) (Docum
 	}
 	s.LastScroll, s.Turn = &record, turn
 	if record.Check == nil || record.Check.Result.Total >= int64(record.DC) {
-		if err := startStarterSpellEffect(next, spell, spell.Level, use.Self); err != nil {
+		if err := finishStarterSpellCast(next, spell, spell.Level, use.Self, use.Effect, rng); err != nil {
 			return Document{}, err
 		}
 	}

@@ -159,7 +159,10 @@ func InitializeStarterDocument(d Document) (Document, error) {
 
 func (d Document) savedStarter() SavedStarterBuild {
 	s := d.Starter
-	return SavedStarterBuild{Version: SavedStarterBuildVersion, Draft: *d.Draft, CurrentHP: s.CurrentHP, Temporary: s.TemporaryHP, Remaining: s.Remaining, Conditions: s.Conditions}
+	return SavedStarterBuild{
+		Version: SavedStarterBuildVersion, Draft: *d.Draft, CurrentHP: s.CurrentHP, Temporary: s.TemporaryHP,
+		Remaining: s.Remaining, Conditions: s.Conditions, abilitySources: starterAbilityItemSources(d.Profile, s),
+	}
 }
 
 // ProjectStarterDocument reconstructs the trusted session and actual AC from
@@ -214,6 +217,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	}
 	concentrating := 0
 	for _, e := range s.Lifecycle.Active {
+		if e.ID == starterFalseLifeID && s.TemporaryHP <= 0 || e.ID == starterMageArmorID && s.ArmorID != "" {
+			return StarterDocumentView{}, fmt.Errorf("self spell effect disagrees with character state")
+		}
 		if spell, _ := starterSpellEffectID(e.ID); spell != "" {
 			if err := validateStarterSpellEffect(d, e); err != nil {
 				return StarterDocumentView{}, err
@@ -288,10 +294,14 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		bonuses = append(bonuses, armor.Bonus{ID: "progression:fighting-style:defense", Value: 1, Requirement: armor.WearingArmor})
 	}
 	selected := "equipment:unarmored"
+	var alternatives []armor.Base
 	if e.ArmorID != "" {
 		selected = "equipment:armor"
+	} else if starterSelfSpellActive(s, "mage-armor") {
+		selected = "spell:mage-armor"
+		alternatives = []armor.Base{{ID: selected, Formula: armor.Formula{Base: 13, Terms: []armor.Term{{Stat: armor.DEX}}}, Requirement: armor.NoArmor}}
 	}
-	ac, err := starterACEquipment(d.Profile, e).CalculateAC(s.Items, p.Snapshot.Abilities.Scores, ability.Standard, nil, selected, bonuses)
+	ac, err := starterACEquipment(d.Profile, e).CalculateAC(s.Items, p.Snapshot.Abilities.Scores, ability.Standard, alternatives, selected, bonuses)
 	if err != nil {
 		return StarterDocumentView{}, err
 	}

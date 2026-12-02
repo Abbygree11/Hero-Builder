@@ -145,6 +145,20 @@ func (p *previewFields) confirm() {
 	}
 }
 
+func previewStarterSpellUse(p *previewFields) character.StarterSpellUse {
+	var use character.StarterSpellUse
+	if p.has("effectFaces") {
+		use.Faces = p.faces("effectFaces")
+		if len(use.Faces) == 0 {
+			p.err = ErrInvalid
+		}
+	}
+	if p.has("temporaryChoice") {
+		use.TemporaryChoice = p.str("temporaryChoice")
+	}
+	return use
+}
+
 func previewFreeRoll(raw json.RawMessage) (roll.Request, *roll.Faces, error) {
 	p := previewPayload(raw, "d20", "advantage", "disadvantage", "count", "sides", "flat", "d20Faces", "diceFaces")
 	q := roll.Request{D20: p.boolean("d20"), Advantage: p.boolean("advantage"), Disadvantage: p.boolean("disadvantage")}
@@ -318,12 +332,13 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		yes := true
 		session.Stonecunning = &yes
 	case "cast":
-		p = previewPayload(c.Payload, "confirmed", "accessId", "poolId", "reactionConfirmed", "self")
+		p = previewPayload(c.Payload, "confirmed", "accessId", "poolId", "reactionConfirmed", "self", "effectFaces", "temporaryChoice")
 		p.confirm()
 		session.Cast = &StarterCastCommand{AccessID: p.str("accessId"), PoolID: p.str("poolId"), Gate: action.Gate{Eligible: true, ReactionConfirmed: p.boolean("reactionConfirmed")}}
 		if p.has("self") {
 			session.Cast.Self = p.boolean("self")
 		}
+		session.Cast.Effect = previewStarterSpellUse(p)
 	case "end_spell_effect":
 		p = previewPayload(c.Payload, "confirmed", "effectId")
 		p.confirm()
@@ -459,12 +474,13 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		inv.Change.RestoreSlot = &character.StarterSlotRestore{InstanceID: p.str("instanceId"), PoolID: p.str("poolId")}
 	case "cast_scroll":
-		p = previewPayload(c.Payload, "confirmed", "instanceId", "classId", "faces", "self")
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "classId", "faces", "self", "effectFaces", "temporaryChoice")
 		p.confirm()
 		use := character.StarterScrollUse{InstanceID: p.str("instanceId"), ClassID: p.str("classId")}
 		if p.has("self") {
 			use.Self = p.boolean("self")
 		}
+		use.Effect = previewStarterSpellUse(p)
 		if p.has("faces") {
 			use.Faces = p.faces("faces")
 			if len(use.Faces) == 0 {

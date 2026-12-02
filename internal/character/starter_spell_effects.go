@@ -120,7 +120,7 @@ func starterSpellInstance(p ruleset.Ref, actor string, spell magic.SpellDefiniti
 
 func supportsStarterSelfSpell(id string) bool {
 	switch id {
-	case "shield", "shield-of-faith", "longstrider", "pass-without-trace":
+	case "shield", "shield-of-faith", "longstrider", "pass-without-trace", "mage-armor", "false-life":
 		return true
 	default:
 		return false
@@ -183,7 +183,7 @@ func advanceStarterEffect(s *StarterState, kind lifecycle.Kind, key string, amou
 	if err != nil {
 		return err
 	}
-	s.Lifecycle = r.State
+	applyStarterLifecycleResult(s, r)
 	return nil
 }
 

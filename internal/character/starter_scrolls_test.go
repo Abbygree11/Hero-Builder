@@ -19,7 +19,7 @@ func scrollWizard(t *testing.T, edition ruleset.EditionID) Document {
 	d.Draft.Progression.Steps[0] = BuilderLevel{ClassID: "wizard", HPMode: health.First}
 	d.Draft.Choices.Skills = []check.Skill{check.Arcana, check.History}
 	d.Draft.Choices.Wizard = &magic.WizardChoices{CatalogID: "srd-spells", Version: "v4", Cantrips: []string{"fire-bolt", "acid-splash", "ray-of-frost"}}
-	for _, id := range []string{"burning-hands", "shield", "thunderwave", "magic-missile", "mage-armor", "detect-magic"} {
+	for _, id := range []string{"burning-hands", "shield", "false-life", "magic-missile", "mage-armor", "detect-magic"} {
 		d.Draft.Choices.Wizard.Book = append(d.Draft.Choices.Wizard.Book, magic.LearnedWizardSpell{SpellID: id, ClassLevel: 1})
 	}
 	if edition == ruleset.DnD2014 {

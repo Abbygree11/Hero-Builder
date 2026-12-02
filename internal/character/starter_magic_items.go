@@ -18,7 +18,7 @@ func starterPassiveMagicID(p ruleset.Ref, item inventory.Instance) string {
 	}
 	id := item.Origin.ID
 	switch id {
-	case "cloak-of-protection", "ring-of-protection", "bracers-of-defense", "stone-of-good-luck-luckstone", "brooch-of-shielding":
+	case "cloak-of-protection", "ring-of-protection", "bracers-of-defense", "stone-of-good-luck-luckstone", "brooch-of-shielding", "gauntlets-of-ogre-power", "headband-of-intellect":
 		t, err := starterAcquisitionTemplate(p, "srd-magic-items", id)
 		if err == nil && matchStarterItem(item, t) {
 			return id

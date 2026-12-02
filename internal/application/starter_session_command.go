@@ -8,6 +8,7 @@ import (
 
 	"github.com/Abbygree11/Hero-Builder/internal/character"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -53,7 +54,8 @@ type StarterCastCommand struct {
 	AccessID string
 	PoolID   string
 	Gate     action.Gate
-	Self     bool `json:",omitempty"`
+	Self     bool                      `json:",omitempty"`
+	Effect   character.StarterSpellUse `json:",omitzero"`
 }
 
 func (c StarterSessionCommand) validate() error {
@@ -129,7 +131,7 @@ func (s *Service) ExecuteStarterSessionForVerification(ctx context.Context, owne
 		case command.Stonecunning != nil:
 			next, err = character.ApplyStarterStonecunning(d, *command.Stonecunning)
 		case command.Cast != nil:
-			next, err = character.ApplyStarterTargetedCast(d, command.Cast.AccessID, command.Cast.PoolID, command.Cast.Gate, command.Cast.Self)
+			next, err = character.ApplyStarterSpellCast(d, command.Cast.AccessID, command.Cast.PoolID, command.Cast.Gate, command.Cast.Self, command.Cast.Effect, roll.RandomFace)
 		case command.EndEffect != nil:
 			next, err = character.EndStarterSpellEffect(d, *command.EndEffect)
 		case command.Incapacitated != nil:
