@@ -650,3 +650,5 @@ Same magic batch: ordinary class spell additions are integrated in actual level-
 #122 CI #300 (46847525061): formatting, vet, Docker and offline compendium, JS, application, character, localization and weapon packages passed; race run failed only on old progression mastery option count (16 vs 34). Updated expectation for new catalog and added reach plus magic acquisition/persistence/isolation regressions. New CI pending; browser step not reached on #300.
 
 #122 CI #301 (46847969914): Go/race and Compose passed; browser failed selecting exact Dagger label now augmented by price. Changed browser scenario to stable acquisition index plus search; same group added attunement validation/persistence and weight projection. Memory/Postgres tests cover cap, duplicates, release and removal; current head CI pending.
+
+HB-ITEMS browser regression now dispatches actual search input event and checks filtered choices; adds confirmed cloak attune/release and weight projection in both editions. Known subtotal checks overflow. New tests not yet verified by CI.

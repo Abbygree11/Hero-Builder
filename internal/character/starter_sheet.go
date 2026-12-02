@@ -3,6 +3,7 @@ package character
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
@@ -366,7 +367,11 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		if item.Details.WeightMilliLB == nil {
 			out.InventoryWeight.UnknownQuantity += wireDecimal(item.Quantity)
 		} else {
-			out.InventoryWeight.KnownMilliLB += wireDecimal(*item.Details.WeightMilliLB * item.Quantity)
+			weight := wireDecimal(*item.Details.WeightMilliLB * item.Quantity)
+			if weight > math.MaxInt64-out.InventoryWeight.KnownMilliLB {
+				return StarterSheet{}, fmt.Errorf("inventory weight overflow")
+			}
+			out.InventoryWeight.KnownMilliLB += weight
 		}
 	}
 	if s.Personal != nil {
