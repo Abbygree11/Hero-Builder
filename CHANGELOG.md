@@ -296,3 +296,6 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-UI: approved v3 creator interaction direction, Classic unchanged. Authenticated preview-only creator catalog, pure review and atomic creation backend; UI pending, CI pending.
 
 - HB-UI: separate live v3 creator page and existing-sheet opening, blank draft, real catalogs, server preview/confirm, text and optional photo queue. CI pending; no redesign of Classic.
+
+- HB-MAGIC: #121 green CI #296, merged.
+- HB-ITEMS: profile-scoped equipment/magic item catalogs, ordinary weapon and armor mechanics, confirmed acquisition, price/weight metadata and searchable existing dialog. Manual special effects; CI pending (#122).

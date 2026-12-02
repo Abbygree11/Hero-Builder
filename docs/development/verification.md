@@ -641,3 +641,6 @@ Same class batch: 187 (2014) and 188 (2024) manual level-feature records importe
 #121 CI #293 stopped at Go map alignment, fixed; subsequent #294 passed Docker build and reached tests. Follow-up adds ordinary class spell acquisition plan/preview/confirmation and focused regression. New head CI pending.
 
 Same magic batch: ordinary class spell additions are integrated in actual level-up plan, candidate preview and confirmed command; previous 2014 daily prepared lists may defer filling expanded quota until long rest. Daily preparation now supports Cleric/Druid both editions, Paladin 2014 unrestricted, Paladin/Ranger 2024 one replacement; verifies actual class list, capacity, spell level, duplicate picks, 2014 study time, confirmed long rest and current resource balances. Level-up replacements, class-specific always-prepared spells, extra cantrips and Mystic Arcanum remain outstanding. Added pure rule/advancement regression tests. Latest CI pending; no full local startup claim.
+
+
+2026-12-02 — #121 final CI #296 green (run 46774215469), merged. #122 regression matrix covers concrete acquisition counts, canonical templates, ownership validation, armor formula/cap, magic metadata, family rejection and immutable snapshots. Source snapshots pinned and selected discrepancies corrected against official rules. Full local checkout unavailable; remote CI pending.
