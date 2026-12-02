@@ -817,9 +817,11 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	for _, spell := range p.ClassSpellViews {
 		out.Spells = append(out.Spells, sheetSpell(next.Profile, spell, p.ClassMagic.Selection))
 	}
-	if p.MagicInitiate != nil {
-		for _, spell := range p.OriginSpells {
-			out.Spells = append(out.Spells, sheetSpell(next.Profile, spell, p.MagicInitiate.Selection))
+	for _, spell := range p.OriginSpells {
+		if len(spell.Modes) != 0 {
+			if a, ok := starterMagicInitiateForAccess(p, spell.Modes[0].AccessID); ok {
+				out.Spells = append(out.Spells, sheetSpell(next.Profile, spell, a.Selection))
+			}
 		}
 	}
 	if starterInnateSorceryActive(s) {
