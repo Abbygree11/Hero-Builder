@@ -31,6 +31,7 @@ type StarterSessionCommand struct {
 	EndEffect     *string                                   `json:",omitempty"`
 	Incapacitated *bool                                     `json:",omitempty"`
 	Condition     *character.StarterPersonalConditionChange `json:",omitempty"`
+	EffectSave    *character.StarterEffectSaveUse           `json:",omitempty"`
 }
 
 type StarterTurnCommand struct {
@@ -67,7 +68,7 @@ func (c StarterSessionCommand) validate() error {
 		return ErrInvalid
 	}
 	count := 0
-	for _, present := range []bool{c.Tracking != nil, c.Turn != nil, c.Time != nil, c.Rest != nil, c.Stonecunning != nil, c.Cast != nil, c.EndTurn != nil, c.ManualSpend != nil, c.EndEffect != nil, c.Incapacitated != nil, c.Condition != nil} {
+	for _, present := range []bool{c.Tracking != nil, c.Turn != nil, c.Time != nil, c.Rest != nil, c.Stonecunning != nil, c.Cast != nil, c.EndTurn != nil, c.ManualSpend != nil, c.EndEffect != nil, c.Incapacitated != nil, c.Condition != nil, c.EffectSave != nil} {
 		if present {
 			count++
 		}
@@ -145,6 +146,8 @@ func (s *Service) ExecuteStarterSessionForVerification(ctx context.Context, owne
 			next, err = character.SetStarterIncapacitated(d, *command.Incapacitated)
 		case command.Condition != nil:
 			next, err = character.SetStarterPersonalCondition(d, *command.Condition)
+		case command.EffectSave != nil:
+			next, err = character.ApplyStarterEffectSave(d, *command.EffectSave, roll.RandomFace)
 		}
 		if err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrInvalid, err)

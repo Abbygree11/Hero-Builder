@@ -403,8 +403,18 @@ func previewCustomItem(p *previewFields) character.StarterCustomItemChange {
 				def.EffectGroup = f.str("effectGroup")
 			}
 			if f.has("expiration") {
-				x := previewPayload(f.f["expiration"], "rounds", "turnStarts", "turnEnds", "shortRest", "longRest", "concentration", "conditionEnded", "manual")
+				x := previewPayload(f.f["expiration"], "rounds", "turnStarts", "turnEnds", "shortRest", "longRest", "concentration", "conditionEnded", "manual", "save")
 				def.Expiration = &character.StarterEffectExpiration{Rounds: x.integer("rounds"), TurnStarts: x.integer("turnStarts"), TurnEnds: x.integer("turnEnds"), ShortRest: x.boolean("shortRest"), LongRest: x.boolean("longRest"), Concentration: x.boolean("concentration"), Manual: x.boolean("manual")}
+				if x.has("save") {
+					q := previewPayload(x.f["save"], "stat", "dc", "againstCondition")
+					def.Expiration.Save = &character.StarterEffectSave{Stat: check.Stat(q.str("stat")), DC: q.integer("dc")}
+					if q.has("againstCondition") {
+						def.Expiration.Save.AgainstCondition = q.str("againstCondition")
+					}
+					if q.err != nil {
+						x.err = ErrInvalid
+					}
+				}
 				if x.has("conditionEnded") {
 					def.Expiration.ConditionEnded = x.str("conditionEnded")
 				}
@@ -596,6 +606,13 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p = previewPayload(c.Payload, "confirmed", "cost", "distance")
 		p.confirm()
 		session.ManualSpend = &character.StarterManualSpend{Cost: action.Cost(p.str("cost")), Distance: p.integer("distance"), Confirmed: true}
+	case "effect_save":
+		p = previewPayload(c.Payload, "confirmed", "effectId", "advantage", "disadvantage", "flat", "faces")
+		p.confirm()
+		session.EffectSave = &character.StarterEffectSaveUse{EffectID: p.str("effectId"), Advantage: p.boolean("advantage"), Disadvantage: p.boolean("disadvantage"), Flat: p.decimal("flat")}
+		if p.has("faces") {
+			session.EffectSave.Faces = &roll.Faces{D20: p.faces("faces")}
+		}
 	case "advance_rounds":
 		p = previewPayload(c.Payload, "confirmed", "sequence", "rounds")
 		p.confirm()

@@ -12,14 +12,15 @@ import (
 // Independent termination conditions are ORed. A manual-only effect has no
 // automatic triggers. Seconds retain the original independent duration field.
 type StarterEffectExpiration struct {
-	Rounds         int    `json:"rounds"`
-	TurnStarts     int    `json:"turnStarts"`
-	TurnEnds       int    `json:"turnEnds"`
-	ShortRest      bool   `json:"shortRest"`
-	LongRest       bool   `json:"longRest"`
-	Concentration  bool   `json:"concentration"`
-	ConditionEnded string `json:"conditionEnded,omitempty"`
-	Manual         bool   `json:"manual"`
+	Rounds         int                `json:"rounds"`
+	TurnStarts     int                `json:"turnStarts"`
+	TurnEnds       int                `json:"turnEnds"`
+	ShortRest      bool               `json:"shortRest"`
+	LongRest       bool               `json:"longRest"`
+	Concentration  bool               `json:"concentration"`
+	ConditionEnded string             `json:"conditionEnded,omitempty"`
+	Manual         bool               `json:"manual"`
+	Save           *StarterEffectSave `json:"save,omitempty"`
 }
 
 func cloneStarterExpiration(e *StarterEffectExpiration) *StarterEffectExpiration {
@@ -27,6 +28,10 @@ func cloneStarterExpiration(e *StarterEffectExpiration) *StarterEffectExpiration
 		return nil
 	}
 	out := *e
+	if e.Save != nil {
+		save := *e.Save
+		out.Save = &save
+	}
 	return &out
 }
 
@@ -50,10 +55,13 @@ func validateStarterEffectDefinition(seconds int64, e *StarterEffectExpiration, 
 		e.ConditionEnded != "" && !validStarterPersonalCondition(e.ConditionEnded) {
 		return fmt.Errorf("invalid effect expiration")
 	}
-	if seconds == 0 && len(starterEffectTriggers("", seconds, e)) == 0 && !e.Manual {
+	if e.Save != nil && !validStarterEffectSave(*e.Save) {
+		return fmt.Errorf("invalid effect saving throw")
+	}
+	if seconds == 0 && len(starterEffectTriggers("", seconds, e)) == 0 && e.Save == nil && !e.Manual {
 		return fmt.Errorf("missing effect termination")
 	}
-	if e.Manual && (seconds != 0 || len(starterEffectTriggers("", seconds, e)) != 0) {
+	if e.Manual && (seconds != 0 || len(starterEffectTriggers("", seconds, e)) != 0 || e.Save != nil) {
 		return fmt.Errorf("manual-only effect cannot have automatic expiration")
 	}
 	return nil

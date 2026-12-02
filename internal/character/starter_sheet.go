@@ -119,6 +119,7 @@ type SheetCustomEffect struct {
 	Modifiers []StarterItemModifier `json:"modifiers"`
 	Triggers  []SheetEffectTrigger  `json:"triggers"`
 	Group     string                `json:"group,omitempty"`
+	Save      *StarterEffectSave    `json:"save,omitempty"`
 }
 
 type SheetEffectTrigger struct {
@@ -294,10 +295,11 @@ type SheetRoll struct {
 	Terms         []SheetRollTerm  `json:"terms"`
 	Damage        *SheetRollDamage `json:"damage,omitempty"`
 
-	CheckKind       check.Kind  `json:"checkKind,omitempty"`
-	CheckID         string      `json:"checkId,omitempty"`
-	ConcentrationDC wireDecimal `json:"concentrationDc,omitempty"`
-	ConditionReason string      `json:"conditionReason,omitempty"`
+	CheckKind       check.Kind                 `json:"checkKind,omitempty"`
+	CheckID         string                     `json:"checkId,omitempty"`
+	ConcentrationDC wireDecimal                `json:"concentrationDc,omitempty"`
+	ConditionReason string                     `json:"conditionReason,omitempty"`
+	EffectSave      *StarterEffectSaveEvidence `json:"effectSave,omitempty"`
 }
 
 type SheetRollTerm struct {
@@ -388,7 +390,7 @@ func sheetSpell(p ruleset.Ref, v magic.SpellView, selection magic.SpellSelection
 }
 
 func sheetRoll(e StarterRollEntry) SheetRoll {
-	out := SheetRoll{Sequence: wireDecimal(e.Sequence)}
+	out := SheetRoll{Sequence: wireDecimal(e.Sequence), EffectSave: e.EffectSave}
 	var r roll.Result
 	switch {
 	case e.Free != nil:
@@ -497,6 +499,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 				if t.Kind == lifecycle.GameSeconds {
 					row.Seconds = wireDecimal(t.Remaining)
 				}
+			}
+			if def.Expiration != nil {
+				row.Save = def.Expiration.Save
 			}
 			out.CustomEffects = append(out.CustomEffects, row)
 		}
