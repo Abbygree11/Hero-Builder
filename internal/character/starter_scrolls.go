@@ -218,7 +218,7 @@ func castStarterScroll(next Document, use StarterScrollUse, rng roll.RNG) (Docum
 		return Document{}, fmt.Errorf("spell not on a supported casting class list")
 	}
 	m := row.Modes[mode]
-	turn, err := action.CastItemSpell(s.Turn, spell.Timing, spell.Level, true)
+	turn, err := action.CastItemSpell(s.Turn, spell.Timing, spell.Level, spell.Timing == magic.Reaction)
 	if err != nil {
 		return Document{}, err
 	}

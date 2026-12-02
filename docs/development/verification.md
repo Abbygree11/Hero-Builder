@@ -678,3 +678,5 @@ HB-PACKS #123 pack-only CI #312 (46852481764) green. Added standard carry limit/
 HB starter equipment and packs: runs 312, 313, 314 and 315 passed (pack recipes, modern and legacy standard class equipment, carrying capacity). Container placement adds regression tests for cycles, nested weight, persistence, overcapacity and released contents. Final CI required before merge.
 
 #123 final #317 green and merged. HB-MAGIC-ITEMS: scroll catalog validation, actual scroll action/no slot/check and failure transitions, persisted outcome. New head CI pending.
+
+Scroll integration regressions cover a complete Wizard in both editions: actual stack decrement, normal spell and required high-level check, failed check consuming action and item but no cast record, digital roll, no slot spend, noncaster rejection and persisted result. Final CI pending.
