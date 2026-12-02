@@ -6,8 +6,8 @@ import (
 
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
-	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 type StarterSlotRestore struct {

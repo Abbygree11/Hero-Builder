@@ -109,7 +109,8 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		disadvantage := c.Disadvantage || starterConditionCheckDisadvantage(d.Starter, request) ||
 			initiative && starterHasCondition(d.Starter, "incapacitated") && d.Profile.Edition == ruleset.DnD2024
 		adv, dis := starterCustomCheckModes(d.Starter, request, result.Stat, initiative)
-		adv = adv || initiative && d.Profile.Edition == ruleset.DnD2024 && starterHasCondition(d.Starter, "invisible") || c.AgainstCondition != "" && slices.Contains(starterConditionProtections(d.Starter, "condition_save_advantage"), c.AgainstCondition)
+		calc := v.Build.Preview.Starter.Preview
+		adv = adv || starterCatalogCheckAdvantage(calc, d.Starter, request, initiative) || initiative && d.Profile.Edition == ruleset.DnD2024 && starterHasCondition(d.Starter, "invisible") || c.AgainstCondition != "" && slices.Contains(starterCatalogSaveAdvantages(calc, d.Starter), c.AgainstCondition)
 		result = applyStarterArmorCheck(v.Armor, request, result, c.Advantage || adv, disadvantage || dis)
 		q, err := roll.FromCheck(result, terms)
 		if err != nil {

@@ -492,11 +492,13 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		RollHistory: wireSlice(s.RollHistory, sheetRoll),
 	}
 	out.ConditionImmunities = starterConditionProtections(s, "condition_immunity")
-	if starterCatalogConditionImmune(calc, s, "frightened") && !slices.Contains(out.ConditionImmunities, "frightened") {
-		out.ConditionImmunities = append(out.ConditionImmunities, "frightened")
-		slices.Sort(out.ConditionImmunities)
+	for _, id := range []string{"charmed", "frightened"} {
+		if starterCatalogConditionImmune(calc, s, id) && !slices.Contains(out.ConditionImmunities, id) {
+			out.ConditionImmunities = append(out.ConditionImmunities, id)
+		}
 	}
-	out.ConditionSaveAdvantages = starterConditionProtections(s, "condition_save_advantage")
+	slices.Sort(out.ConditionImmunities)
+	out.ConditionSaveAdvantages = starterCatalogSaveAdvantages(calc, s)
 	out.ItemContainers = s.ItemContainers
 	out.CustomItemModifiers = s.CustomItemModifiers
 	out.CustomItemCharges = s.CustomItemCharges
@@ -683,12 +685,13 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		}
 		conditionDisadvantage := starterConditionCheckDisadvantage(s, q)
 		adv, dis := starterCustomCheckModes(s, q, result.Stat, false)
+		adv = adv || starterCatalogCheckAdvantage(calc, s, q, false)
 		row := sheetCheck(q, applyStarterArmorCheck(v.Armor, q, result, adv, conditionDisadvantage || dis))
 		row.ForcedFailure = starterConditionForcedFailure(s, q, "")
 		out.Checks = append(out.Checks, row)
 		if q.Kind == check.AbilityCheck && q.Stat == check.DEX {
 			adv, dis := starterCustomCheckModes(s, q, result.Stat, true)
-			adv = adv || next.Profile.Edition == ruleset.DnD2024 && starterHasCondition(s, "invisible")
+			adv = adv || starterCatalogCheckAdvantage(calc, s, q, true) || next.Profile.Edition == ruleset.DnD2024 && starterHasCondition(s, "invisible")
 			row = sheetCheck(q, applyStarterArmorCheck(v.Armor, q, starterInitiativeResult(calc, result), adv, dis || conditionDisadvantage || starterHasCondition(s, "incapacitated") && next.Profile.Edition == ruleset.DnD2024))
 			row.Kind, row.ID, row.Passive = starterInitiativeKind, "initiative", nil
 			out.Initiative = row

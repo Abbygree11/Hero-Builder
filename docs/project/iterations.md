@@ -143,3 +143,5 @@ HB-013R4E: #89 green/merged (277d804a, CI 46657789011). Уточнение по�
 HB-EFFECTS: единый PR для сохраняемых эффектов, концентрации и ее проверок, таймеров, недееспособности и конкретных модификаторов КД, скорости и Скрытности. [Объем](../modules/starter-spell-effects.md).
 
 HB-FEATURES #140 merged after green CI #369. Working branch continuation: paladin condition removal and aura projection with both-edition regressions. CI pending; remaining class/subclass/species automation stays open.
+
+HB-FEATURES PR #141: #371 paladin and #372 rage green. Next internal commits add Action Surge with extra budget, Loading/Magic gates, martial arts and Flurry with independent strikes, and passive class/species checks. #373/#374 gofmt failures corrected; final CI pending.

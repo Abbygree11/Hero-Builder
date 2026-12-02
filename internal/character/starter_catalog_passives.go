@@ -1,8 +1,11 @@
 package character
 
 import (
+	"slices"
+
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -33,5 +36,58 @@ func starterCatalogCheck(p ProgressionPreview, s *StarterState, q check.Request,
 }
 
 func starterCatalogConditionImmune(p ProgressionPreview, s *StarterState, id string) bool {
-	return id == "frightened" && starterPaladinAuraActive(p, s, 10)
+	if id == "frightened" && starterPaladinAuraActive(p, s, 10) {
+		return true
+	}
+	if id == "charmed" && starterPaladinAuraActive(p, s, 7) && starterCatalogSubclass(p, "paladin", "devotion", 7) {
+		return true
+	}
+	return (id == "charmed" || id == "frightened") && starterRageActive(s) && starterCatalogSubclass(p, "barbarian", "berserker", 6)
+}
+
+func starterCatalogSubclass(p ProgressionPreview, classID, subclassID string, level int) bool {
+	for _, c := range p.Progression.Classes {
+		if c.ClassID == classID && c.SubclassID == subclassID && c.Level >= level {
+			return true
+		}
+	}
+	return false
+}
+
+// These conditional defenses are derived from actual catalog entitlements,
+// not the displayed race name or a blanket saving throw bonus.
+func starterCatalogSaveAdvantages(p ProgressionPreview, s *StarterState) []string {
+	out := starterConditionProtections(s, "condition_save_advantage")
+	for _, e := range p.Origin.Entitlements {
+		if e.Grant.Kind != origin.Feature {
+			continue
+		}
+		id := ""
+		switch e.Grant.Target {
+		case "fey-ancestry-2014", "fey-ancestry-2024":
+			id = "charmed"
+		case "dwarven-resilience-2014", "dwarven-resilience-2024":
+			id = "poisoned"
+		case "halfling-brave-2014", "halfling-brave-2024":
+			id = "frightened"
+		}
+		if id != "" && !slices.Contains(out, id) {
+			out = append(out, id)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+func starterCatalogCheckAdvantage(p ProgressionPreview, s *StarterState, q check.Request, initiative bool) bool {
+	modern := p.Progression.Profile.Edition == ruleset.DnD2024
+	barbarian := starterClassLevels(p)["barbarian"]
+	champion := modern && starterCatalogSubclass(p, "fighter", "champion", 3)
+	if initiative {
+		return barbarian >= 7 || champion
+	}
+	if q.Kind == check.SavingThrow && q.Stat == check.DEX && modern && barbarian >= 2 && !starterHasCondition(s, "incapacitated") {
+		return true
+	}
+	return champion && q.Kind == check.SkillCheck && q.Skill == check.Athletics
 }

@@ -135,3 +135,30 @@ func TestMartialArtsScaling(t *testing.T) {
 		t.Fatal("flurry count")
 	}
 }
+
+func TestCatalogPassiveClassGates(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		d := completeStarterDocument(t, edition)
+		p := ProgressionPreview{Progression: progression.Result{Profile: d.Profile, Classes: []magic.ClassLevel{{ClassID: "barbarian", Level: 7, SubclassID: "berserker"}, {ClassID: "fighter", Level: 3, SubclassID: "champion"}, {ClassID: "paladin", Level: 7, SubclassID: "devotion"}}}}
+		s := &StarterState{}
+		if !starterCatalogCheckAdvantage(p, s, check.Request{}, true) || !starterCatalogConditionImmune(p, s, "charmed") {
+			t.Fatal("initiative or devotion")
+		}
+		modern := edition == ruleset.DnD2024
+		if starterCatalogCheckAdvantage(p, s, check.Request{Kind: check.SavingThrow, Stat: check.DEX}, false) != modern || starterCatalogCheckAdvantage(p, s, check.Request{Kind: check.SkillCheck, Skill: check.Athletics}, false) != modern {
+			t.Fatal("edition-specific danger sense or champion")
+		}
+		p.Progression.Classes[2].SubclassID = ""
+		if starterCatalogConditionImmune(p, s, "charmed") {
+			t.Fatal("subclass leaked")
+		}
+		s.CustomEffects = map[string]StarterCustomEffect{starterRageEffectID: {}}
+		if !starterCatalogConditionImmune(p, s, "charmed") || !starterCatalogConditionImmune(p, s, "frightened") {
+			t.Fatal("mindless rage")
+		}
+		s.Incapacitated = true
+		if starterCatalogCheckAdvantage(p, s, check.Request{Kind: check.SavingThrow, Stat: check.DEX}, false) {
+			t.Fatal("danger sense while incapacitated")
+		}
+	}
+}
