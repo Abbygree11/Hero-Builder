@@ -308,6 +308,8 @@ function weaponDialog(s,w){
     checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),
     checkField("ui.close_enemy","closeEnemy"),
     inputField("roll.target_ac","targetAc"),checkField("ui.confirm_external","confirmed")];
+  const variants=list(list(s.items).find(i=>i.id===w.itemId)?.details.attacks);
+  if(variants.length)fields.unshift(inputField("inventory.custom_attack_select","attackId","",{choices:[{value:"",label:t("inventory.custom_attack_default")},...variants.map(a=>({value:a.id,label:a.name}))]}));
   if(has("finesse"))fields.push(inputField("ui.attack_ability","stat","",{choices:[{value:"",label:t("ui.default_ability")},{value:"str",label:term(s,"ability","str")},{value:"dex",label:term(s,"ability","dex")}]}));
   if(has("light")){
     const other=list(s.weapons).filter(i=>i.itemId!==w.itemId&&list(i.properties).includes("light"));
@@ -321,10 +323,11 @@ function weaponDialog(s,w){
     const target=String(formValue(f,"targetAc")).trim();
     const payload={confirmed:true,itemId:w.itemId,mode:formValue(f,"mode"),hands:small(f,"hands",1,2),distance:small(f,"distance",0,1000000),advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),
       ...(target?{targetAc:decimal(target)}:{}),...(formValue(f,"ammo")?{ammunitionItemId:formValue(f,"ammo")}:{})};
-    for(const key of ["stat","otherItemId"])if(formValue(f,key))payload[key]=formValue(f,key);
+    for(const key of ["stat","otherItemId","attackId"])if(formValue(f,key))payload[key]=formValue(f,key);
     for(const key of ["closeEnemy","lightExtra","useNick","useMastery"])if(checked(f,key))payload[key]=true;
     const v=await controller.preview(payload);
-    const notes=[node("p",t("ui.attack_bonus")+": "+sign(v.attackBonus)),
+    const notes=[...(v.attackName?[node("h3",v.attackName)]:[]),node("p",t("ui.attack_bonus")+": "+sign(v.attackBonus)),
+      ...list(v.damage).slice(0,1).map(c=>node("p",damagePropertyText(s,c))),
       node("p",t("ui.attack_dice")+": "+number(v.normalDiceCount)+"d"+number(v.diceSides)+" / "+number(v.criticalDiceCount)+"d"+number(v.diceSides)),
       node("p",t("ui.critical_threshold",{value:number(v.criticalThreshold)})),
       node("p",v.available?t("sheet.available"):t("block."+v.reason)),node("p",t("ui.no_auto_effects"),"muted")];
@@ -707,7 +710,7 @@ function restPanel(s){
 function historyPanel(s){
   const p=panel("nav.history");
   for(const e of [...list(s.rollHistory)].reverse()){
-    const label=e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?(e.weaponName||weaponName(s,e.weaponId)):t("roll."+e.kind);
+    const label=e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?((e.weaponName||weaponName(s,e.weaponId))+(e.attackName?" · "+e.attackName:"")):t("roll."+e.kind);
     const desc=[list(e.d20).join(", "),e.concentrationDc?t("roll.concentration_dc",{dc:number(e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
     const damage=e.damage?.byType?Object.entries(e.damage.byType).map(([type,value])=>number(value)+" "+term(s,"damage",type,type)).join(" · "):
       e.damage?number(e.damage.total)+" "+term(s,"damage",e.damage.type,e.damage.type):"";
@@ -746,6 +749,73 @@ function customTargetLabel(s,id){
 const customItemKinds=["accessory","weapon","armor","shield","tool","consumable","container","other"];
 const customItemConditions=["","unarmored","armored","shield","no_shield"];
 function customConditionLabel(id){return t("inventory.custom_condition_"+(id||"always"));}
+// Independent typed damage rows, shared by the primary formula and named variants.
+function customWeaponFormulaEditor(s,prefix,formula,allowAttackAbility=false,defaultAttackAbility=false){
+  const root=node("div","","stack"),rows=node("div","","stack");
+  let next=0;
+  const add=button("inventory.custom_damage_add",()=>addRow({type:"fire",flat:1}));
+  function addRow(c){
+    const first=!rows.children.length,id=prefix+String(next++);
+    const types=damageTypes.map(value=>({value,label:term(s,"damage",value,value)}));
+    const stats=[{value:"",label:t("app.none")},...(first&&allowAttackAbility?[{value:"attack",label:t("inventory.custom_damage_attack_ability")}]:[]),...customAbilityTargets.map(value=>({value,label:term(s,"ability",value,value)}))];
+    const entry=append(node("div","","stack"),
+      inputField("inventory.property_damage_type",id+"type",c.type||"slashing",{choices:types}),
+      numField("inventory.property_dice_count",id+"count",String(c.dice?.count??(first?1:0))),
+      inputField("inventory.property_die",id+"sides",String(c.dice?.sides||6),{choices:[4,6,8,10,12,20,100].map(n=>({value:String(n),label:"d"+n}))}),
+      numField("inventory.custom_amount",id+"flat",String(c.flat??0)),
+      inputField("inventory.damage_ability",id+"stat",first&&defaultAttackAbility?"attack":c.ability?.stat||"",{choices:stats}));
+    entry.dataset.formulaRow=id;
+    if(!first)entry.append(button("inventory.custom_remove",()=>{entry.remove();add.disabled=false;}));
+    rows.append(entry);add.disabled=rows.children.length>=8;
+  }
+  for(const c of formula.length?formula:[{type:"slashing",dice:{count:1,sides:6},flat:0}])addRow(c);
+  root.append(rows,add);
+  return {root,read:f=>{
+    let useAttackAbility=false;
+    const damage=[...rows.children].map((row,i)=>{
+      const id=row.dataset.formulaRow,stat=formValue(f,id+"stat"),count=small(f,id+"count",i===0?1:0,10);
+      if(stat==="attack")useAttackAbility=true;
+      return {type:formValue(f,id+"type"),flat:small(f,id+"flat",-100,100),...(count?{dice:{count,sides:small(f,id+"sides",4,100)}}:{}),...(stat&&stat!=="attack"?{ability:{stat,coefficient:1}}:{})};
+    });
+    return {damage,useAttackAbility};
+  }};
+}
+function customWeaponEditor(s,item){
+  const root=node("fieldset","","stack");
+  const mode=list(item?.details.tags).find(tag=>tag.startsWith("custom-weapon-damage:"))?.slice("custom-weapon-damage:".length);
+  const override=checkField("inventory.custom_override_damage","overrideWeaponDamage",Boolean(mode));
+  const base=customWeaponFormulaEditor(s,"baseDamage-",list(item?.details.damage),true,mode!=="explicit");
+  const baseFields=node("fieldset","","stack");baseFields.append(base.root);
+  const syncBase=()=>{baseFields.hidden=!override.querySelector("input").checked;baseFields.disabled=baseFields.hidden;};
+  override.addEventListener("change",syncBase);syncBase();
+  const attacks=node("div","","stack"),used=new Set(list(item?.details.attacks).map(a=>a.id));
+  let next=0;
+  const add=button("inventory.custom_attack_add",()=>addAttack());
+  const editors=new Map();
+  function addAttack(a){
+    if(attacks.children.length>=8)return;
+    let id=a?.id;
+    if(!id){do{id="attack-"+String(++next);}while(used.has(id));used.add(id);}
+    const prefix="variant-"+id+"-",name=inputField("inventory.custom_attack_name",prefix+"name",a?.name||"");
+    const inherit=checkField("inventory.custom_attack_inherit",prefix+"inherit",a?.damageMode!=="override");
+    const formula=customWeaponFormulaEditor(s,prefix,list(a?.damage));
+    const fields=node("fieldset","","stack");fields.append(formula.root);
+    const sync=()=>{fields.hidden=inherit.querySelector("input").checked;fields.disabled=fields.hidden;};
+    inherit.addEventListener("change",sync);sync();
+    const entry=append(node("div","","stack"),name,inherit,fields,button("inventory.custom_attack_remove",()=>{entry.remove();editors.delete(id);add.disabled=false;}));
+    entry.dataset.attackId=id;editors.set(id,formula);attacks.append(entry);add.disabled=attacks.children.length>=8;
+  }
+  for(const attack of list(item?.details.attacks))addAttack(attack);
+  root.append(override,baseFields,node("h3",t("inventory.custom_attacks")),attacks,add);
+  return {root,read:f=>{
+    const formula=checked(f,"overrideWeaponDamage")?base.read(f):null;
+    const weaponAttacks=[...attacks.children].map(entry=>{
+      const id=entry.dataset.attackId,prefix="variant-"+id+"-",inherit=checked(f,prefix+"inherit");
+      return {id,name:String(formValue(f,prefix+"name")).trim(),damageMode:inherit?"inherit":"override",...(inherit?{}:{damage:editors.get(id).read(f).damage})};
+    });
+    return {...(formula?{weaponDamage:formula.damage,useAttackAbility:formula.useAttackAbility}:{}),weaponAttacks};
+  }};
+}
 function customItemDialog(s,item){
   const key=item?"inventory.custom_edit":"inventory.custom_create";
   const choices=[...customAbilityTargets,...customNumericTargets].map(value=>({value,label:customTargetLabel(s,value)}));
@@ -794,12 +864,14 @@ function customItemDialog(s,item){
   const existingBase=list(item?.details.tags).find(tag=>tag.startsWith("custom-weapon-base:"))?.slice("custom-weapon-base:".length);
   const weaponBase=inputField("inventory.custom_weapon_base","weaponBase",existingBase||weaponBases[0]?.id||"",{choices:weaponBases.map(a=>({value:a.id,label:content(s,a.catalogId,a.catalogVersion,"weapon",a.id,a.name)}))});
   const weaponHint=node("p",t("inventory.custom_weapon_scope"),"muted");
+  const weaponEditor=customWeaponEditor(s,item?.details.kind==="weapon"?item:null);
   const category=inputField("inventory.custom_armor_category","armorCategory",item?.details.armor?.category||"light",{choices:["light","medium","heavy"].map(value=>({value,label:t("inventory.custom_armor_"+value)}))});
   const base=numField("inventory.custom_armor_base","armorBase",String(item?.details.armor?.formula?.base??12));
   const shield=numField("inventory.custom_shield_bonus","shieldAC",String(item?.details.shieldAc??2));
   const syncKind=()=>{
     const value=kind.querySelector("select").value;
     weaponHint.hidden=value!=="weapon";
+    weaponEditor.root.hidden=value!=="weapon";weaponEditor.root.disabled=weaponEditor.root.hidden;
     for(const field of [category,base,shield,weaponBase]){
       field.hidden=value!==(field===weaponBase?"weapon":field===shield?"shield":"armor");
       field.querySelector("input,select").disabled=field.hidden;
@@ -810,7 +882,7 @@ function customItemDialog(s,item){
   syncKind();
   openDialog(key,[
     inputField("inventory.custom_name","name",item?.details.name||""),
-    kind,weaponBase,weaponHint,category,base,shield,
+    kind,weaponBase,weaponHint,weaponEditor.root,category,base,shield,
     inputField("inventory.custom_description","description",item?.details.description||""),
     checkField("inventory.custom_attunement","requiresAttunement",Boolean(item?.details.requiresAttunement)),
     rows,add
@@ -819,7 +891,8 @@ function customItemDialog(s,item){
     return confirmed("save_custom_item",{
     ...(item?{instanceId:item.id}:{}),
     kind:selectedKind,
-    ...(selectedKind==="weapon"?{weaponBase:formValue(f,"weaponBase")}:{}),    ...(selectedKind==="armor"?{armorCategory:formValue(f,"armorCategory"),armorBase:small(f,"armorBase",0,30)}:{}),
+    ...(selectedKind==="weapon"?{weaponBase:formValue(f,"weaponBase"),...weaponEditor.read(f)}:{}),
+    ...(selectedKind==="armor"?{armorCategory:formValue(f,"armorCategory"),armorBase:small(f,"armorBase",0,30)}:{}),
     ...(selectedKind==="shield"?{shieldAC:small(f,"shieldAC",0,20)}:{}),
     name:String(formValue(f,"name")).trim(),
     description:String(formValue(f,"description")),
