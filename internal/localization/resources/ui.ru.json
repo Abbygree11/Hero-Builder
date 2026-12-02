@@ -197,6 +197,7 @@
     "inventory.item_dawn_confirm": "Подтвердите новый игровой рассвет, а не длительный отдых. Все поддерживаемые истощённые предметы восстановят заряды по своим правилам.",
     "inventory.optional_face": "физический результат (пусто для цифрового броска)",
     "inventory.recovery_face": "Бросок восстановления",
+    "inventory.pack_expands": "Содержимое выдаётся отдельно",
     "inventory.acquire": "Добавить предмет",
     "inventory.attunement_required": "Требуется настройка",
     "inventory.coins": "Монеты",

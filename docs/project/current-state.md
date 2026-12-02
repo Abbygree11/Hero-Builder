@@ -310,3 +310,5 @@ HB-ITEMS same group: nine charge-bearing wand types per edition with actual owne
 HB-ITEMS final integration batch: #307 green on healing potion head 3ffab9a; added Memory/Postgres replay and owner checks for potion/charge transactions and Chromium interaction tests for actual potion and wand recovery, updated HTTP/read-model docs. Final head CI pending. No new UI layout.
 
 HB-ITEMS: CI #308 (46850707176) and #309 (46850933603) green, including Go/race, Compose and desktop/mobile Chromium for integrated potion and wand actions. Final edition audit corrects 2014 untrained shield AC without changing training or penalties; 2024 remains training-gated. New regression and final CI pending.
+
+2026-12-02 — #122 merged 0e3c9977702a61f8391b241d4954a33d41d67e20 after final green #310 (46851575079). HB-PACKS next group: all seven equipment packs per edition expanded to canonical items at grant/acquisition, independent component removal and weight, no dummy pack or pending contents. CI pending.

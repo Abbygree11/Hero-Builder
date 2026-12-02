@@ -97,11 +97,23 @@ func PreviewStarterEquipment(d OriginDraft, firstClass string, c *StarterEquipme
 	}
 	gear := func(source string, items ...startingItem) error {
 		for _, item := range items {
+			if parts, ok := starterPackContents(profile, item.id); ok {
+				if item.quantity != 1 {
+					return fmt.Errorf("starter pack must be singular")
+				}
+				for _, part := range parts {
+					t, err := equipmentCatalogTemplate(profile, "srd-gear", part.ID)
+					if err != nil {
+						return err
+					}
+					if err := add(source+":pack-"+item.id, t, part.Quantity, t.Details.Kind != inventory.Consumable); err != nil {
+						return err
+					}
+				}
+				continue
+			}
 			if err := add(source, starterGear(profile, item), item.quantity, false); err != nil {
 				return err
-			}
-			if item.id == "dungeoneer-pack" || item.id == "scholar-pack" || item.id == "explorer-pack" {
-				out.Pending = append(out.Pending, PendingEquipment{Source: source, ItemID: item.id + "-contents", Quantity: 1})
 			}
 		}
 		return nil

@@ -628,7 +628,7 @@ function historyPanel(s){
 }
 function acquisitionDialog(s){
   const items=list(s.acquisitions);
-  const choices=items.map((item,i)=>({value:String(i),label:[content(s,item.catalogId,item.catalogVersion,item.catalogId==="srd-weapons"?"weapon":"item",item.id,item.name),item.valueCp!=null?number(item.valueCp)+" CP":null,item.rarity||null,item.requiresAttunement?t("inventory.attunement_required"):null,item.manual?t("inventory.manual_effect"):null].filter(Boolean).join(" · ")}));
+  const choices=items.map((item,i)=>({value:String(i),label:[content(s,item.catalogId,item.catalogVersion,item.catalogId==="srd-weapons"?"weapon":"item",item.id,item.name),item.valueCp!=null?number(item.valueCp)+" CP":null,item.rarity||null,item.requiresAttunement?t("inventory.attunement_required"):null,item.pack?" · "+t("inventory.pack_expands"):item.manual?t("inventory.manual_effect"):null].filter(Boolean).join(" · ")}));
   const search=inputField("inventory.search","itemSearch","");
   const picker=inputField("inventory.acquire","item","0",{choices});
   const select=picker.querySelector("select");

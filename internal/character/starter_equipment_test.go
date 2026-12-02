@@ -15,7 +15,7 @@ func TestStarterEquipment2024Packages(t *testing.T) {
 	d := starterDraft(ruleset.DnD2024)
 	d.Selection.Choices["acolyte"]["equipment"] = []string{"package"}
 	r, err := PreviewStarterEquipment(d, "fighter", &StarterEquipmentChoices{ClassPackage: "b"})
-	if err != nil || r.GoldGP != 19 || len(r.Items) != 12 || len(r.Missing) != 0 || len(r.Pending) != 1 {
+	if err != nil || r.GoldGP != 19 || len(r.Items) != 20 || len(r.Missing) != 0 || len(r.Pending) != 0 {
 		t.Fatal(r, err)
 	}
 	found := false
@@ -28,7 +28,7 @@ func TestStarterEquipment2024Packages(t *testing.T) {
 		t.Fatal("arrows not granted")
 	}
 	r, err = PreviewStarterEquipment(d, "fighter", &StarterEquipmentChoices{ClassPackage: "a"})
-	if err != nil || r.GoldGP != 12 || len(r.Pending) != 1 || len(r.Items) != 17 {
+	if err != nil || r.GoldGP != 12 || len(r.Pending) != 0 || len(r.Items) != 25 {
 		t.Fatal(r, err)
 	}
 	d.Selection.Choices["acolyte"]["equipment"] = []string{"gold"}
@@ -40,7 +40,7 @@ func TestStarterEquipment2024Packages(t *testing.T) {
 	d.Selection.BackgroundASI = []origin.Increase{{Stat: effect.INT, Amount: 2}, {Stat: effect.WIS, Amount: 1}}
 	d.Selection.Choices = map[string]map[string][]string{"sage": {"equipment": {"package"}}}
 	r, err = PreviewStarterEquipment(d, "wizard", &StarterEquipmentChoices{ClassPackage: "a"})
-	if err != nil || r.GoldGP != 13 || r.FocusItemID != "starter:class:quarterstaff:1" || len(r.Pending) != 1 {
+	if err != nil || r.GoldGP != 13 || r.FocusItemID != "starter:class:quarterstaff:1" || len(r.Pending) != 0 {
 		t.Fatal(r, err)
 	}
 	ids := map[string]bool{}

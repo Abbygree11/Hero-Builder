@@ -309,3 +309,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-ITEMS: healing potion variants and atomic self-use with actual action expenditure, HP, stack and journal; manual/digital dice. CI pending.
 
 - HB-ITEMS: nine charge-bearing wand types per edition, actual action/charge spend, confirmed dawn recovery, last-charge destruction, manual/digital dice and persisted balances; effects external. CI pending.
+
+- HB-PACKS: actual contents for seven equipment bundles in both editions, starter grant and confirmed acquisition, individually addressable contents without duplicate pack weight. CI pending.

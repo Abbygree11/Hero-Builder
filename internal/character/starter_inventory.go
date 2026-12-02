@@ -129,6 +129,23 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 		if err != nil {
 			return Document{}, err
 		}
+		if parts, ok := starterPackContents(next.Profile, a.ItemID); ok && a.CatalogID == "srd-gear" {
+			if a.Quantity != 1 {
+				return Document{}, fmt.Errorf("acquire one equipment pack at a time")
+			}
+			items, err := acquiredStarterPack(next.Profile, acquisitionID, parts)
+			if err != nil {
+				return Document{}, err
+			}
+			for _, item := range items {
+				if slices.ContainsFunc(s.Items, func(i inventory.Instance) bool { return i.ID == item.ID }) {
+					return Document{}, fmt.Errorf("duplicate pack component")
+				}
+				s.Items = append(s.Items, item)
+			}
+			s.CoinsCP -= a.TotalCP
+			return validatedStarterCandidate(next)
+		}
 		item, err := inventory.FromTemplate(acquisitionID, t, a.Quantity)
 		if err != nil {
 			return Document{}, err

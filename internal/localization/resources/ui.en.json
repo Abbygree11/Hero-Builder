@@ -197,6 +197,7 @@
     "inventory.item_dawn_confirm": "Confirm a new in-game dawn, not a long rest. All supported depleted owned items recover according to their rules.",
     "inventory.optional_face": "physical result (blank for digital)",
     "inventory.recovery_face": "Recovery roll",
+    "inventory.pack_expands": "Contents issued individually",
     "inventory.acquire": "Add item",
     "inventory.attunement_required": "Attunement required",
     "inventory.coins": "Coins",
