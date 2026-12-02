@@ -189,6 +189,30 @@ func testStarterInventory(t *testing.T, store Store) {
 		if _, err := apply("new-operation-same-dawn", dawn.Change); !errors.Is(err, ErrInvalid) {
 			t.Fatal("duplicate dawn", err)
 		}
+		r, err = apply("resistance-buy", character.StarterInventoryChange{Acquire: &character.StarterItemAcquisition{CatalogID: "srd-magic-items", ItemID: "potion-of-resistance-fire", Quantity: 1}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		resistanceID := r.Document.Starter.Items[len(r.Document.Starter.Items)-1].ID
+		resist := StarterInventoryCommand{OperationID: "resistance-drink", ExpectedRevision: r.Revision, Profile: p, Change: character.StarterInventoryChange{DrinkPotion: &character.StarterPotionUse{InstanceID: resistanceID}}}
+		if _, err := s.ExecuteStarterInventoryForVerification(ctx, "other", id, resist); !errors.Is(err, ErrNotFound) {
+			t.Fatal(err)
+		}
+		r, err = s.ExecuteStarterInventoryForVerification(ctx, "owner", id, resist)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if replay, err := s.ExecuteStarterInventoryForVerification(ctx, "owner", id, resist); err != nil || !reflect.DeepEqual(replay, r) {
+			t.Fatal("resistance replay", err)
+		}
+		r, err = apply("scroll-buy", character.StarterInventoryChange{Acquire: &character.StarterItemAcquisition{CatalogID: "srd-spell-scrolls", ItemID: "fireball", Quantity: 1}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		scrollID := r.Document.Starter.Items[len(r.Document.Starter.Items)-1].ID
+		if _, err := apply("wrong-caster", character.StarterInventoryChange{CastScroll: &character.StarterScrollUse{InstanceID: scrollID, ClassID: "wizard"}}); !errors.Is(err, ErrInvalid) {
+			t.Fatal("noncaster scroll accepted", err)
+		}
 		current, err = s.LoadStarterForVerification(ctx, "owner", id)
 		if err != nil || !reflect.DeepEqual(current, r) {
 			t.Fatal("item actions round trip", err)

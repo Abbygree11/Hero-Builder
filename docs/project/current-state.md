@@ -324,3 +324,5 @@ HB-PACKS: 2014 standard group choices for all 12 classes, actual selected items 
 HB-MAGIC-ITEMS: ten resistance ring/potion types each edition, actual active resistance and brooch force/Magic Missile defense, typed damage optional (already-mitigated default preserved), one-hour game lifecycle potion, nonstacking damage mitigation, death save passive bonuses. #319 initial scroll CI green; latest batch CI pending.
 
 HB-MAGIC-ITEMS: Pearl of Power actual slot restore, attunement/action/daily use, fixed dawn recovery, RU/EN. #320 scroll transition tests green; added resistance/lifecycle and pearl transition tests. Final CI pending.
+
+HB-MAGIC-ITEMS final integration: #321 green on resistance and typed damage head; #322 failed formatting only in starter_item_charges.go, Compose passed. Fixed alignment, added owner/replay/reload tests for resistance and noncaster scroll rejection plus real browser typed damage and scroll success/failure. Latest CI pending.

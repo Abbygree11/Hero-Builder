@@ -33,7 +33,7 @@ type SheetItemCharge struct {
 	RecoveryFlat   wireInt `json:"recoveryFlat"`
 	DestroyOnEmpty bool    `json:"destroyOnEmpty"`
 
-	SlotRestorer bool              `json:"slotRestorer"`
+	SlotRestorer bool               `json:"slotRestorer"`
 	RestoreSlots []SheetRestoreSlot `json:"restoreSlots,omitempty"`
 }
 

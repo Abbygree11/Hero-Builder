@@ -189,6 +189,12 @@ try{
     assert.equal(healed.session.hp.current,healed.session.hp.maximum);
     assert.equal(healed.rollHistory.at(-1).total,"7");
     assert.equal((healed.healingPotions||[]).length,0);
+    await acquireItem("srd-magic-items","potion-of-resistance-fire");
+    await click("Drink resistance potion");await submit();await closed();
+    assert.ok((await api(hero)).damageResistances.includes("fire"));
+    await click("Damage");await fill("amount","3");await fill("damageType","fire");await submit();await closed();
+    assert.equal(BigInt((await api(hero)).session.hp.current),BigInt(healed.session.hp.current)-1n);
+    await click("Heal");await fill("amount","1");await submit();await closed();
     await acquireItem("srd-magic-items","wand-of-magic-detection");
     await click("Spend charges");await fill("amount","1");await submit();await closed();
     assert.equal((await api(hero)).itemCharges[0].remaining,2);
@@ -310,6 +316,28 @@ try{
     assert.equal(manifest.assets.length,1);assert.equal(manifest.revision,"1");
     assert.equal((await api(id)).revision,"1");
     assert.ok(await js("getComputedStyle(document.querySelector('.layout')).gridTemplateAreas.includes('stats play magic')"));
+    if(edition==="2024"){
+      await click("Inventory");
+      const buyScroll=async(name)=>{
+        await click("Add item");
+        const index=(await api(id)).acquisitions.findIndex(i=>i.catalogId==="srd-spell-scrolls"&&i.id===name);
+        assert.ok(index>=0);
+        await fill("item",String(index));await fill("quantity","1");await fill("totalCp","0");await submit();await closed();
+      };
+      await buyScroll("magic-missile");
+      const beforeScroll=await api(id);
+      await click("Cast from scroll");await submit();await closed();
+      const afterScroll=await api(id);
+      assert.equal(afterScroll.lastScroll.success,true);
+      assert.equal((afterScroll.scrolls||[]).length,0);
+      assert.deepEqual(afterScroll.session.resources,beforeScroll.session.resources);
+      await buyScroll("fireball");
+      await click("Cast from scroll");await fill("faces","1");await submit();await closed();
+      const failedScroll=await api(id);
+      assert.equal(failedScroll.lastScroll.success,false);
+      assert.equal((failedScroll.scrolls||[]).length,0);
+      assert.deepEqual(failedScroll.session.resources,beforeScroll.session.resources);
+    }
     console.log("New creator browser flow "+edition+" passed");
   }
   // Exercise actual IndexedDB transactions and LRU using a tiny budget,

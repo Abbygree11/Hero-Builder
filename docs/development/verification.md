@@ -684,3 +684,5 @@ Scroll integration regressions cover a complete Wizard in both editions: actual 
 CI #319 (46855967151) green on initial scroll code, including Compose and Chromium. Typed resistance and potion lifecycle group adds regression tests in same PR; final CI pending.
 
 #320 (46856423808) passed scroll regression head. New resistance tests cover 2014 vs 2024 attunement and action cost, nonstacking damage halving, Magic Missile immunity, explicit game seconds expiry and protection death save. Pearl tests cover actual slot use/restore, full slot rejection, action, daily balance, fixed dawn and duplicate event. CI pending.
+
+#124 CI #321 (46856876708) green, including browser and Compose; #322 (46857238662) stopped at Go formatting, Compose green. Fixed alignment and extended service Memory/Postgres and browser regression coverage. Final head CI pending.
