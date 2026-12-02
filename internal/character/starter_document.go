@@ -36,6 +36,8 @@ type StarterState struct {
 	DeathSaveTurn    int64                   `json:"deathSaveTurn,omitempty"`
 	LastWeaponAttack *StarterAttackRecord    `json:"lastWeaponAttack,omitempty"`
 
+	ActiveMagicItemIDs []string `json:"activeMagicItemIds,omitempty"`
+
 	RollHistory []StarterRollEntry `json:"rollHistory,omitempty"`
 	Personal    *PersonalDetails   `json:"personal,omitempty"`
 }
@@ -221,12 +223,15 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if err := validateStarterAttunement(s); err != nil {
 		return StarterDocumentView{}, err
 	}
+	if err := validateActiveStarterMagic(d.Profile, s); err != nil {
+		return StarterDocumentView{}, err
+	}
 	if s.FocusItemID != "" && (!owned[s.FocusItemID] || s.FocusItemID != v.Preview.CreationEquipment.FocusItemID) {
 		return StarterDocumentView{}, fmt.Errorf("focus not owned")
 	}
 	e := inventory.Equipment{ArmorID: s.ArmorID, ShieldID: s.ShieldID, ShieldTrained: s.ShieldID != "" && trainedArmor(p, "shield")}
 	in := Input{Items: s.Items, Equipment: e}
-	var bonuses []armor.Bonus
+	bonuses := starterMagicACBonuses(d.Profile, s)
 	if p.Progression.FightingStyles.Has("defense") && defenseArmorEligible(in, d.Profile) {
 		bonuses = append(bonuses, armor.Bonus{ID: "progression:fighting-style:defense", Value: 1, Requirement: armor.WearingArmor})
 	}

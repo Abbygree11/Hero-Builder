@@ -661,12 +661,16 @@ function inventoryPanel(s){
     ],f=>command("equip",equipmentPayload(s,formValue(f,"armorId"),formValue(f,"shieldId")))),disabled)));
   for(const item of list(s.items)){
     const equipped=[s.equipment.armorId,s.equipment.shieldId].includes(item.id);
-    const bound=attuned.includes(item.id);
-    const itemRow=row(node("span",itemName(s,item)+(equipped?" · "+t("ui.equipped"):"")+(bound?" · "+t("inventory.attuned"):"")+(list(item.details.tags).includes("manual-effect")?" · "+t("inventory.manual_effect"):"")),node("strong","× "+number(item.quantity)),
+    const bound=attuned.includes(item.id),active=list(s.activeMagicItemIds).includes(item.id),activatable=list(s.activatableMagicItemIds).includes(item.id);
+    const itemRow=row(node("span",itemName(s,item)+(equipped?" · "+t("ui.equipped"):"")+(bound?" · "+t("inventory.attuned"):"")+(active?" · "+t("inventory.magic_active"):"")+(list(item.details.tags).includes("manual-effect")&&!activatable?" · "+t("inventory.manual_effect"):"")),node("strong","× "+number(item.quantity)),
       button("inventory.remove",()=>openDialog("inventory.remove",[node("p",itemName(s,item)),numField("inventory.quantity","quantity","1")],f=>command("remove_item",removalPayload(s,item.id,formValue(f,"quantity")))),disabled));
     if(item.details.requiresAttunement){
       const key=bound?"inventory.unattune":"inventory.attune";
       itemRow.append(button(key,()=>openDialog(key,[node("p",itemName(s,item)),node("p",t("inventory.attune_confirm"))],()=>confirmed(bound?"unattune_item":"attune_item",{instanceId:item.id})),disabled||(!bound&&attuned.length>=Number(s.attunementLimit))));
+    }
+    if(activatable){
+      const key=active?"inventory.magic_deactivate":"inventory.magic_activate";
+      itemRow.append(button(key,()=>openDialog(key,[node("p",itemName(s,item)),node("p",t("inventory.magic_confirm"))],()=>confirmed(active?"deactivate_magic_item":"activate_magic_item",{instanceId:item.id})),disabled||!bound));
     }
     p.append(itemRow);
   }
@@ -835,7 +839,7 @@ function render(){
   metrics.append(initiative,speed);
   const ac=append(node("details","","calculation panel"),node("summary",t("ui.ac_details")));
   for(const detail of list(s.acDetails)){
-    const label=detail.id==="shield"?t("ui.shield"):detail.id==="progression:fighting-style:defense"?t("ui.defense_style"):detail.id==="equipment:unarmored"?t("ui.unarmored"):t("ui.ac_component");
+    const label=detail.id.startsWith("magic-item:")?t("inventory.magic_bonus")+": "+itemName(s,list(s.items).find(i=>i.id===detail.id.slice("magic-item:".length))):detail.id==="shield"?t("ui.shield"):detail.id==="progression:fighting-style:defense"?t("ui.defense_style"):detail.id==="equipment:unarmored"?t("ui.unarmored"):t("ui.ac_component");
     ac.append(row(node("span",label),node("strong",sign(detail.value))));
   }
   root.append(metrics,ac);

@@ -38,6 +38,9 @@ type StarterInventoryChange struct {
 	Equip    *StarterEquipmentSelection
 	Attune   *string
 	Unattune *string
+
+	ActivateMagic   *string
+	DeactivateMagic *string
 }
 
 func starterAcquisitionTemplate(p ruleset.Ref, catalog, id string) (inventory.Template, error) {
@@ -88,7 +91,7 @@ func ApplyStarterInventory(d Document, change StarterInventoryChange, acquisitio
 		return Document{}, fmt.Errorf("inventory change requires active untracked character")
 	}
 	count := 0
-	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil, change.Attune != nil, change.Unattune != nil} {
+	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil, change.Attune != nil, change.Unattune != nil, change.ActivateMagic != nil, change.DeactivateMagic != nil} {
 		if present {
 			count++
 		}
@@ -125,6 +128,7 @@ func ApplyStarterInventory(d Document, change StarterInventoryChange, acquisitio
 		if r.Quantity == s.Items[at].Quantity {
 			s.Items = slices.Delete(s.Items, at, at+1)
 			s.AttunedItemIDs = slices.DeleteFunc(s.AttunedItemIDs, func(id string) bool { return id == r.InstanceID })
+			removeActiveStarterMagic(s, r.InstanceID)
 			if len(s.AttunedItemIDs) == 0 {
 				s.AttunedItemIDs = nil
 			}
@@ -157,9 +161,17 @@ func ApplyStarterInventory(d Document, change StarterInventoryChange, acquisitio
 			return Document{}, fmt.Errorf("item is not attuned")
 		}
 		s.AttunedItemIDs = slices.Delete(s.AttunedItemIDs, at, at+1)
+		removeActiveStarterMagic(s, *change.Unattune)
 		if len(s.AttunedItemIDs) == 0 {
 			s.AttunedItemIDs = nil
 		}
+	case change.ActivateMagic != nil:
+		s.ActiveMagicItemIDs = append(s.ActiveMagicItemIDs, *change.ActivateMagic)
+	case change.DeactivateMagic != nil:
+		if !slices.Contains(s.ActiveMagicItemIDs, *change.DeactivateMagic) {
+			return Document{}, fmt.Errorf("magic item is not active")
+		}
+		removeActiveStarterMagic(s, *change.DeactivateMagic)
 	}
 	return validatedStarterCandidate(next)
 }

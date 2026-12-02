@@ -388,6 +388,15 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		} else {
 			inv.Change.Unattune = &itemID
 		}
+	case "activate_magic_item", "deactivate_magic_item":
+		p = previewPayload(c.Payload, "confirmed", "instanceId")
+		p.confirm()
+		itemID := p.str("instanceId")
+		if c.Kind == "activate_magic_item" {
+			inv.Change.ActivateMagic = &itemID
+		} else {
+			inv.Change.DeactivateMagic = &itemID
+		}
 	case "equip":
 		p = previewPayload(c.Payload, "confirmed", "armorId", "shieldId")
 		p.confirm()
@@ -403,7 +412,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		return s.ExecuteStarterForVerification(ctx, owner, id, v)
 	case combat.Life != nil:
 		return s.ExecuteStarterCombatForVerification(ctx, owner, id, combat)
-	case inv.Change.Acquire != nil || inv.Change.Remove != nil || inv.Change.Equip != nil || inv.Change.Attune != nil || inv.Change.Unattune != nil:
+	case inv.Change.Acquire != nil || inv.Change.Remove != nil || inv.Change.Equip != nil || inv.Change.Attune != nil || inv.Change.Unattune != nil || inv.Change.ActivateMagic != nil || inv.Change.DeactivateMagic != nil:
 		return s.ExecuteStarterInventoryForVerification(ctx, owner, id, inv)
 	default:
 		return s.ExecuteStarterSessionForVerification(ctx, owner, id, session)

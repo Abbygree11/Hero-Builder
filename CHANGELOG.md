@@ -303,3 +303,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-ITEMS: actual confirmed item attunement and release, three distinct item types, cleanup on removal/death; known weight subtotal with unknown units, Classic RU/EN controls. No automatic magical effects; CI pending.
 
 - HB-ITEMS: armor consequences for current equipment, personal checks and spellcasting restriction, armor-adjusted walking speed and RU/EN explanations; safe catalog ID normalization. CI pending.
+
+- HB-ITEMS: actual worn/carried passive effects for four SRD magic items in each edition; derived AC, ability checks/saves and initiative; explicit use and release; CI pending.

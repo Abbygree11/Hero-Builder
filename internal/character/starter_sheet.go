@@ -64,6 +64,9 @@ type StarterSheet struct {
 
 	ArmorConsequences StarterArmorConsequences `json:"armorConsequences"`
 	EffectiveSpeed    *wireInt                 `json:"effectiveSpeed,omitempty"`
+
+	ActiveMagicItemIDs      []string `json:"activeMagicItemIds"`
+	ActivatableMagicItemIDs []string `json:"activatableMagicItemIds"`
 }
 
 // SheetWeight is a known subtotal, not a claim that all items have a known mass.
@@ -366,6 +369,12 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	}
 	out.AttunedItemIDs = append([]string(nil), s.AttunedItemIDs...)
 	out.AttunementLimit = starterAttunementLimit
+	out.ActiveMagicItemIDs = append([]string(nil), s.ActiveMagicItemIDs...)
+	for _, item := range s.Items {
+		if starterPassiveMagicID(next.Profile, item) != "" {
+			out.ActivatableMagicItemIDs = append(out.ActivatableMagicItemIDs, item.ID)
+		}
+	}
 	for _, item := range s.Items {
 		if item.Details.WeightMilliLB == nil {
 			out.InventoryWeight.UnknownQuantity += wireDecimal(item.Quantity)
@@ -424,7 +433,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		return StarterSheet{}, fmt.Errorf("sheet check layout differs from calculated snapshot")
 	}
 	for i, q := range requests {
-		result := snap.Checks[i]
+		result := applyStarterMagicCheck(next.Profile, s, q, snap.Checks[i])
 		stat := q.Stat
 		if q.Skill != "" {
 			stat, err = check.DefaultStat(q.Skill)

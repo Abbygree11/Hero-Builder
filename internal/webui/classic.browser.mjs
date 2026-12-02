@@ -169,7 +169,12 @@ try{
     assert.equal(bound.attunedItemIds.length,1);
     assert.equal(bound.armorClass,acquired.armorClass);
     assert.ok(BigInt(bound.inventoryWeight.unknownQuantity)>0n);
+    await click("Wear / carry");await submit();await closed();
+    const worn=await api(hero);
+    assert.equal(worn.activeMagicItemIds.length,1);
+    assert.equal(BigInt(worn.armorClass),BigInt(acquired.armorClass)+1n);
     await click("End attunement");await submit();await closed();
+    assert.equal((await api(hero)).armorClass,acquired.armorClass);
     assert.equal(((await api(hero)).attunedItemIds||[]).length,0);
     await click("Track actions");await wait("document.querySelector('.play')?.textContent.includes('Start my turn')","tracking");
     await click("Start my turn");await fill("movement","25");await submit();await closed();
