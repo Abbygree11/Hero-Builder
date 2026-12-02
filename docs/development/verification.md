@@ -676,3 +676,13 @@ HB-PACKS #123 pack-only CI #312 (46852481764) green. Added standard carry limit/
 2014 grouped class package matrix for all 12 classes: resolved items, exact gold, no pending contents, unique IDs, owned focus and rejection of unknown groups. CI pending.
 
 HB starter equipment and packs: runs 312, 313, 314 and 315 passed (pack recipes, modern and legacy standard class equipment, carrying capacity). Container placement adds regression tests for cycles, nested weight, persistence, overcapacity and released contents. Final CI required before merge.
+
+#123 final #317 green and merged. HB-MAGIC-ITEMS: scroll catalog validation, actual scroll action/no slot/check and failure transitions, persisted outcome. New head CI pending.
+
+Scroll integration regressions cover a complete Wizard in both editions: actual stack decrement, normal spell and required high-level check, failed check consuming action and item but no cast record, digital roll, no slot spend, noncaster rejection and persisted result. Final CI pending.
+
+CI #319 (46855967151) green on initial scroll code, including Compose and Chromium. Typed resistance and potion lifecycle group adds regression tests in same PR; final CI pending.
+
+#320 (46856423808) passed scroll regression head. New resistance tests cover 2014 vs 2024 attunement and action cost, nonstacking damage halving, Magic Missile immunity, explicit game seconds expiry and protection death save. Pearl tests cover actual slot use/restore, full slot rejection, action, daily balance, fixed dawn and duplicate event. CI pending.
+
+#124 CI #321 (46856876708) green, including browser and Compose; #322 (46857238662) stopped at Go formatting, Compose green. Fixed alignment and extended service Memory/Postgres and browser regression coverage. Final head CI pending.

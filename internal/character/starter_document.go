@@ -43,6 +43,8 @@ type StarterState struct {
 
 	ItemContainers map[string]string `json:"itemContainers,omitempty"`
 
+	LastScroll *StarterScrollRecord `json:"lastScroll,omitempty"`
+
 	RollHistory []StarterRollEntry `json:"rollHistory,omitempty"`
 	Personal    *PersonalDetails   `json:"personal,omitempty"`
 }
@@ -203,7 +205,10 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	}
 	for _, e := range s.Lifecycle.Active {
 		if e.ID != StonecunningEffectID {
-			return StarterDocumentView{}, fmt.Errorf("unsupported persisted starter effect")
+			if _, ok := starterResistanceEffect(d.Profile, e); !ok {
+				return StarterDocumentView{}, fmt.Errorf("unsupported persisted starter effect")
+			}
+			continue
 		}
 		if _, err := StonecunningRange(d.savedStarter(), s.Lifecycle, false); err != nil {
 			return StarterDocumentView{}, err
@@ -232,6 +237,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, err
 	}
 	if err := validateActiveStarterMagic(d.Profile, s); err != nil {
+		return StarterDocumentView{}, err
+	}
+	if err := validateStarterScrollRecord(d.Profile, s.LastScroll); err != nil {
 		return StarterDocumentView{}, err
 	}
 	if err := validateStarterItemCharges(d.Profile, s); err != nil {

@@ -32,6 +32,9 @@ type SheetItemCharge struct {
 	RecoverySides  wireInt `json:"recoverySides"`
 	RecoveryFlat   wireInt `json:"recoveryFlat"`
 	DestroyOnEmpty bool    `json:"destroyOnEmpty"`
+
+	SlotRestorer bool               `json:"slotRestorer"`
+	RestoreSlots []SheetRestoreSlot `json:"restoreSlots,omitempty"`
 }
 
 type itemChargeRule struct {
@@ -51,6 +54,8 @@ func starterChargeRule(p ruleset.Ref, item inventory.Instance) (itemChargeRule, 
 	id := item.Origin.ID
 	var r itemChargeRule
 	switch id {
+	case "pearl-of-power":
+		r = itemChargeRule{1, 1, 0, 1, false}
 	case "wand-of-magic-detection", "wand-of-secrets":
 		r = itemChargeRule{3, 1, 3, 0, false}
 	case "wand-of-magic-missiles", "wand-of-fireballs", "wand-of-lightning-bolts":
@@ -134,7 +139,7 @@ func spendStarterItemCharges(next Document, spend StarterChargeSpend, rng roll.R
 	item := s.Items[at]
 	r, ok := starterChargeRule(next.Profile, item)
 	remaining := s.ItemCharges[item.ID]
-	if !ok || spend.Amount <= 0 || spend.Amount > remaining || spend.Amount > r.maxSpend || (item.Details.RequiresAttunement && !slices.Contains(s.AttunedItemIDs, item.ID)) {
+	if !ok || item.Origin.ID == "pearl-of-power" || spend.Amount <= 0 || spend.Amount > remaining || spend.Amount > r.maxSpend || (item.Details.RequiresAttunement && !slices.Contains(s.AttunedItemIDs, item.ID)) {
 		return Document{}, fmt.Errorf("invalid item charge spend")
 	}
 	turn, _, err := action.Apply(s.Turn, nil, action.Use{Cost: action.Main, Eligible: true})
@@ -190,9 +195,15 @@ func recoverStarterItemCharges(next Document, dawn StarterItemDawn, rng roll.RNG
 			face = &value
 			used++
 		}
-		n, err := starterItemDie(s, item, "item-charge-recovery", r.recoverySides, r.recoveryFlat, face, rng)
-		if err != nil {
-			return Document{}, err
+		n := r.recoveryFlat
+		if r.recoverySides > 0 {
+			var err error
+			n, err = starterItemDie(s, item, "item-charge-recovery", r.recoverySides, r.recoveryFlat, face, rng)
+			if err != nil {
+				return Document{}, err
+			}
+		} else if face != nil {
+			return Document{}, fmt.Errorf("fixed recovery does not require dice")
 		}
 		s.ItemCharges[item.ID] = min(r.capacity, s.ItemCharges[item.ID]+n)
 		recovered++

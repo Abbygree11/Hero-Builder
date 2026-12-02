@@ -319,3 +319,11 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-PACKS: all 12 legacy class standard equipment plans, explicit independent choice groups and shared creator/server definitions, 2014 Life Domain heavy armor proficiency. CI pending.
 
 - Ordinary inventory containers: persisted whole-stack placement, nested known weight, capacity validation, and safe release on removal. Volume and extradimensional storage remain manual.
+
+- HB-MAGIC-ITEMS: spell-specific scroll acquisition, class eligibility, fixed DC/attack, check and actual consumption with no spell slot expenditure. CI pending.
+
+- HB-MAGIC-ITEMS: concrete resistance ring/potion types, 1-hour actual potion effects, optional typed damage with supported resistance and brooch immunity, death save item bonuses. CI pending.
+
+- HB-MAGIC-ITEMS: Pearl of Power restores an actual expended slot and recharges its daily use at dawn. CI pending.
+
+- HB-MAGIC-ITEMS: service receipt/reload checks and Chromium typed damage and actual scroll use scenarios; final CI pending.

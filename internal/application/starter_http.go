@@ -9,6 +9,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/character"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/dice"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
@@ -321,13 +322,19 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		session.Cast = &StarterCastCommand{AccessID: p.str("accessId"), PoolID: p.str("poolId"), Gate: action.Gate{Eligible: true, ReactionConfirmed: p.boolean("reactionConfirmed")}}
 	case "damage":
-		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance")
+		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance", "damageType", "magicMissile")
 		p.confirm()
-		damage := &character.StarterDamage{Amount: p.decimal("amount"), Critical: p.boolean("critical")}
+		input := &character.StarterDamage{Amount: p.decimal("amount"), Critical: p.boolean("critical")}
 		if p.has("useRelentlessEndurance") {
-			damage.UseRelentlessEndurance = p.boolean("useRelentlessEndurance")
+			input.UseRelentlessEndurance = p.boolean("useRelentlessEndurance")
 		}
-		combat.Life = &character.StarterLifeChange{Damage: damage}
+		if p.has("damageType") {
+			input.Type = damage.Type(p.str("damageType"))
+		}
+		if p.has("magicMissile") {
+			input.MagicMissile = p.boolean("magicMissile")
+		}
+		combat.Life = &character.StarterLifeChange{Damage: input}
 	case "heal":
 		p = previewPayload(c.Payload, "confirmed", "amount")
 		p.confirm()
@@ -418,6 +425,21 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 			}
 		}
 		inv.Change.ItemDawn = &dawn
+	case "restore_item_slot":
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "poolId")
+		p.confirm()
+		inv.Change.RestoreSlot = &character.StarterSlotRestore{InstanceID: p.str("instanceId"), PoolID: p.str("poolId")}
+	case "cast_scroll":
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "classId", "faces")
+		p.confirm()
+		use := character.StarterScrollUse{InstanceID: p.str("instanceId"), ClassID: p.str("classId")}
+		if p.has("faces") {
+			use.Faces = p.faces("faces")
+			if len(use.Faces) == 0 {
+				p.err = ErrInvalid
+			}
+		}
+		inv.Change.CastScroll = &use
 	case "drink_potion":
 		p = previewPayload(c.Payload, "confirmed", "instanceId", "faces")
 		p.confirm()
@@ -457,7 +479,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		return s.ExecuteStarterForVerification(ctx, owner, id, v)
 	case combat.Life != nil:
 		return s.ExecuteStarterCombatForVerification(ctx, owner, id, combat)
-	case inv.Change.Acquire != nil || inv.Change.Remove != nil || inv.Change.Equip != nil || inv.Change.Attune != nil || inv.Change.Unattune != nil || inv.Change.ActivateMagic != nil || inv.Change.DeactivateMagic != nil || inv.Change.DrinkPotion != nil || inv.Change.SpendCharges != nil || inv.Change.ItemDawn != nil || inv.Change.Move != nil:
+	case inv.Change.Acquire != nil || inv.Change.Remove != nil || inv.Change.Equip != nil || inv.Change.Attune != nil || inv.Change.Unattune != nil || inv.Change.ActivateMagic != nil || inv.Change.DeactivateMagic != nil || inv.Change.DrinkPotion != nil || inv.Change.SpendCharges != nil || inv.Change.ItemDawn != nil || inv.Change.Move != nil || inv.Change.CastScroll != nil || inv.Change.RestoreSlot != nil:
 		return s.ExecuteStarterInventoryForVerification(ctx, owner, id, inv)
 	default:
 		return s.ExecuteStarterSessionForVerification(ctx, owner, id, session)
