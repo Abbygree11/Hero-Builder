@@ -402,3 +402,5 @@ HB-FEATURES: monk Deflect Missiles/Attacks/Energy and Slow Fall integrated with 
 HB-FEATURES: initiative resources for bard/monk, Uncanny Metabolism with healing and long-rest pool. CI pending.
 
 HB-FEATURES: Champion Survivor/Defy Death, Life Domain Preserve Life allocation, Turn Undead using Channel Divinity. Последний известный CI #387 остановился на форматировании starter_weapon_view.go, исправлено. Итоговый CI обязателен. Ручная приемка не проведена.
+
+HB-FEATURES PR #142: актуальный статус — CI №388 на `d5c60ba` прошел Compose, форматирование и Vet, но выявил устаревшее ожидание HTTP-теста об обычной атаке вне учета ходов. В `aa9b692` HTTP-тест сверяет доступность в обоих режимах и неизменность ревизии при предпросмотре. 38 локальных тестов JavaScript прошли. Слияние и следующий пакет (возврат отраженного снаряда, перебросы проверок концентрации, преобразование магических ресурсов, черты и Homebrew) ждут полного зеленого CI. Ручная приемка не проводилась.
