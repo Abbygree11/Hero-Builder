@@ -360,12 +360,10 @@ func ProjectStarterAdvancementPlan(d Document, level BuilderLevel) (SheetAdvance
 	for _, entry := range target.Resources {
 		add(entry.Pool)
 	}
-	if starterRageBecomesUnlimited(before.Preview.Starter.Preview, after.Starter.Preview) {
-		for _, entry := range old.Resources {
-			if entry.Pool.Definition.ID == "class:barbarian:rage" {
-				b := wireDecimal(entry.Pool.State.Capacity)
-				out.Pools = append(out.Pools, SheetPoolChange{ID: entry.Pool.Definition.ID, Name: entry.Pool.Definition.Name, Before: &b, Removed: true})
-			}
+	for _, entry := range old.Resources {
+		if starterUnlimitedPoolTransition(before.Preview.Starter.Preview, after.Starter.Preview, entry.Pool.Definition.ID) {
+			b := wireDecimal(entry.Pool.State.Capacity)
+			out.Pools = append(out.Pools, SheetPoolChange{ID: entry.Pool.Definition.ID, Name: entry.Pool.Definition.Name, Before: &b, Removed: true})
 		}
 	}
 	out.ClassMagic, err = classMagicPlan(r.Profile, level.ClassID, draft.Choices.ClassSpells, before.Preview.ClassMagic, after.ClassMagic)

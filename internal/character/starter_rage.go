@@ -120,3 +120,17 @@ func reconcileStarterRage(d Document) error {
 	}
 	return nil
 }
+
+// Retire finite 2014 resource pools when the corresponding class capstone
+// grants unlimited uses. A character-level milestone alone is insufficient.
+func starterUnlimitedPoolTransition(before, after ProgressionPreview, id string) bool {
+	switch id {
+	case "class:barbarian:rage":
+		return starterRageBecomesUnlimited(before, after)
+	case "class:druid:wild-shape":
+		return before.Progression.Profile.Edition == ruleset.DnD2014 &&
+			before.Progression.Profile == after.Progression.Profile &&
+			starterClassLevels(before)["druid"] == 19 && starterClassLevels(after)["druid"] == 20
+	}
+	return false
+}
