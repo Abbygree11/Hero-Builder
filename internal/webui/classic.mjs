@@ -85,6 +85,8 @@ function resourceName(s,pool){
   }
   if(d.kind==="hit_die")return term(s,"resource","hit-dice")+" · "+content(s,"srd-progression","v1","class",d.id.split(":").at(-1),d.name);
   if(d.id.includes("second-wind"))return term(s,"resource","second-wind",d.name);
+  if(d.id==="class:fighter:indomitable")return t("catalog.reroll_fighter-indomitable");
+  if(d.id==="class:monk:uncanny-metabolism")return t("catalog.ability.monk-uncanny-metabolism");
   if(d.id.includes("stonecunning"))return term(s,"feature","stonecunning",d.name);
   if(d.id.endsWith(":relentless-endurance"))return term(s,"feature","relentless-endurance-"+s.profile.editionId,d.name);
   if(d.id==="origin:dragonborn:breath")return term(s,"feature","breath-weapon-"+s.profile.editionId,d.name);
@@ -176,9 +178,11 @@ function openCheck(c){
     return openDialog("ui.roll_mode",[explanation],()=>command("check_roll",{...identity,advantage:false,disadvantage:false,flat:"0"}));
   }
   const context=[];
+  const metabolism=c.kind==="initiative"&&s.profile.editionId==="2024"&&BigInt(list(s.session.resources).find(x=>x.pool.definition.id==="class:monk:uncanny-metabolism")?.pool.state.remaining||0)>0n;
+  if(metabolism)context.push(checkField("catalog.ability.monk-uncanny-metabolism","uncannyMetabolism"),node("small",t("catalog.metabolism_hint"),"muted"),inputField("catalog.metabolism_face","metabolismFaces"));
   if(c.kind==="save")context.push(inputField("ui.save_against_condition","againstCondition","",{choices:[{value:"",label:t("app.none")},...["incapacitated",...personalConditionIDs].map(value=>({value,label:t("condition."+value)}))]}));
   if(c.kind!=="save"&&c.kind!=="initiative")context.push(inputField("ui.check_sense","sense","",{choices:["","sight","hearing"].map(value=>({value,label:t("ui.sense_"+(value||"none"))}))}));
-  openDialog(c.kind==="initiative"?"sheet.initiative":"ui.roll_mode",[explanation,...context,...rollFields()],f=>{const sense=formValue(f,"sense"),againstCondition=formValue(f,"againstCondition");return command("check_roll",{...identity,...rollPayload(f),...(sense?{sense}:{}),...(againstCondition?{againstCondition}:{})});});
+  openDialog(c.kind==="initiative"?"sheet.initiative":"ui.roll_mode",[explanation,...context,...rollFields()],f=>{const sense=formValue(f,"sense"),againstCondition=formValue(f,"againstCondition");const useMetabolism=metabolism&&checked(f,"uncannyMetabolism"),metabolismFaces=metabolism?parseFaces(String(formValue(f,"metabolismFaces")),12):null;if(metabolismFaces&&!useMetabolism)throw new APIError("invalid_request",400);return command("check_roll",{...identity,...rollPayload(f),...(sense?{sense}:{}),...(againstCondition?{againstCondition}:{}),...(useMetabolism?{uncannyMetabolism:true}:{}),...(metabolismFaces?{metabolismFaces}:{})});});
 
 }
 function freeRoll(){

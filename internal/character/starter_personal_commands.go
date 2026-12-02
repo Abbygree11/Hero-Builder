@@ -62,14 +62,16 @@ func starterInitiativeResult(p ProgressionPreview, r check.Result) check.Result 
 
 // A check selects a calculated sheet row and explicit situational modifiers.
 type StarterCheckRoll struct {
-	Kind             check.Kind
-	ID               string
-	Advantage        bool
-	Disadvantage     bool
-	Flat             int64
-	Faces            *roll.Faces
-	AgainstCondition string `json:",omitempty"`
-	Sense            string `json:",omitempty"`
+	Kind                 check.Kind
+	ID                   string
+	Advantage            bool
+	Disadvantage         bool
+	Flat                 int64
+	Faces                *roll.Faces
+	AgainstCondition     string `json:",omitempty"`
+	Sense                string `json:",omitempty"`
+	UseUncannyMetabolism bool   `json:",omitempty"`
+	MetabolismFaces      []int  `json:",omitempty"`
 }
 
 func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Document, error) {
@@ -90,6 +92,9 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		initiative := c.Kind == starterInitiativeKind && c.ID == "initiative" && request.Kind == check.AbilityCheck && request.Stat == check.DEX
 		if !initiative && (request.Kind != c.Kind || id != c.ID) {
 			continue
+		}
+		if !initiative && (c.UseUncannyMetabolism || c.MetabolismFaces != nil) || !c.UseUncannyMetabolism && c.MetabolismFaces != nil {
+			return Document{}, fmt.Errorf("invalid initiative recovery context")
 		}
 		if c.AgainstCondition != "" && (request.Kind != check.SavingThrow || !validStarterPersonalCondition(c.AgainstCondition) && c.AgainstCondition != "incapacitated") || c.Sense != "" && (initiative || request.Kind == check.SavingThrow || c.Sense != "sight" && c.Sense != "hearing") {
 			return Document{}, fmt.Errorf("invalid check context")
@@ -117,10 +122,15 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 			return Document{}, err
 		}
 		q.MinimumD20 = starterCatalogCheckMinimum(calc, request, result, initiative)
+		checkRNG := rng
 		if c.Faces != nil {
-			rng = nil
+			checkRNG = nil
 		}
-		return applyStarterRecordedRoll(d, q, c.Faces, rng, c.Kind, c.ID)
+		next, err := applyStarterRecordedRoll(d, q, c.Faces, checkRNG, c.Kind, c.ID)
+		if err != nil || !initiative {
+			return next, err
+		}
+		return applyStarterInitiativeRecovery(next, c, rng)
 	}
 	return Document{}, fmt.Errorf("unknown sheet check")
 }

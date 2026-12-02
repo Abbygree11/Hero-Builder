@@ -768,3 +768,5 @@ CI #382 (46927057981) на 10c1dc6 полностью зеленый. После
 HB-FEATURES PR #142: Indomitable и monk save reroll, canonical pool, evidence replay, UI/API. CI ожидается; предыдущий run #384 на 5840a5e остановился на gofmt; последующий 3cd73e6 не подтвержден CI. Не сливать до зеленого head.
 
 HB-FEATURES: monk Deflect/Slow Fall, reaction and incoming damage pipeline, manual/digital reduction journal, tests for levels, edition/type and reaction exhaustion. CI pending.
+
+HB-FEATURES: Uncanny Metabolism canonical long-rest counter, initiative-triggered Focus/Ki/Bardic Inspiration refill, manual/digital healing journal, level/edition tests. CI pending.

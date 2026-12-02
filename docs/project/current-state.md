@@ -398,3 +398,5 @@ HB-FEATURES PR #142: возвращена граница личного лист
 HB-FEATURES: пакет защитных реакций/перебросов/ресурсов/подклассов. Indomitable и monk save reroll используют общий журнал и канонические ресурсы. Итоговый CI ожидается.
 
 HB-FEATURES: monk Deflect Missiles/Attacks/Energy and Slow Fall integrated with personal damage and reaction. Redirect and mixed incoming damage still manual. CI pending.
+
+HB-FEATURES: initiative resources for bard/monk, Uncanny Metabolism with healing and long-rest pool. CI pending.

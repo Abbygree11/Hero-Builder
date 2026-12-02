@@ -564,7 +564,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		return s.executeStarterPersonal(ctx, owner, id, starterPersonalCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, SaveReroll: &input}, roll.RandomFace)
 	case "check_roll":
-		p = previewPayload(c.Payload, "checkKind", "checkId", "advantage", "disadvantage", "flat", "faces", "againstCondition", "sense")
+		p = previewPayload(c.Payload, "checkKind", "checkId", "advantage", "disadvantage", "flat", "faces", "againstCondition", "sense", "uncannyMetabolism", "metabolismFaces")
 		input := character.StarterCheckRoll{
 			Kind: check.Kind(p.str("checkKind")), ID: p.str("checkId"),
 			Advantage: p.boolean("advantage"), Disadvantage: p.boolean("disadvantage"), Flat: p.decimal("flat"),
@@ -577,6 +577,15 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		if p.has("sense") {
 			input.Sense = p.str("sense")
+		}
+		if p.has("uncannyMetabolism") {
+			input.UseUncannyMetabolism = p.boolean("uncannyMetabolism")
+		}
+		if p.has("metabolismFaces") {
+			input.MetabolismFaces = p.faces("metabolismFaces")
+			if len(input.MetabolismFaces) != 1 {
+				p.err = ErrInvalid
+			}
 		}
 		if p.err != nil || !builderID(input.ID) || input.Flat < -roll.MaxFlat || input.Flat > roll.MaxFlat {
 			return Result{}, ErrInvalid
