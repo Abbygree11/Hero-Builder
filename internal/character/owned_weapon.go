@@ -101,7 +101,10 @@ type OwnedWeaponContext struct {
 	LightExtra       bool
 	UseNick          bool
 	SneakAttack      bool
-	SneakAttackAlly  bool
+	SneakAttackAlly     bool
+	CunningStrikes      []string
+	CunningPoisonKit    bool
+	CunningTripEligible bool
 }
 
 type OwnedWeaponView struct {
@@ -263,6 +266,9 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 	}
 	preview.Damage[0].Flat += starterRageWeaponBonus(p.Progression.Profile, s.raging, starterClassLevels(p)["barbarian"], preview.Stat, preview.Mode == weapon.Melee)
 	if err := addStarterSneakAttack(p, turn, &preview, c.SneakAttack, c.SneakAttackAlly); err != nil {
+		return ownedWeaponPlan{}, err
+	}
+	if err := applyStarterCunningStrikes(p, &preview, c); err != nil {
 		return ownedWeaponPlan{}, err
 	}
 	m, err := selectedMastery(preview, choice)

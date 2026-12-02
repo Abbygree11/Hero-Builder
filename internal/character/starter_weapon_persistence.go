@@ -35,7 +35,10 @@ type StarterWeaponChange struct {
 	LightExtra       bool
 	UseNick          bool
 	SneakAttack      bool `json:",omitempty"`
-	SneakAttackAlly  bool `json:",omitempty"`
+	SneakAttackAlly     bool     `json:",omitempty"`
+	CunningStrikes      []string `json:",omitempty"`
+	CunningPoisonKit    bool     `json:",omitempty"`
+	CunningTripEligible bool     `json:",omitempty"`
 	Choice           WeaponResolutionChoice
 	Attack           roll.Faces
 	Damage           *WeaponDamageFaces
@@ -56,6 +59,8 @@ type StarterAttackEvidence struct {
 	TacticalMaster    bool
 	AbilityModifier   int
 	CharacterPB       int
+	CunningRogueLevel  int `json:",omitempty"`
+	CunningDexModifier int `json:",omitempty"`
 }
 
 // StarterAttackRecord is historical evidence for a committed weapon roll.
@@ -104,6 +109,13 @@ func validateStarterAttack(profile ruleset.Ref, actor string, r *StarterAttackRe
 		return fmt.Errorf("invalid historical attack evidence")
 	}
 	p := WeaponAttackPreview{Profile: profile, Weapon: w, Mode: r.Input.Mode, SavageAttacks: e.SavageAttacks, Roll: e.Roll, Damage: e.Damage, DiceRule: e.DiceRule, CriticalThreshold: e.CriticalThreshold, Mastery: e.Mastery, TacticalMaster: e.TacticalMaster, AbilityModifier: e.AbilityModifier, CharacterPB: e.CharacterPB}
+	p.CunningStrikes, err = starterCunningStrikeCandidates(profile, e.CunningRogueLevel, e.CharacterPB, e.CunningDexModifier, r.Input.CunningStrikes, r.Input.SneakAttack, r.Input.CunningPoisonKit, r.Input.CunningTripEligible)
+	if err != nil {
+		return err
+	}
+	if len(p.CunningStrikes) != 0 && starterWeaponTarget(r.Input).UnknownAC {
+		return fmt.Errorf("invalid historical cunning strike target")
+	}
 	resolved, err := resolveWeaponOutcome(p, starterWeaponTarget(r.Input), r.Input.Choice, WeaponResolutionDice{Attack: &r.Input.Attack, Damage: r.Input.Damage})
 	if err != nil {
 		return err
@@ -160,6 +172,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 		Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
 		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage || adv, Disadvantage: c.Disadvantage || dis || starterConditionAttackDisadvantage(s),
 		Eligible: c.Eligible, LightExtra: c.LightExtra, UseNick: c.UseNick, SneakAttack: c.SneakAttack, SneakAttackAlly: c.SneakAttackAlly,
+		CunningStrikes: c.CunningStrikes, CunningPoisonKit: c.CunningPoisonKit, CunningTripEligible: c.CunningTripEligible,
 	}
 	plan, err := prepareOwnedWeapon(next.savedStarter(), s.Turn, ctx, c.Choice)
 	if err != nil {
@@ -224,6 +237,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 			WeaponID: p.Weapon.ID, WeaponName: customName, AttackName: plan.view.AttackName, Roll: p.Roll, Damage: p.Damage, DiceRule: p.DiceRule,
 			CriticalThreshold: p.CriticalThreshold, SavageAttacks: p.SavageAttacks, Mastery: p.Mastery, TacticalMaster: p.TacticalMaster,
 			AbilityModifier: p.AbilityModifier, CharacterPB: p.CharacterPB,
+			CunningRogueLevel: p.CunningRogueLevel, CunningDexModifier: p.CunningDexModifier,
 		},
 	}
 	if err := appendStarterRoll(s, StarterRollEntry{Weapon: s.LastWeaponAttack}); err != nil {

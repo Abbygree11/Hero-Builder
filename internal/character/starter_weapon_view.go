@@ -30,7 +30,8 @@ type StarterWeaponView struct {
 	Mastery           weapon.Mastery        `json:"mastery"`
 	NormalDiceCount   wireInt               `json:"normalDiceCount"`
 	CriticalDiceCount wireInt               `json:"criticalDiceCount"`
-	DiceSides         wireInt               `json:"diceSides"`
+	DiceSides         wireInt                  `json:"diceSides"`
+	CunningStrikes    []CunningStrikeCandidate `json:"cunningStrikes,omitempty"`
 }
 
 func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (StarterWeaponView, error) {
@@ -55,6 +56,7 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 		Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
 		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage || adv, Disadvantage: c.Disadvantage || dis || starterConditionAttackDisadvantage(next.Starter),
 		Eligible: c.Eligible && starterCanAct(next.Starter), LightExtra: c.LightExtra, UseNick: c.UseNick, SneakAttack: c.SneakAttack, SneakAttackAlly: c.SneakAttackAlly,
+		CunningStrikes: c.CunningStrikes, CunningPoisonKit: c.CunningPoisonKit, CunningTripEligible: c.CunningTripEligible,
 	}
 	view, err := PreviewSavedOwnedWeaponAttack(next.savedStarter(), next.Starter.Turn, ctx, c.Choice)
 	if err != nil {
@@ -83,6 +85,7 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 		}),
 		Damage:            wireSlice(p.Damage, func(c damage.Component) wireDamageComponent { return toWireDamageComponent(c) }),
 		CriticalThreshold: wireInt(p.CriticalThreshold), Mastery: mastery,
+		CunningStrikes: p.CunningStrikes,
 		NormalDiceCount: wireInt(normal.DiceCount()), CriticalDiceCount: wireInt(critical.DiceCount()), DiceSides: wireInt(normal.DiceSides()),
 	}, nil
 }

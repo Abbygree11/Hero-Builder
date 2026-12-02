@@ -302,6 +302,7 @@ type SheetRoll struct {
 	Disadvantage     bool             `json:"disadvantage"`
 	Terms            []SheetRollTerm  `json:"terms"`
 	Damage           *SheetRollDamage `json:"damage,omitempty"`
+	CunningStrikes   []CunningStrikeCandidate `json:"cunningStrikes,omitempty"`
 
 	CheckKind       check.Kind                 `json:"checkKind,omitempty"`
 	CheckID         string                     `json:"checkId,omitempty"`
@@ -432,6 +433,7 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 		out.Kind, out.WeaponID, out.Outcome, r = "weapon", w.Evidence.WeaponID, string(w.Outcome.Kind), w.Outcome.Roll
 		out.WeaponName = w.Evidence.WeaponName
 		out.AttackName = w.Evidence.AttackName
+		out.CunningStrikes = w.Outcome.CunningStrikes
 		if d := w.Outcome.Damage; d != nil {
 			out.Damage = &SheetRollDamage{Initial: d.Initial, Rerolls: d.Rerolls, Effective: d.Effective, Flat: wireInt(d.Flat), Type: string(d.Type), Total: wireDecimal(d.Total)}
 			if len(d.ByType) != 0 {

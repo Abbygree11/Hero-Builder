@@ -59,7 +59,10 @@ type WeaponAttackPreview struct {
 	Roll              roll.Request
 	Damage            damage.Formula
 	DiceRule          WeaponDiceRule
-	Mastery           weapon.Mastery
+	Mastery            weapon.Mastery
+	CunningStrikes     []CunningStrikeCandidate
+	CunningRogueLevel  int
+	CunningDexModifier int
 }
 
 // PreviewBuilderWeaponAttack reconstructs the numerical character from the
