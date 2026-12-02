@@ -330,6 +330,51 @@ func previewActionRoll(p *previewFields, raw json.RawMessage) *character.Starter
 	return a
 }
 
+func previewCustomActions(p *previewFields, raw json.RawMessage) []character.StarterCustomAction {
+	var out []character.StarterCustomAction
+	var actions []json.RawMessage
+	if len(raw) == 0 || raw[0] != '[' || json.Unmarshal(raw, &actions) != nil || len(actions) > 8 {
+		p.err = ErrInvalid
+		return nil
+	}
+	for _, row := range actions {
+		f := previewPayload(row, "id", "name", "cost", "charges", "consume", "durationSeconds", "modifiers", "resolution", "expiration", "effectGroup")
+		def := character.StarterCustomAction{ID: f.str("id"), Name: f.str("name"), Cost: action.Cost(f.str("cost")), Charges: f.integer("charges"), Consume: f.boolean("consume"), DurationSeconds: int64(f.integer("durationSeconds"))}
+		def.Modifiers = previewCustomModifiers(f, f.f["modifiers"])
+		if f.has("effectGroup") {
+			def.EffectGroup = f.str("effectGroup")
+		}
+		if f.has("expiration") {
+			x := previewPayload(f.f["expiration"], "rounds", "turnStarts", "turnEnds", "shortRest", "longRest", "concentration", "conditionEnded", "manual", "save")
+			def.Expiration = &character.StarterEffectExpiration{Rounds: x.integer("rounds"), TurnStarts: x.integer("turnStarts"), TurnEnds: x.integer("turnEnds"), ShortRest: x.boolean("shortRest"), LongRest: x.boolean("longRest"), Concentration: x.boolean("concentration"), Manual: x.boolean("manual")}
+			if x.has("save") {
+				q := previewPayload(x.f["save"], "stat", "dc", "againstCondition")
+				def.Expiration.Save = &character.StarterEffectSave{Stat: check.Stat(q.str("stat")), DC: q.integer("dc")}
+				if q.has("againstCondition") {
+					def.Expiration.Save.AgainstCondition = q.str("againstCondition")
+				}
+				if q.err != nil {
+					x.err = ErrInvalid
+				}
+			}
+			if x.has("conditionEnded") {
+				def.Expiration.ConditionEnded = x.str("conditionEnded")
+			}
+			if x.err != nil {
+				f.err = ErrInvalid
+			}
+		}
+		if f.has("resolution") {
+			def.Resolution = previewActionResolution(f, f.f["resolution"])
+		}
+		if f.err != nil {
+			p.err = ErrInvalid
+		}
+		out = append(out, def)
+	}
+	return out
+}
+
 func previewCustomItem(p *previewFields) character.StarterCustomItemChange {
 	c := character.StarterCustomItemChange{Name: p.str("name"), Description: p.str("description"), RequiresAttunement: p.boolean("requiresAttunement")}
 	if p.has("instanceId") {
@@ -389,47 +434,7 @@ func previewCustomItem(p *previewFields) character.StarterCustomItemChange {
 	}
 	c.Modifiers = previewCustomModifiers(p, p.f["modifiers"])
 	if p.has("actions") {
-		raw := p.f["actions"]
-		var actions []json.RawMessage
-		if len(raw) == 0 || raw[0] != '[' || json.Unmarshal(raw, &actions) != nil || len(actions) > 8 {
-			p.err = ErrInvalid
-			return c
-		}
-		for _, row := range actions {
-			f := previewPayload(row, "id", "name", "cost", "charges", "consume", "durationSeconds", "modifiers", "resolution", "expiration", "effectGroup")
-			def := character.StarterCustomAction{ID: f.str("id"), Name: f.str("name"), Cost: action.Cost(f.str("cost")), Charges: f.integer("charges"), Consume: f.boolean("consume"), DurationSeconds: int64(f.integer("durationSeconds"))}
-			def.Modifiers = previewCustomModifiers(f, f.f["modifiers"])
-			if f.has("effectGroup") {
-				def.EffectGroup = f.str("effectGroup")
-			}
-			if f.has("expiration") {
-				x := previewPayload(f.f["expiration"], "rounds", "turnStarts", "turnEnds", "shortRest", "longRest", "concentration", "conditionEnded", "manual", "save")
-				def.Expiration = &character.StarterEffectExpiration{Rounds: x.integer("rounds"), TurnStarts: x.integer("turnStarts"), TurnEnds: x.integer("turnEnds"), ShortRest: x.boolean("shortRest"), LongRest: x.boolean("longRest"), Concentration: x.boolean("concentration"), Manual: x.boolean("manual")}
-				if x.has("save") {
-					q := previewPayload(x.f["save"], "stat", "dc", "againstCondition")
-					def.Expiration.Save = &character.StarterEffectSave{Stat: check.Stat(q.str("stat")), DC: q.integer("dc")}
-					if q.has("againstCondition") {
-						def.Expiration.Save.AgainstCondition = q.str("againstCondition")
-					}
-					if q.err != nil {
-						x.err = ErrInvalid
-					}
-				}
-				if x.has("conditionEnded") {
-					def.Expiration.ConditionEnded = x.str("conditionEnded")
-				}
-				if x.err != nil {
-					f.err = ErrInvalid
-				}
-			}
-			if f.has("resolution") {
-				def.Resolution = previewActionResolution(f, f.f["resolution"])
-			}
-			if f.err != nil {
-				p.err = ErrInvalid
-			}
-			c.Actions = append(c.Actions, def)
-		}
+		c.Actions = previewCustomActions(p, p.f["actions"])
 	}
 	return c
 }
@@ -606,6 +611,23 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p = previewPayload(c.Payload, "confirmed", "cost", "distance")
 		p.confirm()
 		session.ManualSpend = &character.StarterManualSpend{Cost: action.Cost(p.str("cost")), Distance: p.integer("distance"), Confirmed: true}
+	case "save_personal_abilities":
+		p = previewPayload(c.Payload, "confirmed", "groupId", "name", "base", "perLevel", "perProficiency", "recovery", "actions")
+		p.confirm()
+		def := &character.StarterPersonalAbilityGroup{Name: p.str("name"), Base: p.integer("base"), PerLevel: p.integer("perLevel"), PerProficiency: p.integer("perProficiency"), Recovery: p.str("recovery"), Actions: previewCustomActions(p, p.f["actions"])}
+		session.PersonalAbility = &character.StarterPersonalAbilityChange{ID: p.str("groupId"), Save: def}
+	case "remove_personal_abilities":
+		p = previewPayload(c.Payload, "confirmed", "groupId")
+		p.confirm()
+		session.PersonalAbility = &character.StarterPersonalAbilityChange{ID: p.str("groupId"), Remove: true}
+	case "use_personal_ability":
+		p = previewPayload(c.Payload, "confirmed", "groupId", "actionId", "roll")
+		p.confirm()
+		use := &character.StarterPersonalAbilityUse{ActionID: p.str("actionId")}
+		if p.has("roll") {
+			use.Roll = previewActionRoll(p, p.f["roll"])
+		}
+		session.PersonalAbility = &character.StarterPersonalAbilityChange{ID: p.str("groupId"), Use: use}
 	case "effect_save":
 		p = previewPayload(c.Payload, "confirmed", "effectId", "advantage", "disadvantage", "flat", "faces")
 		p.confirm()

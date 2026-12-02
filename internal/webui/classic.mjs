@@ -371,6 +371,29 @@ function weaponDialog(s,w){
     return "keep";
   });
 }
+function personalAbilityDialog(s,group){
+  const key=group?"inventory.personal_edit":"inventory.personal_create",id=group?.id||crypto.randomUUID();
+  const editor=customActionEditor(s,null,list(group?.actions));
+  openDialog(key,[inputField("inventory.personal_name","name",group?.name||""),
+    numField("inventory.personal_base","base",String(group?.base??0)),
+    numField("inventory.personal_level","perLevel",String(group?.perLevel??0)),
+    numField("inventory.personal_proficiency","perProficiency",String(group?.perProficiency??1)),
+    inputField("inventory.custom_charge_recovery","recovery",group?.recovery||"long_rest",{choices:["short_rest","long_rest","none"].map(value=>({value,label:t("inventory.custom_charge_event_"+value)}))}),
+    node("p",t("inventory.personal_capacity_hint"),"muted"),editor.root],f=>confirmed("save_personal_abilities",{groupId:id,name:String(formValue(f,"name")).trim(),base:small(f,"base",0,100),perLevel:small(f,"perLevel",0,5),perProficiency:small(f,"perProficiency",0,5),recovery:formValue(f,"recovery"),actions:editor.read(f)}));
+}
+function personalAbilityPanel(s){
+  const p=panel("inventory.personal_abilities",button("inventory.personal_create",()=>personalAbilityDialog(s),blocked()||!canBookkeep(s)));
+  for(const group of list(s.personalAbilities)){
+    const controls=row(button("inventory.personal_edit",()=>personalAbilityDialog(s,group),blocked()||!canBookkeep(s)),
+      button("inventory.personal_remove",()=>openDialog("inventory.personal_remove",[node("p",group.name)],()=>confirmed("remove_personal_abilities",{groupId:group.id})),blocked()||!canBookkeep(s)));
+    const block=append(node("section","","stack"),row(node("strong",group.name),node("span",number(group.remaining)+" / "+number(group.capacity)),controls),node("small",t("inventory.custom_charge_event_"+group.recovery),"muted"));
+    for(const ability of list(group.actions)){
+      block.append(row(node("span",ability.name+" · "+t("inventory.custom_charge_cost_"+ability.cost)+" · "+number(ability.charges)),button("inventory.custom_ability_use",()=>customActionUseDialog(s,group,ability,true),blocked()||s.cannotAct||ability.charges>group.remaining||!customChargeAvailable(s,ability))));
+    }
+    p.append(block);
+  }
+  return p;
+}
 function actionPanel(s){
   const p=panel("sheet.attacks",button("roll.free",freeRoll,blocked()));
   for(const w of list(s.weapons)){
@@ -1024,10 +1047,11 @@ function customExpirationEditor(s,prefix,a){
     return {...(Object.values(expiration).some(Boolean)?{expiration}:{}),...(effectGroup?{effectGroup}:{})};
   }};
 }
-function customActionEditor(s,item){
+function customActionEditor(s,item,personalDefinitions=null){
   const root=node("div","","stack"),rows=node("div","","stack"),editors=new Map();
   let next=0;
-  const used=new Set(list(s.customItemActions?.[item?.id]).map(a=>a.id));
+  const definitions=personalDefinitions??list(s.customItemActions?.[item?.id]);
+  const used=new Set(definitions.map(a=>a.id));
   const add=button("inventory.custom_ability_add",()=>addRow());
   function addRow(a){
     if(rows.children.length>=8)return;
@@ -1041,17 +1065,17 @@ function customActionEditor(s,item){
       inputField("inventory.custom_ability_name",prefix+"name",a?.name||""),
       inputField("inventory.custom_charge_cost",prefix+"cost",a?.cost||"action",{choices:["action","bonus","reaction","free"].map(value=>({value,label:t("inventory.custom_charge_cost_"+value)}))}),
       numField("inventory.custom_ability_charges",prefix+"charges",String(a?.charges??0)),
-      checkField("inventory.custom_ability_consume",prefix+"consume",Boolean(a?.consume)),
+      ...(personalDefinitions===null?[checkField("inventory.custom_ability_consume",prefix+"consume",Boolean(a?.consume))]:[]),
       numField("inventory.custom_ability_duration",prefix+"seconds",String(a?.durationSeconds??0)),
       expiration.root,modifiers.root,resolution.root,
       button("inventory.custom_ability_remove",()=>{entry.remove();editors.delete(id);add.disabled=false;}));
     entry.dataset.customActionId=id;editors.set(id,{modifiers,resolution,expiration});rows.append(entry);add.disabled=rows.children.length>=8;
   }
-  for(const a of list(s.customItemActions?.[item?.id]))addRow(a);
+  for(const a of definitions)addRow(a);
   root.append(node("h3",t("inventory.custom_abilities")),rows,add);
   return {root,read:f=>[...rows.children].map(entry=>{
     const id=entry.dataset.customActionId,prefix="ability-"+id+"-",editor=editors.get(id),resolution=editor.resolution.read(f);
-    return {id,name:String(formValue(f,prefix+"name")).trim(),cost:formValue(f,prefix+"cost"),charges:small(f,prefix+"charges",0,100),consume:checked(f,prefix+"consume"),durationSeconds:small(f,prefix+"seconds",0,31536000),...editor.expiration.read(f),modifiers:editor.modifiers.read(f),...(resolution?{resolution}:{})};
+    return {id,name:String(formValue(f,prefix+"name")).trim(),cost:formValue(f,prefix+"cost"),charges:small(f,prefix+"charges",0,100),consume:personalDefinitions===null&&checked(f,prefix+"consume"),durationSeconds:small(f,prefix+"seconds",0,31536000),...editor.expiration.read(f),modifiers:editor.modifiers.read(f),...(resolution?{resolution}:{})};
   })};
 }
 function customItemDialog(s,item){
@@ -1102,7 +1126,8 @@ function customItemDialog(s,item){
   });
   });
 }
-function customActionUseDialog(s,item,ability){
+function customActionUseDialog(s,item,ability,personal=false){
+  const kind=personal?"use_personal_ability":"use_custom_item_action",identity=personal?{groupId:item.id,actionId:ability.id}:{instanceId:item.id,actionId:ability.id};
   const a=ability.resolution,fields=[node("strong",ability.name),node("p",t("inventory.custom_charge_cost_"+ability.cost)),node("p",t("inventory.custom_ability_confirm")),...(ability.consume?[node("p",t("inventory.custom_ability_consume"))]:[])];
   if(a){
     const bonus=a.flat+(a.ability?Number(s.modifiers[a.ability.toUpperCase()]??s.modifiers[a.ability]??0):0)+(a.proficiency?Number(s.proficiency):0);
@@ -1114,13 +1139,13 @@ function customActionUseDialog(s,item,ability){
     fields.push(node("p",t("inventory.action_manual_hint"),"muted"));
   }
   openDialog("inventory.custom_ability_use",fields,f=>{
-    if(!a)return confirmed("use_custom_item_action",{instanceId:item.id,actionId:ability.id});
+    if(!a)return confirmed(kind,identity);
     const roll={};
     if(a.mode==="attack"){const ac=String(formValue(f,"targetAc")).trim();if(ac)roll.targetAc=integer(ac,0,100);roll.advantage=checked(f,"advantage");roll.disadvantage=checked(f,"disadvantage");}
     if(a.mode==="save")roll.saveResult=formValue(f,"saveResult");
     for(const [key,present,max] of [["attackFaces",a.mode==="attack",20],["damageFaces",a.damage?.length,100],["healingFaces",a.healing,100],["temporaryFaces",a.temporary,100]])if(present){const faces=parseFaces(String(formValue(f,key)),max);if(faces)roll[key]=faces;}
     if(a.temporary){const choice=formValue(f,"temporaryChoice");if(choice)roll.temporaryChoice=choice;}
-    return confirmed("use_custom_item_action",{instanceId:item.id,actionId:ability.id,roll});
+    return confirmed(kind,{...identity,roll});
   });
 }
 function inventoryPanel(s){
@@ -1382,7 +1407,7 @@ function render(){
     ac.append(row(node("span",label),node("strong",sign(detail.value))));
   }
   root.append(metrics,ac);
-  const play=append(node("div","","play stack"),...healthPanel(s),turnPanel(s),actionPanel(s),restPanel(s));
+  const play=append(node("div","","play stack"),...healthPanel(s),turnPanel(s),actionPanel(s),personalAbilityPanel(s),restPanel(s));
   const resources=panel("sheet.resources"),slots=panel("sheet.spell_slots");
   for(const r of [...list(s.session.hitDice),...list(s.session.resources)]){
     (["spell_slot","pact_slot"].includes(r.pool.definition.kind)?slots:resources).append(poolRow(s,r.pool));
