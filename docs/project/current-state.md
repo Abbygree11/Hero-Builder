@@ -318,3 +318,5 @@ HB-PACKS: 13 standard modern class packages for all 12 classes, shared server de
 HB-PACKS: standard carrying limit from effective STR and permanent size/Powerful Build, known-overload warning and RU/EN load display. Actual coin count and optional encumbrance remain unmodeled. Intermediate pack-only CI #312 (46852481764) green; expanded batch CI pending.
 
 HB-PACKS: 2014 standard group choices for all 12 classes, actual selected items and focus, creator projection, conditional cleric options and Life Domain heavy armor proficiency, independent choices and explicit missing state; special item mechanics still manual. CI pending.
+
+2026-12-02 — #123 merged after green CI #317 (46854641978). HB-MAGIC-ITEMS next group: concrete spell scrolls for both independent open spell catalogs, actual casting/check/consumption/turn ledger, RU/EN read-model and controls. Generic scroll placeholders replaced, previous test saves may require recreation. CI pending.

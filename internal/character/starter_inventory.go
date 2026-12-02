@@ -48,6 +48,7 @@ type StarterInventoryChange struct {
 	DrinkPotion  *StarterPotionUse
 	SpendCharges *StarterChargeSpend
 	ItemDawn     *StarterItemDawn
+	CastScroll   *StarterScrollUse
 }
 
 func starterAcquisitionTemplate(p ruleset.Ref, catalog, id string) (inventory.Template, error) {
@@ -56,7 +57,12 @@ func starterAcquisitionTemplate(p ruleset.Ref, catalog, id string) (inventory.Te
 		return StarterWeaponTemplate(p, id)
 	case "srd-ammunition":
 		return StarterAmmunitionTemplate(p, id)
+	case starterScrollCatalogID:
+		return starterScrollTemplate(p, id)
 	case "srd-starter-gear", "srd-gear", "srd-magic-items":
+		if genericStarterScroll(catalog, id) {
+			return inventory.Template{}, fmt.Errorf("select a concrete spell scroll")
+		}
 		return equipmentCatalogTemplate(p, catalog, id)
 	default:
 		return inventory.Template{}, fmt.Errorf("unsupported acquisition catalog")
@@ -76,7 +82,7 @@ func validateAcquiredStarterItem(p ruleset.Ref, item inventory.Instance) error {
 	if !acquiredStarterID(item.ID) || item.Origin == nil {
 		return fmt.Errorf("invalid acquired item identity")
 	}
-	for _, catalog := range []string{"srd-weapons", "srd-ammunition", "srd-starter-gear", "srd-gear", "srd-magic-items"} {
+	for _, catalog := range []string{"srd-weapons", "srd-ammunition", "srd-starter-gear", "srd-gear", "srd-magic-items", starterScrollCatalogID} {
 		t, err := starterAcquisitionTemplate(p, catalog, item.Origin.ID)
 		if err == nil && matchStarterItem(item, t) {
 			if t.Details.Kind != inventory.Consumable && item.Quantity != 1 {
@@ -100,13 +106,16 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 	}
 	s := next.Starter
 	count := 0
-	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil, change.Attune != nil, change.Unattune != nil, change.ActivateMagic != nil, change.DeactivateMagic != nil, change.DrinkPotion != nil, change.SpendCharges != nil, change.ItemDawn != nil, change.Move != nil} {
+	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil, change.Attune != nil, change.Unattune != nil, change.ActivateMagic != nil, change.DeactivateMagic != nil, change.DrinkPotion != nil, change.SpendCharges != nil, change.ItemDawn != nil, change.Move != nil, change.CastScroll != nil} {
 		if present {
 			count++
 		}
 	}
 	if count != 1 || (change.Acquire != nil) != (acquisitionID != "") {
 		return Document{}, fmt.Errorf("exactly one inventory change required")
+	}
+	if change.CastScroll != nil {
+		return castStarterScroll(next, *change.CastScroll, rng)
 	}
 	if change.DrinkPotion != nil {
 		return drinkStarterHealingPotion(next, *change.DrinkPotion, rng)

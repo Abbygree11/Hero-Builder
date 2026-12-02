@@ -13,3 +13,5 @@ HB-ITEMS: actual ownership, attunedItemIds, attunementLimit, activeMagicItemIds,
 HB-PACKS: inventoryWeight additionally has capacityMilliLb decimal string and knownOverloaded bool. Known subtotal is only a minimum when unknown weights or coin count exist. No inferred movement restriction. CI pending.
 
 Container placement: `itemContainers` maps owned instance IDs to parent instance IDs; `containers` projects known contents weight, unknown quantity and optional weight capacity. `move_item` requires `confirmed`, `instanceId`, `containerId` (empty for loose gear). Whole stacks only. Equipment and active magic leave storage; removal and consumption clean stale links. Volume is manual.
+
+HB-MAGIC-ITEMS: spell-specific `srd-spell-scrolls/v4` inventory items replace generic level placeholders. `scrolls` lists itemId, spellId, casting time, fixed save DC/attack, eligible casting classes and higher-level check; `lastScroll` reports actual last completed result. `cast_scroll` requires confirmed, instanceId, classId, optional physical d20 faces (otherwise digital if needed). No slot expenditure; effect targeting, copying and crafting not automated.

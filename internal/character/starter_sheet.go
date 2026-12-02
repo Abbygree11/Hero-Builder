@@ -73,6 +73,9 @@ type StarterSheet struct {
 
 	HealingPotions []SheetHealingPotion `json:"healingPotions"`
 
+	Scrolls    []SheetScroll      `json:"scrolls"`
+	LastScroll *SheetScrollResult `json:"lastScroll,omitempty"`
+
 	ItemCharges      []SheetItemCharge `json:"itemCharges"`
 	ItemDawnSequence wireDecimal       `json:"itemDawnSequence"`
 }
@@ -386,7 +389,18 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	out.AttunementLimit = starterAttunementLimit
 	out.ItemDawnSequence = wireDecimal(s.ItemDawnSequence)
 	out.ActiveMagicItemIDs = append([]string(nil), s.ActiveMagicItemIDs...)
+	if s.LastScroll != nil {
+		result := sheetScrollResult(next.Profile, *s.LastScroll)
+		out.LastScroll = &result
+	}
 	for _, item := range s.Items {
+		if spell, ok := ownedStarterScroll(next.Profile, item); ok {
+			row, err := projectStarterScroll(next, v, item.ID, spell)
+			if err != nil {
+				return StarterSheet{}, err
+			}
+			out.Scrolls = append(out.Scrolls, row)
+		}
 		if rule, ok := starterChargeRule(next.Profile, item); ok {
 			out.ItemCharges = append(out.ItemCharges, SheetItemCharge{ItemID: item.ID, Remaining: wireInt(s.ItemCharges[item.ID]), Capacity: wireInt(rule.capacity), MaxSpend: wireInt(rule.maxSpend), RecoverySides: wireInt(rule.recoverySides), RecoveryFlat: wireInt(rule.recoveryFlat), DestroyOnEmpty: rule.destroyOnEmpty})
 		}

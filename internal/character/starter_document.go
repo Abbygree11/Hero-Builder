@@ -43,6 +43,8 @@ type StarterState struct {
 
 	ItemContainers map[string]string `json:"itemContainers,omitempty"`
 
+	LastScroll *StarterScrollRecord `json:"lastScroll,omitempty"`
+
 	RollHistory []StarterRollEntry `json:"rollHistory,omitempty"`
 	Personal    *PersonalDetails   `json:"personal,omitempty"`
 }
@@ -232,6 +234,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, err
 	}
 	if err := validateActiveStarterMagic(d.Profile, s); err != nil {
+		return StarterDocumentView{}, err
+	}
+	if err := validateStarterScrollRecord(d.Profile, s.LastScroll); err != nil {
 		return StarterDocumentView{}, err
 	}
 	if err := validateStarterItemCharges(d.Profile, s); err != nil {

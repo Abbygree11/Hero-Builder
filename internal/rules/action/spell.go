@@ -136,3 +136,9 @@ func CastMagicInitiate(s State, acquisition magic.MagicInitiateAcquisition, clas
 	}
 	return State{}, nil, magic.SpellOption{}, fmt.Errorf("magic initiate mode or pool unavailable")
 }
+
+// CastItemSpell spends the ordinary casting-time budget and records a cast
+// without expending a spell slot. The caller owns the item and any check.
+func CastItemSpell(s State, timing magic.Timing, level int, reactionConfirmed bool) (State, error) {
+	return castBudget(s, magic.TurnCast{Timing: timing, BaseLevel: level}, true, reactionConfirmed)
+}

@@ -57,10 +57,19 @@ func starterAcquisitionRows(p ruleset.Ref) ([]SheetAcquisition, error) {
 		return nil, err
 	}
 	for _, row := range idx.rows {
-		if row.Catalog == "srd-weapons" || row.Family {
+		if row.Catalog == "srd-weapons" || row.Family || genericStarterScroll(row.Catalog, row.ID) {
 			continue
 		}
 		if err := add(row.Catalog, row.ID); err != nil {
+			return nil, err
+		}
+	}
+	spells, err := starterScrollSpells(p)
+	if err != nil {
+		return nil, err
+	}
+	for _, d := range spells.ordered {
+		if err := add(starterScrollCatalogID, d.ID); err != nil {
 			return nil, err
 		}
 	}
