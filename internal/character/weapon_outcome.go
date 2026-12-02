@@ -97,7 +97,7 @@ func masteryCandidate(p WeaponAttackPreview, m weapon.Mastery, t WeaponTarget, h
 	}
 	if !hit {
 		if m == weapon.Graze {
-			return MasteryCandidate{Property: m, GrazeDamage: int64(max(0, p.AbilityModifier)), DamageType: p.Weapon.DamageType}
+			return MasteryCandidate{Property: m, GrazeDamage: int64(max(0, p.AbilityModifier)), DamageType: p.Damage[0].Type}
 		}
 		return MasteryCandidate{}
 	}

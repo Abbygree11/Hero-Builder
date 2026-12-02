@@ -16,6 +16,8 @@ type StarterWeaponView struct {
 	Profile           ruleset.Ref           `json:"profile"`
 	ItemID            string                `json:"itemId"`
 	WeaponID          string                `json:"weaponId"`
+	AttackID          string                `json:"attackId,omitempty"`
+	AttackName        string                `json:"attackName,omitempty"`
 	Available         bool                  `json:"available"`
 	Reason            action.Block          `json:"reason,omitempty"`
 	Cost              action.Cost           `json:"cost"`
@@ -45,7 +47,7 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 	}
 	ctx := OwnedWeaponContext{
 		Items: next.Starter.Items, Equipment: v.Equipment,
-		ItemID: c.ItemID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
+		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
 		Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
 		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage, Disadvantage: c.Disadvantage || starterConditionAttackDisadvantage(next.Starter),
 		Eligible: c.Eligible && starterCanAct(next.Starter), LightExtra: c.LightExtra, UseNick: c.UseNick,
@@ -69,7 +71,7 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 	}
 	return StarterWeaponView{
 		Version: 1, Revision: wireDecimal(revision), Profile: next.Profile,
-		ItemID: view.ItemID, WeaponID: p.Weapon.ID, Available: view.Availability.Available,
+		ItemID: view.ItemID, WeaponID: p.Weapon.ID, AttackID: c.AttackID, AttackName: view.AttackName, Available: view.Availability.Available,
 		Reason: view.Availability.Reason, Cost: view.Cost, AttackBonus: wireDecimal(p.AttackBonus),
 		Advantage: p.Roll.Advantage, Disadvantage: p.Roll.Disadvantage,
 		Terms: wireSlice(p.Roll.Terms, func(t roll.Term) SheetContribution {

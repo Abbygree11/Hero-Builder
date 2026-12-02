@@ -19,6 +19,7 @@ import (
 // the server and saved as historical evidence.
 type StarterWeaponChange struct {
 	ItemID           string
+	AttackID         string `json:",omitempty"`
 	OtherItemID      string
 	AmmunitionItemID string
 	TargetID         string
@@ -43,6 +44,7 @@ type StarterWeaponChange struct {
 type StarterAttackEvidence struct {
 	WeaponID          string
 	WeaponName        string `json:",omitempty"`
+	AttackName        string `json:",omitempty"`
 	Roll              roll.Request
 	Damage            damage.Formula
 	DiceRule          WeaponDiceRule
@@ -87,7 +89,8 @@ func validateStarterAttack(profile ruleset.Ref, actor string, r *StarterAttackRe
 		return fmt.Errorf("invalid stored attack identity")
 	}
 	e := r.Evidence
-	if len(e.WeaponName) > 128 || strings.TrimSpace(e.WeaponName) != e.WeaponName {
+	if len(e.WeaponName) > 128 || strings.TrimSpace(e.WeaponName) != e.WeaponName || len(e.AttackName) > 128 || strings.TrimSpace(e.AttackName) != e.AttackName ||
+		(r.Input.AttackID == "") != (e.AttackName == "") || r.Input.AttackID != "" && (!lifecycleID(r.Input.AttackID) || e.WeaponName == "") {
 		return fmt.Errorf("invalid historical weapon name")
 	}
 	w, err := weapon.Lookup(profile, weapon.StarterCatalogID, weapon.StarterVersion, e.WeaponID)
@@ -147,7 +150,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 	s := next.Starter
 	ctx := OwnedWeaponContext{
 		Items: s.Items, Equipment: v.Equipment,
-		ItemID: c.ItemID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
+		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
 		Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
 		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage, Disadvantage: c.Disadvantage || starterConditionAttackDisadvantage(s),
 		Eligible: c.Eligible, LightExtra: c.LightExtra, UseNick: c.UseNick,
@@ -206,7 +209,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 	s.LastWeaponAttack = &StarterAttackRecord{
 		Version: 1, TurnSequence: s.Turn.Sequence, Input: c, Outcome: out, Thrown: plan.thrown != nil,
 		Evidence: StarterAttackEvidence{
-			WeaponID: p.Weapon.ID, WeaponName: customName, Roll: p.Roll, Damage: p.Damage, DiceRule: p.DiceRule,
+			WeaponID: p.Weapon.ID, WeaponName: customName, AttackName: plan.view.AttackName, Roll: p.Roll, Damage: p.Damage, DiceRule: p.DiceRule,
 			CriticalThreshold: p.CriticalThreshold, SavageAttacks: p.SavageAttacks, Mastery: p.Mastery, TacticalMaster: p.TacticalMaster,
 			AbilityModifier: p.AbilityModifier, CharacterPB: p.CharacterPB,
 		},

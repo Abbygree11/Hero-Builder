@@ -87,6 +87,7 @@ type OwnedWeaponContext struct {
 	Items            []inventory.Instance
 	Equipment        inventory.Equipment
 	ItemID           string
+	AttackID         string
 	OtherItemID      string
 	AmmunitionItemID string
 	Mode             weapon.Kind
@@ -104,6 +105,7 @@ type OwnedWeaponContext struct {
 type OwnedWeaponView struct {
 	Preview      WeaponAttackPreview
 	ItemID       string
+	AttackName   string
 	Cost         action.Cost
 	Availability action.Availability
 }
@@ -168,6 +170,21 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 	if err != nil {
 		return ownedWeaponPlan{}, err
 	}
+	var selected *inventory.Attack
+	if c.AttackID != "" {
+		if items[at].Origin != nil {
+			return ownedWeaponPlan{}, fmt.Errorf("named attack requires a custom weapon")
+		}
+		for i := range items[at].Details.Attacks {
+			if items[at].Details.Attacks[i].ID == c.AttackID {
+				selected = &items[at].Details.Attacks[i]
+				break
+			}
+		}
+		if selected == nil {
+			return ownedWeaponPlan{}, fmt.Errorf("unknown custom weapon attack")
+		}
+	}
 	if c.OtherItemID != "" {
 		other, exists := byID[c.OtherItemID]
 		if !exists || c.ItemID == c.OtherItemID {
@@ -220,6 +237,28 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 	if err != nil {
 		return ownedWeaponPlan{}, err
 	}
+	damageAbility := preview.AbilityModifier
+	if items[at].Origin == nil {
+		details := items[at].Details
+		mode := starterCustomWeaponDamageMode(details)
+		formula := details.Damage
+		if selected != nil && selected.Mode == inventory.OverrideDamage {
+			mode, formula = "explicit", selected.Damage
+		}
+		if mode != "" {
+			resolved, err := formula.Resolve(&p.Snapshot.Abilities.Scores, ability.Standard)
+			if err != nil {
+				return ownedWeaponPlan{}, err
+			}
+			damageAbility = resolved[0].Flat - formula[0].Flat
+			if mode == "attack" {
+				damageAbility = preview.AbilityModifier
+				resolved[0].Flat += damageAbility
+			}
+			resolved[0].Flat += preview.StyleDamageBonus + int(p.Snapshot.Numeric.Total(effect.Target{Kind: effect.WeaponDamage}))
+			preview.Damage = append(resolved, preview.Damage[1:]...)
+		}
+	}
 	m, err := selectedMastery(preview, choice)
 	if err != nil {
 		return ownedWeaponPlan{}, err
@@ -230,8 +269,8 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 	if c.UseNick && (!c.LightExtra || m != weapon.Nick) {
 		return ownedWeaponPlan{}, fmt.Errorf("Nick extra attack requires active Nick mastery")
 	}
-	if c.LightExtra && !preview.TwoWeaponFighting && preview.AbilityModifier > 0 {
-		preview.Damage[0].Flat -= preview.AbilityModifier
+	if c.LightExtra && !preview.TwoWeaponFighting && damageAbility > 0 {
+		preview.Damage[0].Flat -= damageAbility
 	}
 	cost := action.AttackPart
 	if c.LightExtra {
@@ -243,6 +282,9 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 		cost = action.BeginAttack
 	}
 	result := ownedWeaponPlan{view: OwnedWeaponView{Preview: preview, ItemID: c.ItemID, Cost: cost}}
+	if selected != nil {
+		result.view.AttackName = selected.Name
+	}
 	thrown := w.Has(weapon.Thrown) && c.Mode == weapon.Ranged
 	record := action.WeaponAttackRecord{ItemID: c.ItemID, OtherItemID: c.OtherItemID, Light: w.Has(weapon.Light), MeleeWeapon: w.Kind == weapon.Melee, Loading: w.Has(weapon.Loading), Thrown: thrown, Extra: c.LightExtra, Nick: c.UseNick}
 	next, _, err := action.ApplyWeaponAttack(turn, view.Preview.Starter.Session.Resources, action.WeaponAttackUse{Record: record, Eligible: c.Eligible && view.Conditions.Status == health.ActiveLife})

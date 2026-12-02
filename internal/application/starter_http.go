@@ -160,6 +160,42 @@ func previewStarterSpellUse(p *previewFields) character.StarterSpellUse {
 	return use
 }
 
+func previewItemDamageComponent(p *previewFields, raw json.RawMessage) damage.Component {
+	v := previewPayload(raw, "type", "flat", "dice", "ability")
+	c := damage.Component{Type: damage.Type(v.str("type")), Flat: v.integer("flat")}
+	if v.has("dice") {
+		d := previewPayload(v.f["dice"], "count", "sides")
+		c.Dice = &dice.Pool{Count: d.integer("count"), Sides: d.integer("sides")}
+		if d.err != nil {
+			v.err = ErrInvalid
+		}
+	}
+	if v.has("ability") {
+		a := previewPayload(v.f["ability"], "stat", "coefficient")
+		c.Ability = &damage.AbilityTerm{Stat: damage.Stat(a.str("stat")), Coefficient: a.integer("coefficient")}
+		if a.err != nil {
+			v.err = ErrInvalid
+		}
+	}
+	if v.err != nil {
+		p.err = ErrInvalid
+	}
+	return c
+}
+
+func previewItemDamageFormula(p *previewFields, raw json.RawMessage) damage.Formula {
+	var rows []json.RawMessage
+	if len(raw) == 0 || raw[0] != '[' || json.Unmarshal(raw, &rows) != nil || len(rows) < 1 || len(rows) > 8 {
+		p.err = ErrInvalid
+		return nil
+	}
+	var out damage.Formula
+	for _, row := range rows {
+		out = append(out, previewItemDamageComponent(p, row))
+	}
+	return out
+}
+
 func previewCustomItem(p *previewFields) character.StarterCustomItemChange {
 	c := character.StarterCustomItemChange{Name: p.str("name"), Description: p.str("description"), RequiresAttunement: p.boolean("requiresAttunement")}
 	if p.has("instanceId") {
@@ -173,6 +209,31 @@ func previewCustomItem(p *previewFields) character.StarterCustomItemChange {
 	}
 	if p.has("weaponBase") {
 		c.WeaponBase = p.str("weaponBase")
+	}
+	if p.has("weaponDamage") {
+		c.WeaponDamage = previewItemDamageFormula(p, p.f["weaponDamage"])
+	}
+	if p.has("useAttackAbility") {
+		c.UseAttackAbility = p.boolean("useAttackAbility")
+	}
+	if p.has("weaponAttacks") {
+		raw := p.f["weaponAttacks"]
+		var attacks []json.RawMessage
+		if len(raw) == 0 || raw[0] != '[' || json.Unmarshal(raw, &attacks) != nil || len(attacks) > 8 {
+			p.err = ErrInvalid
+			return c
+		}
+		for _, row := range attacks {
+			f := previewPayload(row, "id", "name", "damageMode", "damage")
+			attack := inventory.Attack{ID: f.str("id"), Name: f.str("name"), Mode: inventory.DamageMode(f.str("damageMode"))}
+			if f.has("damage") {
+				attack.Damage = previewItemDamageFormula(f, f.f["damage"])
+			}
+			if f.err != nil {
+				p.err = ErrInvalid
+			}
+			c.WeaponAttacks = append(c.WeaponAttacks, attack)
+		}
 	}
 	if p.has("armorCategory") {
 		c.ArmorCategory = inventory.ArmorCategory(p.str("armorCategory"))
@@ -201,26 +262,8 @@ func previewCustomItem(p *previewFields) character.StarterCustomItemChange {
 			modifier.Amount = f.integer("amount")
 		}
 		if f.has("component") {
-			v := previewPayload(f.f["component"], "type", "flat", "dice", "ability")
-			c := &damage.Component{Type: damage.Type(v.str("type")), Flat: v.integer("flat")}
-			if v.has("dice") {
-				d := previewPayload(v.f["dice"], "count", "sides")
-				c.Dice = &dice.Pool{Count: d.integer("count"), Sides: d.integer("sides")}
-				if d.err != nil {
-					v.err = ErrInvalid
-				}
-			}
-			if v.has("ability") {
-				a := previewPayload(v.f["ability"], "stat", "coefficient")
-				c.Ability = &damage.AbilityTerm{Stat: damage.Stat(a.str("stat")), Coefficient: a.integer("coefficient")}
-				if a.err != nil {
-					v.err = ErrInvalid
-				}
-			}
-			if v.err != nil {
-				f.err = ErrInvalid
-			}
-			modifier.Component = c
+			c := previewItemDamageComponent(f, f.f["component"])
+			modifier.Component = &c
 		}
 		if f.has("perLevel") {
 			modifier.PerLevel = f.integer("perLevel")
@@ -263,14 +306,14 @@ func previewFreeRoll(raw json.RawMessage) (roll.Request, *roll.Faces, error) {
 }
 
 func previewWeapon(raw json.RawMessage) (character.StarterWeaponChange, bool, error) {
-	p := previewPayload(raw, "confirmed", "itemId", "otherItemId", "ammunitionItemId", "mode", "hands", "stat", "distance", "closeEnemy", "advantage", "disadvantage", "lightExtra", "useNick", "applyStyle", "useMastery", "tacticalReplace", "targetAc", "attackFaces", "damageFaces", "rerolls", "extraDamageFaces")
+	p := previewPayload(raw, "confirmed", "itemId", "attackId", "otherItemId", "ammunitionItemId", "mode", "hands", "stat", "distance", "closeEnemy", "advantage", "disadvantage", "lightExtra", "useNick", "applyStyle", "useMastery", "tacticalReplace", "targetAc", "attackFaces", "damageFaces", "rerolls", "extraDamageFaces")
 	p.confirm()
 	c := character.StarterWeaponChange{
 		ItemID: p.str("itemId"), Mode: weapon.Kind(p.str("mode")), Hands: p.integer("hands"),
 		Distance: p.integer("distance"), Eligible: true,
 		Advantage: p.boolean("advantage"), Disadvantage: p.boolean("disadvantage"),
 	}
-	for key, dst := range map[string]*string{"otherItemId": &c.OtherItemID, "ammunitionItemId": &c.AmmunitionItemID} {
+	for key, dst := range map[string]*string{"attackId": &c.AttackID, "otherItemId": &c.OtherItemID, "ammunitionItemId": &c.AmmunitionItemID} {
 		if p.has(key) {
 			*dst = p.str(key)
 		}
@@ -504,7 +547,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		inv.Change.Acquire = &character.StarterItemAcquisition{CatalogID: p.str("catalogId"), ItemID: p.str("itemId"), Quantity: p.decimal("quantity"), TotalCP: p.decimal("totalCp")}
 	case "save_custom_item":
-		p = previewPayload(c.Payload, "confirmed", "instanceId", "name", "description", "requiresAttunement", "modifiers", "kind", "armorCategory", "armorBase", "shieldAC", "weaponBase")
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "name", "description", "requiresAttunement", "modifiers", "kind", "armorCategory", "armorBase", "shieldAC", "weaponBase", "weaponDamage", "useAttackAbility", "weaponAttacks")
 		p.confirm()
 		item := previewCustomItem(p)
 		inv.Change.Custom = &item

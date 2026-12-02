@@ -342,3 +342,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-EFFECTS: custom armor, shields, tools, consumables, containers and miscellaneous items; conditional properties follow current armor and shield selection. CI pending.
 
 - HB-EFFECTS: custom weapons inherit a profile-specific base weapon, apply weapon-local attack/damage properties and preserve custom names in roll history. CI pending.
+
+- HB-EFFECTS: customizable weapon damage rows and named attack variants with independent damage overrides, shared weapon action budget and immutable roll evidence. CI pending.
