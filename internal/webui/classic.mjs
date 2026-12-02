@@ -1514,7 +1514,15 @@ function secondary(s){
   }
   const p=panel("nav.features");
   for(const f of list(s.features))p.append(row(node("span",feature(s,f.id)),node("small",t("sheet.level",{level:number(f.characterLevel)}))));
-  if(!list(s.features).length)p.append(node("p",t("ui.no_features")));
+  if(list(s.feats).length){
+    p.append(node("h3",t("ui.feats")));
+    for(const id of s.feats){
+      const name=content(s,"srd-progression","v1","feat",id,term(s,"feat",id,id));
+      const detail=loc.content(s.profile,"hb-sheet-terms","v1","feat",id,"description","");
+      p.append(append(node("div","","stack"),node("strong",name),...(detail?[node("small",detail,"muted")]:[])));
+    }
+  }
+  if(!list(s.features).length&&!list(s.feats).length)p.append(node("p",t("ui.no_features")));
   p.append(node("h3",t("ui.language_group")),node("p",list(s.languages).map(id=>term(s,"language",id,id)).join(", ")));
   box.append(p);return box;
 }

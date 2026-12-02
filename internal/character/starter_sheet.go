@@ -56,6 +56,7 @@ type StarterSheet struct {
 	Classes                   []SheetClass        `json:"classes"`
 	Origin                    SheetOrigin         `json:"origin"`
 	Features                  []SheetFeature      `json:"features"`
+	Feats                     []string            `json:"feats,omitempty"`
 	Languages                 []string            `json:"languages"`
 	Checks                    []SheetCheck        `json:"checks"`
 	ArmorClass                wireDecimal         `json:"armorClass"`
@@ -730,6 +731,12 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	out.Classes = wireSlice(calc.Progression.Classes, func(c magic.ClassLevel) SheetClass {
 		return SheetClass{ID: c.ClassID, Level: wireInt(c.Level), SubclassID: c.SubclassID}
 	})
+	out.Feats = slices.Clone(calc.Progression.Feats)
+	for _, e := range calc.Origin.Entitlements {
+		if e.Grant.Kind == origin.Feat && !slices.Contains(out.Feats, e.Grant.Target) {
+			out.Feats = append(out.Feats, e.Grant.Target)
+		}
+	}
 	for _, f := range calc.Progression.Features {
 		out.Features = append(out.Features, SheetFeature{ClassID: f.ClassID, SubclassID: f.SubclassID, ID: f.ID, ClassLevel: wireInt(f.ClassLevel), CharacterLevel: wireInt(f.CharacterLevel)})
 	}

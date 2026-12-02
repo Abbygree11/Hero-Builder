@@ -247,3 +247,29 @@ func TestAdditionalCatalogClassActions(t *testing.T) {
 		}
 	}
 }
+
+func TestGrapplerActionProjection(t *testing.T) {
+	p := ProgressionPreview{Progression: progression.Result{
+		Profile: completeStarterDocument(t, ruleset.DnD2014).Profile,
+		Feats:   []string{"grappler"},
+	}}
+	p.Snapshot.Abilities.Scores.STR = 13
+	s := StarterSheet{CatalogAbilities: starterCatalogAbilities(p, nil)}
+	a := findTestCatalogAbility(t, s, "feat-grappler-pin")
+	if a.Action.Cost != action.Main || a.Action.Charges != 0 || !validStarterCatalogAbilityID(a.ID) {
+		t.Fatal("incorrect feat action cost", a)
+	}
+	p.Snapshot.Abilities.Scores.STR = 12
+	for _, a := range starterCatalogAbilities(p, nil) {
+		if a.ID == "feat-grappler-pin" {
+			t.Fatal("feat remained active below prerequisite")
+		}
+	}
+	p.Snapshot.Abilities.Scores.STR = 13
+	p.Progression.Profile.Edition = ruleset.DnD2024
+	for _, a := range starterCatalogAbilities(p, nil) {
+		if a.ID == "feat-grappler-pin" {
+			t.Fatal("2014 action leaked into 2024")
+		}
+	}
+}

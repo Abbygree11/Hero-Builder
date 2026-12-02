@@ -189,7 +189,7 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 	}
 	out := Result{Profile: s.Profile, Scores: start, AttacksPerAction: 1}
 	index := map[string]int{}
-	tough := false
+	featHPPerLevel := 0
 	for i, step := range s.Steps {
 		d, ok := defs[step.ClassID]
 		if !ok {
@@ -244,6 +244,7 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 		}
 		out.History = append(out.History, health.Level{ClassID: d.ID, HitDie: d.HitDie, Mode: step.HPMode, Raw: step.HPRaw, Constitution: out.Scores.CON})
 		if slices.Contains(d.ASILevels, class.Level) {
+			feat, featOK := findAdvancementFeat(s.Profile, out.Scores, out.Feats, step.FeatID)
 			switch {
 			case step.FeatID == "" && len(step.ASI) > 0:
 				src, err := improvement(out.Scores, step.ASI, i+1)
@@ -251,15 +252,15 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 					return Result{}, err
 				}
 				out.Sources = append(out.Sources, src)
-			case s.Profile.Edition == ruleset.DnD2024 && step.FeatID == "tough" && len(step.ASI) == 0 && !tough:
-				tough = true
-				out.Feats = append(out.Feats, step.FeatID)
-				out.Sources = append(out.Sources, effect.Source{
-					ID: "progression:feat:tough", Name: "Tough", Kind: effect.Feat,
-					Bonuses: []effect.NumericEffect{{ID: "hp", Target: effect.Target{Kind: effect.MaximumHP}, PerLevel: 2}},
-				})
-			case s.Profile.Edition == ruleset.DnD2024 && step.FeatID == "alert" && len(step.ASI) == 0 && !slices.Contains(out.Feats, step.FeatID):
-				out.Feats = append(out.Feats, step.FeatID)
+			case featOK && len(step.ASI) == 0:
+				out.Feats = append(out.Feats, feat.ID)
+				if feat.HPPerLevel > 0 {
+					featHPPerLevel += feat.HPPerLevel
+					out.Sources = append(out.Sources, effect.Source{
+						ID: "progression:feat:" + feat.ID, Name: feat.Name, Kind: effect.Feat,
+						Bonuses: []effect.NumericEffect{{ID: "hp", Target: effect.Target{Kind: effect.MaximumHP}, PerLevel: feat.HPPerLevel}},
+					})
+				}
 			default:
 				return Result{}, fmt.Errorf("required or unsupported advancement choice")
 			}
@@ -312,10 +313,7 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 			changeIndex++
 		}
 	}
-	adjustment := 0
-	if tough {
-		adjustment = 2 * len(s.Steps)
-	}
+	adjustment := featHPPerLevel * len(s.Steps)
 	// Draconic Resilience scales with sorcerer levels, not character level.
 	// Use the same numerical source for the ordinary snapshot and level plan.
 	for _, class := range out.Classes {

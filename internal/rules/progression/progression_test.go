@@ -113,7 +113,7 @@ func TestPrerequisitesAndOptions(t *testing.T) {
 	s.Steps = s.Steps[:3]
 	options, err := NextOptions(start, s)
 	if err != nil || len(options) != 12 || !options[0].RequiresASI || len(options[0].Improvements) != 21 ||
-		len(options[0].Feats) != 2 || options[1].Blocked != "new_class_prerequisite" {
+		len(options[0].Feats) != 3 || options[1].Blocked != "new_class_prerequisite" {
 		t.Fatal(options, err)
 	}
 	if _, err := PreviewPlan(start, s, []Step{{ClassID: "wizard", HPMode: health.Fixed}}); err == nil {
@@ -182,5 +182,53 @@ func TestAlertAdvancement(t *testing.T) {
 	s.Steps = append(s.Steps, Step{ClassID: "fighter", HPMode: health.Fixed}, Step{ClassID: "fighter", HPMode: health.Fixed, FeatID: "alert"})
 	if _, err := Resolve(scores(), s); err == nil {
 		t.Fatal("duplicate Alert accepted")
+	}
+}
+
+func TestAdvancementFeatCatalog(t *testing.T) {
+	for _, tc := range []struct {
+		edition ruleset.EditionID
+		id      string
+	}{
+		{ruleset.DnD2014, "grappler"},
+		{ruleset.DnD2024, "savage-attacker"},
+	} {
+		s := fighterFour(tc.edition)
+		s.Steps[3].ASI = nil
+		s.Steps[3].FeatID = tc.id
+		r, err := Resolve(scores(), s)
+		if err != nil || len(r.Feats) != 1 || r.Feats[0] != tc.id {
+			t.Fatal("acquired feat", tc, r, err)
+		}
+		options, err := NextOptions(scores(), Selection{
+			Profile: s.Profile, CatalogID: s.CatalogID, Version: s.Version,
+			AllowMulticlass: true, Steps: s.Steps[:3],
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, id := range options[0].Feats {
+			found = found || id == tc.id
+		}
+		if !found {
+			t.Fatal("acquisition and options disagree", tc)
+		}
+		s.Steps = append(s.Steps, Step{ClassID: "fighter", HPMode: health.Fixed}, Step{ClassID: "fighter", HPMode: health.Fixed, FeatID: tc.id})
+		if _, err := Resolve(scores(), s); err == nil {
+			t.Fatal("repeatable acquisition of nonrepeatable feat", tc)
+		}
+	}
+	s := fighterFour(ruleset.DnD2014)
+	s.Steps[3].ASI = nil
+	s.Steps[3].FeatID = "grappler"
+	low := scores()
+	low.STR = 12
+	if _, err := Resolve(low, s); err == nil {
+		t.Fatal("missing Strength prerequisite")
+	}
+	s.Steps[3].FeatID = "savage-attacker"
+	if _, err := Resolve(scores(), s); err == nil {
+		t.Fatal("2024 feat leaked into 2014")
 	}
 }

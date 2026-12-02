@@ -6,7 +6,6 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/weapon"
-	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 type NextOption struct {
@@ -90,12 +89,8 @@ func NextOptions(start ability.Scores, actual Selection) ([]NextOption, error) {
 					}
 				}
 			}
-			if actual.Profile.Edition == ruleset.DnD2024 {
-				for _, id := range []string{"tough", "alert"} {
-					if !slices.Contains(r.Feats, id) {
-						o.Feats = append(o.Feats, id)
-					}
-				}
+			for _, feat := range availableAdvancementFeats(actual.Profile, r.Scores, r.Feats) {
+				o.Feats = append(o.Feats, feat.ID)
 			}
 			if o.Blocked == "" && len(o.Improvements) == 0 && len(o.Feats) == 0 {
 				o.Blocked = "no_supported_advancement_choice"
