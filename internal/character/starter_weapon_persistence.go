@@ -3,6 +3,8 @@ package character
 import (
 	"fmt"
 	"reflect"
+	"slices"
+	"strings"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
@@ -40,6 +42,7 @@ type StarterWeaponChange struct {
 // These are not a current character snapshot or source of future bonuses.
 type StarterAttackEvidence struct {
 	WeaponID          string
+	WeaponName        string `json:",omitempty"`
 	Roll              roll.Request
 	Damage            damage.Formula
 	DiceRule          WeaponDiceRule
@@ -84,6 +87,9 @@ func validateStarterAttack(profile ruleset.Ref, actor string, r *StarterAttackRe
 		return fmt.Errorf("invalid stored attack identity")
 	}
 	e := r.Evidence
+	if len(e.WeaponName) > 128 || strings.TrimSpace(e.WeaponName) != e.WeaponName {
+		return fmt.Errorf("invalid historical weapon name")
+	}
 	w, err := weapon.Lookup(profile, weapon.StarterCatalogID, weapon.StarterVersion, e.WeaponID)
 	if err != nil {
 		return err
@@ -168,6 +174,13 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 			c.Damage = &WeaponDamageFaces{Initial: out.Damage.Initial, Rerolls: out.Damage.Rerolls, Extra: out.Damage.Extra}
 		}
 	}
+	customName := ""
+	for _, item := range s.Items {
+		if item.ID == c.ItemID && item.Origin == nil {
+			customName = item.Details.Name
+			break
+		}
+	}
 	s.Turn, s.Items = plan.turn, plan.items
 	pruneStarterContainerLinks(s)
 	delete(s.ItemContainers, c.ItemID)
@@ -175,13 +188,25 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 	if len(s.Items) == 0 {
 		s.Items = nil
 	}
-	if plan.thrown != nil && s.FocusItemID == plan.thrown.ID {
-		s.FocusItemID = ""
+	if plan.thrown != nil {
+		id := plan.thrown.ID
+		if s.FocusItemID == id {
+			s.FocusItemID = ""
+		}
+		delete(s.CustomItemModifiers, id)
+		removeActiveStarterMagic(s, id)
+		s.AttunedItemIDs = slices.DeleteFunc(s.AttunedItemIDs, func(bound string) bool { return bound == id })
+		if len(s.AttunedItemIDs) == 0 {
+			s.AttunedItemIDs = nil
+		}
+		if err := clampStarterItemHealth(next); err != nil {
+			return Document{}, err
+		}
 	}
 	s.LastWeaponAttack = &StarterAttackRecord{
 		Version: 1, TurnSequence: s.Turn.Sequence, Input: c, Outcome: out, Thrown: plan.thrown != nil,
 		Evidence: StarterAttackEvidence{
-			WeaponID: p.Weapon.ID, Roll: p.Roll, Damage: p.Damage, DiceRule: p.DiceRule,
+			WeaponID: p.Weapon.ID, WeaponName: customName, Roll: p.Roll, Damage: p.Damage, DiceRule: p.DiceRule,
 			CriticalThreshold: p.CriticalThreshold, SavageAttacks: p.SavageAttacks, Mastery: p.Mastery, TacticalMaster: p.TacticalMaster,
 			AbilityModifier: p.AbilityModifier, CharacterPB: p.CharacterPB,
 		},

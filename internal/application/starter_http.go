@@ -171,6 +171,9 @@ func previewCustomItem(p *previewFields) character.StarterCustomItemChange {
 	if p.has("kind") {
 		c.Kind = inventory.Kind(p.str("kind"))
 	}
+	if p.has("weaponBase") {
+		c.WeaponBase = p.str("weaponBase")
+	}
 	if p.has("armorCategory") {
 		c.ArmorCategory = inventory.ArmorCategory(p.str("armorCategory"))
 	}
@@ -501,7 +504,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		inv.Change.Acquire = &character.StarterItemAcquisition{CatalogID: p.str("catalogId"), ItemID: p.str("itemId"), Quantity: p.decimal("quantity"), TotalCP: p.decimal("totalCp")}
 	case "save_custom_item":
-		p = previewPayload(c.Payload, "confirmed", "instanceId", "name", "description", "requiresAttunement", "modifiers", "kind", "armorCategory", "armorBase", "shieldAC")
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "name", "description", "requiresAttunement", "modifiers", "kind", "armorCategory", "armorBase", "shieldAC", "weaponBase")
 		p.confirm()
 		item := previewCustomItem(p)
 		inv.Change.Custom = &item
