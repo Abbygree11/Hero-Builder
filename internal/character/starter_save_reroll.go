@@ -69,7 +69,7 @@ func starterSaveRerollRequest(profile ruleset.Ref, e StarterSaveRerollEvidence) 
 }
 
 func starterRerollableSave(e StarterRollEntry) bool {
-	return e.Free != nil && e.Free.CheckKind == check.SavingThrow && e.Free.ConcentrationDC == 0 &&
+	return e.Free != nil && e.Free.CheckKind == check.SavingThrow &&
 		e.EffectSave == nil && e.Free.SaveReroll == nil && e.Free.ActionPhase == "" && e.Free.Request.D20
 }
 
@@ -79,7 +79,8 @@ func validateStarterSaveReroll(profile ruleset.Ref, entries []StarterRollEntry, 
 	if e == nil {
 		return nil
 	}
-	if f.CheckKind != check.SavingThrow || f.ConcentrationDC != 0 || row.EffectSave != nil || f.ActionPhase != "" ||
+	if f.CheckKind != check.SavingThrow || row.EffectSave != nil || f.ActionPhase != "" ||
+		f.ConcentrationDC > 0 && e.Result.Total >= f.ConcentrationDC ||
 		e.Sequence < 1 || e.Sequence != row.Sequence-1 {
 		return fmt.Errorf("invalid save reroll reference")
 	}
@@ -93,7 +94,7 @@ func validateStarterSaveReroll(profile ruleset.Ref, entries []StarterRollEntry, 
 	}
 	if i > 0 {
 		prev := entries[i-1]
-		if !starterRerollableSave(prev) || prev.Free.CheckID != f.CheckID ||
+		if !starterRerollableSave(prev) || prev.Free.CheckID != f.CheckID || prev.Free.ConcentrationDC != f.ConcentrationDC ||
 			!reflect.DeepEqual(prev.Free.Request, e.Request) || !reflect.DeepEqual(prev.Free.Faces, e.Faces) || !reflect.DeepEqual(prev.Free.Result, e.Result) {
 			return fmt.Errorf("reroll source does not match history")
 		}
@@ -111,50 +112,60 @@ func ApplyStarterSaveReroll(d Document, c StarterSaveReroll, rng roll.RNG) (Docu
 		return Document{}, fmt.Errorf("no saving throw to reroll")
 	}
 	prev := s.RollHistory[len(s.RollHistory)-1]
-	if prev.Sequence != c.Sequence || !starterRerollableSave(prev) {
+	if prev.Sequence != c.Sequence || !starterRerollableSave(prev) || prev.Free.ConcentrationDC != 0 {
 		return Document{}, fmt.Errorf("latest ordinary saving throw required")
 	}
 	v, err := ProjectStarterDocument(next)
 	if err != nil {
 		return Document{}, err
 	}
-	levels := starterClassLevels(v.Build.Preview.Starter.Preview)
+	if err := rerollStarterSave(next.Profile, s, v.Build.Preview.Starter.Preview, prev, c, rng); err != nil {
+		return Document{}, err
+	}
+	return validatedStarterCandidate(next)
+}
+
+func rerollStarterSave(profile ruleset.Ref, s *StarterState, p ProgressionPreview, prev StarterRollEntry, c StarterSaveReroll, rng roll.RNG) error {
+	levels := starterClassLevels(p)
 	level := levels["fighter"]
 	if c.Feature == "monk-save-reroll" {
 		level = levels["monk"]
 	}
-	pool, _, err := starterSaveRerollSpec(next.Profile, c.Feature, level)
+	pool, _, err := starterSaveRerollSpec(profile, c.Feature, level)
 	if err != nil || s.Remaining[pool] < 1 {
-		return Document{}, fmt.Errorf("save reroll resource unavailable")
+		return fmt.Errorf("save reroll resource unavailable")
 	}
 	e := StarterSaveRerollEvidence{Sequence: prev.Sequence, Feature: c.Feature, Level: level, Request: prev.Free.Request, Faces: prev.Free.Faces, Result: prev.Free.Result}
-	q, err := starterSaveRerollRequest(next.Profile, e)
+	q, err := starterSaveRerollRequest(profile, e)
 	if err != nil {
-		return Document{}, err
+		return err
 	}
 	faces := roll.Faces{D20: slices.Clone(c.Faces), Terms: e.Faces.Terms}
 	source := roll.ManualSource
 	if c.Faces == nil {
 		if rng == nil {
-			return Document{}, fmt.Errorf("digital reroll requires RNG")
+			return fmt.Errorf("digital reroll requires RNG")
 		}
 		source = roll.DigitalSource
 		for range e.Faces.D20 {
 			face, err := rng(20)
 			if err != nil {
-				return Document{}, err
+				return err
 			}
 			faces.D20 = append(faces.D20, face)
 		}
 	}
 	result, err := roll.Replay(q, faces, source)
 	if err != nil {
-		return Document{}, err
+		return err
 	}
-	record := &StarterFreeRoll{Request: q, Faces: roll.RecordedFaces(result), Result: result, CheckKind: check.SavingThrow, CheckID: prev.Free.CheckID, SaveReroll: &e}
+	record := &StarterFreeRoll{
+		Request: q, Faces: roll.RecordedFaces(result), Result: result,
+		CheckKind: check.SavingThrow, CheckID: prev.Free.CheckID, ConcentrationDC: prev.Free.ConcentrationDC, SaveReroll: &e,
+	}
 	if err := appendStarterRoll(s, StarterRollEntry{Free: record}); err != nil {
-		return Document{}, err
+		return err
 	}
 	s.Remaining[pool]--
-	return validatedStarterCandidate(next)
+	return nil
 }

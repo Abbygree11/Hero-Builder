@@ -511,6 +511,12 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
 		RollHistory: wireSlice(s.RollHistory, sheetRoll), PendingWeaponConfirmation: wireDecimal(pendingStarterWeaponSequence(s)),
 	}
+	for i := 1; i < len(out.RollHistory); i++ {
+		current, previous := out.RollHistory[i], &out.RollHistory[i-1]
+		if current.ConcentrationDC != 0 && current.RerollOf == previous.Sequence {
+			previous.Outcome = ""
+		}
+	}
 	out.ConditionImmunities = starterConditionProtections(s, "condition_immunity")
 	for _, id := range []string{"charmed", "frightened"} {
 		if starterCatalogConditionImmune(calc, s, id) && !slices.Contains(out.ConditionImmunities, id) {
