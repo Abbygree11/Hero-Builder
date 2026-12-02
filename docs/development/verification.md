@@ -668,3 +668,5 @@ HB-ITEMS CI #307 (46850344557) success for potion head 3ffab9a including Go/race
 HB-ITEMS #122: runs #308 (46850707176) and #309 (46850933603) passed test and local-compose jobs; integrated browser potion/charge interactions and Memory/Postgres checks passed. Edition-specific shield AC regression added afterward; final run pending. Local user acceptance not performed.
 
 #122 final CI #310 (46851575079) green and merged. HB-PACKS tests verify every recipe's catalog references, quantities and unique owned IDs, one transaction debit, no duplicate acquisition, consumable decrement, document round-trip, updated starting equipment expectations. CI pending.
+
+Modern starter package matrix covers all 12 classes and 13 standard packages, exact gold, no pending contents, invalid/missing variable choices, unique item IDs and focus ownership. Creator receives actual package list, not duplicated JS class tables. CI pending.

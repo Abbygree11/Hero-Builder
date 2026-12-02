@@ -311,3 +311,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-ITEMS: nine charge-bearing wand types per edition, actual action/charge spend, confirmed dawn recovery, last-charge destruction, manual/digital dice and persisted balances; effects external. CI pending.
 
 - HB-PACKS: actual contents for seven equipment bundles in both editions, starter grant and confirmed acquisition, individually addressable contents without duplicate pack weight. CI pending.
+
+- HB-PACKS: standard equipment packages for all 12 modern classes, explicit tool/instrument/holy symbol choices, actual catalog items and shared creator definitions. CI pending.
