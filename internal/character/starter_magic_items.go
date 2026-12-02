@@ -40,7 +40,7 @@ func validateActiveStarterMagic(p ruleset.Ref, s *StarterState) error {
 }
 
 func starterItemActivatable(p ruleset.Ref, s *StarterState, item inventory.Instance) bool {
-	return starterPassiveMagicID(p, item) != "" || item.Origin == nil && len(s.CustomItemModifiers[item.ID]) != 0
+	return starterPassiveMagicID(p, item) != "" || item.Origin == nil && item.Details.Kind != inventory.Armor && item.Details.Kind != inventory.Shield && len(s.CustomItemModifiers[item.ID]) != 0
 }
 
 func removeActiveStarterMagic(s *StarterState, id string) {

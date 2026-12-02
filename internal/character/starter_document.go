@@ -264,7 +264,7 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 			}
 		} else if item.Origin == nil {
 			rows, exists := s.CustomItemModifiers[item.ID]
-			if !exists || !acquiredStarterID(item.ID) || item.Quantity != 1 || item.Details.Kind != inventory.Accessory {
+			if !exists || !acquiredStarterID(item.ID) || item.Quantity != 1 || validateStarterCustomItemDetails(item.Details) != nil {
 				return StarterDocumentView{}, fmt.Errorf("invalid custom item")
 			}
 			if err := validateStarterItemModifiers(rows); err != nil {
