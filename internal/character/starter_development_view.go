@@ -73,12 +73,13 @@ type SheetClassPreparation struct {
 }
 
 type SheetDevelopment struct {
-	NextClasses      []SheetNextClass        `json:"nextClasses"`
-	Sources          []CreatorSource         `json:"sources"`
-	Wizard           *SheetWizardBook        `json:"wizard,omitempty"`
-	ClassPreparation []SheetClassPreparation `json:"classPreparation"`
-	Mastered         []string                `json:"mastered"`
-	MasteryOptions   []string                `json:"masteryOptions"`
+	FeatMagicOptions map[string][]SheetSpellName `json:"featMagicOptions,omitempty"`
+	NextClasses      []SheetNextClass            `json:"nextClasses"`
+	Sources          []CreatorSource             `json:"sources"`
+	Wizard           *SheetWizardBook            `json:"wizard,omitempty"`
+	ClassPreparation []SheetClassPreparation     `json:"classPreparation"`
+	Mastered         []string                    `json:"mastered"`
+	MasteryOptions   []string                    `json:"masteryOptions"`
 }
 
 func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment, error) {
@@ -101,6 +102,21 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 	r := p.Starter.Preview.Progression
 	source := coreCreatorSource(r.Profile, cat)
 	out := SheetDevelopment{Mastered: slices.Clone(r.WeaponMastery.Weapons), Sources: []CreatorSource{source}}
+	if r.Profile.Edition == ruleset.DnD2024 {
+		catalog, err := magic.StarterSpellCatalog(r.Profile, "srd-spells", "v4")
+		if err != nil {
+			return SheetDevelopment{}, err
+		}
+		out.FeatMagicOptions = map[string][]SheetSpellName{}
+		for _, class := range []string{"cleric", "druid", "wizard"} {
+			for _, spell := range catalog.Spells {
+				if spell.Level <= 1 && slices.Contains(spell.Classes, class) {
+					id := "magic-initiate-" + class
+					out.FeatMagicOptions[id] = append(out.FeatMagicOptions[id], SheetSpellName{ID: spell.ID, Name: spell.Name, Level: wireInt(spell.Level)})
+				}
+			}
+		}
+	}
 	styles, err := progression.StarterFightingStyles(r.Profile)
 	if err != nil {
 		return SheetDevelopment{}, err

@@ -855,6 +855,15 @@ function advancementOptions(s,option,back){
     }
     const improvement=advanceCards(t("ui.ability_improvement"),"improvement",choices,"__unselected__");
     fields.push(improvement);
+    for(const id of list(option.feats).filter(id=>id.startsWith("magic-initiate-"))){
+      const spells=list(s.development?.featMagicOptions?.[id]),prefix="feat-magic-"+id+"-",active=()=>improvement.querySelector('input:checked')?.value==="feat:"+id;
+      const label=x=>content(s,"srd-spells","v4","spell",x.id,x.name);
+      const ability=advanceCards(t("creator.spell_ability"),prefix+"ability",["int","wis","cha"].map(value=>({value,label:term(s,"ability",value)})),"__unselected__");
+      const cantrips=advanceChecks(t("creator.cantrips"),spells.filter(x=>x.level===0),prefix+"cantrip-",2,label,active);
+      const spell=advanceCards(t("creator.first_spell"),prefix+"spell",spells.filter(x=>x.level===1).map(x=>({value:x.id,label:label(x)})),"__unselected__");
+      const refresh=()=>{for(const group of [ability,spell]){group.hidden=!active();for(const input of group.querySelectorAll("input")){input.disabled=!active();if(!active())input.checked=false;}}cantrips.group.hidden=!active();cantrips.refresh();};
+      improvement.addEventListener("change",refresh);refresh();fields.push(ability,cantrips.group,spell);
+    }
     if(list(option.featTrainingOptions).length){
       const selected=()=>improvement.querySelector('input:checked')?.value==="feat:skilled";
       const training=advanceChecks(t("ui.feat_training"),option.featTrainingOptions.map(id=>({id})),"feat-training-",3,x=>{const [kind,id]=x.id.split(":");return term(s,kind,id,id);},x=>selected()&&!skillGrantGroup?.chosen().some(id=>x.id==="skill:"+id));

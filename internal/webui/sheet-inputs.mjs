@@ -168,6 +168,12 @@ export function advancementLevel(s,option,form){
       level.asi=pick;
     }
   }
+  if(level.featId?.startsWith("magic-initiate-")){
+    const spells=list(s.development?.featMagicOptions?.[level.featId]),prefix="feat-magic-"+level.featId+"-";
+    const ability=get(form,prefix+"ability"),spell=get(form,prefix+"spell"),cantrips=selected(form,prefix+"cantrip-",spells.filter(x=>x.level===0));
+    if(!["int","wis","cha"].includes(ability)||cantrips.length!==2||!spells.some(x=>x.level===1&&x.id===spell))invalid();
+    level.featMagic={ability,cantrips,spell};
+  }
   const featTraining=selected(form,"feat-training-",list(option.featTrainingOptions));
   if(featTraining.length!==(level.featId==="skilled"?3:0)||featTraining.some(id=>skills.some(skill=>id==="skill:"+skill)))invalid();
   if(featTraining.length)level.featTraining=featTraining;
