@@ -168,6 +168,9 @@ export function advancementLevel(s,option,form){
       level.asi=pick;
     }
   }
+  const featTraining=selected(form,"feat-training-",list(option.featTrainingOptions));
+  if(featTraining.length!==(level.featId==="skilled"?3:0)||featTraining.some(id=>skills.some(skill=>id==="skill:"+skill)))invalid();
+  if(featTraining.length)level.featTraining=featTraining;
   const masteries=selected(form,"mastery-",list(option.weaponMasteryOptions));
   if(masteries.length!==option.weaponMasteryRequired)invalid();
   if(masteries.length)level.weaponMastery=masteries;

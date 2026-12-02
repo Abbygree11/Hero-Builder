@@ -984,6 +984,7 @@
     "ui.equipped": "Экипировано",
     "ui.exhaustion": "Истощение: {value}",
     "ui.additional_skills": "Дополнительные владения навыками",
+    "ui.feat_training": "Умелый: владения навыками или инструментами",
     "ui.expertise": "Компетентность",
     "ui.extra_dice_faces": "Грани дополнительных кубиков",
     "ui.face": "Грань кубика",

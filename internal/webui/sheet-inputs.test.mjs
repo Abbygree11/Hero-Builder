@@ -135,3 +135,11 @@ test("feat ability choice is explicit and bounded",()=>{
   assert.throws(()=>advancementLevel(s,o,form({hpMode:"fixed",improvement:"feat:grappler"})));
   assert.throws(()=>advancementLevel(s,o,form({hpMode:"fixed",improvement:"feat:grappler:con"})));
 });
+
+test("Skilled requires three distinct feat proficiencies",()=>{
+  const s=fixture("2024"),o={classId:"fighter",requiresAsi:true,feats:["skilled"],featTrainingOptions:["skill:arcana","skill:history","tool:smiths-tools","tool:herbalism-kit"],weaponMasteryRequired:0};
+  s.development={nextClasses:[o]};
+  const f=form({hpMode:"fixed",improvement:"feat:skilled","feat-training-0":"on","feat-training-2":"on","feat-training-3":"on"});
+  assert.deepEqual(advancementLevel(s,o,f).level.featTraining,["skill:arcana","tool:smiths-tools","tool:herbalism-kit"]);
+  f.delete("feat-training-3");assert.throws(()=>advancementLevel(s,o,f));
+});

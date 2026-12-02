@@ -853,7 +853,14 @@ function advancementOptions(s,option,back){
       if(stats.length)for(const stat of stats)choices.push({value:"feat:"+id+":"+stat,label:name+" · "+term(s,"ability",stat)+" +1"});
       else choices.push({value:"feat:"+id,label:name});
     }
-    fields.push(advanceCards(t("ui.ability_improvement"),"improvement",choices,"__unselected__"));
+    const improvement=advanceCards(t("ui.ability_improvement"),"improvement",choices,"__unselected__");
+    fields.push(improvement);
+    if(list(option.featTrainingOptions).length){
+      const selected=()=>improvement.querySelector('input:checked')?.value==="feat:skilled";
+      const training=advanceChecks(t("ui.feat_training"),option.featTrainingOptions.map(id=>({id})),"feat-training-",3,x=>{const [kind,id]=x.id.split(":");return term(s,kind,id,id);},x=>selected()&&!skillGrantGroup?.chosen().some(id=>x.id==="skill:"+id));
+      const refresh=()=>{training.group.hidden=!selected();training.refresh();};
+      improvement.addEventListener("change",refresh);skillGrantGroup?.group.addEventListener("change",refresh);refresh();fields.push(training.group);
+    }
   }
   if(option.metamagicRequired)fields.push(advanceChecks(t("ui.metamagic_choose",{count:number(option.metamagicRequired)}),list(option.metamagicOptions),"metamagic-",option.metamagicRequired,id=>t("metamagic."+id)).group);
   if(list(option.metamagicKnown).length&&list(option.metamagicOptions).length){

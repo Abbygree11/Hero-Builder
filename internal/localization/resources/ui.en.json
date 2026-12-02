@@ -984,6 +984,7 @@
     "ui.equipped": "Equipped",
     "ui.exhaustion": "Exhaustion: {value}",
     "ui.additional_skills": "Additional skill proficiencies",
+    "ui.feat_training": "Skilled: skill or tool proficiencies",
     "ui.expertise": "Expertise",
     "ui.extra_dice_faces": "Extra dice faces",
     "ui.face": "Die face",
