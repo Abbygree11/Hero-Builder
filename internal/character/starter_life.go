@@ -222,6 +222,13 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 		s.ActiveMagicItemIDs = nil
 		s.Incapacitated = false
 		s.PersonalConditions = nil
+		for _, e := range s.Lifecycle.Active {
+			if _, ok := s.CustomEffects[e.ID]; ok {
+				if err := advanceStarterEffect(s, lifecycle.ManualEnd, e.ID, 0); err != nil {
+					return Document{}, err
+				}
+			}
+		}
 	}
 	if c.DeathSave != nil {
 		if err := appendStarterRoll(s, StarterRollEntry{DeathSave: s.LastDeathSave}); err != nil {

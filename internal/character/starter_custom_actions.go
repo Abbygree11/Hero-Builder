@@ -1,0 +1,203 @@
+package character
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/Abbygree11/Hero-Builder/internal/inventory"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
+)
+
+// StarterCustomAction is a reusable item ability, separate from a normal
+// weapon attack. External effects are confirmed at the table.
+type StarterCustomAction struct {
+	ID              string                `json:"id"`
+	Name            string                `json:"name"`
+	Cost            action.Cost           `json:"cost"`
+	Charges         int                   `json:"charges"`
+	Consume         bool                  `json:"consume"`
+	DurationSeconds int64                 `json:"durationSeconds"`
+	Modifiers       []StarterItemModifier `json:"modifiers,omitempty"`
+}
+
+type StarterCustomActionUse struct {
+	InstanceID string
+	ActionID   string
+}
+
+// Effects hold an immutable activation snapshot so editing, removing or
+// consuming the source does not silently change a running effect.
+type StarterCustomEffect struct {
+	Name            string                `json:"name"`
+	DurationSeconds int64                 `json:"durationSeconds"`
+	Modifiers       []StarterItemModifier `json:"modifiers"`
+}
+
+func validateStarterCustomActionDefinitions(kind inventory.Kind, charges *StarterCustomChargeRule, defs []StarterCustomAction) error {
+	if len(defs) > 8 {
+		return fmt.Errorf("too many custom item actions")
+	}
+	seen := map[string]bool{}
+	for _, def := range defs {
+		if !lifecycleID(def.ID) || len(def.ID) > 48 || strings.Contains(def.ID, ":") || seen[def.ID] ||
+			def.Name == "" || strings.TrimSpace(def.Name) != def.Name || len(def.Name) > 128 ||
+			def.Charges < 0 || def.Charges > 0 && (charges == nil || def.Charges > charges.MaxSpend) ||
+			def.Consume && kind != inventory.Consumable {
+			return fmt.Errorf("invalid custom item action")
+		}
+		seen[def.ID] = true
+		switch def.Cost {
+		case action.Main, action.Bonus, action.Reaction, action.Free:
+		default:
+			return fmt.Errorf("invalid custom item action cost")
+		}
+		if (len(def.Modifiers) == 0) != (def.DurationSeconds == 0) || def.DurationSeconds < 0 || def.DurationSeconds > 86400*365 {
+			return fmt.Errorf("invalid custom item action duration")
+		}
+		if err := validateStarterItemModifiers(def.Modifiers); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func setStarterCustomActions(s *StarterState, id string, defs []StarterCustomAction) {
+	if len(defs) == 0 {
+		delete(s.CustomItemActions, id)
+		if len(s.CustomItemActions) == 0 {
+			s.CustomItemActions = nil
+		}
+		return
+	}
+	if s.CustomItemActions == nil {
+		s.CustomItemActions = make(map[string][]StarterCustomAction)
+	}
+	s.CustomItemActions[id] = slices.Clone(defs)
+}
+
+func validateStarterCustomActions(s *StarterState) error {
+	count := 0
+	for _, item := range s.Items {
+		defs, ok := s.CustomItemActions[item.ID]
+		if !ok {
+			continue
+		}
+		count++
+		var charges *StarterCustomChargeRule
+		if c, ok := s.CustomItemCharges[item.ID]; ok {
+			charges = &c
+		}
+		if item.Origin != nil || len(defs) == 0 || validateStarterCustomActionDefinitions(item.Details.Kind, charges, defs) != nil {
+			return fmt.Errorf("invalid owned custom item actions")
+		}
+	}
+	if len(s.CustomItemActions) != count {
+		return fmt.Errorf("orphan custom item actions")
+	}
+	return nil
+}
+
+const starterCustomEffectPrefix = "custom-effect:"
+
+func validateStarterCustomEffects(s *StarterState) error {
+	count := 0
+	for _, e := range s.Lifecycle.Active {
+		def, ok := s.CustomEffects[e.ID]
+		if !ok {
+			continue
+		}
+		count++
+		if !strings.HasPrefix(e.ID, starterCustomEffectPrefix) || e.SourceID != e.ID ||
+			def.Name == "" || strings.TrimSpace(def.Name) != def.Name || len(def.Name) > 128 ||
+			def.DurationSeconds < 1 || def.DurationSeconds > 86400*365 || len(def.Modifiers) == 0 ||
+			len(e.Triggers) != 1 || e.Triggers[0].Kind != lifecycle.GameSeconds || e.Triggers[0].Remaining > def.DurationSeconds ||
+			validateStarterItemModifiers(def.Modifiers) != nil {
+			return fmt.Errorf("invalid active custom item effect")
+		}
+	}
+	if len(s.CustomEffects) != count || count > 0 && s.Conditions.Status == health.TerminalLife {
+		return fmt.Errorf("orphan custom item effect")
+	}
+	return nil
+}
+
+func useStarterCustomAction(next Document, use StarterCustomActionUse) (Document, error) {
+	s := next.Starter
+	if !starterCanAct(s) {
+		return Document{}, action.BlockIneligible
+	}
+	at := slices.IndexFunc(s.Items, func(item inventory.Instance) bool { return item.ID == use.InstanceID && item.Origin == nil })
+	if at < 0 {
+		return Document{}, fmt.Errorf("custom item not owned")
+	}
+	item := s.Items[at]
+	if item.Details.RequiresAttunement && !slices.Contains(s.AttunedItemIDs, item.ID) {
+		return Document{}, fmt.Errorf("custom item is not attuned")
+	}
+	defs := s.CustomItemActions[item.ID]
+	i := slices.IndexFunc(defs, func(a StarterCustomAction) bool { return a.ID == use.ActionID })
+	if i < 0 {
+		return Document{}, fmt.Errorf("unknown custom item action")
+	}
+	def := defs[i]
+	if def.Charges > s.ItemCharges[item.ID] {
+		return Document{}, fmt.Errorf("not enough item charges")
+	}
+	turn, _, err := action.Apply(s.Turn, nil, action.Use{Cost: def.Cost, Eligible: true, ReactionConfirmed: def.Cost == action.Reaction})
+	if err != nil {
+		return Document{}, err
+	}
+	if def.Charges > 0 {
+		s.ItemCharges[item.ID] -= def.Charges
+	}
+	if def.DurationSeconds > 0 {
+		id := starterCustomEffectPrefix + item.ID + ":" + def.ID
+		e := lifecycle.Effect{ID: id, SourceID: id, Triggers: []lifecycle.Trigger{{Kind: lifecycle.GameSeconds, Remaining: def.DurationSeconds}}}
+		s.Lifecycle.Active = slices.DeleteFunc(s.Lifecycle.Active, func(old lifecycle.Effect) bool { return old.ID == id })
+		s.Lifecycle.Active = append(s.Lifecycle.Active, e)
+		if s.CustomEffects == nil {
+			s.CustomEffects = make(map[string]StarterCustomEffect)
+		}
+		s.CustomEffects[id] = StarterCustomEffect{Name: def.Name, DurationSeconds: def.DurationSeconds, Modifiers: slices.Clone(def.Modifiers)}
+	}
+	if def.Consume {
+		s.Items = slices.Delete(s.Items, at, at+1)
+		delete(s.CustomItemModifiers, item.ID)
+		setStarterCustomActions(s, item.ID, nil)
+		deleteStarterItemCharges(s, item.ID)
+		removeStarterContainerLinks(s, item.ID)
+		removeActiveStarterMagic(s, item.ID)
+		s.AttunedItemIDs = slices.DeleteFunc(s.AttunedItemIDs, func(id string) bool { return id == item.ID })
+		if len(s.AttunedItemIDs) == 0 {
+			s.AttunedItemIDs = nil
+		}
+		if len(s.Items) == 0 {
+			s.Items = nil
+		}
+	}
+	s.Turn = turn
+	if err := clampStarterItemHealth(next); err != nil {
+		return Document{}, err
+	}
+	return validatedStarterCandidate(next)
+}
+
+func EndStarterCustomEffect(d Document, id string) (Document, error) {
+	next, err := copyInitializedStarter(d)
+	if err != nil {
+		return Document{}, err
+	}
+	if _, ok := next.Starter.CustomEffects[id]; !ok {
+		return Document{}, fmt.Errorf("unknown active custom item effect")
+	}
+	if err := advanceStarterEffect(next.Starter, lifecycle.ManualEnd, id, 0); err != nil {
+		return Document{}, err
+	}
+	if err := clampStarterItemHealth(next); err != nil {
+		return Document{}, err
+	}
+	return validatedStarterCandidate(next)
+}

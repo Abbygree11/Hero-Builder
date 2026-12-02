@@ -52,6 +52,7 @@ type StarterInventoryChange struct {
 	CastScroll   *StarterScrollUse
 	RestoreSlot  *StarterSlotRestore
 	Custom       *StarterCustomItemChange `json:",omitempty"`
+	UseCustom    *StarterCustomActionUse  `json:",omitempty"`
 }
 
 func starterAcquisitionTemplate(p ruleset.Ref, catalog, id string) (inventory.Template, error) {
@@ -109,7 +110,7 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 	}
 	s := next.Starter
 	count := 0
-	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil, change.Attune != nil, change.Unattune != nil, change.ActivateMagic != nil, change.DeactivateMagic != nil, change.DrinkPotion != nil, change.SpendCharges != nil, change.ItemDawn != nil, change.Move != nil, change.CastScroll != nil, change.RestoreSlot != nil, change.Custom != nil} {
+	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil, change.Attune != nil, change.Unattune != nil, change.ActivateMagic != nil, change.DeactivateMagic != nil, change.DrinkPotion != nil, change.SpendCharges != nil, change.ItemDawn != nil, change.Move != nil, change.CastScroll != nil, change.RestoreSlot != nil, change.Custom != nil, change.UseCustom != nil} {
 		if present {
 			count++
 		}
@@ -117,6 +118,9 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 	createsItem := change.Acquire != nil || change.Custom != nil && change.Custom.InstanceID == ""
 	if count != 1 || createsItem != (acquisitionID != "") {
 		return Document{}, fmt.Errorf("exactly one inventory change required")
+	}
+	if change.UseCustom != nil {
+		return useStarterCustomAction(next, *change.UseCustom)
 	}
 	if change.RestoreSlot != nil {
 		return restoreStarterItemSlot(next, *change.RestoreSlot)
@@ -186,6 +190,7 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 		}
 		if r.Quantity == s.Items[at].Quantity {
 			delete(s.CustomItemModifiers, r.InstanceID)
+			setStarterCustomActions(s, r.InstanceID, nil)
 			s.Items = slices.Delete(s.Items, at, at+1)
 			removeStarterContainerLinks(s, r.InstanceID)
 			s.AttunedItemIDs = slices.DeleteFunc(s.AttunedItemIDs, func(id string) bool { return id == r.InstanceID })
