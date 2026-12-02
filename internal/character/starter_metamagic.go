@@ -23,8 +23,8 @@ func starterMetamagicCost(d Document, p ProgressionPreview, spell magic.SpellDef
 		cost = 2
 	case "extended":
 		duration, _ := starterCastDuration(d.Profile, spell, level)
-		if starterSpellSeconds(duration) < 60 {
-			return 0, fmt.Errorf("extended spell requires at least one minute")
+		if seconds := starterSpellSeconds(duration); seconds < 60 || seconds >= 86400 {
+			return 0, fmt.Errorf("extended spell requires a duration of at least one minute and under 24 hours")
 		}
 		cost = 1
 	default:
@@ -34,4 +34,30 @@ func starterMetamagicCost(d Document, p ProgressionPreview, spell magic.SpellDef
 		return 0, fmt.Errorf("insufficient sorcery points")
 	}
 	return cost, nil
+}
+
+func applySheetMetamagic(d Document, p ProgressionPreview, spells []SheetSpell) {
+	if len(p.Progression.Metamagic.Known) == 0 {
+		return
+	}
+	index, err := starterScrollSpells(d.Profile)
+	if err != nil {
+		return
+	}
+	for i := range spells {
+		spell, ok := index.byID[spells[i].ID]
+		if !ok {
+			continue
+		}
+		for j := range spells[i].Modes {
+			for k := range spells[i].Modes[j].Options {
+				o := &spells[i].Modes[j].Options[k]
+				for _, choice := range []string{"quickened", "extended"} {
+					if _, err := starterMetamagicCost(d, p, spell, max(spell.Level, int(o.Level)), choice); err == nil {
+						o.Metamagic = append(o.Metamagic, choice)
+					}
+				}
+			}
+		}
+	}
 }

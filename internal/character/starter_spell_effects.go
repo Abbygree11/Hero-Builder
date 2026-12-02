@@ -277,7 +277,7 @@ func SetStarterIncapacitated(d Document, enabled bool) (Document, error) {
 func extendStarterSpellInstance(e *lifecycle.Effect) bool {
 	for i := range e.Triggers {
 		t := &e.Triggers[i]
-		if t.Kind == lifecycle.GameSeconds && t.Remaining >= 60 {
+		if t.Kind == lifecycle.GameSeconds && t.Remaining >= 60 && t.Remaining < 86400 {
 			t.Remaining = 2 * min(t.Remaining, 43200)
 			e.SourceID += ":extended"
 			return true

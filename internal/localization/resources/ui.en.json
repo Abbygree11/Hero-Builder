@@ -934,5 +934,6 @@
     "ui.use_relentless_endurance": "Use Relentless Endurance if this damage would drop you to 0 HP (not instant death)",
     "ui.weapon_mastery": "Weapon mastery",
     "ui.wizard_preparation": "Wizard spell preparation"
-  }
+  },
+  "ui.cast_metamagic": "Metamagic"
 }

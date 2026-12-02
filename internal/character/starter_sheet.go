@@ -267,6 +267,7 @@ type SheetSpellOption struct {
 	Effects          []SheetSpellFormula `json:"effects"`
 	DurationOverride *SheetSpellDuration `json:"durationOverride,omitempty"`
 	TemporaryHP      *SheetTemporaryHP   `json:"temporaryHp,omitempty"`
+	Metamagic        []string            `json:"metamagic,omitempty"`
 }
 
 type SheetSpellDuration struct {
@@ -787,6 +788,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	if starterInnateSorceryActive(s) {
 		applySheetInnateSorcery(out.Spells)
 	}
+	applySheetMetamagic(next, calc, out.Spells)
 	return out, nil
 }
 
