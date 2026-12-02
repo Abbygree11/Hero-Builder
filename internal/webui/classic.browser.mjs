@@ -176,6 +176,27 @@ try{
     await click("End attunement");await submit();await closed();
     assert.equal((await api(hero)).armorClass,acquired.armorClass);
     assert.equal(((await api(hero)).attunedItemIds||[]).length,0);
+    const acquireItem=async(catalog,id)=>{
+      await click("Add item");
+      const index=(await api(hero)).acquisitions.findIndex(i=>i.catalogId===catalog&&i.id===id);
+      assert.ok(index>=0);
+      await fill("item",String(index));await fill("quantity","1");await fill("totalCp","0");await submit();await closed();
+    };
+    await acquireItem(edition==="2014"?"srd-magic-items":"srd-gear",edition==="2014"?"potion-of-healing-common":"potion-of-healing");
+    await click("Damage");await fill("amount","3");await submit();await closed();
+    await click("Drink healing potion");await fill("faces","2 3");await submit();await closed();
+    const healed=await api(hero);
+    assert.equal(healed.session.hp.current,healed.session.hp.maximum);
+    assert.equal(healed.rollHistory.at(-1).total,"7");
+    assert.equal((healed.healingPotions||[]).length,0);
+    await acquireItem("srd-magic-items","wand-of-magic-detection");
+    await click("Spend charges");await fill("amount","1");await submit();await closed();
+    assert.equal((await api(hero)).itemCharges[0].remaining,2);
+    await click("Recover at dawn");await fill("recover0","2");await submit();await closed();
+    const recovered=await api(hero);
+    assert.equal(recovered.itemCharges[0].remaining,3);
+    assert.equal(recovered.itemDawnSequence,"1");
+    assert.equal(recovered.rollHistory.at(-1).total,"2");
     await click("Track actions");await wait("document.querySelector('.play')?.textContent.includes('Start my turn')","tracking");
     await click("Start my turn");await fill("movement","25");await submit();await closed();
     await click("Preview attack");await fill("confirmed",true);await submit();

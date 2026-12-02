@@ -149,6 +149,50 @@ func testStarterInventory(t *testing.T, store Store) {
 		if err != nil || len(sheet.AttunedItemIDs) != 2 || sheet.InventoryWeight.UnknownQuantity == 0 {
 			t.Fatal("item state projection", err)
 		}
+		catalog, potion := "srd-magic-items", "potion-of-healing-common"
+		if edition == ruleset.DnD2024 {
+			catalog, potion = "srd-gear", "potion-of-healing"
+		}
+		r, err = apply("potion-buy", character.StarterInventoryChange{Acquire: &character.StarterItemAcquisition{CatalogID: catalog, ItemID: potion, Quantity: 2}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		potionID := r.Document.Starter.Items[len(r.Document.Starter.Items)-1].ID
+		drink := StarterInventoryCommand{OperationID: "drink", ExpectedRevision: r.Revision, Profile: p, Change: character.StarterInventoryChange{DrinkPotion: &character.StarterPotionUse{InstanceID: potionID, Faces: []int{2, 4}}}}
+		if _, err := s.ExecuteStarterInventoryForVerification(ctx, "other", id, drink); !errors.Is(err, ErrNotFound) {
+			t.Fatal(err)
+		}
+		r, err = s.ExecuteStarterInventoryForVerification(ctx, "owner", id, drink)
+		if err != nil || r.Document.Starter.RollHistory[0].Free.Result.Total != 8 || r.Document.Starter.Items[len(r.Document.Starter.Items)-1].Quantity != 1 {
+			t.Fatal("potion persistence", err)
+		}
+		if replay, err := s.ExecuteStarterInventoryForVerification(ctx, "owner", id, drink); err != nil || !reflect.DeepEqual(replay, r) {
+			t.Fatal("potion replay", err)
+		}
+		r, err = apply("wand-buy", character.StarterInventoryChange{Acquire: &character.StarterItemAcquisition{CatalogID: "srd-magic-items", ItemID: "wand-of-magic-detection", Quantity: 1}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		wandID := r.Document.Starter.Items[len(r.Document.Starter.Items)-1].ID
+		r, err = apply("wand-spend", character.StarterInventoryChange{SpendCharges: &character.StarterChargeSpend{InstanceID: wandID, Amount: 1}})
+		if err != nil || r.Document.Starter.ItemCharges[wandID] != 2 {
+			t.Fatal("wand balance", err)
+		}
+		dawn := StarterInventoryCommand{OperationID: "dawn", ExpectedRevision: r.Revision, Profile: p, Change: character.StarterInventoryChange{ItemDawn: &character.StarterItemDawn{Sequence: 1, RecoveryFaces: map[string]int{wandID: 2}}}}
+		r, err = s.ExecuteStarterInventoryForVerification(ctx, "owner", id, dawn)
+		if err != nil || r.Document.Starter.ItemCharges[wandID] != 3 || r.Document.Starter.ItemDawnSequence != 1 {
+			t.Fatal("wand recovery", err)
+		}
+		if replay, err := s.ExecuteStarterInventoryForVerification(ctx, "owner", id, dawn); err != nil || !reflect.DeepEqual(replay, r) {
+			t.Fatal("dawn replay", err)
+		}
+		if _, err := apply("new-operation-same-dawn", dawn.Change); !errors.Is(err, ErrInvalid) {
+			t.Fatal("duplicate dawn", err)
+		}
+		current, err = s.LoadStarterForVerification(ctx, "owner", id)
+		if err != nil || !reflect.DeepEqual(current, r) {
+			t.Fatal("item actions round trip", err)
+		}
 	}
 }
 
