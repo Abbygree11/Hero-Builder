@@ -156,8 +156,9 @@ func scrollCheck(d Document, v StarterDocumentView, stat check.Stat) (check.Resu
 	requests := builderInput(d.Draft.Base).Checks
 	for i, q := range requests {
 		if q.Kind == check.AbilityCheck && q.Stat == stat {
-			r := applyStarterMagicCheck(d.Profile, d.Starter, q, p.Snapshot.Checks[i])
-			return applyStarterArmorCheck(v.Armor, q, r, false, starterConditionCheckDisadvantage(d.Starter, q)), nil
+			r := applyStarterMagicCheck(d.Profile, d.Starter, q, p.Snapshot.Checks[i], p.Snapshot.Numeric)
+			adv, dis := starterCustomCheckModes(d.Starter, q, r.Stat, false)
+			return applyStarterArmorCheck(v.Armor, q, r, adv, dis || starterConditionCheckDisadvantage(d.Starter, q)), nil
 		}
 	}
 	return check.Result{}, fmt.Errorf("missing casting ability check")
