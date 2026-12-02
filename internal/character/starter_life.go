@@ -35,11 +35,13 @@ type StarterDamage struct {
 	MonkDefenseFaces       []int              `json:",omitempty"`
 	MonkReturn             *StarterMonkReturn `json:",omitempty"`
 
-	Type                      damage.Type `json:"Type,omitempty"`
-	MagicMissile              bool        `json:"MagicMissile,omitempty"`
-	ConcentrationFaces        []int       `json:",omitempty"`
-	ConcentrationAdvantage    bool        `json:",omitempty"`
-	ConcentrationDisadvantage bool        `json:",omitempty"`
+	Type                       damage.Type `json:"Type,omitempty"`
+	MagicMissile               bool        `json:"MagicMissile,omitempty"`
+	ConcentrationFaces         []int       `json:",omitempty"`
+	ConcentrationAdvantage     bool        `json:",omitempty"`
+	ConcentrationDisadvantage  bool        `json:",omitempty"`
+	ConcentrationRerollFeature string      `json:",omitempty"`
+	ConcentrationRerollFaces   []int       `json:",omitempty"`
 }
 
 type StarterTemporary struct {
@@ -122,6 +124,9 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 	life := s.Conditions.Life(v.Build.Preview.Starter.Session.HP)
 	switch {
 	case c.Damage != nil:
+		if c.Damage.ConcentrationRerollFeature == "" && c.Damage.ConcentrationRerollFaces != nil {
+			return Document{}, fmt.Errorf("concentration reroll dice require a feature")
+		}
 		input, turn, e := starterClassDamageReduction(next.Profile, s, v.Build.Preview.Starter.Preview, *c.Damage)
 		if e != nil {
 			return Document{}, e
@@ -172,9 +177,17 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 				return Document{}, err
 			}
 			s = next.Starter
-			record := s.RollHistory[len(s.RollHistory)-1].Free
-			record.ConcentrationDC = dc
-			if record.Result.Total < dc {
+			entry := s.RollHistory[len(s.RollHistory)-1]
+			entry.Free.ConcentrationDC = dc
+			result := entry.Free.Result.Total
+			if result < dc && c.Damage.ConcentrationRerollFeature != "" {
+				use := StarterSaveReroll{Sequence: entry.Sequence, Feature: c.Damage.ConcentrationRerollFeature, Faces: c.Damage.ConcentrationRerollFaces}
+				if err := rerollStarterSave(next.Profile, s, v.Build.Preview.Starter.Preview, entry, use, rng); err != nil {
+					return Document{}, err
+				}
+				result = s.RollHistory[len(s.RollHistory)-1].Free.Result.Total
+			}
+			if result < dc {
 				if err := endStarterConcentration(s); err != nil {
 					return Document{}, err
 				}

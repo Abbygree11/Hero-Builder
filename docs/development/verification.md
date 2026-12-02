@@ -785,3 +785,9 @@ CI #387 (46930853934) на 3cd73e6: Compose green, formatting only starter_weapo
 
 - PR #142: успешный [CI №389](https://github.com/Abbygree11/Hero-Builder/actions/runs/46937230133) на `21f260b`, включая Go/Race, Docker Compose и Chromium. Merge `87dfc4d`.
 - В новом срезе локально прошли обе редакции `TestMonkReturnUsesOneReactionAndExistingPool`, `TestMonkDefensiveReactions`, `go vet ./...`, 38 тестов JavaScript и синтаксис Classic. Общий локальный прогон остановился на `TestOIDCVerification` при локальном discovery. PostgreSQL и Chromium входят в CI. Ручная приёмка не проводилась.
+
+
+## HB-FEATURES — переброс спасброска концентрации
+
+- PR #144: успешный [CI №391](https://github.com/Abbygree11/Hero-Builder/actions/runs/46940858173), head `9b987d7`, merge `d26e49b`.
+- Регрессии обеих редакций проверяют успех оригинала без расхода, успех повторного броска с сохранением эффекта, провал с завершением эффекта и журнал с обеими попытками. Полный CI нового среза ожидается. Ручная приёмка не проводилась.

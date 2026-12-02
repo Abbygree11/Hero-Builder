@@ -731,7 +731,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		session.Condition = &character.StarterPersonalConditionChange{ID: p.str("id"), Enabled: p.boolean("enabled")}
 	case "damage":
-		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance", "damageType", "magicMissile", "concentrationFaces", "concentrationAdvantage", "concentrationDisadvantage", "uncannyDodge", "dexSaveHalf", "monkDefense", "monkDefenseFaces", "monkReturn", "monkReturnDistance", "monkReturnDie", "monkReturnAC", "monkReturnSave", "monkReturnAttackFaces", "monkReturnDamageFaces")
+		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance", "damageType", "magicMissile", "concentrationFaces", "concentrationAdvantage", "concentrationDisadvantage", "concentrationRerollFeature", "concentrationRerollFaces", "uncannyDodge", "dexSaveHalf", "monkDefense", "monkDefenseFaces", "monkReturn", "monkReturnDistance", "monkReturnDie", "monkReturnAC", "monkReturnSave", "monkReturnAttackFaces", "monkReturnDamageFaces")
 		p.confirm()
 		input := &character.StarterDamage{Amount: p.decimal("amount"), Critical: p.boolean("critical")}
 		if p.has("useRelentlessEndurance") {
@@ -796,8 +796,17 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		if p.has("concentrationDisadvantage") {
 			input.ConcentrationDisadvantage = p.boolean("concentrationDisadvantage")
 		}
-		if p.has("concentrationDisadvantage") {
-			input.ConcentrationDisadvantage = p.boolean("concentrationDisadvantage")
+		if p.has("concentrationRerollFeature") {
+			input.ConcentrationRerollFeature = p.str("concentrationRerollFeature")
+			if input.ConcentrationRerollFeature != "fighter-indomitable" && input.ConcentrationRerollFeature != "monk-save-reroll" {
+				p.err = ErrInvalid
+			}
+		}
+		if p.has("concentrationRerollFaces") {
+			input.ConcentrationRerollFaces = p.faces("concentrationRerollFaces")
+			if len(input.ConcentrationRerollFaces) == 0 || input.ConcentrationRerollFeature == "" {
+				p.err = ErrInvalid
+			}
 		}
 		combat.Life = &character.StarterLifeChange{Damage: input}
 	case "heal":

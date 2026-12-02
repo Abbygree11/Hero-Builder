@@ -2,6 +2,8 @@
   "version": 1,
   "locale": "en",
   "entries": {
+    "catalog.concentration_reroll": "On a failed concentration save",
+    "catalog.concentration_reroll_faces": "Reroll d20 faces (optional, blank = digital)",
     "catalog.ability.monk-return-missile": "Return Missile",
     "catalog.ability.monk-redirect-attack": "Redirect Attack",
     "catalog.monk_return": "On full deflection",

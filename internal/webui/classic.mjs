@@ -244,15 +244,25 @@ function healthPanel(s){
   if(canEndure)damageFields.push(checkField("ui.use_relentless_endurance","endure"));
   const spellEffects=list(s.spellEffects);
   const concentrating=spellEffects.some(effect=>effect.concentration)||list(s.customEffects).some(effect=>list(effect.triggers).some(tr=>tr.kind==="concentration_lost"));
+  const concentrationRerolls=concentrating?saveRerollOptions(s):[];
   if(concentrating)damageFields.push(
     inputField("ui.concentration_faces","concentrationFaces"),
     checkField("roll.advantage","concentrationAdvantage"),
     checkField("roll.disadvantage","concentrationDisadvantage")
   );
+  if(concentrationRerolls.length)damageFields.push(
+    inputField("catalog.concentration_reroll","concentrationRerollFeature","",{choices:[
+      {value:"",label:t("app.none")},...concentrationRerolls.map(value=>({value,label:t("catalog.reroll_"+value)}))
+    ]}),
+    inputField("catalog.concentration_reroll_faces","concentrationRerollFaces")
+  );
   const buttons=row(
     button("ui.set_hp",()=>askAmount("ui.set_hp","set_current_hp","value",h.current),blocked()),
     button("sheet.damage",()=>askAmount("sheet.damage","damage","amount","0",damageFields,f=>{
       const faces=concentrating?parseFaces(String(formValue(f,"concentrationFaces")),20):null;
+      const rerollFeature=String(formValue(f,"concentrationRerollFeature"));
+      const rerollFaces=parseFaces(String(formValue(f,"concentrationRerollFaces")),20);
+      if(rerollFaces&&!rerollFeature)throw new APIError("invalid_request",400);
       const redirect={};
       const trigger=canReturn?formValue(f,"monkReturn"):"";
       if(trigger){
@@ -283,6 +293,8 @@ function healthPanel(s){
         ...(checked(f,"magicMissile")?{magicMissile:true}:{}),
         ...(canEndure?{useRelentlessEndurance:checked(f,"endure")}:{}),
         ...(faces?{concentrationFaces:faces}:{}),
+        ...(rerollFeature?{concentrationRerollFeature:rerollFeature}:{}),
+        ...(rerollFaces?{concentrationRerollFaces:rerollFaces}:{}),
         ...(concentrating?{concentrationAdvantage:checked(f,"concentrationAdvantage"),concentrationDisadvantage:checked(f,"concentrationDisadvantage")}:{})
       };
     }),blocked()),
@@ -871,14 +883,18 @@ function weaponConfirmationControls(s){
   if(!e)return null;
   return append(node("section","","stack"),node("p",t("roll.confirm_weapon_hint",{total:number(e.total)})),row(button("roll.confirm_hit",()=>confirmed("confirm_weapon_attack",{sequence:e.sequence,hit:true}),blocked()),button("roll.confirm_miss",()=>confirmed("confirm_weapon_attack",{sequence:e.sequence,hit:false}),blocked())));
 }
-function saveRerollControls(s){
-  const e=list(s.rollHistory).at(-1);
-  if(!e||e.kind!=="check"||e.checkKind!=="save"||e.conditionReason||e.effectSave||e.rerollFeature)return null;
+function saveRerollOptions(s){
   const level=id=>Number(list(s.classes).find(c=>c.id===id)?.level||0);
   const remaining=id=>BigInt(list(s.session.resources).find(x=>x.pool.definition.id===id)?.pool.state.remaining||0);
   const options=[];
   if(level("fighter")>=9&&remaining("class:fighter:indomitable")>0n)options.push("fighter-indomitable");
   if(level("monk")>=14&&remaining(s.profile.editionId==="2024"?"class:monk:focus":"class:monk:ki")>0n)options.push("monk-save-reroll");
+  return options;
+}
+function saveRerollControls(s){
+  const e=list(s.rollHistory).at(-1);
+  if(!e||e.kind!=="check"||e.checkKind!=="save"||e.conditionReason||e.effectSave||e.rerollFeature)return null;
+  const options=saveRerollOptions(s);
   if(!options.length)return null;
   return row(...options.map(id=>button("catalog.reroll_"+id,()=>openDialog("catalog.reroll_"+id,[node("p",t("catalog.reroll_hint",{total:number(e.total)})),checkField("catalog.reroll_failed","failed"),inputField("ui.d20_faces","faces")],f=>{
     if(!checked(f,"failed"))throw new APIError("invalid_request",400);

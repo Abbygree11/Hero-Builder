@@ -2,6 +2,8 @@
   "version": 1,
   "locale": "ru",
   "entries": {
+    "catalog.concentration_reroll": "При провале спасброска концентрации",
+    "catalog.concentration_reroll_faces": "Грани к20 для переброса (пусто — цифровой бросок)",
     "catalog.ability.monk-return-missile": "Возврат снаряда",
     "catalog.ability.monk-redirect-attack": "Перенаправление атаки",
     "catalog.monk_return": "При полном отражении",
