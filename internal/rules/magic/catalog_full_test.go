@@ -39,11 +39,11 @@ func TestFullSpellCatalog(t *testing.T) {
 
 func TestExpandedSpellEffects(t *testing.T) {
 	for _, tc := range []struct {
-		edition                  ruleset.EditionID
-		id                       string
+		edition                   ruleset.EditionID
+		id                        string
 		base, sides, perSlot, at5 int
-		attack                   bool
-		save                     string
+		attack                    bool
+		save                      string
 	}{
 		{ruleset.DnD2014, "chill-touch", 1, 8, 0, 1, true, ""},
 		{ruleset.DnD2024, "chill-touch", 1, 10, 0, 1, true, ""},
