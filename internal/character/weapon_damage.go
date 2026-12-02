@@ -10,20 +10,21 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
-// StarterWeaponDamagePlan is limited to the single base damage component of
-// the pinned starter weapon preview. Additional damage sources have separate
-// policies. A plan is arithmetic, not an authorization to attack.
+// The weapon's base dice use the existing style policy. Additional item
+// damage uses the typed roll plan without modifying the base weapon dice.
 type StarterWeaponDamagePlan struct {
 	count int
 	sides int
 	flat  int
 	kind  damage.Type
 	rule  WeaponDiceRule
+	extra *damage.RollPlan
 }
 
 type WeaponDamageFaces struct {
 	Initial []int
 	Rerolls []int
+	Extra   []int `json:",omitempty"`
 }
 
 type WeaponDamageResult struct {
@@ -33,6 +34,8 @@ type WeaponDamageResult struct {
 	Flat      int
 	Type      damage.Type
 	Total     int64
+	Extra     []int                 `json:",omitempty"`
+	ByType    map[damage.Type]int64 `json:",omitempty"`
 }
 
 type DamageWeight struct {
@@ -59,7 +62,7 @@ func NewWeaponDamagePlan(p WeaponAttackPreview, critical, applyStyle bool) (Star
 	if err := p.Damage.Validate(); err != nil {
 		return StarterWeaponDamagePlan{}, err
 	}
-	if len(p.Damage) != 1 || p.Damage[0].Dice == nil || p.Damage[0].Ability != nil {
+	if p.Damage[0].Dice == nil || p.Damage[0].Ability != nil {
 		return StarterWeaponDamagePlan{}, fmt.Errorf("expected resolved starter weapon damage")
 	}
 	c := p.Damage[0]
@@ -94,6 +97,13 @@ func NewWeaponDamagePlan(p WeaponAttackPreview, critical, applyStyle bool) (Star
 	}
 	if applyStyle {
 		out.rule = p.DiceRule
+	}
+	if len(p.Damage) > 1 {
+		plan, err := damage.NewRollPlan(p.Damage[1:], critical)
+		if err != nil {
+			return StarterWeaponDamagePlan{}, err
+		}
+		out.extra = &plan
 	}
 	return out, nil
 }
@@ -135,6 +145,41 @@ func (p StarterWeaponDamagePlan) Manual(f WeaponDamageFaces) (WeaponDamageResult
 		return WeaponDamageResult{}, fmt.Errorf("unexpected weapon rerolls")
 	}
 	out.Total = max(int64(0), total)
+	if p.extra != nil {
+		var faces roll.Faces
+		rest := f.Extra
+		for _, term := range p.extra.Request().Terms {
+			if term.Dice == nil {
+				continue
+			}
+			n := term.Dice.Count
+			if n > len(rest) {
+				return WeaponDamageResult{}, fmt.Errorf("missing additional damage dice")
+			}
+			if faces.Terms == nil {
+				faces.Terms = make(map[string][]int)
+			}
+			faces.Terms[term.ID] = rest[:n]
+			rest = rest[n:]
+		}
+		if len(rest) != 0 {
+			return WeaponDamageResult{}, fmt.Errorf("unexpected additional damage dice")
+		}
+		r, err := p.extra.Manual(faces)
+		if err != nil {
+			return WeaponDamageResult{}, err
+		}
+		out.Extra = slices.Clone(f.Extra)
+		out.ByType = r.ByType
+		out.ByType[p.kind] += total
+		out.Total = 0
+		for kind, amount := range out.ByType {
+			out.ByType[kind] = max(0, amount)
+			out.Total += out.ByType[kind]
+		}
+	} else if len(f.Extra) != 0 {
+		return WeaponDamageResult{}, fmt.Errorf("unexpected additional damage dice")
+	}
 	return out, nil
 }
 
@@ -171,6 +216,15 @@ func (p StarterWeaponDamagePlan) Digital(rng roll.RNG) (WeaponDamageResult, erro
 			}
 		}
 	}
+	if p.extra != nil {
+		r, err := p.extra.Digital(rng)
+		if err != nil {
+			return WeaponDamageResult{}, err
+		}
+		for _, term := range r.Roll.Terms {
+			f.Extra = append(f.Extra, term.Faces...)
+		}
+	}
 	return p.Manual(f)
 }
 
@@ -178,7 +232,7 @@ func (p StarterWeaponDamagePlan) Digital(rng roll.RNG) (WeaponDamageResult, erro
 // zero floor as Manual. At most five d12s (including critical dice) keep
 // the denominator within uint64 even for the reroll policy.
 func (p StarterWeaponDamagePlan) Distribution() (WeaponDamageDistribution, error) {
-	if !p.valid() {
+	if !p.valid() || p.extra != nil {
 		return WeaponDamageDistribution{}, fmt.Errorf("invalid weapon damage plan")
 	}
 	faces := map[int]uint64{}

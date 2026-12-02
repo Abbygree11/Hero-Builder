@@ -49,6 +49,7 @@ type Snapshot struct {
 	Checks      []check.Result
 	Capacities  map[string]int64
 	Attacks     []AttackResult
+	itemDamage  starterItemDamage
 }
 
 // Stable IDs are scoped to an exact source/effect pair, without ambiguous separators.

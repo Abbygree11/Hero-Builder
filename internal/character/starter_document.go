@@ -164,7 +164,7 @@ func (d Document) savedStarter() SavedStarterBuild {
 	s := d.Starter
 	return SavedStarterBuild{
 		Version: SavedStarterBuildVersion, Draft: *d.Draft, CurrentHP: s.CurrentHP, Temporary: s.TemporaryHP,
-		Remaining: s.Remaining, Conditions: s.Conditions, itemSources: starterItemSources(d.Profile, s),
+		Remaining: s.Remaining, Conditions: s.Conditions, itemSources: starterItemSources(d.Profile, s), itemDamage: activeStarterItemDamage(s),
 	}
 }
 

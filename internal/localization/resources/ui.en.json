@@ -2,6 +2,13 @@
   "version": 1,
   "locale": "en",
   "entries": {
+    "inventory.base_damage_type": "Base damage type",
+    "inventory.property_damage_type": "Damage type",
+    "inventory.property_dice_count": "Number of dice",
+    "inventory.property_die": "Die",
+    "inventory.damage_ability": "Add ability modifier",
+    "inventory.extra_damage_faces": "Additional damage dice in the displayed order",
+    "inventory.legacy_per_level": "Saved bonus per character level: {amount}",
     "inventory.custom_create": "Create custom item",
     "inventory.custom_edit": "Edit custom item",
     "inventory.custom_effect": "Modifier",

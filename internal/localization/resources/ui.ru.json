@@ -2,6 +2,13 @@
   "version": 1,
   "locale": "ru",
   "entries": {
+    "inventory.base_damage_type": "Исходный тип урона",
+    "inventory.property_damage_type": "Тип урона",
+    "inventory.property_dice_count": "Количество кубиков",
+    "inventory.property_die": "Кубик",
+    "inventory.damage_ability": "Добавить модификатор характеристики",
+    "inventory.extra_damage_faces": "Грани дополнительных кубиков в порядке строк",
+    "inventory.legacy_per_level": "Сохранённый бонус за уровень персонажа: {amount}",
     "inventory.custom_create": "Создать свой предмет",
     "inventory.custom_edit": "Редактировать предмет",
     "inventory.custom_effect": "Модификатор",

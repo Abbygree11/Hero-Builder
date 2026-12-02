@@ -280,12 +280,13 @@ type SheetRollTerm struct {
 }
 
 type SheetRollDamage struct {
-	Initial   []int       `json:"initial"`
-	Rerolls   []int       `json:"rerolls"`
-	Effective []int       `json:"effective"`
-	Flat      wireInt     `json:"flat"`
-	Type      string      `json:"type"`
-	Total     wireDecimal `json:"total"`
+	Initial   []int                       `json:"initial"`
+	Rerolls   []int                       `json:"rerolls"`
+	Effective []int                       `json:"effective"`
+	Flat      wireInt                     `json:"flat"`
+	Type      string                      `json:"type"`
+	Total     wireDecimal                 `json:"total"`
+	ByType    map[damage.Type]wireDecimal `json:"byType,omitempty"`
 }
 
 func sheetTurn(s action.State) SheetTurn {
@@ -377,6 +378,12 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 		out.Kind, out.WeaponID, out.Outcome, r = "weapon", w.Evidence.WeaponID, string(w.Outcome.Kind), w.Outcome.Roll
 		if d := w.Outcome.Damage; d != nil {
 			out.Damage = &SheetRollDamage{Initial: d.Initial, Rerolls: d.Rerolls, Effective: d.Effective, Flat: wireInt(d.Flat), Type: string(d.Type), Total: wireDecimal(d.Total)}
+			if len(d.ByType) != 0 {
+				out.Damage.ByType = make(map[damage.Type]wireDecimal, len(d.ByType))
+				for kind, total := range d.ByType {
+					out.Damage.ByType[kind] = wireDecimal(total)
+				}
+			}
 		}
 	case e.DeathSave != nil:
 		out.Kind, r = "death_save", e.DeathSave.Result

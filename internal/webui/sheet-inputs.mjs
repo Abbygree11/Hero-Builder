@@ -75,15 +75,16 @@ export function weaponDicePayload(context,view,form) {
   const attack=parseFaces(get(form,"attackFaces"));
   const damage=parseFaces(get(form,"damageFaces"),view.diceSides);
   const rerolls=parseFaces(get(form,"rerolls"),view.diceSides);
+  const extra=parseFaces(get(form,"extraDamageFaces"),100);
   if(!attack){
-    if(damage||rerolls)invalid();
+    if(damage||rerolls||extra)invalid();
     return context;
   }
   const count=Boolean(view.advantage)!==Boolean(view.disadvantage)?2:1;
-  if(attack.length!==count||rerolls&&!damage)invalid();
+  if(attack.length!==count||(rerolls||extra)&&!damage)invalid();
   // Do not infer hit/miss or critical resolution. The server verifies all
   // manual damage evidence against the exact attack outcome and dice rule.
-  return {...context,attackFaces:attack,...(damage?{damageFaces:damage}:{}),...(rerolls?{rerolls}:{})};
+  return {...context,attackFaces:attack,...(damage?{damageFaces:damage}:{}),...(rerolls?{rerolls}:{}),...(extra?{extraDamageFaces:extra}:{})};
 }
 
 function selected(form,prefix,options){

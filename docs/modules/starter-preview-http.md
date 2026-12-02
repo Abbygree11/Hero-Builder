@@ -56,3 +56,5 @@ HB-EFFECTS. Подтвержденные команды `cast` и `cast_scroll` 
 Для False Life команды `cast` и `cast_scroll` поддерживают `effectFaces` (грани к4, без них цифровой бросок) и `temporaryChoice` (`keep` или `replace`, по умолчанию сохраняется большее значение). У свитка `faces` отдельно относятся к проверке чтения. Расход и эффект собственного листа сохраняются в одной операции.
 
 Команда `save_custom_item` принимает `confirmed`, `name`, `description`, `requiresAttunement` и `modifiers` с полями `target`, `amount`, `perLevel` (необязательно), а при редактировании — `instanceId` собственного предмета. Проекция `customItemModifiers` возвращает правила по идентификатору экземпляра. [Редактор и расчет](item-effect-editor.md).
+
+Свойство `modifiers[].component` у целей `weapon_damage` и `spell_damage` использует общую структуру `{type,flat,dice?,ability?}`. В `weapon_attack` поле `extraDamageFaces` содержит дополнительные физические грани в порядке компонентов. В истории доступно `damage.byType` для многокомпонентного броска.

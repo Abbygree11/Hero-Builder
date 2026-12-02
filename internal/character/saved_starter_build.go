@@ -9,6 +9,7 @@ import (
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
@@ -30,6 +31,7 @@ type SavedStarterBuild struct {
 	Remaining   map[string]int64
 	Conditions  Conditions
 	itemSources []effect.Source // derived from active items by the document
+	itemDamage  starterItemDamage
 }
 
 type SavedStarterView struct {
@@ -137,6 +139,28 @@ func RestoreStarterBuild(saved SavedStarterBuild) (SavedStarterView, error) {
 	if err := applyStarterItemEffects(&preview.Starter.Preview.Snapshot, saved.itemSources); err != nil {
 		return SavedStarterView{}, err
 	}
+	snapshot := &preview.Starter.Preview.Snapshot
+	for _, pair := range []struct {
+		formula damage.Formula
+		output  *damage.Formula
+	}{
+		{saved.itemDamage.Weapon, &snapshot.itemDamage.Weapon}, {saved.itemDamage.Spell, &snapshot.itemDamage.Spell},
+	} {
+		if len(pair.formula) != 0 {
+			*pair.output, err = pair.formula.Resolve(&snapshot.Abilities.Scores, ability.Standard)
+			if err != nil {
+				return SavedStarterView{}, err
+			}
+		}
+	}
+	if len(snapshot.itemDamage.Weapon) > 0 {
+		if len(snapshot.itemDamage.Weapon) >= damage.MaxComponents {
+			return SavedStarterView{}, fmt.Errorf("too many active weapon damage properties")
+		}
+		if _, err := damage.NewRollPlan(snapshot.itemDamage.Weapon, true); err != nil {
+			return SavedStarterView{}, err
+		}
+	}
 	if preview.Wizard != nil {
 		mod, err := ability.Modifier(preview.Starter.Preview.Snapshot.Abilities.Scores.INT)
 		if err != nil {
@@ -154,7 +178,7 @@ func RestoreStarterBuild(saved SavedStarterBuild) (SavedStarterView, error) {
 		return SavedStarterView{}, err
 	}
 	for _, views := range [][]magic.SpellView{preview.Spells, preview.ClassSpellViews, preview.OriginSpells} {
-		applyStarterSpellItemEffects(views, preview.Starter.Preview.Snapshot.Numeric)
+		applyStarterSpellItemEffects(views, snapshot.Numeric, snapshot.itemDamage.Spell)
 	}
 	return SavedStarterView{Preview: preview, Conditions: saved.Conditions}, nil
 }
