@@ -206,7 +206,7 @@ func previewSpellList(selection SpellSelection, classes []ClassLevel, rounding R
 // edition-specific turn restriction using catalog timing, then spends one
 // slot (or none for a cantrip). Caller still validates components, actual
 // action budgets, reactions, acquisition and target eligibility.
-func SpendCatalogCast(selection SpellSelection, classes []ClassLevel, rounding RoundingPolicy, pools []resource.Recoverable, modifiers map[check.Stat]int, accessID, poolID string, history []TurnCast) ([]resource.Recoverable, SpellOption, TurnCast, error) {
+func SpendCatalogCast(selection SpellSelection, classes []ClassLevel, rounding RoundingPolicy, pools []resource.Recoverable, modifiers map[check.Stat]int, accessID, poolID string, history []TurnCast, quickened ...bool) ([]resource.Recoverable, SpellOption, TurnCast, error) {
 	views, err := PreviewSpellList(selection, classes, rounding, pools, modifiers)
 	if err != nil {
 		return nil, SpellOption{}, TurnCast{}, err
@@ -221,6 +221,10 @@ func SpendCatalogCast(selection SpellSelection, classes []ClassLevel, rounding R
 					continue
 				}
 				event := TurnCast{Timing: v.Definition.Timing, BaseLevel: v.Definition.Level, UsesSlot: poolID != ""}
+				event, err = WithQuickenedTiming(event, len(quickened) > 0 && quickened[0])
+				if err != nil {
+					return nil, SpellOption{}, TurnCast{}, err
+				}
 				if err := CheckTurnCasting(selection.Profile, history, event); err != nil {
 					return nil, SpellOption{}, TurnCast{}, err
 				}
