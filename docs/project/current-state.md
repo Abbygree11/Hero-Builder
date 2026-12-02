@@ -296,3 +296,5 @@ Same magic batch: ordinary class spell additions are integrated in actual level-
 
 
 2026-12-02 — PR #121 green CI #296 (run 46774215469), merged 3a06e0d256fda8f06ec466a61bc5994aa2ed1d81. HB-ITEMS PR #122: 599/444 profile-scoped source rows, 578/438 concrete choices, 34/37 dice weapons, reach, 13 armor/shield templates per edition, confirmed acquisition and persistent ownership, search in Classic dialog. Manual magic effects, attunement, charges, special weapon actions, strength/stealth effects, full translation and source audit remain. No UI redesign or local acceptance claim. CI pending.
+
+Same HB-ITEMS group (#122): CI #301 Go/race and Compose passed, browser regression from updated dagger label detected. Browser selection now uses stable server identity, with search. Extended same PR with persisted confirmed attunement/release, maximum three, distinct item types, removal/death cleanup, known inventory weight and missing-weight count, Classic RU/EN UI and integration tests. No automatic effect activation, charge recovery, armor penalties, encumbrance or local acceptance claim. New CI pending.

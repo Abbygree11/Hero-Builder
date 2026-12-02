@@ -56,6 +56,16 @@ type StarterSheet struct {
 	ACDetails     []SheetContribution `json:"acDetails"`
 	Training      []SheetTraining     `json:"training"`
 	Personal      PersonalDetails     `json:"personal"`
+
+	AttunedItemIDs  []string    `json:"attunedItemIds"`
+	AttunementLimit wireInt     `json:"attunementLimit"`
+	InventoryWeight SheetWeight `json:"inventoryWeight"`
+}
+
+// SheetWeight is a known subtotal, not a claim that all items have a known mass.
+type SheetWeight struct {
+	KnownMilliLB    wireDecimal `json:"knownMilliLb"`
+	UnknownQuantity wireDecimal `json:"unknownQuantity"`
 }
 
 // SheetTraining is a resolved grant reference, not an extra numeric bonus.
@@ -349,6 +359,15 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Equipment: toWireEquipment(v.Equipment), CoinsCP: wireDecimal(s.CoinsCP), FocusItemID: s.FocusItemID,
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
 		RollHistory: wireSlice(s.RollHistory, sheetRoll),
+	}
+	out.AttunedItemIDs = append([]string(nil), s.AttunedItemIDs...)
+	out.AttunementLimit = starterAttunementLimit
+	for _, item := range s.Items {
+		if item.Details.WeightMilliLB == nil {
+			out.InventoryWeight.UnknownQuantity += wireDecimal(item.Quantity)
+		} else {
+			out.InventoryWeight.KnownMilliLB += wireDecimal(*item.Details.WeightMilliLB * item.Quantity)
+		}
 	}
 	if s.Personal != nil {
 		out.Personal = *s.Personal

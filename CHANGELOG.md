@@ -299,3 +299,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 
 - HB-MAGIC: #121 green CI #296, merged.
 - HB-ITEMS: profile-scoped equipment/magic item catalogs, ordinary weapon and armor mechanics, confirmed acquisition, price/weight metadata and searchable existing dialog. Manual special effects; CI pending (#122).
+
+- HB-ITEMS: actual confirmed item attunement and release, three distinct item types, cleanup on removal/death; known weight subtotal with unknown units, Classic RU/EN controls. No automatic magical effects; CI pending.

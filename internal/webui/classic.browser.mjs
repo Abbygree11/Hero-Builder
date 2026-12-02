@@ -148,8 +148,12 @@ try{
     await submit();await closed();
     assert.equal((await api(hero)).session.hp.current,start.session.hp.maximum);
     await click("Inventory");await click("Add item");
-    // Select the canonical dagger by its server-projected label.
-    await js("(()=>{const s=document.querySelector('#fields [name=item]');s.value=[...s.options].find(o=>o.textContent==='Dagger').value})()");
+    // Select by the stable server catalog identity, not localized display text.
+    const options=(await api(hero)).acquisitions;
+    const dagger=options.findIndex(i=>i.catalogId==="srd-weapons"&&i.id==="dagger");
+    assert.ok(dagger>=0);
+    await fill("itemSearch","Dagger");
+    await fill("item",String(dagger));
     await fill("quantity","1");await fill("totalCp","0");await submit();await closed();
     const acquired=await api(hero);
     assert.ok(acquired.weapons.some(w=>w.weaponId==="dagger"));

@@ -379,6 +379,15 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p = previewPayload(c.Payload, "confirmed", "instanceId", "quantity")
 		p.confirm()
 		inv.Change.Remove = &character.StarterItemRemoval{InstanceID: p.str("instanceId"), Quantity: p.decimal("quantity")}
+	case "attune_item", "unattune_item":
+		p = previewPayload(c.Payload, "confirmed", "instanceId")
+		p.confirm()
+		itemID := p.str("instanceId")
+		if c.Kind == "attune_item" {
+			inv.Change.Attune = &itemID
+		} else {
+			inv.Change.Unattune = &itemID
+		}
 	case "equip":
 		p = previewPayload(c.Payload, "confirmed", "armorId", "shieldId")
 		p.confirm()
@@ -394,7 +403,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		return s.ExecuteStarterForVerification(ctx, owner, id, v)
 	case combat.Life != nil:
 		return s.ExecuteStarterCombatForVerification(ctx, owner, id, combat)
-	case inv.Change.Acquire != nil || inv.Change.Remove != nil || inv.Change.Equip != nil:
+	case inv.Change.Acquire != nil || inv.Change.Remove != nil || inv.Change.Equip != nil || inv.Change.Attune != nil || inv.Change.Unattune != nil:
 		return s.ExecuteStarterInventoryForVerification(ctx, owner, id, inv)
 	default:
 		return s.ExecuteStarterSessionForVerification(ctx, owner, id, session)

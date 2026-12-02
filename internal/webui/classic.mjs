@@ -644,6 +644,12 @@ function acquisitionDialog(s){
 function inventoryPanel(s){
   const disabled=blocked()||!canBookkeep(s);
   const p=panel("nav.inventory",node("p",t("inventory.coins")+": "+number(s.coinsCp)+" CP"));
+  const attuned=list(s.attunedItemIds);
+  p.append(node("p",t("inventory.attuned_count",{count:number(attuned.length),limit:number(s.attunementLimit)})));
+  if(s.inventoryWeight){
+    const weight=new Intl.NumberFormat(document.documentElement.lang||"en",{maximumFractionDigits:3}).format(Number(s.inventoryWeight.knownMilliLb)/1000);
+    p.append(node("p",t("inventory.known_weight",{weight})+(BigInt(s.inventoryWeight.unknownQuantity)>0n?" · "+t("inventory.unknown_weight",{count:number(s.inventoryWeight.unknownQuantity)}):"")));
+  }
   if(!canBookkeep(s))p.append(node("p",t("ui.bookkeeping_blocked"),"muted"));
   p.append(row(button("inventory.acquire",()=>acquisitionDialog(s),disabled||!list(s.acquisitions).length),
     button("inventory.equip",()=>openDialog("inventory.equip",[
@@ -652,8 +658,14 @@ function inventoryPanel(s){
     ],f=>command("equip",equipmentPayload(s,formValue(f,"armorId"),formValue(f,"shieldId")))),disabled)));
   for(const item of list(s.items)){
     const equipped=[s.equipment.armorId,s.equipment.shieldId].includes(item.id);
-    p.append(row(node("span",itemName(s,item)+(equipped?" · "+t("ui.equipped"):"")+(list(item.details.tags).includes("manual-effect")?" · "+t("inventory.manual_effect"):"")),node("strong","× "+number(item.quantity)),
-      button("inventory.remove",()=>openDialog("inventory.remove",[node("p",itemName(s,item)),numField("inventory.quantity","quantity","1")],f=>command("remove_item",removalPayload(s,item.id,formValue(f,"quantity")))),disabled)));
+    const bound=attuned.includes(item.id);
+    const itemRow=row(node("span",itemName(s,item)+(equipped?" · "+t("ui.equipped"):"")+(bound?" · "+t("inventory.attuned"):"")+(list(item.details.tags).includes("manual-effect")?" · "+t("inventory.manual_effect"):"")),node("strong","× "+number(item.quantity)),
+      button("inventory.remove",()=>openDialog("inventory.remove",[node("p",itemName(s,item)),numField("inventory.quantity","quantity","1")],f=>command("remove_item",removalPayload(s,item.id,formValue(f,"quantity")))),disabled));
+    if(item.details.requiresAttunement){
+      const key=bound?"inventory.unattune":"inventory.attune";
+      itemRow.append(button(key,()=>openDialog(key,[node("p",itemName(s,item)),node("p",t("inventory.attune_confirm"))],()=>confirmed(bound?"unattune_item":"attune_item",{instanceId:item.id})),disabled||(!bound&&attuned.length>=Number(s.attunementLimit))));
+    }
+    p.append(itemRow);
   }
   if(!list(s.items).length)p.append(node("p",t("ui.no_items")));
   return p;

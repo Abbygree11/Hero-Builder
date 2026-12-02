@@ -29,6 +29,7 @@ type StarterState struct {
 	ArmorID          string                  `json:"armorId"`
 	ShieldID         string                  `json:"shieldId"`
 	FocusItemID      string                  `json:"focusItemId"`
+	AttunedItemIDs   []string                `json:"attunedItemIds,omitempty"`
 	Turn             action.State            `json:"turn"`
 	Lifecycle        lifecycle.State         `json:"lifecycle"`
 	LastDeathSave    *StarterDeathSaveRecord `json:"lastDeathSave,omitempty"`
@@ -215,6 +216,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 			return StarterDocumentView{}, err
 		}
 		owned[item.ID] = true
+	}
+	if err := validateStarterAttunement(s); err != nil {
+		return StarterDocumentView{}, err
 	}
 	if s.FocusItemID != "" && (!owned[s.FocusItemID] || s.FocusItemID != v.Preview.CreationEquipment.FocusItemID) {
 		return StarterDocumentView{}, fmt.Errorf("focus not owned")

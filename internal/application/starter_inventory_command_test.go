@@ -104,6 +104,51 @@ func testStarterInventory(t *testing.T, store Store) {
 		if err != nil || !reflect.DeepEqual(current, r) {
 			t.Fatal("magic item round trip", current, err)
 		}
+		apply := func(op string, change character.StarterInventoryChange) (Result, error) {
+			return s.ExecuteStarterInventoryForVerification(ctx, "owner", id, StarterInventoryCommand{OperationID: op, ExpectedRevision: r.Revision, Profile: p, Change: change})
+		}
+		ids := []string{owned.ID}
+		for _, name := range []string{"ring-of-protection", "boots-of-speed", "amulet-of-health", "cloak-of-protection"} {
+			next, err := apply("grant-"+name, character.StarterInventoryChange{Acquire: &character.StarterItemAcquisition{CatalogID: "srd-magic-items", ItemID: name, Quantity: 1}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			r = next
+			ids = append(ids, r.Document.Starter.Items[len(r.Document.Starter.Items)-1].ID)
+		}
+		for i, itemID := range ids[:3] {
+			next, err := apply([]string{"attune-cloak", "attune-ring", "attune-boots"}[i], character.StarterInventoryChange{Attune: &itemID})
+			if err != nil {
+				t.Fatal(err)
+			}
+			r = next
+		}
+		if _, err := apply("fourth-attunement", character.StarterInventoryChange{Attune: &ids[3]}); !errors.Is(err, ErrInvalid) {
+			t.Fatal("fourth item accepted", err)
+		}
+		r, err = apply("release", character.StarterInventoryChange{Unattune: &ids[1]})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := apply("duplicate-attunement", character.StarterInventoryChange{Attune: &ids[4]}); !errors.Is(err, ErrInvalid) {
+			t.Fatal("same item type accepted", err)
+		}
+		r, err = apply("third-attunement", character.StarterInventoryChange{Attune: &ids[3]})
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err = apply("remove-attuned", character.StarterInventoryChange{Remove: &character.StarterItemRemoval{InstanceID: ids[0], Quantity: 1}})
+		if err != nil || !reflect.DeepEqual(r.Document.Starter.AttunedItemIDs, []string{ids[2], ids[3]}) {
+			t.Fatal(r, err)
+		}
+		current, err = s.LoadStarterForVerification(ctx, "owner", id)
+		if err != nil || !reflect.DeepEqual(current, r) {
+			t.Fatal("attunement round trip", current, err)
+		}
+		sheet, err := character.ProjectStarterSheet(r.Document, r.Revision)
+		if err != nil || len(sheet.AttunedItemIDs) != 2 || sheet.InventoryWeight.UnknownQuantity == 0 {
+			t.Fatal("item state projection", err)
+		}
 	}
 }
 

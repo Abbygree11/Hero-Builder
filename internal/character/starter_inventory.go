@@ -33,9 +33,11 @@ type StarterEquipmentSelection struct {
 // public shop DTO. Acquiring at zero price is an explicitly confirmed grant.
 // TotalCP is the confirmed total transaction price, not inferred catalog value.
 type StarterInventoryChange struct {
-	Acquire *StarterItemAcquisition
-	Remove  *StarterItemRemoval
-	Equip   *StarterEquipmentSelection
+	Acquire  *StarterItemAcquisition
+	Remove   *StarterItemRemoval
+	Equip    *StarterEquipmentSelection
+	Attune   *string
+	Unattune *string
 }
 
 func starterAcquisitionTemplate(p ruleset.Ref, catalog, id string) (inventory.Template, error) {
@@ -86,7 +88,7 @@ func ApplyStarterInventory(d Document, change StarterInventoryChange, acquisitio
 		return Document{}, fmt.Errorf("inventory change requires active untracked character")
 	}
 	count := 0
-	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil} {
+	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil, change.Attune != nil, change.Unattune != nil} {
 		if present {
 			count++
 		}
@@ -122,6 +124,10 @@ func ApplyStarterInventory(d Document, change StarterInventoryChange, acquisitio
 		}
 		if r.Quantity == s.Items[at].Quantity {
 			s.Items = slices.Delete(s.Items, at, at+1)
+			s.AttunedItemIDs = slices.DeleteFunc(s.AttunedItemIDs, func(id string) bool { return id == r.InstanceID })
+			if len(s.AttunedItemIDs) == 0 {
+				s.AttunedItemIDs = nil
+			}
 			if len(s.Items) == 0 {
 				s.Items = nil
 			}
@@ -143,6 +149,40 @@ func ApplyStarterInventory(d Document, change StarterInventoryChange, acquisitio
 	case change.Equip != nil:
 		s.ArmorID = change.Equip.ArmorID
 		s.ShieldID = change.Equip.ShieldID
+	case change.Attune != nil:
+		s.AttunedItemIDs = append(s.AttunedItemIDs, *change.Attune)
+	case change.Unattune != nil:
+		at := slices.Index(s.AttunedItemIDs, *change.Unattune)
+		if at < 0 {
+			return Document{}, fmt.Errorf("item is not attuned")
+		}
+		s.AttunedItemIDs = slices.Delete(s.AttunedItemIDs, at, at+1)
+		if len(s.AttunedItemIDs) == 0 {
+			s.AttunedItemIDs = nil
+		}
 	}
 	return validatedStarterCandidate(next)
+}
+
+const starterAttunementLimit = 3
+
+// A personal sheet records a player/GM-confirmed completed attunement or
+// release, not an automatic rest or proof that a curse/prerequisite permits it.
+func validateStarterAttunement(s *StarterState) error {
+	if len(s.AttunedItemIDs) > starterAttunementLimit || (s.Conditions.Status == health.TerminalLife && len(s.AttunedItemIDs) != 0) {
+		return fmt.Errorf("invalid attunement count or life state")
+	}
+	seen := map[inventory.Reference]bool{}
+	for _, id := range s.AttunedItemIDs {
+		at := slices.IndexFunc(s.Items, func(item inventory.Instance) bool { return item.ID == id })
+		if at < 0 {
+			return fmt.Errorf("attuned item not owned")
+		}
+		item := s.Items[at]
+		if item.Origin == nil || !item.Details.RequiresAttunement || item.Quantity != 1 || seen[*item.Origin] {
+			return fmt.Errorf("invalid or duplicate attuned item type")
+		}
+		seen[*item.Origin] = true
+	}
+	return nil
 }
