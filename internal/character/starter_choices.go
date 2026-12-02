@@ -30,6 +30,7 @@ type StarterChoicePreview struct {
 	Expertise            []check.Skill
 	SkillOverlaps        []check.Skill
 	ClassSkills          []check.Skill
+	FeatTools            []string
 	Languages            []string
 	MissingLanguages     int
 	Wizard               *magic.WizardAcquisition
@@ -86,7 +87,7 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 	if err != nil {
 		return StarterChoicePreview{}, err
 	}
-	out := StarterChoicePreview{Starter: initial, MissingSkills: missing + features.MissingSkills, MissingExpertise: features.MissingExpertise, Expertise: features.Expertise, SkillOverlaps: overlaps, ClassSkills: features.ClassSkills, Languages: languages, MissingLanguages: missingLanguages}
+	out := StarterChoicePreview{Starter: initial, MissingSkills: missing + features.MissingSkills, MissingExpertise: features.MissingExpertise, Expertise: features.Expertise, SkillOverlaps: overlaps, ClassSkills: features.ClassSkills, FeatTools: features.FeatTools, Languages: languages, MissingLanguages: missingLanguages}
 	out.CreationEquipment, err = previewStarterEquipment(d, s.Steps[0].ClassID, s.Steps[0].SubclassID, choices.Equipment)
 	if err != nil {
 		return StarterChoicePreview{}, err

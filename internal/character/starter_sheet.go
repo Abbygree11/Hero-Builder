@@ -682,6 +682,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	for _, grant := range calc.Progression.Capabilities.Training {
 		out.Training = append(out.Training, SheetTraining{Kind: string(grant.Kind), Target: grant.Target, Source: grant.ClassID})
 	}
+	for _, id := range p.FeatTools {
+		out.Training = append(out.Training, SheetTraining{Kind: "tool", Target: id, Source: "feat:skilled"})
+	}
 	for _, entitlement := range calc.Origin.Entitlements {
 		g := entitlement.Grant
 		out.Origin.Grants = append(out.Origin.Grants, SheetOriginGrant{Kind: g.Kind, Target: g.Target, Value: g.Value, Source: entitlement.SourceID})

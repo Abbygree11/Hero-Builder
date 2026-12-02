@@ -22,6 +22,7 @@ type Step struct {
 	HPRaw                int
 	ASI                  []Increase
 	FeatID               string
+	FeatTraining         []string
 	Scholar              check.Skill
 	Expertise            []check.Skill
 	SkillGrants          []check.Skill
@@ -243,6 +244,9 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 			return Result{}, fmt.Errorf("unsupported HP acquisition mode")
 		}
 		out.History = append(out.History, health.Level{ClassID: d.ID, HitDie: d.HitDie, Mode: step.HPMode, Raw: step.HPRaw, Constitution: out.Scores.CON})
+		if step.FeatID == "skilled" && len(step.FeatTraining) != 3 || step.FeatID != "skilled" && len(step.FeatTraining) != 0 {
+			return Result{}, fmt.Errorf("invalid feat training selection")
+		}
 		if slices.Contains(d.ASILevels, class.Level) {
 			feat, featOK := findAdvancementFeat(s.Profile, out.Scores, out.Feats, i+1, out.Classes, step.FeatID)
 			switch {

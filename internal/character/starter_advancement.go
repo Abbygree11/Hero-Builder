@@ -55,6 +55,7 @@ func advanceStarterSession(in Input, d OriginDraft, actual progression.Selection
 	next.Steps = append(next.Steps, step)
 	for i := range next.Steps {
 		next.Steps[i].ASI = slices.Clone(next.Steps[i].ASI)
+		next.Steps[i].FeatTraining = slices.Clone(next.Steps[i].FeatTraining)
 		next.Steps[i].WeaponMastery = slices.Clone(next.Steps[i].WeaponMastery)
 		next.Steps[i].Metamagic = slices.Clone(next.Steps[i].Metamagic)
 	}

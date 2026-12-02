@@ -62,7 +62,7 @@ func previewProgression(in Input, d OriginDraft, selection progression.Selection
 		return ProgressionPreview{}, err
 	}
 	for _, e := range currentOrigin.Entitlements {
-		if e.Grant.Kind == origin.Feat && slices.Contains(p.Feats, e.Grant.Target) {
+		if e.Grant.Kind == origin.Feat && e.Grant.Target != "skilled" && slices.Contains(p.Feats, e.Grant.Target) {
 			return ProgressionPreview{}, fmt.Errorf("nonrepeatable feat already acquired through origin")
 		}
 	}

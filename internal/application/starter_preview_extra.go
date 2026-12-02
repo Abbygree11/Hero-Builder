@@ -125,7 +125,7 @@ func previewRest(raw json.RawMessage) (*StarterRestCommand, error) {
 func previewAdvancement(raw json.RawMessage) (character.StarterLevelChange, error) {
 	p := previewPayload(raw, "confirmed", "level", "wizard", "magicInitiate", "preparedAdditions", "classMagic", "hpResize", "resourceResize", "newRemaining")
 	p.confirm()
-	q := previewPayload(p.f["level"], "classId", "subclassId", "hpMode", "hpRaw", "asi", "featId", "scholar", "fightingStyle", "replaceFightingStyle", "weaponMastery", "expertise", "skillGrants", "metamagic", "replaceMetamagic", "newMetamagic")
+	q := previewPayload(p.f["level"], "classId", "subclassId", "hpMode", "hpRaw", "asi", "featId", "scholar", "fightingStyle", "replaceFightingStyle", "weaponMastery", "expertise", "skillGrants", "featTraining", "metamagic", "replaceMetamagic", "newMetamagic")
 	level := character.BuilderLevel{ClassID: q.str("classId"), HPMode: health.GainMode(q.str("hpMode")), HPRaw: q.integer("hpRaw")}
 	for key, dst := range map[string]*string{"subclassId": &level.SubclassID, "featId": &level.FeatID, "fightingStyle": &level.FightingStyle, "replaceFightingStyle": &level.ReplaceFightingStyle, "replaceMetamagic": &level.ReplaceMetamagic, "newMetamagic": &level.NewMetamagic} {
 		if q.has(key) {
@@ -137,6 +137,7 @@ func previewAdvancement(raw json.RawMessage) (character.StarterLevelChange, erro
 	}
 	level.WeaponMastery = q.strings("weaponMastery")
 	level.Metamagic = q.strings("metamagic")
+	level.FeatTraining = q.strings("featTraining")
 	for _, id := range q.strings("expertise") {
 		level.Expertise = append(level.Expertise, check.Skill(id))
 	}

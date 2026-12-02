@@ -49,6 +49,7 @@ type BuilderLevel struct {
 	HPRaw                int               `json:"hpRaw"`
 	ASI                  []BuilderIncrease `json:"asi"`
 	FeatID               string            `json:"featId"`
+	FeatTraining         []string          `json:"featTraining,omitempty"`
 	Scholar              check.Skill       `json:"scholar,omitempty"`
 	Expertise            []check.Skill     `json:"expertise,omitempty"`
 	SkillGrants          []check.Skill     `json:"skillGrants,omitempty"`
@@ -75,7 +76,7 @@ func (p BuilderProgression) selection() progression.Selection {
 		MasteryChanges:  slices.Clone(p.MasteryChanges),
 	}
 	for i, v := range p.Steps {
-		step := progression.Step{ClassID: v.ClassID, SubclassID: v.SubclassID, HPMode: v.HPMode, HPRaw: v.HPRaw, FeatID: v.FeatID, Scholar: v.Scholar, Expertise: slices.Clone(v.Expertise), SkillGrants: slices.Clone(v.SkillGrants), FightingStyle: v.FightingStyle, ReplaceFightingStyle: v.ReplaceFightingStyle, WeaponMastery: slices.Clone(v.WeaponMastery), Metamagic: slices.Clone(v.Metamagic), ReplaceMetamagic: v.ReplaceMetamagic, NewMetamagic: v.NewMetamagic}
+		step := progression.Step{ClassID: v.ClassID, SubclassID: v.SubclassID, HPMode: v.HPMode, HPRaw: v.HPRaw, FeatID: v.FeatID, FeatTraining: slices.Clone(v.FeatTraining), Scholar: v.Scholar, Expertise: slices.Clone(v.Expertise), SkillGrants: slices.Clone(v.SkillGrants), FightingStyle: v.FightingStyle, ReplaceFightingStyle: v.ReplaceFightingStyle, WeaponMastery: slices.Clone(v.WeaponMastery), Metamagic: slices.Clone(v.Metamagic), ReplaceMetamagic: v.ReplaceMetamagic, NewMetamagic: v.NewMetamagic}
 		for _, a := range v.ASI {
 			step.ASI = append(step.ASI, progression.Increase{Stat: a.Stat, Amount: a.Amount})
 		}

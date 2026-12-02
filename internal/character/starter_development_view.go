@@ -43,6 +43,7 @@ type SheetNextClass struct {
 	Improvements          [][]BuilderIncrease      `json:"improvements"`
 	Feats                 []string                 `json:"feats"`
 	FeatIncreases         map[string][]effect.Stat `json:"featIncreases,omitempty"`
+	FeatTrainingOptions   []string                 `json:"featTrainingOptions,omitempty"`
 	WeaponMasteryRequired wireInt                  `json:"weaponMasteryRequired"`
 	WeaponMasteryOptions  []string                 `json:"weaponMasteryOptions"`
 	StyleRequired         bool                     `json:"styleRequired"`
@@ -112,7 +113,7 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 		}
 		row.Feats = slices.DeleteFunc(slices.Clone(row.Feats), func(id string) bool {
 			for _, e := range p.Starter.Preview.Origin.Entitlements {
-				if e.Grant.Kind == origin.Feat && e.Grant.Target == id {
+				if e.Grant.Kind == origin.Feat && e.Grant.Target == id && id != "skilled" {
 					return true
 				}
 			}
@@ -160,6 +161,12 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 			}
 		}
 		trained := starterTrainedSkills(p.Starter.Preview.Origin, p.ClassSkills)
+		if slices.Contains(row.Feats, "skilled") {
+			row.FeatTrainingOptions = starterSkilledOptions(p.Starter.Preview.Origin, trained, p.FeatTools, o.ClassID == "rogue" || slices.ContainsFunc(r.Classes, func(c magic.ClassLevel) bool { return c.ClassID == "rogue" }))
+			if len(row.FeatTrainingOptions) < 3 {
+				row.Feats = slices.DeleteFunc(row.Feats, func(id string) bool { return id == "skilled" })
+			}
+		}
 		subclass := ""
 		for _, c := range r.Classes {
 			if c.ClassID == o.ClassID {

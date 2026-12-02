@@ -35,6 +35,7 @@ func advancementFeats(profile ruleset.Ref) []advancementFeat {
 			{ID: "tough", Name: "Tough", HPPerLevel: 2},
 			{ID: "alert", Name: "Alert"},
 			{ID: "savage-attacker", Name: "Savage Attacker"},
+			{ID: "skilled", Name: "Skilled"},
 			{ID: "grappler", Name: "Grappler", MinimumSTR: 13, OrDEX: true, Increase: []effect.Stat{effect.STR, effect.DEX}},
 			{ID: "boon-of-combat-prowess", Name: "Boon of Combat Prowess", MinLevel: 19, Cap: 30, Increase: all},
 			{ID: "boon-of-dimensional-travel", Name: "Boon of Dimensional Travel", MinLevel: 19, Cap: 30, Increase: all},
@@ -55,7 +56,7 @@ func availableAdvancementFeats(profile ruleset.Ref, scores ability.Scores, acqui
 		if level < feat.MinLevel || feat.Spellcasting && !featHasSpellcasting(classes) {
 			continue
 		}
-		if (scores.STR >= feat.MinimumSTR || feat.OrDEX && scores.DEX >= feat.MinimumSTR) && !slices.Contains(acquired, feat.ID) {
+		if (scores.STR >= feat.MinimumSTR || feat.OrDEX && scores.DEX >= feat.MinimumSTR) && (!slices.Contains(acquired, feat.ID) || feat.ID == "skilled") {
 			if len(feat.Increase) != 0 {
 				feat.Increase = featIncreaseOptions(scores, feat)
 				if len(feat.Increase) == 0 {

@@ -71,3 +71,25 @@ func TestReliableTalentByEditionAndProficiency(t *testing.T) {
 		}
 	}
 }
+
+func TestSkilledRepeatableTraining(t *testing.T) {
+	profile := ruleset.Ref{System: ruleset.DnD5e, Edition: ruleset.DnD2024, Version: ruleset.InitialVersion}
+	o := origin.Result{Profile: profile}
+	s := progression.Selection{Profile: profile, Steps: []progression.Step{
+		{ClassID: "fighter"},
+		{ClassID: "fighter", FeatID: "skilled", FeatTraining: []string{"skill:arcana", "tool:herbalism-kit", "tool:smiths-tools"}},
+		{ClassID: "fighter", FeatID: "skilled", FeatTraining: []string{"skill:history", "skill:medicine", "tool:thieves-tools"}},
+	}}
+	out, err := resolveStarterSkillFeatures(o, s, []check.Skill{check.Athletics})
+	if err != nil || len(out.FeatTools) != 3 || !slices.Contains(out.ClassSkills, check.Arcana) || !slices.Contains(out.ClassSkills, check.Medicine) {
+		t.Fatal(out, err)
+	}
+	s.Steps[2].FeatTraining[1] = "skill:arcana"
+	if _, err := resolveStarterSkillFeatures(o, s, nil); err == nil {
+		t.Fatal("duplicate skill accepted")
+	}
+	s.Steps[2].FeatTraining[1] = "tool:unknown"
+	if _, err := resolveStarterSkillFeatures(o, s, nil); err == nil {
+		t.Fatal("unknown tool accepted")
+	}
+}

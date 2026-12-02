@@ -3,10 +3,14 @@ package character
 import (
 	"fmt"
 	"slices"
+	"strings"
+
+	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 func starterTrainedSkills(o origin.Result, skills []check.Skill) []check.Skill {
@@ -22,6 +26,7 @@ func starterTrainedSkills(o origin.Result, skills []check.Skill) []check.Skill {
 
 type starterSkillFeatures struct {
 	ClassSkills      []check.Skill
+	FeatTools        []string
 	Expertise        []check.Skill
 	MissingSkills    int
 	MissingExpertise int
@@ -31,6 +36,7 @@ type starterSkillFeatures struct {
 func resolveStarterSkillFeatures(o origin.Result, s progression.Selection, initial []check.Skill) (starterSkillFeatures, error) {
 	out := starterSkillFeatures{ClassSkills: slices.Clone(initial)}
 	trained := starterTrainedSkills(o, initial)
+	tools := starterOriginToolIDs(o)
 	levels := map[string]int{}
 	subclasses := map[string]string{}
 	for i, step := range s.Steps {
@@ -54,6 +60,39 @@ func resolveStarterSkillFeatures(o origin.Result, s progression.Selection, initi
 			trained = append(trained, skill)
 			out.ClassSkills = append(out.ClassSkills, skill)
 		}
+		if step.ClassID == "rogue" && level == 1 && !slices.Contains(tools, "thieves-tools") {
+			tools = append(tools, "thieves-tools")
+		}
+		if step.FeatID == "skilled" {
+			if s.Profile.Edition != ruleset.DnD2024 || len(step.FeatTraining) != 3 {
+				return starterSkillFeatures{}, fmt.Errorf("Skilled requires three proficiencies")
+			}
+			for _, id := range step.FeatTraining {
+				kind, target, ok := strings.Cut(id, ":")
+				if !ok {
+					return starterSkillFeatures{}, fmt.Errorf("invalid feat proficiency")
+				}
+				switch kind {
+				case "skill":
+					skill := check.Skill(target)
+					if _, err := check.DefaultStat(skill); err != nil || slices.Contains(trained, skill) {
+						return starterSkillFeatures{}, fmt.Errorf("invalid or duplicate feat skill")
+					}
+					trained = append(trained, skill)
+					out.ClassSkills = append(out.ClassSkills, skill)
+				case "tool":
+					if !starterSkilledTool(target) || slices.Contains(tools, target) {
+						return starterSkillFeatures{}, fmt.Errorf("invalid or duplicate feat tool")
+					}
+					tools = append(tools, target)
+					out.FeatTools = append(out.FeatTools, target)
+				default:
+					return starterSkillFeatures{}, fmt.Errorf("unsupported feat proficiency")
+				}
+			}
+		} else if len(step.FeatTraining) != 0 {
+			return starterSkillFeatures{}, fmt.Errorf("unexpected feat training")
+		}
 		count = progression.ExpertiseCount(s.Profile, step.ClassID, level)
 		if len(step.Expertise) > count {
 			return starterSkillFeatures{}, fmt.Errorf("too many expertise choices")
@@ -71,4 +110,54 @@ func resolveStarterSkillFeatures(o origin.Result, s progression.Selection, initi
 		}
 	}
 	return out, nil
+}
+
+// Tool proficiencies use the existing edition-specific equipment catalog IDs.
+func starterSkilledTool(id string) bool {
+	for _, row := range gear2024.rows {
+		if row.ID == id && row.Kind == inventory.Tool && !row.Family {
+			return true
+		}
+	}
+	return false
+}
+
+func starterOriginToolIDs(o origin.Result) []string {
+	var out []string
+	aliases := map[string]string{
+		"smith-tools": "smiths-tools", "brewer-supplies": "brewers-supplies",
+		"mason-tools": "masons-tools", "calligrapher-supplies": "calligraphers-supplies",
+		"tinker-tools": "tinkers-tools",
+	}
+	for _, e := range o.Entitlements {
+		if e.Grant.Kind == origin.Tool {
+			id := e.Grant.Target
+			if canonical := aliases[id]; canonical != "" {
+				id = canonical
+			}
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+func starterSkilledOptions(o origin.Result, trained []check.Skill, tools []string, rogue bool) []string {
+	var out []string
+	if o.Profile.Edition != ruleset.DnD2024 {
+		return out
+	}
+	skills, _ := progression.StarterSkillOptions(o.Profile, "bard")
+	for _, id := range skills {
+		if !slices.Contains(trained, id) {
+			out = append(out, "skill:"+string(id))
+		}
+	}
+	owned := append(starterOriginToolIDs(o), tools...)
+	for _, row := range gear2024.rows {
+		if row.Kind == inventory.Tool && !row.Family && !slices.Contains(owned, row.ID) && !(rogue && row.ID == "thieves-tools") {
+			out = append(out, "tool:"+row.ID)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
