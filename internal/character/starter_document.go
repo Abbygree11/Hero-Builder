@@ -402,5 +402,22 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if err != nil {
 		return StarterDocumentView{}, err
 	}
-	return StarterDocumentView{Build: v, Equipment: e, AC: ac, Armor: starterArmorConsequences(d, p)}, nil
+	consequences := starterArmorConsequences(d, p)
+	if s.WildShape.Active != "" {
+		b, err := starterActiveBeast(d.Profile, s)
+		if err != nil {
+			return StarterDocumentView{}, err
+		}
+		// In the first supported shape mode equipment is merged. Natural
+		// armor replaces worn armor; retain independently active AC spells.
+		ac = armor.Result{Base: armor.Contribution{ID: "class:druid:wild-shape", Value: int64(b.AC)}, AC: int64(b.AC)}
+		for _, bonus := range bonuses {
+			if strings.HasPrefix(bonus.ID, "spell:") {
+				ac.Bonuses = append(ac.Bonuses, armor.Contribution{ID: bonus.ID, Value: int64(bonus.Value)})
+				ac.AC += int64(bonus.Value)
+			}
+		}
+		consequences = StarterArmorConsequences{SpellcastingBlocked: starterRageActive(s) || starterClassLevels(p)["druid"] < 18}
+	}
+	return StarterDocumentView{Build: v, Equipment: e, AC: ac, Armor: consequences}, nil
 }

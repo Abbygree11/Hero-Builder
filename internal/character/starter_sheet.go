@@ -721,8 +721,6 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		if err != nil {
 			return StarterSheet{}, err
 		}
-		out.ArmorClass = wireDecimal(b.AC)
-		out.ACDetails = []SheetContribution{{ID: "class:druid:wild-shape", Value: wireDecimal(b.AC)}}
 		base, speed := wireInt(b.Speeds["walk"]), wireInt(b.Speeds["walk"])
 		if starterSpeedBlocked(s) {
 			speed = 0
