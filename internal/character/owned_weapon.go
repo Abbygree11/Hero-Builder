@@ -62,10 +62,12 @@ func ammunitionKind(w weapon.Definition) string {
 	switch w.ID {
 	case "longbow", "shortbow":
 		return "arrow"
-	case "light-crossbow":
+	case "light-crossbow", "hand-crossbow", "heavy-crossbow":
 		return "bolt"
 	case "sling":
 		return "bullet"
+	case "musket", "pistol":
+		return "firearm-bullet"
 	}
 	return ""
 }

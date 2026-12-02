@@ -35,6 +35,7 @@ const (
 	Ammunition Property = "ammunition"
 	Loading    Property = "loading"
 	Heavy      Property = "heavy"
+	Reach      Property = "reach"
 
 	Nick   Mastery = "nick"
 	Vex    Mastery = "vex"
