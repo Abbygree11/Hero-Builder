@@ -168,7 +168,7 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 			if next.Profile.Edition == ruleset.DnD2024 {
 				dc = min(30, dc)
 			}
-			save := StarterCheckRoll{Kind: check.SavingThrow, ID: string(check.CON), Advantage: c.Damage.ConcentrationAdvantage, Disadvantage: c.Damage.ConcentrationDisadvantage}
+			save := StarterCheckRoll{Kind: check.SavingThrow, ID: string(check.CON), Advantage: c.Damage.ConcentrationAdvantage || (d.Profile.Edition == ruleset.DnD2024 && starterExtendedConcentration(s)), Disadvantage: c.Damage.ConcentrationDisadvantage}
 			if c.Damage.ConcentrationFaces != nil {
 				save.Faces = &roll.Faces{D20: c.Damage.ConcentrationFaces}
 			}

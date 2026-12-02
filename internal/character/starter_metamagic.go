@@ -7,7 +7,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 )
 
-func starterMetamagicCost(d Document, p ProgressionPreview, spell magic.SpellDefinition, choice string) (int64, error) {
+func starterMetamagicCost(d Document, p ProgressionPreview, spell magic.SpellDefinition, level int, choice string) (int64, error) {
 	if choice == "" {
 		return 0, nil
 	}
@@ -21,6 +21,12 @@ func starterMetamagicCost(d Document, p ProgressionPreview, spell magic.SpellDef
 			return 0, fmt.Errorf("quickened spell requires action timing")
 		}
 		cost = 2
+	case "extended":
+		duration, _ := starterCastDuration(d.Profile, spell, level)
+		if starterSpellSeconds(duration) < 60 {
+			return 0, fmt.Errorf("extended spell requires at least one minute")
+		}
+		cost = 1
 	default:
 		return 0, fmt.Errorf("metamagic effect not automated")
 	}

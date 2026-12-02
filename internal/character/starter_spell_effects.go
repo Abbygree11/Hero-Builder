@@ -150,13 +150,18 @@ func validateStarterSpellEffect(d Document, e lifecycle.Effect) error {
 		return fmt.Errorf("invalid starter spell effect")
 	}
 	level := spell.Level
-	if raw, ok := strings.CutPrefix(e.SourceID, "srd-spells:"+id+":"); ok {
+	source := strings.TrimSuffix(e.SourceID, ":extended")
+	extended := source != e.SourceID
+	if raw, ok := strings.CutPrefix(source, "srd-spells:"+id+":"); ok {
 		level, err = strconv.Atoi(raw)
 		if err != nil || level <= spell.Level || level > 9 {
 			return fmt.Errorf("invalid starter spell cast level")
 		}
 	}
 	want, tracked := starterSpellInstance(d.Profile, d.ID, spell, level, self)
+	if extended && !extendStarterSpellInstance(&want) {
+		return fmt.Errorf("invalid extended spell duration")
+	}
 	if !tracked || e.ID != want.ID || e.SourceID != want.SourceID || len(e.Triggers) != len(want.Triggers) {
 		return fmt.Errorf("invalid starter spell effect triggers")
 	}
@@ -194,7 +199,7 @@ func endStarterConcentration(s *StarterState) error {
 	return advanceStarterEffect(s, lifecycle.ConcentrationLost, starterConcentrationKey, 0)
 }
 
-func startStarterSpellEffect(d Document, spell magic.SpellDefinition, level int, self bool) error {
+func startStarterSpellEffect(d Document, spell magic.SpellDefinition, level int, self bool, extended ...bool) error {
 	if self && !supportsStarterSelfSpell(spell.ID) {
 		return fmt.Errorf("unsupported automated self spell effect")
 	}
@@ -207,6 +212,9 @@ func startStarterSpellEffect(d Document, spell magic.SpellDefinition, level int,
 		}
 	}
 	e, tracked := starterSpellInstance(d.Profile, d.ID, spell, level, self)
+	if len(extended) > 0 && extended[0] && !extendStarterSpellInstance(&e) {
+		return fmt.Errorf("invalid extended spell duration")
+	}
 	if !tracked {
 		return nil
 	}
@@ -264,4 +272,21 @@ func SetStarterIncapacitated(d Document, enabled bool) (Document, error) {
 		return Document{}, err
 	}
 	return validatedStarterCandidate(next)
+}
+
+func extendStarterSpellInstance(e *lifecycle.Effect) bool {
+	for i := range e.Triggers {
+		t := &e.Triggers[i]
+		if t.Kind == lifecycle.GameSeconds && t.Remaining >= 60 {
+			t.Remaining = 2 * min(t.Remaining, 43200)
+			e.SourceID += ":extended"
+			return true
+		}
+	}
+	return false
+}
+
+func starterExtendedConcentration(s *StarterState) bool {
+	i := starterConcentration(s)
+	return i >= 0 && strings.HasSuffix(s.Lifecycle.Active[i].SourceID, ":extended")
 }

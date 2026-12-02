@@ -8,6 +8,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
@@ -356,7 +357,21 @@ func ApplyStarterSpellCast(d Document, accessID, poolID string, gate action.Gate
 	if err != nil {
 		return Document{}, err
 	}
-	cost, err := starterMetamagicCost(next, v.Build.Preview.Starter.Preview, spell, use.Metamagic)
+	level := spell.Level
+	for _, group := range [][]magic.SpellView{v.Build.Preview.Spells, v.Build.Preview.ClassSpellViews, v.Build.Preview.OriginSpells} {
+		for _, entry := range group {
+			for _, mode := range entry.Modes {
+				if mode.AccessID == accessID {
+					for _, option := range mode.Options {
+						if option.PoolID == poolID {
+							level = max(level, option.Level)
+						}
+					}
+				}
+			}
+		}
+	}
+	cost, err := starterMetamagicCost(next, v.Build.Preview.Starter.Preview, spell, level, use.Metamagic)
 	if err != nil {
 		return Document{}, err
 	}

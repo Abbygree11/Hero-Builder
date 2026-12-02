@@ -48,7 +48,7 @@ func finishStarterSpellCast(d Document, spell magic.SpellDefinition, level int, 
 		if self && spell.ID == "mage-armor" && d.Starter.ArmorID != "" {
 			return fmt.Errorf("Mage Armor requires an unarmored target")
 		}
-		return startStarterSpellEffect(d, spell, level, self)
+		return startStarterSpellEffect(d, spell, level, self, use.Metamagic == "extended")
 	}
 	switch use.TemporaryChoice {
 	case "", "keep", "replace":
@@ -73,7 +73,7 @@ func finishStarterSpellCast(d Document, spell magic.SpellDefinition, level int, 
 	s := d.Starter
 	if s.TemporaryHP == 0 || use.TemporaryChoice == "replace" || use.TemporaryChoice == "" && result.Total > s.TemporaryHP {
 		s.TemporaryHP = result.Total
-		if err := startStarterSpellEffect(d, spell, level, true); err != nil {
+		if err := startStarterSpellEffect(d, spell, level, true, use.Metamagic == "extended"); err != nil {
 			return err
 		}
 	}
