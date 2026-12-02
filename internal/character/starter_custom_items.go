@@ -21,6 +21,8 @@ type StarterItemModifier struct {
 	PerLevel  int               `json:"perLevel,omitempty"`
 	Component *damage.Component `json:"component,omitempty"`
 	Condition string            `json:"condition,omitempty"`
+	TargetID  string            `json:"targetId,omitempty"`
+	Operation string            `json:"operation,omitempty"`
 }
 
 func applyStarterSpellItemEffects(views []magic.SpellView, bonuses effect.NumericResult, extra damage.Formula) {
@@ -85,6 +87,12 @@ func validateStarterItemModifiers(rows []StarterItemModifier) error {
 		case "", "unarmored", "armored", "shield", "no_shield":
 		default:
 			return fmt.Errorf("unsupported item modifier condition: %q", row.Condition)
+		}
+		if err := validateStarterExtendedProperty(row); err != nil {
+			return err
+		}
+		if starterExtendedProperty(row) {
+			continue
 		}
 		if c := row.Component; c != nil {
 			if row.Target != string(effect.WeaponDamage) && row.Target != string(effect.SpellDamage) ||
@@ -188,16 +196,23 @@ func cloneStarterItemModifiers(rows []StarterItemModifier) []StarterItemModifier
 func starterCustomItemSource(s *StarterState, item inventory.Instance, rows []StarterItemModifier, weaponOnly bool) effect.Source {
 	source := effect.Source{ID: "magic-item:" + item.ID, Name: item.Details.Name, Kind: effect.Item}
 	for i, row := range rows {
-		if row.Component != nil || !starterItemConditionApplies(s, row.Condition) || item.Details.Kind == inventory.Weapon && weaponOnly != starterWeaponProperty(row) {
+		if row.Component != nil || starterNonnumericProperty(row) || !starterItemConditionApplies(s, row.Condition) || item.Details.Kind == inventory.Weapon && weaponOnly != starterWeaponProperty(row) {
 			continue
 		}
 		// Rows are independent even when they modify the same target.
 		id := fmt.Sprintf("%s:%02d", row.Target, i)
 		switch row.Target {
 		case "str", "dex", "con", "int", "wis", "cha":
-			source.Effects = append(source.Effects, effect.AbilityEffect{ID: id, Stat: effect.Stat(row.Target), Amount: row.Amount, Priority: -1})
+			priority := -1
+			switch row.Operation {
+			case "minimum":
+				priority = 0
+			case "maximum":
+				priority = 1
+			}
+			source.Effects = append(source.Effects, effect.AbilityEffect{ID: id, Stat: effect.Stat(row.Target), Amount: row.Amount, Priority: priority, Operation: effect.Operation(row.Operation)})
 		default:
-			source.Bonuses = append(source.Bonuses, effect.NumericEffect{ID: id, Target: effect.Target{Kind: effect.TargetKind(row.Target)}, Fixed: row.Amount, PerLevel: row.PerLevel})
+			source.Bonuses = append(source.Bonuses, effect.NumericEffect{ID: id, Target: effect.Target{Kind: effect.TargetKind(row.Target), ID: row.TargetID}, Fixed: row.Amount, PerLevel: row.PerLevel})
 		}
 	}
 	return source

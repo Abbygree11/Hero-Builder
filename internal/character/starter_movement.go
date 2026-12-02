@@ -26,10 +26,16 @@ func starterWalkingSpeed(p ProgressionPreview) (int, bool) {
 }
 
 func starterMovementBonus(s *StarterState) int {
+	bonus := 0
 	if starterSelfSpellActive(s, "longstrider") {
-		return 10
+		bonus = 10
 	}
-	return 0
+	for _, row := range activeStarterProperties(s, "") {
+		if row.Target == "walking_speed" {
+			bonus += row.Amount
+		}
+	}
+	return bonus
 }
 
 func starterSpeedBlocked(s *StarterState) bool {
@@ -57,7 +63,7 @@ func reconcileStarterMovement(s *StarterState) {
 func validateStarterMovement(d Document) error {
 	s := d.Starter
 	if m := s.Movement; m != nil {
-		if s.Turn.TurnOwner != d.ID || m.Base < -10 || m.Base > 1000000 || m.Spent < 0 || m.Spent > 1000000 ||
+		if s.Turn.TurnOwner != d.ID || m.Base < -1000000 || m.Base > 1000000 || m.Spent < 0 || m.Spent > 1000000 ||
 			s.Turn.MovementRemaining != starterRemainingMovement(s) {
 			return fmt.Errorf("invalid personal movement ledger")
 		}

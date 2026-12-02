@@ -22,6 +22,7 @@ const (
 	SpellAttack       TargetKind = "spell_attack"
 	SpellDamage       TargetKind = "spell_damage"
 	SpellSaveDC       TargetKind = "spell_save_dc"
+	Initiative        TargetKind = "initiative"
 )
 
 // Target identifies exactly one numerical field. ID is local to the target kind.
@@ -32,7 +33,7 @@ type Target struct {
 
 func (t Target) validate() error {
 	switch t.Kind {
-	case MaximumHP, ArmorClass, WeaponAttack, WeaponDamage, SpellAttack, SpellDamage, SpellSaveDC:
+	case MaximumHP, ArmorClass, WeaponAttack, WeaponDamage, SpellAttack, SpellDamage, SpellSaveDC, Initiative:
 		if t.ID == "" {
 			return nil
 		}
