@@ -28,7 +28,7 @@ type StarterPersonalAbilityChange struct {
 	ID     string
 	Save   *StarterPersonalAbilityGroup `json:",omitempty"`
 	Remove bool
-	Use    *StarterPersonalAbilityUse `json:",omitempty"`
+	Use    *StarterPersonalAbilityUse   `json:",omitempty"`
 }
 
 type StarterPersonalAbilityUse struct {

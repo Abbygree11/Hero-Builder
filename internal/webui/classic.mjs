@@ -617,6 +617,7 @@ function advancementPolicies(s,step,plan,option,back){
     if(pool.before===undefined)fields.push(inputField("ui.new_balance","new-"+index,"",{label:name+" · "+t("ui.new_balance")+" (0–"+number(pool.after)+")",numeric:true,required:true}));
     else fields.push(advanceCards(name+" · "+number(pool.before)+" → "+number(pool.after),"resize-"+index,choices,"preserve_spent"));
   }
+  for(const pool of list(plan.personalPools))fields.push(node("p",pool.name+" · "+number(pool.remainingBefore)+" / "+number(pool.capacityBefore)+" → "+number(pool.remainingAfter)+" / "+number(pool.capacityAfter)+" · "+t("ui.preserve_spent")));
   const w=plan.wizard;
   if(w){
     const known=list(w.knownBook),book=list(w.bookOptions);
