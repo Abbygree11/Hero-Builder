@@ -47,8 +47,8 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 		Items: next.Starter.Items, Equipment: v.Equipment,
 		ItemID: c.ItemID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
 		Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
-		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage, Disadvantage: c.Disadvantage,
-		Eligible: c.Eligible, LightExtra: c.LightExtra, UseNick: c.UseNick,
+		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage, Disadvantage: c.Disadvantage || starterConditionAttackDisadvantage(next.Starter),
+		Eligible: c.Eligible && starterCanAct(next.Starter), LightExtra: c.LightExtra, UseNick: c.UseNick,
 	}
 	view, err := PreviewSavedOwnedWeaponAttack(next.savedStarter(), next.Starter.Turn, ctx, c.Choice)
 	if err != nil {

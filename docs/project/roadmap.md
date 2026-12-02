@@ -244,3 +244,5 @@ HB-ITEMS same group: implemented armor consequences, passive effects of four ite
 HB-PACKS #123 merged after #317 green. HB-MAGIC-ITEMS #124 adds spell-specific scroll acquisition/casting, resistance rings and timed potions, brooch defense, death-save bonuses and Pearl of Power real resource restoration. #319–321 passed on intermediate heads; final expanded tests pending. Remaining: other active magic item effects, crafting/copying, temporary slot conversion, spell target effects, concentration and complete local acceptance. No claim of exhaustive automation.
 
 HB-EFFECTS — первый сквозной срез временных заклинаний и концентрации в Classic. [Сделанные механики и границы](../modules/starter-spell-effects.md). Продолжение семейства: состояния помимо недееспособности, изменения базовых характеристик, специальные варианты длительностей, бюджет движения при смене скорости в ходе.
+
+HB-EFFECTS, продолжение — состояния захвата, отравления и опутывания, пересчет остатка личного движения в ходе и длительности четырех семейств заклинаний. Остаток семейства: модификаторы базовых характеристик, прочие состояния и длительности, расширение эффектов на собственном листе.

@@ -102,3 +102,58 @@ func TestStarterSpellLifecycle(t *testing.T) {
 		})
 	}
 }
+
+func TestStarterCastDurationOverrides(t *testing.T) {
+	tests := []struct {
+		edition       ruleset.EditionID
+		id            string
+		level         int
+		seconds       int64
+		concentration bool
+	}{
+		{ruleset.DnD2014, "major-image", 4, 600, true},
+		{ruleset.DnD2014, "major-image", 6, 0, false},
+		{ruleset.DnD2024, "major-image", 4, 0, false},
+		{ruleset.DnD2024, "bestow-curse", 4, 600, true},
+		{ruleset.DnD2014, "bestow-curse", 5, 28800, false},
+		{ruleset.DnD2024, "bestow-curse", 7, 86400, false},
+		{ruleset.DnD2024, "bestow-curse", 9, 0, false},
+		{ruleset.DnD2024, "hex", 2, 14400, true},
+		{ruleset.DnD2014, "hunters-mark", 3, 28800, true},
+		{ruleset.DnD2024, "hunters-mark", 5, 86400, true},
+	}
+	for _, tc := range tests {
+		t.Run(fmt.Sprintf("%s/%s/%d", tc.edition, tc.id, tc.level), func(t *testing.T) {
+			d := scrollWizard(t, tc.edition)
+			index, err := starterScrollSpells(d.Profile)
+			if err != nil {
+				t.Fatal(err)
+			}
+			spell, ok := index.byID[tc.id]
+			if !ok {
+				t.Fatal("missing spell")
+			}
+			if err := startStarterSpellEffect(d, index.byID["detect-magic"], 1, false); err != nil {
+				t.Fatal(err)
+			}
+			if err := startStarterSpellEffect(d, spell, tc.level, false); err != nil {
+				t.Fatal(err)
+			}
+			out, err := ProjectStarterSheet(d, 1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			last := out.SpellEffects[len(out.SpellEffects)-1]
+			if last.Seconds != wireDecimal(tc.seconds) || last.Concentration != tc.concentration || last.UntilDispelled != (tc.seconds == 0) {
+				t.Fatal(last)
+			}
+			count := 2
+			if tc.concentration {
+				count = 1
+			}
+			if len(out.SpellEffects) != count {
+				t.Fatal("wrong concentration replacement", out.SpellEffects)
+			}
+		})
+	}
+}

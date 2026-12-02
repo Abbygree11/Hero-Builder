@@ -21,3 +21,5 @@ HB-MAGIC-ITEMS: `damageResistances`, `magicMissileImmune`, `resistancePotions` d
 `restore_item_slot` accepts confirmed, instanceId and poolId. Pearl charge projection identifies `slotRestorer` and available `restoreSlots`; fixed recovery uses no recoveryFaces. Only existing expended slots level 1–3 are supported.
 
 HB-EFFECTS. `spellEffects` содержит активные эффекты заклинаний, таймер в десятичных секундах, концентрацию и собственную цель. `incapacitated` — подтвержденная игроком недееспособность. Сл спасброска концентрации выводится в `rollHistory[].concentrationDc`, итог — в `outcome`. КД, эффективная скорость и Скрытность используют активные модификаторы. См. [эффекты на листе](starter-spell-effects.md).
+
+Дополнительные состояния листа перечислены в `personalConditions`. `turn.movementRemaining` и `effectiveSpeed` учитывают действующие ограничения и Longstrider. `spells[].modes[].options[].durationOverride` содержит длительность в игровых секундах или признак рассеивания, а также требование концентрации для этого варианта круга.

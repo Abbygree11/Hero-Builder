@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
 
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
@@ -21,54 +22,56 @@ import (
 const StarterSheetVersion = 1
 
 type SheetSpellEffect struct {
-	ID            string      `json:"id"`
-	SpellID       string      `json:"spellId"`
-	Seconds       wireDecimal `json:"seconds,omitempty"`
-	Concentration bool        `json:"concentration,omitempty"`
-	Self          bool        `json:"self,omitempty"`
+	ID             string      `json:"id"`
+	SpellID        string      `json:"spellId"`
+	Seconds        wireDecimal `json:"seconds,omitempty"`
+	Concentration  bool        `json:"concentration,omitempty"`
+	Self           bool        `json:"self,omitempty"`
+	UntilDispelled bool        `json:"untilDispelled,omitempty"`
 }
 
 // StarterSheet is a read-only, bounded presentation contract. It is not a
 // storage document, an editable builder draft, or proof of ruleset readiness.
 // All int64 values use decimal strings on the wire, including revision.
 type StarterSheet struct {
-	Version       wireInt             `json:"version"`
-	Revision      wireDecimal         `json:"revision"`
-	ID            string              `json:"id"`
-	Name          string              `json:"name"`
-	Profile       ruleset.Ref         `json:"profile"`
-	ProfileStatus ruleset.Status      `json:"profileStatus"`
-	Coverage      string              `json:"coverage"`
-	Level         wireInt             `json:"level"`
-	Proficiency   wireInt             `json:"proficiency"`
-	Abilities     wireScores          `json:"abilities"`
-	Modifiers     ability.Modifiers   `json:"modifiers"`
-	Classes       []SheetClass        `json:"classes"`
-	Origin        SheetOrigin         `json:"origin"`
-	Features      []SheetFeature      `json:"features"`
-	Languages     []string            `json:"languages"`
-	Checks        []SheetCheck        `json:"checks"`
-	ArmorClass    wireDecimal         `json:"armorClass"`
-	Session       wireSession         `json:"session"`
-	Conditions    wireConditions      `json:"conditions"`
-	Incapacitated bool                `json:"incapacitated,omitempty"`
-	Items         []wireItem          `json:"items"`
-	Equipment     wireEquipment       `json:"equipment"`
-	CoinsCP       wireDecimal         `json:"coinsCp"`
-	FocusItemID   string              `json:"focusItemId"`
-	Turn          SheetTurn           `json:"turn"`
-	Lifecycle     wireLifecycleState  `json:"lifecycle"`
-	SpellEffects  []SheetSpellEffect  `json:"spellEffects,omitempty"`
-	Weapons       []SheetWeapon       `json:"weapons"`
-	Spells        []SheetSpell        `json:"spells"`
-	RollHistory   []SheetRoll         `json:"rollHistory"`
-	Acquisitions  []SheetAcquisition  `json:"acquisitions"`
-	Development   SheetDevelopment    `json:"development"`
-	Initiative    SheetCheck          `json:"initiative"`
-	BaseSpeed     *wireInt            `json:"baseSpeed,omitempty"`
-	ACDetails     []SheetContribution `json:"acDetails"`
-	Training      []SheetTraining     `json:"training"`
-	Personal      PersonalDetails     `json:"personal"`
+	Version            wireInt             `json:"version"`
+	Revision           wireDecimal         `json:"revision"`
+	ID                 string              `json:"id"`
+	Name               string              `json:"name"`
+	Profile            ruleset.Ref         `json:"profile"`
+	ProfileStatus      ruleset.Status      `json:"profileStatus"`
+	Coverage           string              `json:"coverage"`
+	Level              wireInt             `json:"level"`
+	Proficiency        wireInt             `json:"proficiency"`
+	Abilities          wireScores          `json:"abilities"`
+	Modifiers          ability.Modifiers   `json:"modifiers"`
+	Classes            []SheetClass        `json:"classes"`
+	Origin             SheetOrigin         `json:"origin"`
+	Features           []SheetFeature      `json:"features"`
+	Languages          []string            `json:"languages"`
+	Checks             []SheetCheck        `json:"checks"`
+	ArmorClass         wireDecimal         `json:"armorClass"`
+	Session            wireSession         `json:"session"`
+	Conditions         wireConditions      `json:"conditions"`
+	Incapacitated      bool                `json:"incapacitated,omitempty"`
+	PersonalConditions []string            `json:"personalConditions,omitempty"`
+	Items              []wireItem          `json:"items"`
+	Equipment          wireEquipment       `json:"equipment"`
+	CoinsCP            wireDecimal         `json:"coinsCp"`
+	FocusItemID        string              `json:"focusItemId"`
+	Turn               SheetTurn           `json:"turn"`
+	Lifecycle          wireLifecycleState  `json:"lifecycle"`
+	SpellEffects       []SheetSpellEffect  `json:"spellEffects,omitempty"`
+	Weapons            []SheetWeapon       `json:"weapons"`
+	Spells             []SheetSpell        `json:"spells"`
+	RollHistory        []SheetRoll         `json:"rollHistory"`
+	Acquisitions       []SheetAcquisition  `json:"acquisitions"`
+	Development        SheetDevelopment    `json:"development"`
+	Initiative         SheetCheck          `json:"initiative"`
+	BaseSpeed          *wireInt            `json:"baseSpeed,omitempty"`
+	ACDetails          []SheetContribution `json:"acDetails"`
+	Training           []SheetTraining     `json:"training"`
+	Personal           PersonalDetails     `json:"personal"`
 
 	AttunedItemIDs  []string    `json:"attunedItemIds"`
 	AttunementLimit wireInt     `json:"attunementLimit"`
@@ -219,10 +222,17 @@ type SheetSpellMode struct {
 }
 
 type SheetSpellOption struct {
-	PoolID    string              `json:"poolId"`
-	Level     wireInt             `json:"level"`
-	Remaining wireDecimal         `json:"remaining"`
-	Effects   []SheetSpellFormula `json:"effects"`
+	PoolID           string              `json:"poolId"`
+	Level            wireInt             `json:"level"`
+	Remaining        wireDecimal         `json:"remaining"`
+	Effects          []SheetSpellFormula `json:"effects"`
+	DurationOverride *SheetSpellDuration `json:"durationOverride,omitempty"`
+}
+
+type SheetSpellDuration struct {
+	Seconds        wireDecimal `json:"seconds,omitempty"`
+	Concentration  bool        `json:"concentration"`
+	UntilDispelled bool        `json:"untilDispelled,omitempty"`
 }
 
 type SheetSpellFormula struct {
@@ -308,7 +318,7 @@ func sheetCheck(q check.Request, r check.Result) SheetCheck {
 	}
 }
 
-func sheetSpell(v magic.SpellView, selection magic.SpellSelection) SheetSpell {
+func sheetSpell(p ruleset.Ref, v magic.SpellView, selection magic.SpellSelection) SheetSpell {
 	d := v.Definition
 	return SheetSpell{
 		CatalogID: selection.CatalogID, CatalogVersion: selection.Version,
@@ -322,8 +332,13 @@ func sheetSpell(v magic.SpellView, selection magic.SpellSelection) SheetSpell {
 				AttackBonus: wirePointer(m.AttackBonus, func(v int) wireInt { return wireInt(v) }),
 				SaveDC:      wirePointer(m.SaveDC, func(v int) wireInt { return wireInt(v) }),
 				Options: wireSlice(m.Options, func(o magic.SpellOption) SheetSpellOption {
+					var override *SheetSpellDuration
+					if duration, concentration := starterCastDuration(p, d, max(d.Level, o.Level)); duration != d.Duration || concentration != d.Concentration {
+						override = &SheetSpellDuration{Seconds: wireDecimal(starterSpellSeconds(duration)), Concentration: concentration, UntilDispelled: duration == untilDispelled}
+					}
 					return SheetSpellOption{
 						PoolID: o.PoolID, Level: wireInt(o.Level), Remaining: wireDecimal(o.Remaining),
+						DurationOverride: override,
 						Effects: wireSlice(o.Effects, func(f magic.Formula) SheetSpellFormula {
 							return SheetSpellFormula{Kind: f.Kind, Type: f.Type, Count: wireInt(f.Count), Sides: wireInt(f.Sides), Flat: wireInt(f.Flat), RuleRef: f.RuleRef}
 						}),
@@ -403,8 +418,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Origin:    SheetOrigin{CatalogID: selectedOrigin.CatalogID, CatalogVersion: selectedOrigin.CatalogVersion, SpeciesID: selectedOrigin.SpeciesID, VariantID: selectedOrigin.VariantID, BackgroundID: selectedOrigin.BackgroundID},
 		Languages: p.Languages, ArmorClass: wireDecimal(v.AC.AC), Session: toWireSession(p.Starter.Session),
 		Conditions: toWireConditions(s.Conditions), Items: wireSlice(s.Items, toWireItem),
-		Incapacitated: s.Incapacitated,
-		Equipment:     toWireEquipment(v.Equipment), CoinsCP: wireDecimal(s.CoinsCP), FocusItemID: s.FocusItemID,
+		Incapacitated:      s.Incapacitated,
+		PersonalConditions: slices.Clone(s.PersonalConditions),
+		Equipment:          toWireEquipment(v.Equipment), CoinsCP: wireDecimal(s.CoinsCP), FocusItemID: s.FocusItemID,
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
 		RollHistory: wireSlice(s.RollHistory, sheetRoll),
 	}
@@ -414,7 +430,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		if id == "" {
 			continue
 		}
-		row := SheetSpellEffect{ID: e.ID, SpellID: id, Self: self}
+		row := SheetSpellEffect{ID: e.ID, SpellID: id, Self: self, UntilDispelled: len(e.Triggers) == 0}
 		for _, t := range e.Triggers {
 			switch t.Kind {
 			case lifecycle.GameSeconds:
@@ -425,6 +441,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		}
 		out.SpellEffects = append(out.SpellEffects, row)
 	}
+	out.Turn.MovementRemaining = wireInt(starterRemainingMovement(s))
 	out.Containers, err = projectStarterContainers(next.Profile, s)
 	if err != nil {
 		return StarterSheet{}, err
@@ -491,20 +508,17 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		g := entitlement.Grant
 		out.Origin.Grants = append(out.Origin.Grants, SheetOriginGrant{Kind: g.Kind, Target: g.Target, Value: g.Value, Source: entitlement.SourceID})
 		switch g.Kind {
-		case origin.Movement:
-			if g.Target == "walk" && (out.BaseSpeed == nil || wireInt(g.Value) > *out.BaseSpeed) {
-				speed := wireInt(g.Value)
-				out.BaseSpeed = &speed
-			}
 		case origin.Tool, origin.Proficiency:
 			out.Training = append(out.Training, SheetTraining{Kind: string(g.Kind), Target: g.Target, Source: entitlement.SourceID})
 		}
 	}
 	out.ArmorConsequences = v.Armor
-	if out.BaseSpeed != nil {
-		speed := max(0, int(*out.BaseSpeed)-v.Armor.SpeedPenalty)
-		if starterSelfSpellActive(s, "longstrider") {
-			speed += 10
+	if walking, ok := starterWalkingSpeed(calc); ok {
+		base := wireInt(walking)
+		out.BaseSpeed = &base
+		speed := max(0, walking-v.Armor.SpeedPenalty) + starterMovementBonus(s)
+		if starterSpeedBlocked(s) {
+			speed = 0
 		}
 		effective := wireInt(speed)
 		out.EffectiveSpeed = &effective
@@ -539,10 +553,11 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		if result.Stat != stat {
 			return StarterSheet{}, fmt.Errorf("sheet check identity differs from calculated snapshot")
 		}
-		row := sheetCheck(q, applyStarterArmorCheck(v.Armor, q, result, false, false))
+		conditionDisadvantage := starterConditionCheckDisadvantage(s, q)
+		row := sheetCheck(q, applyStarterArmorCheck(v.Armor, q, result, false, conditionDisadvantage))
 		out.Checks = append(out.Checks, row)
 		if q.Kind == check.AbilityCheck && q.Stat == check.DEX {
-			row = sheetCheck(q, applyStarterArmorCheck(v.Armor, q, starterInitiativeResult(calc, result), false, s.Incapacitated && next.Profile.Edition == ruleset.DnD2024))
+			row = sheetCheck(q, applyStarterArmorCheck(v.Armor, q, starterInitiativeResult(calc, result), false, conditionDisadvantage || s.Incapacitated && next.Profile.Edition == ruleset.DnD2024))
 			row.Kind, row.ID, row.Passive = starterInitiativeKind, "initiative", nil
 			out.Initiative = row
 		}
@@ -572,15 +587,15 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	}
 	if p.Wizard != nil {
 		for _, spell := range p.Spells {
-			out.Spells = append(out.Spells, sheetSpell(spell, p.Wizard.Selection))
+			out.Spells = append(out.Spells, sheetSpell(next.Profile, spell, p.Wizard.Selection))
 		}
 	}
 	for _, spell := range p.ClassSpellViews {
-		out.Spells = append(out.Spells, sheetSpell(spell, p.ClassMagic.Selection))
+		out.Spells = append(out.Spells, sheetSpell(next.Profile, spell, p.ClassMagic.Selection))
 	}
 	if p.MagicInitiate != nil {
 		for _, spell := range p.OriginSpells {
-			out.Spells = append(out.Spells, sheetSpell(spell, p.MagicInitiate.Selection))
+			out.Spells = append(out.Spells, sheetSpell(next.Profile, spell, p.MagicInitiate.Selection))
 		}
 	}
 	return out, nil

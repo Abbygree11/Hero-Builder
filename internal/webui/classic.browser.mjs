@@ -348,6 +348,15 @@ try{
       assert.equal((broken.spellEffects||[]).length,0);
       assert.equal(broken.rollHistory.at(-1).outcome,"concentration_lost");
       assert.equal(broken.rollHistory.at(-1).concentrationDc,"10");
+      await click("Change condition");await fill("id","restrained");await submit();await closed();
+      const restrained=await api(id);
+      assert.equal(restrained.effectiveSpeed,0);
+      assert.deepEqual(restrained.personalConditions,["restrained"]);
+      assert.equal(restrained.checks.find(c=>c.kind==="save"&&c.id==="dex").disadvantage,true);
+      await click("Change condition");await fill("id","restrained");await submit();await closed();
+      const released=await api(id);
+      assert.equal(released.effectiveSpeed,broken.effectiveSpeed);
+      assert.equal((released.personalConditions||[]).length,0);
     }
     console.log("New creator browser flow "+edition+" passed");
   }

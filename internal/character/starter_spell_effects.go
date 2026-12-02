@@ -10,6 +10,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 const starterSpellEffectPrefix = "spell:"
@@ -62,22 +63,59 @@ func starterSpellSeconds(duration string) int64 {
 	}
 }
 
-func starterSpellInstance(actor string, spell magic.SpellDefinition, self bool) lifecycle.Effect {
+const untilDispelled = "until dispelled"
+
+func starterCastDuration(p ruleset.Ref, spell magic.SpellDefinition, level int) (duration string, concentration bool) {
+	switch spell.ID {
+	case "hex", "hunters-mark":
+		switch {
+		case level >= 5:
+			return "24 hours", true
+		case level >= 3:
+			return "8 hours", true
+		case level == 2 && spell.ID == "hex" && p.Edition == ruleset.DnD2024:
+			return "4 hours", true
+		}
+	case "bestow-curse":
+		switch {
+		case level >= 9:
+			return untilDispelled, false
+		case level >= 7:
+			return "24 hours", false
+		case level >= 5:
+			return "8 hours", false
+		case level == 4:
+			return "10 minutes", true
+		}
+	case "major-image":
+		if level >= 6 || level >= 4 && p.Edition == ruleset.DnD2024 {
+			return untilDispelled, false
+		}
+	}
+	return spell.Duration, spell.Concentration
+}
+
+func starterSpellInstance(p ruleset.Ref, actor string, spell magic.SpellDefinition, level int, self bool) (lifecycle.Effect, bool) {
 	prefix := starterSpellEffectPrefix
 	if self {
 		prefix = starterSelfSpellEffectPrefix
 	}
 	e := lifecycle.Effect{ID: prefix + spell.ID, SourceID: "srd-spells:" + spell.ID}
-	if seconds := starterSpellSeconds(spell.Duration); seconds > 0 {
+	duration, concentration := starterCastDuration(p, spell, level)
+	if duration != spell.Duration || concentration != spell.Concentration {
+		e.SourceID += ":" + strconv.Itoa(level)
+		e.ID += ":" + strconv.Itoa(level)
+	}
+	if seconds := starterSpellSeconds(duration); seconds > 0 {
 		e.Triggers = append(e.Triggers, lifecycle.Trigger{Kind: lifecycle.GameSeconds, Remaining: seconds})
 	}
 	if spell.ID == "shield" {
 		e.Triggers = append(e.Triggers, lifecycle.Trigger{Kind: lifecycle.TurnStart, Key: actor, Remaining: 1})
 	}
-	if spell.Concentration {
+	if concentration {
 		e.Triggers = append(e.Triggers, lifecycle.Trigger{Kind: lifecycle.ConcentrationLost, Key: starterConcentrationKey})
 	}
-	return e
+	return e, len(e.Triggers) > 0 || duration == untilDispelled && duration != spell.Duration
 }
 
 func supportsStarterSelfSpell(id string) bool {
@@ -91,9 +129,11 @@ func supportsStarterSelfSpell(id string) bool {
 
 func starterSpellEffectID(id string) (string, bool) {
 	if spell, ok := strings.CutPrefix(id, starterSelfSpellEffectPrefix); ok {
+		spell, _, _ = strings.Cut(spell, ":")
 		return spell, true
 	}
 	if spell, ok := strings.CutPrefix(id, starterSpellEffectPrefix); ok {
+		spell, _, _ = strings.Cut(spell, ":")
 		return spell, false
 	}
 	return "", false
@@ -109,8 +149,15 @@ func validateStarterSpellEffect(d Document, e lifecycle.Effect) error {
 	if !ok || self && !supportsStarterSelfSpell(id) || id == "shield" && !self {
 		return fmt.Errorf("invalid starter spell effect")
 	}
-	want := starterSpellInstance(d.ID, spell, self)
-	if e.SourceID != want.SourceID || len(e.Triggers) == 0 || len(e.Triggers) != len(want.Triggers) {
+	level := spell.Level
+	if raw, ok := strings.CutPrefix(e.SourceID, "srd-spells:"+id+":"); ok {
+		level, err = strconv.Atoi(raw)
+		if err != nil || level <= spell.Level || level > 9 {
+			return fmt.Errorf("invalid starter spell cast level")
+		}
+	}
+	want, tracked := starterSpellInstance(d.Profile, d.ID, spell, level, self)
+	if !tracked || e.ID != want.ID || e.SourceID != want.SourceID || len(e.Triggers) != len(want.Triggers) {
 		return fmt.Errorf("invalid starter spell effect triggers")
 	}
 	for i, t := range e.Triggers {
@@ -147,19 +194,20 @@ func endStarterConcentration(s *StarterState) error {
 	return advanceStarterEffect(s, lifecycle.ConcentrationLost, starterConcentrationKey, 0)
 }
 
-func startStarterSpellEffect(d Document, spell magic.SpellDefinition, self bool) error {
+func startStarterSpellEffect(d Document, spell magic.SpellDefinition, level int, self bool) error {
 	if self && !supportsStarterSelfSpell(spell.ID) {
 		return fmt.Errorf("unsupported automated self spell effect")
 	}
 	self = self || spell.ID == "shield"
 	s := d.Starter
-	if spell.Concentration {
+	_, concentration := starterCastDuration(d.Profile, spell, level)
+	if concentration {
 		if err := endStarterConcentration(s); err != nil {
 			return err
 		}
 	}
-	e := starterSpellInstance(d.ID, spell, self)
-	if len(e.Triggers) == 0 {
+	e, tracked := starterSpellInstance(d.Profile, d.ID, spell, level, self)
+	if !tracked {
 		return nil
 	}
 	s.Lifecycle.Active = slices.DeleteFunc(s.Lifecycle.Active, func(old lifecycle.Effect) bool {

@@ -25,10 +25,11 @@ type StarterSessionCommand struct {
 	Stonecunning     *bool
 	Cast             *StarterCastCommand
 
-	EndTurn       *bool                         `json:"EndTurn,omitempty"`
-	ManualSpend   *character.StarterManualSpend `json:"ManualSpend,omitempty"`
-	EndEffect     *string                       `json:",omitempty"`
-	Incapacitated *bool                         `json:",omitempty"`
+	EndTurn       *bool                                     `json:"EndTurn,omitempty"`
+	ManualSpend   *character.StarterManualSpend             `json:"ManualSpend,omitempty"`
+	EndEffect     *string                                   `json:",omitempty"`
+	Incapacitated *bool                                     `json:",omitempty"`
+	Condition     *character.StarterPersonalConditionChange `json:",omitempty"`
 }
 
 type StarterTurnCommand struct {
@@ -63,7 +64,7 @@ func (c StarterSessionCommand) validate() error {
 		return ErrInvalid
 	}
 	count := 0
-	for _, present := range []bool{c.Tracking != nil, c.Turn != nil, c.Time != nil, c.Rest != nil, c.Stonecunning != nil, c.Cast != nil, c.EndTurn != nil, c.ManualSpend != nil, c.EndEffect != nil, c.Incapacitated != nil} {
+	for _, present := range []bool{c.Tracking != nil, c.Turn != nil, c.Time != nil, c.Rest != nil, c.Stonecunning != nil, c.Cast != nil, c.EndTurn != nil, c.ManualSpend != nil, c.EndEffect != nil, c.Incapacitated != nil, c.Condition != nil} {
 		if present {
 			count++
 		}
@@ -133,6 +134,8 @@ func (s *Service) ExecuteStarterSessionForVerification(ctx context.Context, owne
 			next, err = character.EndStarterSpellEffect(d, *command.EndEffect)
 		case command.Incapacitated != nil:
 			next, err = character.SetStarterIncapacitated(d, *command.Incapacitated)
+		case command.Condition != nil:
+			next, err = character.SetStarterPersonalCondition(d, *command.Condition)
 		}
 		if err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrInvalid, err)

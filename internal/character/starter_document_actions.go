@@ -45,6 +45,7 @@ func ApplyStarterManualHP(d Document, value int64) (Document, error) {
 	if err := reconcileStarterConcentration(next.Starter); err != nil {
 		return Document{}, err
 	}
+	reconcileStarterMovement(next.Starter)
 	if err := next.Validate(); err != nil {
 		return Document{}, err
 	}
@@ -82,6 +83,7 @@ func ApplyStarterTracking(d Document, mode action.Mode) (Document, error) {
 		return Document{}, fmt.Errorf("tracking mode unchanged")
 	}
 	next.Starter.Turn, err = action.NewState(next.Profile, mode, next.ID)
+	next.Starter.Movement = nil
 	next.Starter.DeathSaveTurn = 0
 	if err != nil {
 		return Document{}, err
@@ -90,6 +92,7 @@ func ApplyStarterTracking(d Document, mode action.Mode) (Document, error) {
 }
 
 func validatedStarterCandidate(d Document) (Document, error) {
+	reconcileStarterMovement(d.Starter)
 	if err := d.Validate(); err != nil {
 		return Document{}, err
 	}
@@ -100,11 +103,15 @@ func validatedStarterCandidate(d Document) (Document, error) {
 // events. Movement is an already resolved allowance (including terrain
 // and conditions); attack count comes from the actual progression.
 func StartStarterTurn(d Document, sequence int64, owner string, movement int) (Document, error) {
+	if movement < 0 || movement > 1000000 {
+		return Document{}, fmt.Errorf("invalid movement allowance")
+	}
 	next, err := copyInitializedStarter(d)
 	if err != nil {
 		return Document{}, err
 	}
 	var allowance action.Allowance
+	next.Starter.Movement = nil
 	if owner == next.ID {
 		v, err := ProjectStarterDocument(next)
 		if err != nil {
@@ -114,6 +121,12 @@ func StartStarterTurn(d Document, sequence int64, owner string, movement int) (D
 			return Document{}, fmt.Errorf("inactive character cannot move")
 		}
 		allowance = action.Allowance{AttacksPerAction: v.Build.Preview.Starter.Preview.Progression.AttacksPerAction, Movement: movement}
+		base := movement - starterMovementBonus(next.Starter)
+		if starterSpeedBlocked(next.Starter) {
+			walking, _ := starterWalkingSpeed(v.Build.Preview.Starter.Preview)
+			base, allowance.Movement = max(0, walking-v.Armor.SpeedPenalty), 0
+		}
+		next.Starter.Movement = &StarterMovement{Base: base}
 	} else if movement != 0 {
 		return Document{}, fmt.Errorf("movement on another actor's turn")
 	}
@@ -136,6 +149,7 @@ func EndStarterOwnTurn(d Document) (Document, error) {
 		return Document{}, err
 	}
 	next.Starter.Turn, err = action.EndOwnTurn(next.Starter.Turn)
+	next.Starter.Movement = nil
 	if err != nil {
 		return Document{}, err
 	}
@@ -170,6 +184,9 @@ func ApplyStarterManualSpend(d Document, c StarterManualSpend) (Document, error)
 	if (c.Cost == action.Move) != (c.Distance > 0) || c.Distance < 0 {
 		return Document{}, fmt.Errorf("invalid manual movement")
 	}
+	if c.Cost == action.Move && starterSpeedBlocked(s) {
+		return Document{}, action.BlockMovement
+	}
 	if c.Cost == action.AttackPart && s.Turn.MainAvailable {
 		s.Turn, _, err = action.Apply(s.Turn, nil, action.Use{Cost: action.BeginAttack, Eligible: true})
 		if err != nil {
@@ -181,6 +198,9 @@ func ApplyStarterManualSpend(d Document, c StarterManualSpend) (Document, error)
 	})
 	if err != nil {
 		return Document{}, err
+	}
+	if c.Cost == action.Move && s.Movement != nil {
+		s.Movement.Spent += c.Distance
 	}
 	return validatedStarterCandidate(next)
 }
@@ -304,7 +324,7 @@ func ApplyStarterTargetedCast(d Document, accessID, poolID string, gate action.G
 	if err != nil {
 		return Document{}, err
 	}
-	if err := startStarterSpellEffect(next, spell, self); err != nil {
+	if err := startStarterSpellEffect(next, spell, max(spell.Level, r.Option.Level), self); err != nil {
 		return Document{}, err
 	}
 	replaceStarterBuild(&next, r.Build)

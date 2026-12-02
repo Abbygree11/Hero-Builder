@@ -19,23 +19,25 @@ const StarterStateVersion = 1
 // choices remain in Document.Draft. No derived maximum, AC, proficiency, pool
 // definition or initial equipment entitlement is stored a second time.
 type StarterState struct {
-	Version          int                     `json:"version"`
-	CurrentHP        int64                   `json:"currentHp"`
-	TemporaryHP      int64                   `json:"temporaryHp"`
-	Remaining        map[string]int64        `json:"remaining"`
-	Conditions       Conditions              `json:"conditions"`
-	Incapacitated    bool                    `json:"incapacitated,omitempty"`
-	Items            []inventory.Instance    `json:"items"`
-	CoinsCP          int64                   `json:"coinsCp"`
-	ArmorID          string                  `json:"armorId"`
-	ShieldID         string                  `json:"shieldId"`
-	FocusItemID      string                  `json:"focusItemId"`
-	AttunedItemIDs   []string                `json:"attunedItemIds,omitempty"`
-	Turn             action.State            `json:"turn"`
-	Lifecycle        lifecycle.State         `json:"lifecycle"`
-	LastDeathSave    *StarterDeathSaveRecord `json:"lastDeathSave,omitempty"`
-	DeathSaveTurn    int64                   `json:"deathSaveTurn,omitempty"`
-	LastWeaponAttack *StarterAttackRecord    `json:"lastWeaponAttack,omitempty"`
+	Version            int                     `json:"version"`
+	CurrentHP          int64                   `json:"currentHp"`
+	TemporaryHP        int64                   `json:"temporaryHp"`
+	Remaining          map[string]int64        `json:"remaining"`
+	Conditions         Conditions              `json:"conditions"`
+	Incapacitated      bool                    `json:"incapacitated,omitempty"`
+	PersonalConditions []string                `json:"personalConditions,omitempty"`
+	Movement           *StarterMovement        `json:"movement,omitempty"`
+	Items              []inventory.Instance    `json:"items"`
+	CoinsCP            int64                   `json:"coinsCp"`
+	ArmorID            string                  `json:"armorId"`
+	ShieldID           string                  `json:"shieldId"`
+	FocusItemID        string                  `json:"focusItemId"`
+	AttunedItemIDs     []string                `json:"attunedItemIds,omitempty"`
+	Turn               action.State            `json:"turn"`
+	Lifecycle          lifecycle.State         `json:"lifecycle"`
+	LastDeathSave      *StarterDeathSaveRecord `json:"lastDeathSave,omitempty"`
+	DeathSaveTurn      int64                   `json:"deathSaveTurn,omitempty"`
+	LastWeaponAttack   *StarterAttackRecord    `json:"lastWeaponAttack,omitempty"`
 
 	ActiveMagicItemIDs []string `json:"activeMagicItemIds,omitempty"`
 
@@ -202,6 +204,12 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, fmt.Errorf("turn allowance differs from progression")
 	}
 	if err := s.Lifecycle.Validate(); err != nil {
+		return StarterDocumentView{}, err
+	}
+	if err := validateStarterPersonalConditions(s.PersonalConditions); err != nil {
+		return StarterDocumentView{}, err
+	}
+	if err := validateStarterMovement(d); err != nil {
 		return StarterDocumentView{}, err
 	}
 	concentrating := 0
