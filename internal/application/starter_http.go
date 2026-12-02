@@ -12,6 +12,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/dice"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/weapon"
@@ -204,8 +205,30 @@ func previewCustomModifiers(p *previewFields, raw json.RawMessage) []character.S
 		return nil
 	}
 	for _, row := range rows {
-		f := previewPayload(row, "target", "amount", "perLevel", "component", "condition")
+		f := previewPayload(row, "target", "amount", "perLevel", "component", "condition", "targetId", "operation", "when")
 		modifier := character.StarterItemModifier{Target: f.str("target")}
+		if f.has("targetId") {
+			modifier.TargetID = f.str("targetId")
+		}
+		if f.has("operation") {
+			modifier.Operation = f.str("operation")
+		}
+		if f.has("when") {
+			w := previewPayload(f.f["when"], "all", "any", "none")
+			modifier.When = &effect.FactCondition{}
+			for key, dest := range map[string]*[]string{"all": &modifier.When.All, "any": &modifier.When.Any, "none": &modifier.When.None} {
+				if !w.has(key) {
+					continue
+				}
+				raw := w.f[key]
+				if len(raw) == 0 || raw[0] != '[' || json.Unmarshal(raw, dest) != nil || len(*dest) > 7 {
+					w.err = ErrInvalid
+				}
+			}
+			if w.err != nil {
+				f.err = ErrInvalid
+			}
+		}
 		if f.has("condition") {
 			modifier.Condition = f.str("condition")
 		}

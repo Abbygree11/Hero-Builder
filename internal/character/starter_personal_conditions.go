@@ -46,6 +46,9 @@ func SetStarterPersonalCondition(d Document, c StarterPersonalConditionChange) (
 	} else {
 		s.PersonalConditions = slices.Delete(s.PersonalConditions, i, i+1)
 	}
+	if err := clampStarterItemHealth(next); err != nil {
+		return Document{}, err
+	}
 	return validatedStarterCandidate(next)
 }
 

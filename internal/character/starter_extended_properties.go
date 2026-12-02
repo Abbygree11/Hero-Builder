@@ -101,7 +101,7 @@ func activeStarterProperties(s *StarterState, weaponID string) []StarterItemModi
 			if item.Details.Kind == inventory.Weapon && starterWeaponProperty(row) {
 				applicable = item.ID == weaponID
 			}
-			if applicable && starterItemConditionApplies(s, row.Condition) {
+			if applicable && starterModifierApplies(s, row) {
 				out = append(out, row)
 			}
 		}
@@ -109,7 +109,7 @@ func activeStarterProperties(s *StarterState, weaponID string) []StarterItemModi
 	for _, e := range s.Lifecycle.Active {
 		if def, ok := s.CustomEffects[e.ID]; ok {
 			for _, row := range def.Modifiers {
-				if starterItemConditionApplies(s, row.Condition) {
+				if starterModifierApplies(s, row) {
 					out = append(out, row)
 				}
 			}
@@ -150,4 +150,41 @@ func starterCustomWeaponModes(s *StarterState, id string) (bool, bool) {
 		}
 	}
 	return adv, dis
+}
+
+// Only observed inventory and personal-condition facts are admitted. No
+// formula can depend on its own derived score, HP or attack outcome.
+var starterPropertyFacts = []string{"unarmored", "armored", "shield", "no_shield", "poisoned", "grappled", "restrained"}
+
+func validateStarterPropertyCondition(w *effect.FactCondition) error {
+	if w == nil {
+		return nil
+	}
+	seen := map[string]bool{}
+	for _, group := range [][]string{w.All, w.Any, w.None} {
+		for _, id := range group {
+			if !slices.Contains(starterPropertyFacts, id) || seen[id] {
+				return fmt.Errorf("unknown or repeated modifier fact")
+			}
+			seen[id] = true
+		}
+	}
+	if len(seen) == 0 {
+		return fmt.Errorf("empty modifier condition")
+	}
+	return nil
+}
+
+func starterModifierApplies(s *StarterState, row StarterItemModifier) bool {
+	if !starterItemConditionApplies(s, row.Condition) {
+		return false
+	}
+	if row.When == nil {
+		return true
+	}
+	facts := make(map[string]bool, len(starterPropertyFacts))
+	for _, id := range starterPropertyFacts {
+		facts[id] = starterItemConditionApplies(s, id)
+	}
+	return row.When.MatchesFacts(facts)
 }
