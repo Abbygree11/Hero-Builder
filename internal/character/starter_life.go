@@ -31,8 +31,8 @@ type StarterDamage struct {
 	UseRelentlessEndurance bool   `json:"UseRelentlessEndurance,omitempty"`
 	UseUncannyDodge        bool   `json:",omitempty"`
 	DexSaveHalf            string `json:",omitempty"`
-	MonkDefense           string `json:",omitempty"`
-	MonkDefenseFaces      []int  `json:",omitempty"`
+	MonkDefense            string `json:",omitempty"`
+	MonkDefenseFaces       []int  `json:",omitempty"`
 
 	Type                      damage.Type `json:"Type,omitempty"`
 	MagicMissile              bool        `json:"MagicMissile,omitempty"`
