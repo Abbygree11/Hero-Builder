@@ -100,9 +100,18 @@ type StarterSheet struct {
 	LastScroll *SheetScrollResult `json:"lastScroll,omitempty"`
 
 	CustomItemCharges map[string]StarterCustomChargeRule `json:"customItemCharges,omitempty"`
+	CustomItemActions map[string][]StarterCustomAction   `json:"customItemActions,omitempty"`
+	CustomEffects     []SheetCustomEffect                `json:"customEffects,omitempty"`
 
 	ItemCharges      []SheetItemCharge `json:"itemCharges"`
 	ItemDawnSequence wireDecimal       `json:"itemDawnSequence"`
+}
+
+type SheetCustomEffect struct {
+	ID        string                `json:"id"`
+	Name      string                `json:"name"`
+	Seconds   wireDecimal           `json:"seconds"`
+	Modifiers []StarterItemModifier `json:"modifiers"`
 }
 
 // SheetWeight is a known subtotal, not a claim that all items have a known mass.
@@ -446,6 +455,12 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	out.ItemContainers = s.ItemContainers
 	out.CustomItemModifiers = s.CustomItemModifiers
 	out.CustomItemCharges = s.CustomItemCharges
+	out.CustomItemActions = s.CustomItemActions
+	for _, e := range s.Lifecycle.Active {
+		if def, ok := s.CustomEffects[e.ID]; ok {
+			out.CustomEffects = append(out.CustomEffects, SheetCustomEffect{ID: e.ID, Name: def.Name, Seconds: wireDecimal(e.Triggers[0].Remaining), Modifiers: def.Modifiers})
+		}
+	}
 	for _, change := range snap.Abilities.Changes {
 		if strings.HasPrefix(change.SourceID, "magic-item:") {
 			out.AbilityItemChanges = append(out.AbilityItemChanges, change)

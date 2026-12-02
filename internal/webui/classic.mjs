@@ -246,6 +246,10 @@ function healthPanel(s){
     const end=button("ui.end_spell_effect",()=>openDialog("ui.end_spell_effect",[node("p",name)],()=>confirmed("end_spell_effect",{effectId:effect.id})),blocked());
     status.append(row(append(node("div"),node("strong",name),node("p",details.join(" · "),"muted")),end));
   }
+  for(const effect of list(s.customEffects)){
+    const end=button("ui.end_spell_effect",()=>openDialog("ui.end_spell_effect",[node("p",effect.name)],()=>confirmed("end_custom_item_effect",{effectId:effect.id})),blocked());
+    status.append(row(append(node("div"),node("strong",effect.name),node("p",t("ui.effect_seconds",{seconds:number(effect.seconds)}),"muted")),end));
+  }
   if(c.status==="unstable"){
     status.append(row(node("span",t("ui.successes")+": "+number(c.successes)),node("span",t("ui.failures")+": "+number(c.failures))),
       row(button("roll.death_save",()=>openDialog("roll.death_save",rollFields(),f=>confirmed("death_save",rollPayload(f))),blocked()),
@@ -844,15 +848,14 @@ function customChargeAvailable(s,c){
   if(c.cost==="free")return true;
   return s.turn.phase==="own_turn"&&(c.cost==="bonus"?s.turn.bonusAvailable:s.turn.mainAvailable);
 }
-function customItemDialog(s,item){
-  const key=item?"inventory.custom_edit":"inventory.custom_create";
+function customModifierEditor(s,definitions,prefix=""){
   const choices=[...customAbilityTargets,...customNumericTargets].map(value=>({value,label:customTargetLabel(s,value)}));
   const rows=node("div","","stack");
   let next=0;
   const add=button("inventory.custom_add",()=>addRow({target:"str",amount:2}));
   function addRow(modifier){
     if(rows.children.length>=16)return;
-    const id=String(next++);
+    const id=prefix+String(next++);
     const target=inputField("inventory.custom_effect","target"+id,modifier.target,{choices});
     const condition=inputField("inventory.custom_condition","condition"+id,modifier.condition||"",{choices:customItemConditions.map(value=>({value,label:customConditionLabel(value)}))});
     const c=modifier.component;
@@ -886,7 +889,48 @@ function customItemDialog(s,item){
     rows.append(entry);
     add.disabled=rows.children.length>=16;
   }
-  for(const modifier of list(s.customItemModifiers?.[item?.id]))addRow(modifier);
+  for(const modifier of list(definitions))addRow(modifier);
+  return {root:append(node("div","","stack"),rows,add),read:f=>[...rows.children].map(entry=>{
+      const i=entry.dataset.modifierIndex,target=formValue(f,"target"+i),amount=small(f,"amount"+i,-20,20);
+      const condition=formValue(f,"condition"+i);
+      const type=customDamageTargets.includes(target)?formValue(f,"damageType"+i):"";
+      if(!type)return {target,amount,...(condition?{condition}:{}),...(target===entry.dataset.legacyTarget?{perLevel:Number(entry.dataset.legacyPerLevel)}:{})};
+      const count=small(f,"damageCount"+i,0,10),stat=formValue(f,"damageStat"+i);
+      return {target,...(condition?{condition}:{}),component:{type,flat:amount,...(count?{dice:{count,sides:small(f,"damageSides"+i,4,100)}}:{}),...(stat?{ability:{stat,coefficient:1}}:{})}};
+    })};
+}
+function customActionEditor(s,item){
+  const root=node("div","","stack"),rows=node("div","","stack"),editors=new Map();
+  let next=0;
+  const used=new Set(list(s.customItemActions?.[item?.id]).map(a=>a.id));
+  const add=button("inventory.custom_ability_add",()=>addRow());
+  function addRow(a){
+    if(rows.children.length>=8)return;
+    let id=a?.id;
+    if(!id){do{id="ability-"+String(++next);}while(used.has(id));used.add(id);}
+    const prefix="ability-"+id+"-";
+    const modifiers=customModifierEditor(s,a?.modifiers,prefix);
+    const entry=append(node("div","","stack"),
+      inputField("inventory.custom_ability_name",prefix+"name",a?.name||""),
+      inputField("inventory.custom_charge_cost",prefix+"cost",a?.cost||"action",{choices:["action","bonus","reaction","free"].map(value=>({value,label:t("inventory.custom_charge_cost_"+value)}))}),
+      numField("inventory.custom_ability_charges",prefix+"charges",String(a?.charges??0)),
+      checkField("inventory.custom_ability_consume",prefix+"consume",Boolean(a?.consume)),
+      numField("inventory.custom_ability_duration",prefix+"seconds",String(a?.durationSeconds??0)),
+      modifiers.root,
+      button("inventory.custom_ability_remove",()=>{entry.remove();editors.delete(id);add.disabled=false;}));
+    entry.dataset.customActionId=id;editors.set(id,modifiers);rows.append(entry);add.disabled=rows.children.length>=8;
+  }
+  for(const a of list(s.customItemActions?.[item?.id]))addRow(a);
+  root.append(node("h3",t("inventory.custom_abilities")),rows,add);
+  return {root,read:f=>[...rows.children].map(entry=>{
+    const id=entry.dataset.customActionId,prefix="ability-"+id+"-";
+    return {id,name:String(formValue(f,prefix+"name")).trim(),cost:formValue(f,prefix+"cost"),charges:small(f,prefix+"charges",0,100),consume:checked(f,prefix+"consume"),durationSeconds:small(f,prefix+"seconds",0,31536000),modifiers:editors.get(id).read(f)};
+  })};
+}
+function customItemDialog(s,item){
+  const key=item?"inventory.custom_edit":"inventory.custom_create";
+  const modifiers=customModifierEditor(s,s.customItemModifiers?.[item?.id]);
+  const actions=customActionEditor(s,item);
   const kind=inputField("inventory.custom_kind","kind",item?.details.kind||"accessory",{choices:customItemKinds.map(value=>({value,label:t("inventory.custom_kind_"+value)}))});
   const weaponBases=list(s.acquisitions).filter(a=>a.catalogId==="srd-weapons");
   const existingBase=list(item?.details.tags).find(tag=>tag.startsWith("custom-weapon-base:"))?.slice("custom-weapon-base:".length);
@@ -914,7 +958,7 @@ function customItemDialog(s,item){
     kind,weaponBase,weaponHint,weaponEditor.root,category,base,shield,
     inputField("inventory.custom_description","description",item?.details.description||""),
     checkField("inventory.custom_attunement","requiresAttunement",Boolean(item?.details.requiresAttunement)),
-    chargeEditor.root,rows,add
+    chargeEditor.root,modifiers.root,actions.root
   ],f=>{
     const selectedKind=item?.details.kind||formValue(f,"kind");
     return confirmed("save_custom_item",{
@@ -927,14 +971,7 @@ function customItemDialog(s,item){
     name:String(formValue(f,"name")).trim(),
     description:String(formValue(f,"description")),
     requiresAttunement:checked(f,"requiresAttunement"),
-    modifiers:[...rows.children].map(entry=>{
-      const i=entry.dataset.modifierIndex,target=formValue(f,"target"+i),amount=small(f,"amount"+i,-20,20);
-      const condition=formValue(f,"condition"+i);
-      const type=customDamageTargets.includes(target)?formValue(f,"damageType"+i):"";
-      if(!type)return {target,amount,...(condition?{condition}:{}),...(target===entry.dataset.legacyTarget?{perLevel:Number(entry.dataset.legacyPerLevel)}:{})};
-      const count=small(f,"damageCount"+i,0,10),stat=formValue(f,"damageStat"+i);
-      return {target,...(condition?{condition}:{}),component:{type,flat:amount,...(count?{dice:{count,sides:small(f,"damageSides"+i,4,100)}}:{}),...(stat?{ability:{stat,coefficient:1}}:{})}};
-    })
+    modifiers:modifiers.read(f),actions:actions.read(f)
   });
   });
 }
@@ -1009,6 +1046,10 @@ function inventoryPanel(s){
     if(potion){
       const available=s.turn.mode==="untracked"||s.turn.phase==="own_turn"&&(potion.cost==="bonus"?s.turn.bonusAvailable:s.turn.mainAvailable);
       itemRow.append(button("inventory.drink_potion",()=>openDialog("inventory.drink_potion",[node("p",itemName(s,item)+" · "+potion.count+"d4 + "+potion.flat),node("p",t("inventory.potion_confirm")),inputField("inventory.potion_faces","faces")],f=>{const faces=parseFaces(String(formValue(f,"faces")),4);return confirmed("drink_potion",{instanceId:item.id,...(faces?{faces}:{})});}),blocked()||s.conditions.status!=="active"||!available));
+    }
+    for(const ability of list(s.customItemActions?.[item.id])){
+      const available=(!item.details.requiresAttunement||bound)&&ability.charges<=(charges?.remaining??0)&&customChargeAvailable(s,ability)&&s.conditions.status==="active"&&!s.incapacitated;
+      itemRow.append(row(node("span",ability.name),button("inventory.custom_ability_use",()=>openDialog("inventory.custom_ability_use",[node("strong",ability.name),node("p",t("inventory.custom_charge_cost_"+ability.cost)),node("p",t("inventory.custom_ability_confirm")), ...(ability.consume?[node("p",t("inventory.custom_ability_consume"))]:[])],()=>confirmed("use_custom_item_action",{instanceId:item.id,actionId:ability.id})),blocked()||!available)));
     }
     if(charges){
       itemRow.append(node("span",t("inventory.charges",{remaining:number(charges.remaining),capacity:number(charges.capacity)})));
