@@ -13,6 +13,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -97,6 +98,29 @@ func TestNewCoreClassCreators(t *testing.T) {
 				sheet, err := ProjectStarterSheet(reloaded, 1)
 				if err != nil || !reflect.DeepEqual(*preview.Candidate, sheet) || int64(sheet.CoinsCP) != wealth*100 || len(sheet.Classes) != 1 || sheet.Classes[0].ID != klass.ID {
 					t.Fatal("persisted class", err)
+				}
+				if klass.ExpertiseCount > 0 {
+					for _, skill := range d.Draft.Progression.Steps[0].Expertise {
+						found := false
+						for _, row := range sheet.Checks {
+							if row.Kind != check.SkillCheck || row.ID != string(skill) {
+								continue
+							}
+							found = true
+							if !slices.ContainsFunc(row.Contributions, func(c SheetContribution) bool {
+								return c.ID == "proficiency" && int64(c.Value) == 2*int64(sheet.Proficiency)
+							}) {
+								t.Fatal("expertise missing from sheet", skill)
+							}
+							rolled, err := ApplyStarterCheckRoll(reloaded, StarterCheckRoll{Kind: check.SkillCheck, ID: string(skill), Faces: &roll.Faces{D20: []int{8}}}, nil)
+							if err != nil || rolled.Starter.RollHistory[0].Free.Result.Total != int64(row.Total)+8 {
+								t.Fatal("expertise roll differs from sheet", err)
+							}
+						}
+						if !found {
+							t.Fatal("missing expert skill", skill)
+						}
+					}
 				}
 				if klass.ID == "barbarian" || klass.ID == "monk" || klass.ID == "sorcerer" && edition == ruleset.DnD2014 {
 					view, err := ProjectStarterDocument(reloaded)

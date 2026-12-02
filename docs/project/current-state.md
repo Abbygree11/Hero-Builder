@@ -388,3 +388,5 @@ HB-FEATURES: подключены поздние владения спасбро
 PR #141 merged after green CI #379 (46922941482), 01dc4ebc554db9e3db975c121c7e7a9424ce3785. HB-FEATURES next: class skill choices/Expertise and follow-up health-transition cleanup. CI pending. No manual local acceptance.
 
 HB-FEATURES next: в шагах уровня сохраняются новые навыки и Expertise (Rogue/Bard/Ranger, Lore, multiclass), Scholar использует тот же запрет повторов. RU/EN, конструктор, повышение. Инструменты вора 2014 и языки Deft Explorer остаются отдельными задачами. CI ожидается.
+
+PR #142 feat/class-skill-features: владения и Expertise с хронологией, UI и API; Reliable Talent с replay исходных граней; Sneak Attack с отдельным условным уроном и флагом попадания за ход. Сохраняются ограничения инструментов, языков, реакций, Cunning Strike, внешнего контекста и ручного подтверждения в untracked. Итоговый CI обязателен перед merge.
