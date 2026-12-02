@@ -739,6 +739,9 @@ function customTargetLabel(s,id){
   if(customAbilityTargets.includes(id))return term(s,"ability",id);
   return t(id==="armor_class"?"sheet.armor_class":"inventory.custom_"+id);
 }
+const customItemKinds=["accessory","armor","shield","tool","consumable","container","other"];
+const customItemConditions=["","unarmored","armored","shield","no_shield"];
+function customConditionLabel(id){return t("inventory.custom_condition_"+(id||"always"));}
 function customItemDialog(s,item){
   const key=item?"inventory.custom_edit":"inventory.custom_create";
   const choices=[...customAbilityTargets,...customNumericTargets].map(value=>({value,label:customTargetLabel(s,value)}));
@@ -749,6 +752,7 @@ function customItemDialog(s,item){
     if(rows.children.length>=16)return;
     const id=String(next++);
     const target=inputField("inventory.custom_effect","target"+id,modifier.target,{choices});
+    const condition=inputField("inventory.custom_condition","condition"+id,modifier.condition||"",{choices:customItemConditions.map(value=>({value,label:customConditionLabel(value)}))});
     const c=modifier.component;
     const type=inputField("inventory.property_damage_type","damageType"+id,c?.type||(customDamageTargets.includes(modifier.target)?"":"fire"),{choices:[
       {value:"",label:t("inventory.base_damage_type")},...damageTypes.map(value=>({value,label:term(s,"damage",value,value)}))
@@ -770,7 +774,7 @@ function customItemDialog(s,item){
     type.addEventListener("change",sync);
     sync();
     const remove=button("inventory.custom_remove",()=>{entry.remove();add.disabled=false;});
-    const entry=append(node("div","","stack"),target,numField("inventory.custom_amount","amount"+id,String(c?.flat??modifier.amount??0)),type,count,sides,stat,remove);
+    const entry=append(node("div","","stack"),target,numField("inventory.custom_amount","amount"+id,String(c?.flat??modifier.amount??0)),condition,type,count,sides,stat,remove);
     entry.dataset.modifierIndex=id;
     if(modifier.perLevel){
       entry.dataset.legacyTarget=modifier.target;
@@ -781,24 +785,46 @@ function customItemDialog(s,item){
     add.disabled=rows.children.length>=16;
   }
   for(const modifier of list(s.customItemModifiers?.[item?.id]))addRow(modifier);
+  const kind=inputField("inventory.custom_kind","kind",item?.details.kind||"accessory",{choices:customItemKinds.map(value=>({value,label:t("inventory.custom_kind_"+value)}))});
+  const category=inputField("inventory.custom_armor_category","armorCategory",item?.details.armor?.category||"light",{choices:["light","medium","heavy"].map(value=>({value,label:t("inventory.custom_armor_"+value)}))});
+  const base=numField("inventory.custom_armor_base","armorBase",String(item?.details.armor?.formula?.base??12));
+  const shield=numField("inventory.custom_shield_bonus","shieldAC",String(item?.details.shieldAc??2));
+  const syncKind=()=>{
+    const value=kind.querySelector("select").value;
+    for(const field of [category,base,shield]){
+      field.hidden=value!==(field===shield?"shield":"armor");
+      field.querySelector("input,select").disabled=field.hidden;
+    }
+  };
+  if(item)kind.querySelector("select").disabled=true;
+  kind.addEventListener("change",syncKind);
+  syncKind();
   openDialog(key,[
     inputField("inventory.custom_name","name",item?.details.name||""),
+    kind,category,base,shield,
     inputField("inventory.custom_description","description",item?.details.description||""),
     checkField("inventory.custom_attunement","requiresAttunement",Boolean(item?.details.requiresAttunement)),
     rows,add
-  ],f=>confirmed("save_custom_item",{
+  ],f=>{
+    const selectedKind=item?.details.kind||formValue(f,"kind");
+    return confirmed("save_custom_item",{
     ...(item?{instanceId:item.id}:{}),
+    kind:selectedKind,
+    ...(selectedKind==="armor"?{armorCategory:formValue(f,"armorCategory"),armorBase:small(f,"armorBase",0,30)}:{}),
+    ...(selectedKind==="shield"?{shieldAC:small(f,"shieldAC",0,20)}:{}),
     name:String(formValue(f,"name")).trim(),
     description:String(formValue(f,"description")),
     requiresAttunement:checked(f,"requiresAttunement"),
     modifiers:[...rows.children].map(entry=>{
       const i=entry.dataset.modifierIndex,target=formValue(f,"target"+i),amount=small(f,"amount"+i,-20,20);
+      const condition=formValue(f,"condition"+i);
       const type=customDamageTargets.includes(target)?formValue(f,"damageType"+i):"";
-      if(!type)return {target,amount,...(target===entry.dataset.legacyTarget?{perLevel:Number(entry.dataset.legacyPerLevel)}:{})};
+      if(!type)return {target,amount,...(condition?{condition}:{}),...(target===entry.dataset.legacyTarget?{perLevel:Number(entry.dataset.legacyPerLevel)}:{})};
       const count=small(f,"damageCount"+i,0,10),stat=formValue(f,"damageStat"+i);
-      return {target,component:{type,flat:amount,...(count?{dice:{count,sides:small(f,"damageSides"+i,4,100)}}:{}),...(stat?{ability:{stat,coefficient:1}}:{})}};
+      return {target,...(condition?{condition}:{}),component:{type,flat:amount,...(count?{dice:{count,sides:small(f,"damageSides"+i,4,100)}}:{}),...(stat?{ability:{stat,coefficient:1}}:{})}};
     })
-  }));
+  });
+  });
 }
 function inventoryPanel(s){
   const disabled=blocked()||!canBookkeep(s);
@@ -832,7 +858,7 @@ function inventoryPanel(s){
     itemRow.dataset.instanceId=item.id;
     if(Object.hasOwn(s.customItemModifiers||{},item.id)){
       const modifiers=list(s.customItemModifiers[item.id]);
-      const summary=modifiers.map(m=>customTargetLabel(s,m.target)+" "+(m.component?damagePropertyText(s,m.component):sign(m.amount)+(m.perLevel?" "+sign(m.perLevel)+" × "+t("ui.level_unit"):"")));
+      const summary=modifiers.map(m=>customTargetLabel(s,m.target)+" "+(m.component?damagePropertyText(s,m.component):sign(m.amount)+(m.perLevel?" "+sign(m.perLevel)+" × "+t("ui.level_unit"):""))+(m.condition?" ("+customConditionLabel(m.condition)+")":""));
       if(summary.length)itemRow.append(node("small",summary.join(" · "),"muted"));
       itemRow.append(button("inventory.custom_edit",()=>customItemDialog(s,item),disabled));
     }
