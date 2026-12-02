@@ -349,13 +349,16 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if p.Progression.FightingStyles.Has("defense") && defenseArmorEligible(in, d.Profile) {
 		bonuses = append(bonuses, armor.Bonus{ID: "progression:fighting-style:defense", Value: 1, Requirement: armor.WearingArmor})
 	}
-	selected := "equipment:unarmored"
-	var alternatives []armor.Base
-	if e.ArmorID != "" {
-		selected = "equipment:armor"
-	} else if starterSelfSpellActive(s, "mage-armor") {
-		selected = "spell:mage-armor"
-		alternatives = []armor.Base{{ID: selected, Formula: armor.Formula{Base: 13, Terms: []armor.Term{{Stat: armor.DEX}}}, Requirement: armor.NoArmor}}
+	selected := "equipment:armor"
+	alternatives := starterCatalogACBases(p.Progression)
+	if e.ArmorID == "" {
+		if starterSelfSpellActive(s, "mage-armor") {
+			alternatives = append(alternatives, armor.Base{ID: "spell:mage-armor", Formula: armor.Formula{Base: 13, Terms: []armor.Term{{Stat: armor.DEX}}}, Requirement: armor.NoArmor})
+		}
+		selected, err = starterBestUnarmoredBase(p.Snapshot.Abilities.Scores, e.ShieldID != "", alternatives)
+		if err != nil {
+			return StarterDocumentView{}, err
+		}
 	}
 	ac, err := starterACEquipment(d.Profile, e).CalculateAC(s.Items, p.Snapshot.Abilities.Scores, ability.Standard, alternatives, selected, bonuses)
 	if err != nil {

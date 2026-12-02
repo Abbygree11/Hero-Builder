@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
@@ -93,6 +94,28 @@ func TestNewCoreClassCreators(t *testing.T) {
 				sheet, err := ProjectStarterSheet(reloaded, 1)
 				if err != nil || !reflect.DeepEqual(*preview.Candidate, sheet) || int64(sheet.CoinsCP) != wealth*100 || len(sheet.Classes) != 1 || sheet.Classes[0].ID != klass.ID {
 					t.Fatal("persisted class", err)
+				}
+				if klass.ID == "barbarian" || klass.ID == "monk" || klass.ID == "sorcerer" && edition == ruleset.DnD2014 {
+					view, err := ProjectStarterDocument(reloaded)
+					if err != nil {
+						t.Fatal(err)
+					}
+					mods, err := view.Build.Preview.Starter.Preview.Snapshot.Abilities.Scores.Modifiers(ability.Standard)
+					if err != nil {
+						t.Fatal(err)
+					}
+					want := 10 + mods.DEX
+					switch klass.ID {
+					case "barbarian":
+						want += max(0, mods.CON)
+					case "monk":
+						want += max(0, mods.WIS)
+					case "sorcerer":
+						want += 3
+					}
+					if int(sheet.ArmorClass) != want {
+						t.Fatal("class base armor", sheet.ArmorClass, want)
+					}
 				}
 				if klass.ID == "barbarian" {
 					entry := findTestCatalogAbility(t, sheet, "barbarian-rage")

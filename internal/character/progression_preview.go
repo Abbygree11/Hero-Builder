@@ -67,6 +67,13 @@ func previewProgression(in Input, d OriginDraft, selection progression.Selection
 	}
 	next := in
 	next.History = p.History
+	next.ACBases = append(slices.Clone(in.ACBases), starterCatalogACBases(p)...)
+	if next.Equipment.ArmorID == "" && next.SelectedAC == "equipment:unarmored" {
+		next.SelectedAC, err = starterBestUnarmoredBase(p.Scores, next.Equipment.ShieldID != "", next.ACBases)
+		if err != nil {
+			return ProgressionPreview{}, err
+		}
+	}
 	next.ACBonuses = slices.Clone(in.ACBonuses)
 	for _, bonus := range next.ACBonuses {
 		if bonus.ID == "progression:fighting-style:defense" {

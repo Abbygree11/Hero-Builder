@@ -43,3 +43,28 @@ func TestAllCoreClassHistories(t *testing.T) {
 		}
 	}
 }
+
+func TestDraconicResilienceScalesByClassLevel(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		s := starter(edition)
+		s.AllowMulticlass = true
+		s.Steps = []Step{{ClassID: "sorcerer", HPMode: health.First}, {ClassID: "sorcerer", HPMode: health.Fixed}, {ClassID: "sorcerer", HPMode: health.Fixed}, {ClassID: "fighter", HPMode: health.Fixed}}
+		if edition == ruleset.DnD2014 {
+			s.Steps[0].SubclassID = "draconic-bloodline"
+		} else {
+			s.Steps[2].SubclassID = "draconic-sorcery"
+		}
+		r, err := Resolve(ability.Scores{STR: 14, DEX: 14, CON: 14, INT: 10, WIS: 10, CHA: 14}, s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// 6 + 4 + 4 + 6 hit dice, four CON modifiers, three sorcerer HP.
+		if r.HP.Maximum != 31 {
+			t.Fatal("draconic HP", edition, r.HP.Maximum)
+		}
+		n, err := effect.ResolveNumeric(len(s.Steps), r.Sources, nil)
+		if err != nil || n.Total(effect.Target{Kind: effect.MaximumHP}) != 3 {
+			t.Fatal("draconic HP source", n, err)
+		}
+	}
+}
