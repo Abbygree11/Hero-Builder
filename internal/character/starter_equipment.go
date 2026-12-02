@@ -42,6 +42,11 @@ type startingItem struct {
 // starterGear materializes bounded equipment snapshots with known data.
 // Unknown value/weight and unsupported special properties remain absent.
 func starterGear(profile ruleset.Ref, item startingItem) inventory.Template {
+	if item.kind == inventory.Armor || item.kind == inventory.Shield {
+		if t, err := equipmentCatalogTemplate(profile, "srd-starter-gear", item.id); err == nil {
+			return t
+		}
+	}
 	d := inventory.Details{Name: item.name, Kind: item.kind}
 	switch item.id {
 	case "chain-mail":

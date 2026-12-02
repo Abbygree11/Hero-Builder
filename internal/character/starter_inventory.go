@@ -44,22 +44,8 @@ func starterAcquisitionTemplate(p ruleset.Ref, catalog, id string) (inventory.Te
 		return StarterWeaponTemplate(p, id)
 	case "srd-ammunition":
 		return StarterAmmunitionTemplate(p, id)
-	case "srd-starter-gear":
-		var item startingItem
-		switch id {
-		case "chain-mail":
-			item = startingItem{id, "Chain Mail", inventory.Armor, 1}
-		case "leather-armor":
-			item = startingItem{id, "Leather Armor", inventory.Armor, 1}
-		case "studded-leather":
-			item = startingItem{id, "Studded Leather Armor", inventory.Armor, 1}
-		case "shield":
-			item = startingItem{id, "Shield", inventory.Shield, 1}
-		default:
-			return inventory.Template{}, fmt.Errorf("unsupported acquisition gear")
-		}
-		t := starterGear(p, item)
-		return t, t.Validate()
+	case "srd-starter-gear", "srd-gear", "srd-magic-items":
+		return equipmentCatalogTemplate(p, catalog, id)
 	default:
 		return inventory.Template{}, fmt.Errorf("unsupported acquisition catalog")
 	}
@@ -78,7 +64,7 @@ func validateAcquiredStarterItem(p ruleset.Ref, item inventory.Instance) error {
 	if !acquiredStarterID(item.ID) || item.Origin == nil {
 		return fmt.Errorf("invalid acquired item identity")
 	}
-	for _, catalog := range []string{"srd-weapons", "srd-ammunition", "srd-starter-gear"} {
+	for _, catalog := range []string{"srd-weapons", "srd-ammunition", "srd-starter-gear", "srd-gear", "srd-magic-items"} {
 		t, err := starterAcquisitionTemplate(p, catalog, item.Origin.ID)
 		if err == nil && matchStarterItem(item, t) {
 			if t.Details.Kind != inventory.Consumable && item.Quantity != 1 {
