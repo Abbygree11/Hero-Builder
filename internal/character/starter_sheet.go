@@ -114,7 +114,7 @@ type SheetCustomEffect struct {
 	Name      string                `json:"name"`
 	Seconds   wireDecimal           `json:"seconds"`
 	Modifiers []StarterItemModifier `json:"modifiers"`
-	Triggers  []SheetEffectTrigger   `json:"triggers"`
+	Triggers  []SheetEffectTrigger  `json:"triggers"`
 	Group     string                `json:"group,omitempty"`
 }
 
