@@ -270,6 +270,8 @@ type SheetSpellOption struct {
 	DurationOverride *SheetSpellDuration `json:"durationOverride,omitempty"`
 	TemporaryHP      *SheetTemporaryHP   `json:"temporaryHp,omitempty"`
 	Metamagic        []string            `json:"metamagic,omitempty"`
+	MetamagicCosts   map[string]int64    `json:"metamagicCosts,omitempty"`
+	FreeMetamagic    bool                `json:"freeMetamagic,omitempty"`
 }
 
 type SheetSpellDuration struct {

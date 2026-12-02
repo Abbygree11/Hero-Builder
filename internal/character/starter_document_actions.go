@@ -378,9 +378,9 @@ func ApplyStarterSpellCast(d Document, accessID, poolID string, gate action.Gate
 	var r SavedStarterCastResult
 	switch {
 	case strings.HasPrefix(accessID, "wizard:"), strings.HasPrefix(accessID, "class:"):
-		r, err = CastSavedStarterSpell(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate, use.Metamagic == "quickened")
+		r, err = CastSavedStarterSpell(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate, use.hasMetamagic("quickened"))
 	case strings.HasPrefix(accessID, "origin:magic-initiate:"):
-		r, err = CastSavedMagicInitiate(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate, use.Metamagic == "quickened")
+		r, err = CastSavedMagicInitiate(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate, use.hasMetamagic("quickened"))
 	default:
 		return Document{}, fmt.Errorf("unsupported spell access source")
 	}
@@ -392,6 +392,9 @@ func ApplyStarterSpellCast(d Document, accessID, poolID string, gate action.Gate
 	level = max(spell.Level, r.Option.Level)
 	if metamagic != nil {
 		next.Starter.Remaining[starterSorceryPointPool] -= metamagic.Cost
+		if metamagic.FreeChoice != "" && next.Starter.Turn.Mode == action.Tracked {
+			next.Starter.Turn.FreeMetamagicUsed = true
+		}
 		next.Starter.LastMetamagic = metamagic
 		level = metamagic.EffectiveLevel
 	}

@@ -230,6 +230,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if s.Turn.FlurryRemaining > 0 && (monkLevel < 2 || s.Turn.FlurryRemaining > starterFlurryCount(d.Profile.Edition == ruleset.DnD2024, monkLevel)) {
 		return StarterDocumentView{}, fmt.Errorf("flurry not acquired")
 	}
+	if s.Turn.FreeMetamagicUsed && starterClassLevels(p)["sorcerer"] < 20 {
+		return StarterDocumentView{}, fmt.Errorf("arcane apotheosis not acquired")
+	}
 	if s.Turn.WildResurgenceUsed && starterClassLevels(p)["druid"] < 5 {
 		return StarterDocumentView{}, fmt.Errorf("wild resurgence not acquired")
 	}

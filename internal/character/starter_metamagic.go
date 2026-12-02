@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
@@ -14,13 +15,14 @@ import (
 // This is an audit of the last modified cast, not a second resource balance
 // or a claim that external targets, damage rolls or components were resolved.
 type StarterMetamagicRecord struct {
-	SpellID        string `json:"spellId"`
-	Choice         string `json:"choice"`
-	Cost           int64  `json:"cost"`
-	SlotLevel      int    `json:"slotLevel"`
-	EffectiveLevel int    `json:"effectiveLevel"`
-	DamageFrom     string `json:"damageFrom,omitempty"`
-	DamageTo       string `json:"damageTo,omitempty"`
+	SpellID        string   `json:"spellId"`
+	Choices        []string `json:"choices"`
+	Cost           int64    `json:"cost"`
+	FreeChoice     string   `json:"freeChoice,omitempty"`
+	SlotLevel      int      `json:"slotLevel"`
+	EffectiveLevel int      `json:"effectiveLevel"`
+	DamageFrom     string   `json:"damageFrom,omitempty"`
+	DamageTo       string   `json:"damageTo,omitempty"`
 }
 
 func starterMetamagicElement(id string) bool {
@@ -93,7 +95,7 @@ func starterMetamagicRule(profile ruleset.Ref, spell magic.SpellDefinition, leve
 	case "twinned":
 		if !strings.HasPrefix(strings.ToLower(spell.Range), "self") {
 			if !modern {
-				return int64(max(1, spell.Level)), nil
+				return int64(max(1, level)), nil
 			}
 			if spell.Level > 0 && level < 9 {
 				return 1, nil
@@ -103,41 +105,70 @@ func starterMetamagicRule(profile ruleset.Ref, spell magic.SpellDefinition, leve
 	return 0, fmt.Errorf("metamagic not applicable to this spell")
 }
 
-func starterMetamagicCost(d Document, p ProgressionPreview, spell magic.SpellDefinition, level int, choice string) (int64, error) {
-	if choice == "" {
-		return 0, nil
+func starterFreeMetamagic(p ProgressionPreview, s *StarterState) bool {
+	return p.Progression.Profile.Edition == ruleset.DnD2024 && starterClassLevels(p)["sorcerer"] >= 20 && starterInnateSorceryActive(s) &&
+		(s.Turn.Mode == action.Untracked || s.Turn.TurnOwner == s.Turn.Actor && !s.Turn.FreeMetamagicUsed)
+}
+
+func (use StarterSpellUse) metamagicChoices() []string {
+	if use.Metamagic != "" {
+		return append([]string{use.Metamagic}, use.AdditionalMetamagic...)
 	}
-	if !slices.Contains(p.Progression.Metamagic.Known, choice) {
-		return 0, fmt.Errorf("metamagic not acquired")
-	}
-	cost, err := starterMetamagicRule(d.Profile, spell, level, choice)
-	if err != nil {
-		return 0, err
-	}
-	if d.Starter.Remaining[starterSorceryPointPool] < cost {
-		return 0, fmt.Errorf("insufficient sorcery points")
-	}
-	return cost, nil
+	return slices.Clone(use.AdditionalMetamagic)
+}
+
+func (use StarterSpellUse) hasMetamagic(id string) bool {
+	return use.Metamagic == id || slices.Contains(use.AdditionalMetamagic, id)
 }
 
 func starterMetamagicRecord(d Document, p ProgressionPreview, spell magic.SpellDefinition, level int, use StarterSpellUse) (*StarterMetamagicRecord, error) {
-	if use.Metamagic == "" {
-		if use.ConfirmMetamagic || use.DamageFrom != "" || use.DamageTo != "" {
+	choices := use.metamagicChoices()
+	if len(choices) == 0 {
+		if use.ConfirmMetamagic || use.FreeMetamagic != "" || use.DamageFrom != "" || use.DamageTo != "" {
 			return nil, fmt.Errorf("unexpected metamagic options")
 		}
 		return nil, nil
 	}
-	cost, err := starterMetamagicCost(d, p, spell, level, use.Metamagic)
-	if err != nil {
-		return nil, err
+	limit := 1
+	if d.Profile.Edition == ruleset.DnD2024 && starterClassLevels(p)["sorcerer"] >= 7 && starterInnateSorceryActive(d.Starter) {
+		limit = 2
 	}
-	if starterMetamagicManual(use.Metamagic) && !use.ConfirmMetamagic {
-		return nil, fmt.Errorf("confirm external metamagic eligibility and outcome")
+	if use.FreeMetamagic != "" && (!starterFreeMetamagic(p, d.Starter) || !slices.Contains(choices, use.FreeMetamagic)) {
+		return nil, fmt.Errorf("free metamagic unavailable")
 	}
-	r := &StarterMetamagicRecord{SpellID: spell.ID, Choice: use.Metamagic, Cost: cost, SlotLevel: level, EffectiveLevel: level,
+	r := &StarterMetamagicRecord{SpellID: spell.ID, Choices: choices, FreeChoice: use.FreeMetamagic, SlotLevel: level, EffectiveLevel: level,
 		DamageFrom: use.DamageFrom, DamageTo: use.DamageTo}
-	if r.Choice == "twinned" && d.Profile.Edition == ruleset.DnD2024 {
+	ordinary := 0
+	seen := map[string]bool{}
+	for _, id := range choices {
+		if seen[id] || !slices.Contains(p.Progression.Metamagic.Known, id) {
+			return nil, fmt.Errorf("metamagic unavailable or duplicate")
+		}
+		seen[id] = true
+		if id != "empowered" && id != "seeking" {
+			ordinary++
+		}
+		if starterMetamagicManual(id) && !use.ConfirmMetamagic {
+			return nil, fmt.Errorf("confirm external metamagic eligibility and outcome")
+		}
+		cost, err := starterMetamagicRule(d.Profile, spell, level, id)
+		if err != nil {
+			return nil, err
+		}
+		if id != r.FreeChoice {
+			r.Cost += cost
+		}
+	}
+	if ordinary > limit || r.Cost > d.Starter.Remaining[starterSorceryPointPool] {
+		return nil, fmt.Errorf("metamagic combination or points unavailable")
+	}
+	if seen["twinned"] && d.Profile.Edition == ruleset.DnD2024 {
 		r.EffectiveLevel++
+	}
+	if seen["extended"] {
+		if _, err := starterMetamagicRule(d.Profile, spell, r.EffectiveLevel, "extended"); err != nil {
+			return nil, err
+		}
 	}
 	if err := validateMetamagicRecordForSpell(d.Profile, spell, r); err != nil {
 		return nil, err
@@ -146,21 +177,32 @@ func starterMetamagicRecord(d Document, p ProgressionPreview, spell magic.SpellD
 }
 
 func validateMetamagicRecordForSpell(profile ruleset.Ref, spell magic.SpellDefinition, r *StarterMetamagicRecord) error {
-	if r.SpellID != spell.ID || r.SlotLevel < spell.Level || r.SlotLevel > 9 || spell.Level == 0 && r.SlotLevel != 0 || r.Choice == "" {
+	if r.SpellID != spell.ID || r.SlotLevel < spell.Level || r.SlotLevel > 9 || spell.Level == 0 && r.SlotLevel != 0 || len(r.Choices) == 0 || len(r.Choices) > 4 {
 		return fmt.Errorf("invalid metamagic record")
 	}
-	cost, err := starterMetamagicRule(profile, spell, r.SlotLevel, r.Choice)
-	if err != nil || cost != r.Cost {
+	seen := map[string]bool{}
+	var total int64
+	for _, id := range r.Choices {
+		cost, err := starterMetamagicRule(profile, spell, r.SlotLevel, id)
+		if id == "" || seen[id] || err != nil {
+			return fmt.Errorf("invalid recorded metamagic choice")
+		}
+		seen[id] = true
+		if id != r.FreeChoice {
+			total += cost
+		}
+	}
+	if total != r.Cost || r.FreeChoice != "" && (profile.Edition != ruleset.DnD2024 || !seen[r.FreeChoice]) {
 		return fmt.Errorf("invalid metamagic record cost")
 	}
 	effective := r.SlotLevel
-	if r.Choice == "twinned" && profile.Edition == ruleset.DnD2024 {
+	if seen["twinned"] && profile.Edition == ruleset.DnD2024 {
 		effective++
 	}
 	if r.EffectiveLevel != effective {
 		return fmt.Errorf("invalid effective spell level")
 	}
-	if r.Choice == "transmuted" {
+	if seen["transmuted"] {
 		if !starterMetamagicElement(r.DamageFrom) || !starterMetamagicElement(r.DamageTo) || r.DamageFrom == r.DamageTo ||
 			!slices.ContainsFunc(spell.Effects, func(e magic.Effect) bool {
 				return e.Kind == magic.ManualEffect || e.Kind == magic.Damage && e.Type == r.DamageFrom
@@ -197,6 +239,7 @@ func applySheetMetamagic(d Document, p ProgressionPreview, spells []SheetSpell) 
 	if err != nil {
 		return
 	}
+	free := starterFreeMetamagic(p, d.Starter)
 	for i := range spells {
 		spell, ok := index.byID[spells[i].ID]
 		if !ok {
@@ -205,9 +248,15 @@ func applySheetMetamagic(d Document, p ProgressionPreview, spells []SheetSpell) 
 		for j := range spells[i].Modes {
 			for k := range spells[i].Modes[j].Options {
 				o := &spells[i].Modes[j].Options[k]
+				o.FreeMetamagic = free
 				for _, choice := range p.Progression.Metamagic.Known {
-					if _, err := starterMetamagicCost(d, p, spell, max(spell.Level, int(o.Level)), choice); err == nil {
+					cost, err := starterMetamagicRule(d.Profile, spell, max(spell.Level, int(o.Level)), choice)
+					if err == nil && (free || cost <= d.Starter.Remaining[starterSorceryPointPool]) {
 						o.Metamagic = append(o.Metamagic, choice)
+						if o.MetamagicCosts == nil {
+							o.MetamagicCosts = map[string]int64{}
+						}
+						o.MetamagicCosts[choice] = cost
 					}
 				}
 			}

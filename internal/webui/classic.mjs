@@ -542,7 +542,8 @@ function temporarySpellPayload(f, formula){
 function spellMetamagicFields(s,o){
   const ids=list(o.metamagic);
   if(!ids.length)return [];
-  const fields=[inputField("ui.cast_metamagic","metamagic","",{choices:[{value:"",label:t("app.none")},...ids.map(id=>({value:id,label:t("metamagic."+id)}))]})];
+  const fields=[node("h3",t("ui.cast_metamagic")),...ids.map(id=>inputField("metamagic."+id,"meta-"+id,"",{type:"checkbox",label:t("metamagic."+id)+" · "+number(o.metamagicCosts[id])+" · "+t("metamagic.hint."+id+"."+s.profile.editionId)}))];
+  if(o.freeMetamagic)fields.push(inputField("ui.metamagic_free","freeMetamagic","",{choices:[{value:"",label:t("app.none")},...ids.map(id=>({value:id,label:t("metamagic."+id)}))]}));
   if(ids.some(id=>!["quickened","extended"].includes(id)))fields.push(node("p",t("ui.metamagic_external"),"muted"),checkField("ui.metamagic_confirm","confirmMetamagic"));
   if(ids.includes("transmuted")){
     const choices=[{value:"",label:t("app.none")},...["acid","cold","fire","lightning","poison","thunder"].map(value=>({value,label:term(s,"damage",value,value)}))];
@@ -550,14 +551,15 @@ function spellMetamagicFields(s,o){
   }
   return fields;
 }
-function spellMetamagicPayload(f){
-  const choice=formValue(f,"metamagic");
-  if(!choice)return {};
-  return {metamagic:choice,...(!["quickened","extended"].includes(choice)?{confirmMetamagic:checked(f,"confirmMetamagic")}:{}),...(choice==="transmuted"?{damageFrom:formValue(f,"damageFrom"),damageTo:formValue(f,"damageTo")}:{})};
+function spellMetamagicPayload(o,f){
+  const ids=list(o.metamagic).filter(id=>checked(f,"meta-"+id));
+  if(!ids.length)return {};
+  const free=formValue(f,"freeMetamagic");
+  return {additionalMetamagic:ids,...(free?{freeMetamagic:free}:{}),...(ids.some(id=>!["quickened","extended"].includes(id))?{confirmMetamagic:checked(f,"confirmMetamagic")}:{}),...(ids.includes("transmuted")?{damageFrom:formValue(f,"damageFrom"),damageTo:formValue(f,"damageTo")}:{})};
 }
 function spellPanel(s){
   const p=panel("nav.spells"), search=node("input"), filter=node("select"), results=node("div");
-  if(s.lastMetamagic){const m=s.lastMetamagic;p.append(node("p",t("ui.metamagic_last",{name:content(s,"srd-spells","v4","spell",m.spellId,m.spellId),choice:t("metamagic."+m.choice),cost:number(m.cost),level:number(m.effectiveLevel)})+(m.damageTo?" · "+term(s,"damage",m.damageFrom,m.damageFrom)+" → "+term(s,"damage",m.damageTo,m.damageTo):""),"muted"));}
+  if(s.lastMetamagic){const m=s.lastMetamagic;p.append(node("p",t("ui.metamagic_last",{name:content(s,"srd-spells","v4","spell",m.spellId,m.spellId),choice:list(m.choices).map(id=>t("metamagic."+id)).join(", "),cost:number(m.cost),level:number(m.effectiveLevel)})+(m.damageTo?" · "+term(s,"damage",m.damageFrom,m.damageFrom)+" → "+term(s,"damage",m.damageTo,m.damageTo):""),"muted"));}
   search.type="search";search.value=spellQuery;search.placeholder=t("ui.search_spells");search.setAttribute("aria-label",t("ui.search_spells"));
   filter.setAttribute("aria-label",t("ui.spell_filter"));
   for(const [id,label] of [["all","ui.all_spells"],["cantrip","spell.cantrip"],["available","ui.has_uses"]]){
@@ -600,7 +602,7 @@ function spellPanel(s){
             box.append(node("p",[label,text,duration.concentration?t("ui.spell_concentration"):""].filter(Boolean).join(" · "),"muted"));
           }
           const effects=list(o.effects).map(e=>(e.count?e.count+"d"+e.sides:"")+(e.flat?(e.flat>0?"+":"")+e.flat:"")+(e.type?" "+term(s,"damage",e.type,e.type):"")).filter(Boolean).join(" · ");
-          box.append(row(node("span",label+" "+effects),button("spell.cast",()=>openDialog("spell.cast",[node("p",name+" · "+label),node("p",t("ui.spell_cast_effects")),checkField("ui.confirm_external","confirmed"),checkField("ui.reaction_confirmed","reaction"),...(spell.selectSelf?[checkField("ui.spell_self","self")]:[]),...temporarySpellFields(o.temporaryHp),...spellMetamagicFields(s,o)],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("cast",{accessId:mode.accessId,poolId:o.poolId,reactionConfirmed:checked(f,"reaction"),...(spell.selectSelf?{self:checked(f,"self")}:{}),...temporarySpellPayload(f,o.temporaryHp),...spellMetamagicPayload(f)});}),blocked()||s.armorConsequences?.spellcastingBlocked||spell.timing==="other"&&s.turn.mode==="tracked"||Boolean(o.poolId)&&BigInt(o.remaining)<=0n)));
+          box.append(row(node("span",label+" "+effects),button("spell.cast",()=>openDialog("spell.cast",[node("p",name+" · "+label),node("p",t("ui.spell_cast_effects")),checkField("ui.confirm_external","confirmed"),checkField("ui.reaction_confirmed","reaction"),...(spell.selectSelf?[checkField("ui.spell_self","self")]:[]),...temporarySpellFields(o.temporaryHp),...spellMetamagicFields(s,o)],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("cast",{accessId:mode.accessId,poolId:o.poolId,reactionConfirmed:checked(f,"reaction"),...(spell.selectSelf?{self:checked(f,"self")}:{}),...temporarySpellPayload(f,o.temporaryHp),...spellMetamagicPayload(o,f)});}),blocked()||s.armorConsequences?.spellcastingBlocked||spell.timing==="other"&&s.turn.mode==="tracked"||Boolean(o.poolId)&&BigInt(o.remaining)<=0n)));
         }
       }
       results.append(box);
