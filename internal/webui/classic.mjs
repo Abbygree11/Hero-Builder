@@ -209,9 +209,33 @@ function healthPanel(s){
   const rogueLevel=Number(list(s.classes).find(x=>x.id==="rogue")?.level||0),monkLevel=Number(list(s.classes).find(x=>x.id==="monk")?.level||0);
   const canReact=!s.cannotAct&&(s.turn.mode==="untracked"||s.turn.reactionAvailable);
   const canDodge=rogueLevel>=5&&canReact&&!list(s.personalConditions).includes("blinded");
+  const modern=s.profile.editionId==="2024";
+  const monkPool=list(s.session.resources).find(x=>x.pool.definition.id===(modern?"class:monk:focus":"class:monk:ki"));
+  const canReturn=monkLevel>=3&&canReact&&monkPool&&BigInt(monkPool.pool.state.remaining)>0n;
   if(monkLevel>=3&&canReact){
-    const modern=s.profile.editionId==="2024";
     damageFields.push(inputField("catalog.monk_defense","monkDefense","",{choices:[{value:"",label:t("app.none")},{value:"deflect",label:t(modern?monkLevel>=13?"catalog.deflect_energy":"catalog.deflect_attacks":"catalog.deflect_missiles")},...(monkLevel>=4?[{value:"slow-fall",label:t("catalog.ability.monk-slow-fall")}]:[])]}),node("small",t(modern?"catalog.deflect_hint_2024":"catalog.deflect_hint_2014"),"muted"),inputField("catalog.deflect_face","monkDefenseFaces"));
+  }
+  if(canReturn){
+    const choices=[{value:"",label:t("app.none")},...(modern?
+      [{value:"melee",label:t("catalog.monk_return_melee")},{value:"ranged",label:t("catalog.monk_return_ranged")}]:
+      [{value:"missile",label:t("catalog.ability.monk-return-missile")}])];
+    damageFields.push(
+      inputField("catalog.monk_return","monkReturn","",{choices}),
+      node("small",t(modern?"catalog.monk_return_hint_2024":"catalog.monk_return_hint_2014"),"muted"),
+      node("small",t("catalog.monk_return_typed_damage"),"muted"),
+      inputField("catalog.monk_return_distance","monkReturnDistance","",{numeric:true}),
+      inputField("catalog.monk_return_damage_faces","monkReturnDamageFaces")
+    );
+    if(modern)damageFields.push(inputField("inventory.effect_save","monkReturnSave","",{choices:[
+      {value:"",label:t("inventory.action_outcome_unresolved")},
+      {value:"success",label:t("inventory.action_outcome_success")},
+      {value:"failure",label:t("inventory.action_outcome_failure")}
+    ]}));
+    else damageFields.push(
+      inputField("catalog.monk_return_projectile_die","monkReturnDie","",{numeric:true}),
+      inputField("inventory.action_target_ac","monkReturnAC","",{numeric:true}),
+      inputField("catalog.monk_return_attack_faces","monkReturnAttackFaces")
+    );
   }
   if(canDodge)damageFields.push(checkField("catalog.uncanny_dodge","uncannyDodge"),node("small",t("catalog.uncanny_dodge_hint"),"muted"));
   damageFields.push(inputField("catalog.dex_save_half","dexSaveHalf","",{choices:[{value:"",label:t("app.none")},{value:"success",label:t("inventory.action_outcome_success")},{value:"failure",label:t("inventory.action_outcome_failure")}]}));
@@ -229,7 +253,27 @@ function healthPanel(s){
     button("ui.set_hp",()=>askAmount("ui.set_hp","set_current_hp","value",h.current),blocked()),
     button("sheet.damage",()=>askAmount("sheet.damage","damage","amount","0",damageFields,f=>{
       const faces=concentrating?parseFaces(String(formValue(f,"concentrationFaces")),20):null;
+      const redirect={};
+      const trigger=canReturn?formValue(f,"monkReturn"):"";
+      if(trigger){
+        if(formValue(f,"monkDefense")!=="deflect"||!formValue(f,"damageType"))throw new APIError("invalid_request",400);
+        redirect.monkReturn=trigger;
+        redirect.monkReturnDistance=small(f,"monkReturnDistance",0,trigger==="melee"?5:60);
+        const damageFaces=parseFaces(String(formValue(f,"monkReturnDamageFaces")),20);
+        if(damageFaces)redirect.monkReturnDamageFaces=damageFaces;
+        if(modern){
+          const save=formValue(f,"monkReturnSave");
+          if(save)redirect.monkReturnSave=save;
+        }else{
+          const ac=String(formValue(f,"monkReturnAC")).trim(),die=String(formValue(f,"monkReturnDie")).trim();
+          if(ac)redirect.monkReturnAC=integer(ac,0,100);
+          if(die)redirect.monkReturnDie=integer(die,4,20);
+          const attackFaces=parseFaces(String(formValue(f,"monkReturnAttackFaces")),20);
+          if(attackFaces)redirect.monkReturnAttackFaces=attackFaces;
+        }
+      }
       return {
+        ...redirect,
         critical:checked(f,"critical"),
         ...(canDodge&&checked(f,"uncannyDodge")?{uncannyDodge:true}:{}),
         ...(formValue(f,"monkDefense")?{monkDefense:formValue(f,"monkDefense")}:{}),

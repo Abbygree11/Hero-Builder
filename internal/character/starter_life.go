@@ -28,11 +28,12 @@ type StarterLifeChange struct {
 type StarterDamage struct {
 	Amount                 int64
 	Critical               bool
-	UseRelentlessEndurance bool   `json:"UseRelentlessEndurance,omitempty"`
-	UseUncannyDodge        bool   `json:",omitempty"`
-	DexSaveHalf            string `json:",omitempty"`
-	MonkDefense            string `json:",omitempty"`
-	MonkDefenseFaces       []int  `json:",omitempty"`
+	UseRelentlessEndurance bool               `json:"UseRelentlessEndurance,omitempty"`
+	UseUncannyDodge        bool               `json:",omitempty"`
+	DexSaveHalf            string             `json:",omitempty"`
+	MonkDefense            string             `json:",omitempty"`
+	MonkDefenseFaces       []int              `json:",omitempty"`
+	MonkReturn             *StarterMonkReturn `json:",omitempty"`
 
 	Type                      damage.Type `json:"Type,omitempty"`
 	MagicMissile              bool        `json:"MagicMissile,omitempty"`
@@ -128,6 +129,9 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 		s.Turn = turn
 		input, e = applyStarterMonkDefense(next.Profile, s, v.Build.Preview.Starter.Preview, input, rng)
 		if e != nil {
+			return Document{}, e
+		}
+		if e := applyStarterMonkReturn(next, v.Build.Preview.Starter.Preview, *c.Damage, input.Amount, rng); e != nil {
 			return Document{}, e
 		}
 		amount, e := starterDamageAfterDefenses(next.Profile, s, v.Build.Preview.Starter.Preview, input)
