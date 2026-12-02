@@ -18,14 +18,15 @@ import (
 // canonical pools. Only the ID and external roll facts come from the client.
 // No second resource balance or mutable grant is stored.
 type SheetCatalogAbility struct {
-	ID        string              `json:"id"`
-	PoolID    string              `json:"poolId,omitempty"`
-	Remaining wireDecimal         `json:"remaining"`
-	Action    StarterCustomAction `json:"action"`
-	Dash      bool                `json:"dash,omitempty"`
-	DieSides  int                 `json:"dieSides,omitempty"`
-	RollDie   bool                `json:"rollDie,omitempty"`
-	Variable  bool                `json:"variable,omitempty"`
+	ID           string              `json:"id"`
+	PoolID       string              `json:"poolId,omitempty"`
+	Remaining    wireDecimal         `json:"remaining"`
+	Action       StarterCustomAction `json:"action"`
+	Dash         bool                `json:"dash,omitempty"`
+	DieSides     int                 `json:"dieSides,omitempty"`
+	RollDie      bool                `json:"rollDie,omitempty"`
+	Variable     bool                `json:"variable,omitempty"`
+	UsedThisTurn bool                `json:"usedThisTurn,omitempty"`
 }
 
 type StarterCatalogAbilityUse struct {
@@ -196,6 +197,9 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	}
 	def := defs[i]
 	s := next.Starter
+	if def.Action.Cost == action.AttackPart && s.Movement != nil && s.Movement.AttackReplacementUsed {
+		return Document{}, fmt.Errorf("attack replacement already used this turn")
+	}
 	if def.Variable {
 		if use.Amount < 1 || use.Amount > 100 {
 			return Document{}, fmt.Errorf("invalid healing pool amount")
@@ -231,11 +235,14 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if def.Action.Charges > 0 {
 		s.Remaining[def.PoolID] -= int64(def.Action.Charges)
 	}
+	if def.Action.Cost == action.AttackPart && s.Movement != nil {
+		s.Movement.AttackReplacementUsed = true
+	}
 	if def.Dash && s.Movement != nil && !starterSpeedBlocked(s) {
 		walking, found := starterWalkingSpeed(p.Preview)
 		if found {
-			speed := max(0, max(0, walking-v.Armor.SpeedPenalty)+starterMovementBonus(s))
-			s.Movement.DashFeet = min(1000000, s.Movement.DashFeet+speed)
+			s.Movement.DashBase = max(0, walking-v.Armor.SpeedPenalty)
+			s.Movement.DashCount++
 		}
 	}
 	if err := clampStarterItemHealth(next); err != nil {

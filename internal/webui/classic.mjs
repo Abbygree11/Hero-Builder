@@ -397,6 +397,11 @@ function personalAbilityPanel(s){
 }
 function actionPanel(s){
   const p=panel("sheet.attacks",button("roll.free",freeRoll,blocked()));
+  for(const entry of list(s.catalogAbilities)){
+    const a=entry.action,details=[t("inventory.custom_charge_cost_"+a.cost),entry.poolId?t("catalog.remaining",{amount:number(entry.remaining)}):"",entry.dieSides?"d"+entry.dieSides:""].filter(Boolean);
+    const label=append(node("div"),node("strong",t("catalog.ability."+entry.id)),node("small",details.join(" · "),"muted"));
+    p.append(row(label,button("catalog.use",()=>customActionUseDialog(s,null,a,false,entry),blocked()||s.cannotAct||entry.usedThisTurn||Number(entry.remaining)<a.charges||!customChargeAvailable(s,a))));
+  }
   for(const w of list(s.weapons)){
     p.append(row(node("span",ownedWeaponName(s,w)+" · "+w.baseDice.count+"d"+w.baseDice.sides),button("ui.preview_attack",()=>weaponDialog(s,w),blocked())));
   }
@@ -899,6 +904,7 @@ function customChargeAvailable(s,c){
   if(s.turn.mode!=="tracked")return true;
   if(c.cost==="reaction")return s.turn.reactionAvailable;
   if(c.cost==="free")return true;
+  if(c.cost==="attack_part")return s.turn.phase==="own_turn"&&(s.turn.mainAvailable||s.turn.attacksRemaining>0);
   return s.turn.phase==="own_turn"&&(c.cost==="bonus"?s.turn.bonusAvailable:s.turn.mainAvailable);
 }
 function customPropertyTargetChoices(s,target){
@@ -1128,9 +1134,15 @@ function customItemDialog(s,item){
   });
   });
 }
-function customActionUseDialog(s,item,ability,personal=false){
-  const kind=personal?"use_personal_ability":"use_custom_item_action",identity=personal?{groupId:item.id,actionId:ability.id}:{instanceId:item.id,actionId:ability.id};
-  const a=ability.resolution,fields=[node("strong",ability.name),node("p",t("inventory.custom_charge_cost_"+ability.cost)),node("p",t("inventory.custom_ability_confirm")),...(ability.consume?[node("p",t("inventory.custom_ability_consume"))]:[])];
+function customActionUseDialog(s,item,ability,personal=false,catalog=null){
+  const kind=catalog?"use_catalog_ability":personal?"use_personal_ability":"use_custom_item_action",identity=catalog?{abilityId:catalog.id}:personal?{groupId:item.id,actionId:ability.id}:{instanceId:item.id,actionId:ability.id};
+  const a=ability.resolution,fields=[node("strong",catalog?t("catalog.ability."+catalog.id):ability.name),node("p",t("inventory.custom_charge_cost_"+ability.cost)),node("p",t("inventory.custom_ability_confirm")),...(ability.consume?[node("p",t("inventory.custom_ability_consume"))]:[])];
+  if(catalog){
+    fields.push(node("p",t("catalog.hint."+catalog.id),"muted"));
+    if(catalog.dieSides)fields.push(node("p","d"+catalog.dieSides));
+    if(catalog.rollDie)fields.push(inputField("ui.extra_dice_faces","featureFaces"));
+    if(catalog.variable)fields.push(numField("catalog.healing_amount","amount","1"),node("p",t("catalog.remaining",{amount:number(catalog.remaining)})));
+  }
   if(a){
     const bonus=a.flat+(a.ability?Number(s.modifiers[a.ability.toUpperCase()]??s.modifiers[a.ability]??0):0)+(a.proficiency?Number(s.proficiency):0);
     if(a.mode==="attack")fields.push(node("p",t("ui.attack_bonus")+": "+sign(bonus)),inputField("inventory.action_target_ac","targetAc"),checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),inputField("ui.d20_faces","attackFaces"));
@@ -1141,13 +1153,16 @@ function customActionUseDialog(s,item,ability,personal=false){
     fields.push(node("p",t("inventory.action_manual_hint"),"muted"));
   }
   openDialog("inventory.custom_ability_use",fields,f=>{
-    if(!a)return confirmed(kind,identity);
+    const extra={};
+    if(catalog?.variable)extra.amount=small(f,"amount",1,Number(catalog.remaining));
+    if(catalog?.rollDie){const faces=parseFaces(String(formValue(f,"featureFaces")),catalog.dieSides);if(faces)extra.featureFaces=faces;}
+    if(!a)return confirmed(kind,{...identity,...extra});
     const roll={};
     if(a.mode==="attack"){const ac=String(formValue(f,"targetAc")).trim();if(ac)roll.targetAc=integer(ac,0,100);roll.advantage=checked(f,"advantage");roll.disadvantage=checked(f,"disadvantage");}
     if(a.mode==="save")roll.saveResult=formValue(f,"saveResult");
     for(const [key,present,max] of [["attackFaces",a.mode==="attack",20],["damageFaces",a.damage?.length,100],["healingFaces",a.healing,100],["temporaryFaces",a.temporary,100]])if(present){const faces=parseFaces(String(formValue(f,key)),max);if(faces)roll[key]=faces;}
     if(a.temporary){const choice=formValue(f,"temporaryChoice");if(choice)roll.temporaryChoice=choice;}
-    return confirmed(kind,{...identity,roll});
+    return confirmed(kind,{...identity,...extra,roll});
   });
 }
 function inventoryPanel(s){

@@ -495,6 +495,11 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	out.CustomItemActions = s.CustomItemActions
 	out.PersonalAbilities = sheetPersonalAbilities(s, snap.Level, snap.Proficiency, starterClassLevels(calc))
 	out.CatalogAbilities = starterCatalogAbilities(calc, p.Starter.Session.Resources)
+	if s.Movement != nil && s.Movement.AttackReplacementUsed {
+		for i := range out.CatalogAbilities {
+			out.CatalogAbilities[i].UsedThisTurn = out.CatalogAbilities[i].Action.Cost == action.AttackPart
+		}
+	}
 	for _, e := range s.Lifecycle.Active {
 		if def, ok := s.CustomEffects[e.ID]; ok {
 			row := SheetCustomEffect{ID: e.ID, Name: def.Name, Modifiers: def.Modifiers, Group: def.Group}
