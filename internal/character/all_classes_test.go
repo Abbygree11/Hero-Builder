@@ -204,6 +204,9 @@ func TestNewCoreClassCreators(t *testing.T) {
 						t.Fatal("external healing mutated self", err)
 					}
 				}
+				if klass.ID == "sorcerer" || klass.ID == "warlock" && edition == ruleset.DnD2024 {
+					testStarterMagicConversion(t, reloaded, klass.ID)
+				}
 				if klass.ID == "monk" || klass.ID == "rogue" {
 					level := BuilderLevel{ClassID: klass.ID, HPMode: health.Fixed}
 					plan, err := ProjectStarterAdvancementPlan(reloaded, level)
@@ -315,6 +318,77 @@ func TestNewCoreClassCreators(t *testing.T) {
 					t.Fatal("subclass not persisted")
 				}
 			})
+		}
+	}
+}
+
+func testStarterMagicConversion(t *testing.T, d Document, classID string) {
+	t.Helper()
+	step := BuilderLevel{ClassID: classID, HPMode: health.Fixed}
+	plan, err := ProjectStarterAdvancementPlan(d, step)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mode := health.ClampCurrent
+	policies := StarterAdvancementPolicies{Resize: ResizePolicies{HP: &mode, Resources: map[string]resource.ResizeMode{}}, NewRemaining: map[string]int64{}}
+	for _, pool := range plan.Pools {
+		if pool.Before == nil {
+			policies.NewRemaining[pool.ID] = int64(pool.After)
+		} else {
+			policies.Resize.Resources[pool.ID] = resource.PreserveSpent
+		}
+	}
+	picks := &magic.ClassSpellChoices{ClassID: classID}
+	for _, c := range plan.ClassMagic.CantripOptions[:int(plan.ClassMagic.CantripCount)] {
+		picks.Cantrips = append(picks.Cantrips, c.ID)
+	}
+	for _, s := range plan.ClassMagic.SpellOptions[:int(plan.ClassMagic.SpellCount)] {
+		picks.Spells = append(picks.Spells, s.ID)
+	}
+	d, err = ApplyStarterAdvancement(d, StarterLevelChange{Level: step, Policies: policies, ClassMagic: picks})
+	if err != nil {
+		t.Fatal(err)
+	}
+	switch classID {
+	case "sorcerer":
+		const slot = "magic:slot:1"
+		d, err = ApplyStarterResourceCorrection(d, starterSorceryPointPool, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, err = ApplyStarterTracking(d, action.Tracked)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, err = StartStarterTurn(d, 1, d.ID, 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		use := StarterCatalogAbilityUse{ID: "sorcerer-slot-to-points", SlotPoolID: slot}
+		if _, err := ApplyStarterCatalogAbility(d, StarterCatalogAbilityUse{ID: use.ID, SlotPoolID: "magic:pact"}, nil); err == nil {
+			t.Fatal("unknown pool as conversion source")
+		}
+		out, err := ApplyStarterCatalogAbility(d, use, nil)
+		if err != nil || out.Starter.Remaining[slot] != d.Starter.Remaining[slot]-1 ||
+			out.Starter.Remaining[starterSorceryPointPool] != 2 || out.Starter.Turn.BonusAvailable != (d.Profile.Edition == ruleset.DnD2024) {
+			t.Fatal("slot conversion did not use both canonical balances or the edition action cost", err)
+		}
+		if _, err := ApplyStarterCatalogAbility(out, use, nil); err == nil {
+			t.Fatal("allowed conversion into full sorcery pool")
+		}
+	case "warlock":
+		const slot = "magic:pact"
+		d, err = ApplyStarterResourceCorrection(d, slot, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		use := StarterCatalogAbilityUse{ID: "warlock-magical-cunning"}
+		out, err := ApplyStarterCatalogAbility(d, use, nil)
+		if err != nil || out.Starter.Remaining[slot] != 1 || out.Starter.Remaining[starterPactRecoveryPool] != 0 {
+			t.Fatal("ritual must restore one of two slots and use the long-rest counter", err)
+		}
+		if _, err := ApplyStarterCatalogAbility(out, use, nil); err == nil {
+			t.Fatal("ritual allowed twice")
 		}
 	}
 }

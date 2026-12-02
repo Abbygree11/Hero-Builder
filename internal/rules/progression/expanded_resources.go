@@ -119,6 +119,12 @@ func expandedClassPools(r Result, c magic.ClassLevel) []resource.Recoverable {
 			}
 			add("channel-divinity", "Channel Divinity", n, short)
 		}
+	case "warlock":
+		if modern && c.Level >= 2 {
+			add("pact-recovery", "Magical Cunning", 1, 0)
+		} else if !modern && c.Level >= 20 {
+			add("pact-recovery", "Eldritch Master", 1, 0)
+		}
 	case "sorcerer":
 		if c.Level >= 2 {
 			add("sorcery-points", "Sorcery Points", int64(c.Level), 0)
