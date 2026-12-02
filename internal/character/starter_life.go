@@ -230,6 +230,9 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 			}
 		}
 	}
+	if err := clampStarterItemHealth(next); err != nil {
+		return Document{}, err
+	}
 	if c.DeathSave != nil {
 		if err := appendStarterRoll(s, StarterRollEntry{DeathSave: s.LastDeathSave}); err != nil {
 			return Document{}, err

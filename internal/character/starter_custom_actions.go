@@ -23,6 +23,8 @@ type StarterCustomAction struct {
 	DurationSeconds int64                    `json:"durationSeconds"`
 	Modifiers       []StarterItemModifier    `json:"modifiers,omitempty"`
 	Resolution      *StarterActionResolution `json:"resolution,omitempty"`
+	Expiration      *StarterEffectExpiration `json:"expiration,omitempty"`
+	EffectGroup     string                   `json:"effectGroup,omitempty"`
 }
 
 type StarterCustomActionUse struct {
@@ -34,9 +36,11 @@ type StarterCustomActionUse struct {
 // Effects hold an immutable activation snapshot so editing, removing or
 // consuming the source does not silently change a running effect.
 type StarterCustomEffect struct {
-	Name            string                `json:"name"`
-	DurationSeconds int64                 `json:"durationSeconds"`
-	Modifiers       []StarterItemModifier `json:"modifiers"`
+	Name            string                   `json:"name"`
+	DurationSeconds int64                    `json:"durationSeconds"`
+	Modifiers       []StarterItemModifier    `json:"modifiers"`
+	Expiration      *StarterEffectExpiration `json:"expiration,omitempty"`
+	Group           string                   `json:"group,omitempty"`
 }
 
 func validateStarterCustomActionDefinitions(kind inventory.Kind, charges *StarterCustomChargeRule, defs []StarterCustomAction) error {
@@ -57,7 +61,7 @@ func validateStarterCustomActionDefinitions(kind inventory.Kind, charges *Starte
 		default:
 			return fmt.Errorf("invalid custom item action cost")
 		}
-		if (len(def.Modifiers) == 0) != (def.DurationSeconds == 0) || def.DurationSeconds < 0 || def.DurationSeconds > 86400*365 {
+		if err := validateStarterEffectDefinition(def.DurationSeconds, def.Expiration, def.EffectGroup, def.Modifiers); err != nil {
 			return fmt.Errorf("invalid custom item action duration")
 		}
 		if err := validateStarterActionResolution(def.Resolution); err != nil {
@@ -85,6 +89,7 @@ func setStarterCustomActions(s *StarterState, id string, defs []StarterCustomAct
 	for i := range copy {
 		copy[i].Modifiers = cloneStarterItemModifiers(copy[i].Modifiers)
 		copy[i].Resolution = cloneStarterActionResolution(copy[i].Resolution)
+		copy[i].Expiration = cloneStarterExpiration(copy[i].Expiration)
 	}
 	s.CustomItemActions[id] = copy
 }
@@ -115,6 +120,7 @@ const starterCustomEffectPrefix = "custom-effect:"
 
 func validateStarterCustomEffects(s *StarterState) error {
 	count := 0
+	groups := map[string]bool{}
 	for _, e := range s.Lifecycle.Active {
 		def, ok := s.CustomEffects[e.ID]
 		if !ok {
@@ -129,10 +135,13 @@ func validateStarterCustomEffects(s *StarterState) error {
 		}
 		if !prefix || !split || !acquiredStarterID(itemID) || !lifecycleID(actionID) || len(actionID) > 48 || strings.Contains(actionID, ":") || e.SourceID != e.ID ||
 			def.Name == "" || strings.TrimSpace(def.Name) != def.Name || len(def.Name) > 128 ||
-			def.DurationSeconds < 1 || def.DurationSeconds > 86400*365 || len(def.Modifiers) == 0 ||
-			len(e.Triggers) != 1 || e.Triggers[0].Kind != lifecycle.GameSeconds || e.Triggers[0].Remaining > def.DurationSeconds ||
+			len(def.Modifiers) == 0 || validateStarterEffectDefinition(def.DurationSeconds, def.Expiration, def.Group, def.Modifiers) != nil ||
+			!validStarterEffectTriggers(s, e, def) || def.Group != "" && groups[def.Group] ||
 			validateStarterItemModifiers(def.Modifiers) != nil {
 			return fmt.Errorf("invalid active custom item effect")
+		}
+		if def.Group != "" {
+			groups[def.Group] = true
 		}
 	}
 	if len(s.CustomEffects) != count || count > 0 && s.Conditions.Status == health.TerminalLife {
@@ -173,15 +182,10 @@ func useStarterCustomAction(next Document, use StarterCustomActionUse, rng roll.
 	if def.Charges > 0 {
 		s.ItemCharges[item.ID] -= def.Charges
 	}
-	if def.DurationSeconds > 0 {
-		id := starterCustomEffectPrefix + item.ID + ":" + def.ID
-		e := lifecycle.Effect{ID: id, SourceID: id, Triggers: []lifecycle.Trigger{{Kind: lifecycle.GameSeconds, Remaining: def.DurationSeconds}}}
-		s.Lifecycle.Active = slices.DeleteFunc(s.Lifecycle.Active, func(old lifecycle.Effect) bool { return old.ID == id })
-		s.Lifecycle.Active = append(s.Lifecycle.Active, e)
-		if s.CustomEffects == nil {
-			s.CustomEffects = make(map[string]StarterCustomEffect)
+	if len(def.Modifiers) > 0 {
+		if err := startStarterCustomEffect(next, item.ID, def); err != nil {
+			return Document{}, err
 		}
-		s.CustomEffects[id] = StarterCustomEffect{Name: def.Name, DurationSeconds: def.DurationSeconds, Modifiers: cloneStarterItemModifiers(def.Modifiers)}
 	}
 	if def.Consume {
 		s.Items = slices.Delete(s.Items, at, at+1)

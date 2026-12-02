@@ -260,5 +260,8 @@ func SetStarterIncapacitated(d Document, enabled bool) (Document, error) {
 	if err := reconcileStarterConcentration(next.Starter); err != nil {
 		return Document{}, err
 	}
+	if err := clampStarterItemHealth(next); err != nil {
+		return Document{}, err
+	}
 	return validatedStarterCandidate(next)
 }

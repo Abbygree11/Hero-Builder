@@ -6,6 +6,7 @@ import (
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
 )
 
 func validStarterPersonalCondition(id string) bool {
@@ -45,6 +46,11 @@ func SetStarterPersonalCondition(d Document, c StarterPersonalConditionChange) (
 		s.PersonalConditions = slices.Insert(s.PersonalConditions, i, c.ID)
 	} else {
 		s.PersonalConditions = slices.Delete(s.PersonalConditions, i, i+1)
+		if starterHasLifecycleTrigger(s, lifecycle.ConditionEnded, c.ID) {
+			if err := advanceStarterEffect(s, lifecycle.ConditionEnded, c.ID, 0); err != nil {
+				return Document{}, err
+			}
+		}
 	}
 	if err := clampStarterItemHealth(next); err != nil {
 		return Document{}, err
