@@ -1,11 +1,13 @@
 package character
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -16,6 +18,7 @@ type starterItemEffectDefinition struct {
 }
 
 var starterItemEffectDefinitions = map[string]starterItemEffectDefinition{
+	"amulet-of-health":        {Abilities: []effect.AbilityEffect{{ID: "ability-minimum", Stat: effect.CON, Operation: effect.Minimum, Amount: 19}}},
 	"gauntlets-of-ogre-power": {Abilities: []effect.AbilityEffect{{ID: "ability-minimum", Stat: effect.STR, Operation: effect.Minimum, Amount: 19}}},
 	"headband-of-intellect":   {Abilities: []effect.AbilityEffect{{ID: "ability-minimum", Stat: effect.INT, Operation: effect.Minimum, Amount: 19}}},
 	"ring-of-protection":      {Bonuses: []effect.NumericEffect{{ID: "ac", Target: effect.Target{Kind: effect.ArmorClass}, Fixed: 1}}},
@@ -43,8 +46,7 @@ func starterItemSources(p ruleset.Ref, s *StarterState) []effect.Source {
 }
 
 // Apply runtime equipment after the constructor has resolved all permanent
-// choices and prepared-spell quotas. These item modifiers change neither
-// Constitution nor a pool's capacity.
+// choices and prepared-spell quotas. Pool capacities remain unchanged.
 func applyStarterItemEffects(snap *Snapshot, sources []effect.Source) error {
 	if len(sources) == 0 {
 		return nil
@@ -95,5 +97,35 @@ func applyStarterItemEffects(snap *Snapshot, sources []effect.Source) error {
 		return err
 	}
 	snap.Numeric.Contributions = append(snap.Numeric.Contributions, numeric.Contributions...)
+	return nil
+}
+
+// applyStarterRuntimeItemEffects updates a freshly derived full session before
+// actual saved balances are overlaid. The immutable level history is authoritative.
+func applyStarterRuntimeItemEffects(s *StarterSession, sources []effect.Source) error {
+	if len(sources) == 0 {
+		return nil
+	}
+	snap := &s.Preview.Snapshot
+	target := effect.Target{Kind: effect.MaximumHP}
+	previous := snap.Numeric.Total(target)
+	if err := applyStarterItemEffects(snap, sources); err != nil {
+		return err
+	}
+	adjustment := snap.HP.Adjustment + snap.Numeric.Total(target) - previous
+	if adjustment < -health.MaxInput || adjustment > health.MaxInput {
+		return fmt.Errorf("item HP adjustment out of range")
+	}
+	hp, err := s.Preview.Progression.History.Maximum(snap.Abilities.Scores.CON, ability.Standard, int(adjustment))
+	if err != nil {
+		return err
+	}
+	con, err := ability.Modifier(snap.Abilities.Scores.CON)
+	if err != nil {
+		return err
+	}
+	snap.HP = hp
+	s.Session.HP = health.State{Maximum: hp.Maximum, Current: hp.Maximum}
+	s.Session.ConstitutionModifier = int64(con)
 	return nil
 }

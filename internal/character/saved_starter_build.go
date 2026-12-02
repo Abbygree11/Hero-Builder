@@ -43,6 +43,11 @@ type SavedStarterView struct {
 // successful capture does not establish entitlement to play or authorize
 // a client to write balances. Draft and session inputs are not mutated.
 func CaptureStarterBuild(d BuilderDraft, current rest.State, conditions Conditions) (SavedStarterBuild, error) {
+	return (SavedStarterBuild{}).capture(d, current, conditions)
+}
+
+// capture retains trusted runtime item sources across gameplay transitions.
+func (runtime SavedStarterBuild) capture(d BuilderDraft, current rest.State, conditions Conditions) (SavedStarterBuild, error) {
 	b, err := EncodeBuilderDraft(d)
 	if err != nil {
 		return SavedStarterBuild{}, err
@@ -55,6 +60,9 @@ func CaptureStarterBuild(d BuilderDraft, current rest.State, conditions Conditio
 	if err != nil {
 		return SavedStarterBuild{}, err
 	}
+	if err := applyStarterRuntimeItemEffects(&preview.Starter, runtime.itemSources); err != nil {
+		return SavedStarterBuild{}, err
+	}
 	if err := validateStarterSession(current, preview.Starter.Session); err != nil {
 		return SavedStarterBuild{}, err
 	}
@@ -62,12 +70,14 @@ func CaptureStarterBuild(d BuilderDraft, current rest.State, conditions Conditio
 		return SavedStarterBuild{}, err
 	}
 	saved := SavedStarterBuild{
-		Version:    SavedStarterBuildVersion,
-		Draft:      draft,
-		CurrentHP:  current.HP.Current,
-		Temporary:  current.HP.Temporary,
-		Remaining:  make(map[string]int64, len(current.HitDice)+len(current.Resources)),
-		Conditions: conditions,
+		Version:     SavedStarterBuildVersion,
+		Draft:       draft,
+		CurrentHP:   current.HP.Current,
+		Temporary:   current.HP.Temporary,
+		Remaining:   make(map[string]int64, len(current.HitDice)+len(current.Resources)),
+		Conditions:  conditions,
+		itemSources: runtime.itemSources,
+		itemDamage:  runtime.itemDamage,
 	}
 	for _, p := range current.HitDice {
 		saved.Remaining[p.Pool.Definition.ID] = p.Pool.State.Remaining
@@ -94,6 +104,9 @@ func RestoreStarterBuild(saved SavedStarterBuild) (SavedStarterView, error) {
 	}
 	preview, err := PreviewBuilderDraft(saved.Draft)
 	if err != nil {
+		return SavedStarterView{}, err
+	}
+	if err := applyStarterRuntimeItemEffects(&preview.Starter, saved.itemSources); err != nil {
 		return SavedStarterView{}, err
 	}
 	session := copySession(preview.Starter.Session)
@@ -136,9 +149,6 @@ func RestoreStarterBuild(saved SavedStarterBuild) (SavedStarterView, error) {
 		return SavedStarterView{}, err
 	}
 	preview.Starter.Session = session
-	if err := applyStarterItemEffects(&preview.Starter.Preview.Snapshot, saved.itemSources); err != nil {
-		return SavedStarterView{}, err
-	}
 	snapshot := &preview.Starter.Preview.Snapshot
 	for _, pair := range []struct {
 		formula damage.Formula

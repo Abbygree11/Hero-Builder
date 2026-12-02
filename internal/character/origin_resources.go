@@ -132,7 +132,7 @@ func UseSavedStonecunning(s SavedStarterBuild, turn action.State, clock lifecycl
 		return SavedStonecunningResult{}, err
 	}
 	session.Resources = pools
-	build, err := CaptureStarterBuild(s.Draft, session, view.Conditions)
+	build, err := s.capture(s.Draft, session, view.Conditions)
 	if err != nil {
 		return SavedStonecunningResult{}, err
 	}

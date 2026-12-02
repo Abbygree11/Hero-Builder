@@ -110,7 +110,7 @@ func CastSavedMagicInitiate(s SavedStarterBuild, turn action.State, accessID, po
 		return SavedStarterCastResult{}, err
 	}
 	session.Resources = pools
-	build, err := CaptureStarterBuild(s.Draft, session, v.Conditions)
+	build, err := s.capture(s.Draft, session, v.Conditions)
 	if err != nil {
 		return SavedStarterCastResult{}, err
 	}

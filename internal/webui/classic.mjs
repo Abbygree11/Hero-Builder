@@ -727,8 +727,8 @@ function acquisitionDialog(s){
   openDialog("inventory.acquire",[search,picker,numField("inventory.quantity","quantity","1"),numField("ui.total_price_cp","totalCp","0"),node("p",t("ui.price_confirm"),"muted")],
     f=>command("acquire_item",acquisitionPayload(s,formValue(f,"item"),formValue(f,"quantity"),formValue(f,"totalCp"))));
 }
-const customAbilityTargets=["str","dex","int","wis","cha"];
-const customNumericTargets=["armor_class","weapon_attack","weapon_damage","spell_attack","spell_save_dc","spell_damage"];
+const customAbilityTargets=["str","dex","con","int","wis","cha"];
+const customNumericTargets=["maximum_hp","armor_class","weapon_attack","weapon_damage","spell_attack","spell_save_dc","spell_damage"];
 const customDamageTargets=["weapon_damage","spell_damage"];
 const damageTypes=["acid","bludgeoning","cold","fire","force","lightning","necrotic","piercing","poison","psychic","radiant","slashing","thunder"];
 function damagePropertyText(s,c){

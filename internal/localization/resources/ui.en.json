@@ -19,6 +19,7 @@
     "inventory.custom_description": "Description",
     "inventory.custom_name": "Item name",
     "inventory.custom_remove": "Remove modifier",
+    "inventory.custom_maximum_hp": "Maximum hit points",
     "inventory.custom_weapon_attack": "Weapon attack roll",
     "inventory.custom_weapon_damage": "Weapon damage",
     "inventory.custom_spell_attack": "Spell attack roll",
