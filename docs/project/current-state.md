@@ -308,3 +308,5 @@ HB-ITEMS same group: four concrete healing potion strengths in each edition (202
 HB-ITEMS same group: nine charge-bearing wand types per edition with actual owned balance, action and attunement checks, edition-specific spend cap, last-charge destruction, confirmed dawn recovery distinct from rest, manual/digital evidence, RU/EN controls. Spell/target effects remain manual; no full magical item automation. Previous CI #306 (46849999334) green including desktop/mobile browser on armor+passive effects head 91e9314; latest potion/charge head CI pending.
 
 HB-ITEMS final integration batch: #307 green on healing potion head 3ffab9a; added Memory/Postgres replay and owner checks for potion/charge transactions and Chromium interaction tests for actual potion and wand recovery, updated HTTP/read-model docs. Final head CI pending. No new UI layout.
+
+HB-ITEMS: CI #308 (46850707176) and #309 (46850933603) green, including Go/race, Compose and desktop/mobile Chromium for integrated potion and wand actions. Final edition audit corrects 2014 untrained shield AC without changing training or penalties; 2024 remains training-gated. New regression and final CI pending.

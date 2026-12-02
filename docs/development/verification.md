@@ -664,3 +664,5 @@ Healing potion tests both editions: invalid dice, real tracked action or bonus u
 #122 CI #306 (46849999334) success including Go/race, Compose and desktop/mobile Chromium for armor and passive magic items head 91e9314. New charge accounting tests cover real capacity/spend, attunement, action, daily recovery/cap, duplicate dawn, 2024 limit, final destruction and removal. Potion and charge code not yet verified by final head CI.
 
 HB-ITEMS CI #307 (46850344557) success for potion head 3ffab9a including Go/race, Compose, desktop/mobile browser. Expanded service tests in Memory/Postgres for potion/charge persistence, replay, owner and duplicate dawn; browser scenario uses actual healing and wand recovery in both editions. Final head CI pending.
+
+HB-ITEMS #122: runs #308 (46850707176) and #309 (46850933603) passed test and local-compose jobs; integrated browser potion/charge interactions and Memory/Postgres checks passed. Edition-specific shield AC regression added afterward; final run pending. Local user acceptance not performed.

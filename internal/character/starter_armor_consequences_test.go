@@ -3,6 +3,8 @@ package character
 import (
 	"testing"
 
+	"github.com/Abbygree11/Hero-Builder/internal/inventory"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
@@ -47,6 +49,42 @@ func TestStarterArmorConsequences(t *testing.T) {
 		sheet, err = ProjectStarterSheet(d, 1)
 		if err != nil || sheet.ArmorConsequences.StealthDisadvantage || sheet.ArmorConsequences.SpeedPenalty != 0 {
 			t.Fatal("armor penalty survived removal", err)
+		}
+	}
+}
+
+func TestStarterShieldACByEdition(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		d, err := InitializeStarterDocument(completeStarterDocument(t, edition))
+		if err != nil {
+			t.Fatal(err)
+		}
+		template, err := starterAcquisitionTemplate(d.Profile, "srd-starter-gear", "shield")
+		if err != nil {
+			t.Fatal(err)
+		}
+		item, err := inventory.FromTemplate("test-shield", template, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		scores := ability.Scores{STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10}
+		for _, trained := range []bool{false, true} {
+			e := inventory.Equipment{ShieldID: item.ID, ShieldTrained: trained}
+			got, err := starterACEquipment(d.Profile, e).CalculateAC([]inventory.Instance{item}, scores, ability.Standard, nil, "equipment:unarmored", nil)
+			want := int64(10)
+			if trained || edition == ruleset.DnD2014 {
+				want = 12
+			}
+			if err != nil || got.AC != want {
+				t.Fatalf("%s trained=%t: AC=%d, want %d, err=%v", edition, trained, got.AC, want, err)
+			}
+		}
+		d.Starter.ShieldID = item.ID
+		d.Starter.Items = []inventory.Instance{item}
+		penalty := starterArmorConsequences(d, ProgressionPreview{})
+		wantPenalty := edition == ruleset.DnD2014
+		if penalty.Untrained != wantPenalty || penalty.SpellcastingBlocked != wantPenalty {
+			t.Fatalf("%s: wrong untrained shield consequences: %+v", edition, penalty)
 		}
 	}
 }

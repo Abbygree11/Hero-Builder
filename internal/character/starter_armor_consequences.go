@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
@@ -16,6 +17,15 @@ type StarterArmorConsequences struct {
 	StealthDisadvantage bool `json:"stealthDisadvantage"`
 	SpellcastingBlocked bool `json:"spellcastingBlocked"`
 	SpeedPenalty        int  `json:"speedPenalty"`
+}
+
+// starterACEquipment resolves shield AC eligibility without changing the actual
+// training flag exposed by the character or used by other rule checks.
+func starterACEquipment(p ruleset.Ref, e inventory.Equipment) inventory.Equipment {
+	if p.Edition == ruleset.DnD2014 && e.ShieldID != "" {
+		e.ShieldTrained = true
+	}
+	return e
 }
 
 func starterArmorConsequences(d Document, p ProgressionPreview) StarterArmorConsequences {

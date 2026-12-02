@@ -248,7 +248,7 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if e.ArmorID != "" {
 		selected = "equipment:armor"
 	}
-	ac, err := e.CalculateAC(s.Items, p.Snapshot.Abilities.Scores, ability.Standard, nil, selected, bonuses)
+	ac, err := starterACEquipment(d.Profile, e).CalculateAC(s.Items, p.Snapshot.Abilities.Scores, ability.Standard, nil, selected, bonuses)
 	if err != nil {
 		return StarterDocumentView{}, err
 	}
