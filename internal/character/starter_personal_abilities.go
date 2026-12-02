@@ -18,6 +18,7 @@ type StarterPersonalAbilityGroup struct {
 	Name           string                `json:"name"`
 	Base           int                   `json:"base"`
 	PerLevel       int                   `json:"perLevel"`
+	LevelClassID   string                `json:"levelClassId,omitempty"`
 	PerProficiency int                   `json:"perProficiency"`
 	Recovery       string                `json:"recovery"`
 	Spent          int                   `json:"spent"`
@@ -57,14 +58,29 @@ func validStarterActionSource(id string) bool {
 	return ok && validStarterPersonalAbilityID(raw)
 }
 
-func (g StarterPersonalAbilityGroup) capacity(level, proficiency int) int {
+func starterClassLevels(p ProgressionPreview) map[string]int {
+	out := make(map[string]int, len(p.Progression.Classes))
+	for _, c := range p.Progression.Classes {
+		out[c.ClassID] = c.Level
+	}
+	return out
+}
+
+func (g StarterPersonalAbilityGroup) capacity(level, proficiency int, classes map[string]int) int {
+	if g.LevelClassID != "" {
+		level = classes[g.LevelClassID]
+	}
 	return g.Base + g.PerLevel*level + g.PerProficiency*proficiency
 }
 
-func (g StarterPersonalAbilityGroup) validate(level, proficiency int) error {
+func (g StarterPersonalAbilityGroup) maximumCapacity() int {
+	return g.Base + g.PerLevel*20 + g.PerProficiency*6
+}
+
+func (g StarterPersonalAbilityGroup) validate(level, proficiency int, classes map[string]int) error {
 	if g.Name == "" || strings.TrimSpace(g.Name) != g.Name || len(g.Name) > 128 ||
 		g.Base < 0 || g.Base > 100 || g.PerLevel < 0 || g.PerLevel > 5 || g.PerProficiency < 0 || g.PerProficiency > 5 ||
-		g.capacity(20, 6) > 100 || g.capacity(level, proficiency) > 100 || g.Spent < 0 || g.Spent > 100 || len(g.Actions) == 0 {
+		g.LevelClassID != "" && classes[g.LevelClassID] < 1 || g.maximumCapacity() > 100 || g.capacity(level, proficiency, classes) > 100 || g.Spent < 0 || g.Spent > 100 || len(g.Actions) == 0 {
 		return fmt.Errorf("invalid personal ability definition")
 	}
 	switch g.Recovery {
@@ -73,22 +89,22 @@ func (g StarterPersonalAbilityGroup) validate(level, proficiency int) error {
 		return fmt.Errorf("invalid personal recovery")
 	}
 	// The same action validation forbids consumption on this source type.
-	return validateStarterCustomActionDefinitions(inventory.Other, &StarterCustomChargeRule{MaxSpend: g.capacity(20, 6)}, g.Actions)
+	return validateStarterCustomActionDefinitions(inventory.Other, &StarterCustomChargeRule{MaxSpend: g.maximumCapacity()}, g.Actions)
 }
 
-func validateStarterPersonalAbilities(s *StarterState, level, proficiency int) error {
+func validateStarterPersonalAbilities(s *StarterState, level, proficiency int, classes map[string]int) error {
 	if len(s.PersonalAbilities) > 24 {
 		return fmt.Errorf("too many personal ability groups")
 	}
 	for id, g := range s.PersonalAbilities {
-		if !validStarterPersonalAbilityID(id) || g.validate(level, proficiency) != nil {
+		if !validStarterPersonalAbilityID(id) || g.validate(level, proficiency, classes) != nil {
 			return fmt.Errorf("invalid personal ability group")
 		}
 	}
 	return nil
 }
 
-func sheetPersonalAbilities(s *StarterState, level, proficiency int) []SheetPersonalAbilityGroup {
+func sheetPersonalAbilities(s *StarterState, level, proficiency int, classes map[string]int) []SheetPersonalAbilityGroup {
 	var ids []string
 	for id := range s.PersonalAbilities {
 		ids = append(ids, id)
@@ -97,7 +113,7 @@ func sheetPersonalAbilities(s *StarterState, level, proficiency int) []SheetPers
 	var out []SheetPersonalAbilityGroup
 	for _, id := range ids {
 		g := s.PersonalAbilities[id]
-		capacity := g.capacity(level, proficiency)
+		capacity := g.capacity(level, proficiency, classes)
 		out = append(out, SheetPersonalAbilityGroup{ID: id, StarterPersonalAbilityGroup: g, Capacity: capacity, Remaining: max(0, capacity-g.Spent)})
 	}
 	return out
@@ -133,6 +149,7 @@ func ApplyStarterPersonalAbility(d Document, c StarterPersonalAbilityChange, rng
 		return Document{}, err
 	}
 	snap := v.Build.Preview.Starter.Preview.Snapshot
+	classes := starterClassLevels(v.Build.Preview.Starter.Preview)
 	if c.Use != nil {
 		if !exists || !starterCanAct(s) {
 			return Document{}, action.BlockIneligible
@@ -142,7 +159,7 @@ func ApplyStarterPersonalAbility(d Document, c StarterPersonalAbilityChange, rng
 			return Document{}, fmt.Errorf("unknown personal ability")
 		}
 		def := g.Actions[i]
-		if def.Charges > max(0, g.capacity(snap.Level, snap.Proficiency)-g.Spent) {
+		if def.Charges > max(0, g.capacity(snap.Level, snap.Proficiency, classes)-g.Spent) {
 			return Document{}, fmt.Errorf("not enough personal ability uses")
 		}
 		if err := executeStarterActionCore(next, "personal:"+c.ID, def, c.Use.Roll, rng); err != nil {
@@ -168,7 +185,7 @@ func ApplyStarterPersonalAbility(d Document, c StarterPersonalAbilityChange, rng
 				return Document{}, fmt.Errorf("cannot set spent balance")
 			}
 			def.Spent = g.Spent
-			if err := def.validate(snap.Level, snap.Proficiency); err != nil {
+			if err := def.validate(snap.Level, snap.Proficiency, classes); err != nil {
 				return Document{}, err
 			}
 			if s.PersonalAbilities == nil {

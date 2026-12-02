@@ -108,6 +108,7 @@ type StarterSheet struct {
 	CustomItemActions map[string][]StarterCustomAction   `json:"customItemActions,omitempty"`
 	CustomEffects     []SheetCustomEffect                `json:"customEffects,omitempty"`
 	PersonalAbilities []SheetPersonalAbilityGroup        `json:"personalAbilities,omitempty"`
+	CatalogAbilities  []SheetCatalogAbility              `json:"catalogAbilities,omitempty"`
 
 	ItemCharges      []SheetItemCharge `json:"itemCharges"`
 	ItemDawnSequence wireDecimal       `json:"itemDawnSequence"`
@@ -277,24 +278,25 @@ type SheetSpellFormula struct {
 }
 
 type SheetRoll struct {
-	Sequence      wireDecimal      `json:"sequence"`
-	Kind          string           `json:"kind"`
-	Source        roll.Source      `json:"source"`
-	WeaponID      string           `json:"weaponId,omitempty"`
-	WeaponName    string           `json:"weaponName,omitempty"`
-	AttackName    string           `json:"attackName,omitempty"`
-	ActionName    string           `json:"actionName,omitempty"`
-	ActionPhase   string           `json:"actionPhase,omitempty"`
-	ActionOutcome string           `json:"actionOutcome,omitempty"`
-	Outcome       string           `json:"outcome,omitempty"`
-	D20           []int            `json:"d20"`
-	Selected      wireInt          `json:"selected"`
-	Natural       wireInt          `json:"natural"`
-	Total         wireDecimal      `json:"total"`
-	Advantage     bool             `json:"advantage"`
-	Disadvantage  bool             `json:"disadvantage"`
-	Terms         []SheetRollTerm  `json:"terms"`
-	Damage        *SheetRollDamage `json:"damage,omitempty"`
+	Sequence         wireDecimal      `json:"sequence"`
+	Kind             string           `json:"kind"`
+	Source           roll.Source      `json:"source"`
+	WeaponID         string           `json:"weaponId,omitempty"`
+	WeaponName       string           `json:"weaponName,omitempty"`
+	AttackName       string           `json:"attackName,omitempty"`
+	ActionName       string           `json:"actionName,omitempty"`
+	CatalogAbilityID string           `json:"catalogAbilityId,omitempty"`
+	ActionPhase      string           `json:"actionPhase,omitempty"`
+	ActionOutcome    string           `json:"actionOutcome,omitempty"`
+	Outcome          string           `json:"outcome,omitempty"`
+	D20              []int            `json:"d20"`
+	Selected         wireInt          `json:"selected"`
+	Natural          wireInt          `json:"natural"`
+	Total            wireDecimal      `json:"total"`
+	Advantage        bool             `json:"advantage"`
+	Disadvantage     bool             `json:"disadvantage"`
+	Terms            []SheetRollTerm  `json:"terms"`
+	Damage           *SheetRollDamage `json:"damage,omitempty"`
 
 	CheckKind       check.Kind                 `json:"checkKind,omitempty"`
 	CheckID         string                     `json:"checkId,omitempty"`
@@ -397,6 +399,7 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 	case e.Free != nil:
 		out.Kind, r = "free", e.Free.Result
 		out.ActionName, out.ActionPhase, out.ActionOutcome = e.Free.ActionName, e.Free.ActionPhase, e.Free.ActionOutcome
+		out.CatalogAbilityID = e.Free.CatalogAbilityID
 		if out.ActionPhase == "damage" {
 			out.Damage = &SheetRollDamage{ByType: make(map[damage.Type]wireDecimal)}
 			for kind, total := range starterActionDamageTotals(r, out.ActionOutcome == "half") {
@@ -492,7 +495,13 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	out.CustomItemModifiers = s.CustomItemModifiers
 	out.CustomItemCharges = s.CustomItemCharges
 	out.CustomItemActions = s.CustomItemActions
-	out.PersonalAbilities = sheetPersonalAbilities(s, snap.Level, snap.Proficiency)
+	out.PersonalAbilities = sheetPersonalAbilities(s, snap.Level, snap.Proficiency, starterClassLevels(calc))
+	out.CatalogAbilities = starterCatalogAbilities(calc, p.Starter.Session.Resources)
+	if s.Movement != nil && s.Movement.AttackReplacementUsed {
+		for i := range out.CatalogAbilities {
+			out.CatalogAbilities[i].UsedThisTurn = out.CatalogAbilities[i].Action.Cost == action.AttackPart
+		}
+	}
 	for _, e := range s.Lifecycle.Active {
 		if def, ok := s.CustomEffects[e.ID]; ok {
 			row := SheetCustomEffect{ID: e.ID, Name: def.Name, Modifiers: def.Modifiers, Group: def.Group}

@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
@@ -115,6 +116,56 @@ func TestAllOpenSpeciesCreateAndRestore(t *testing.T) {
 					sheet, err := ProjectStarterSheet(restored, 1)
 					if err != nil || sheet.Origin.SpeciesID != species.ID || sheet.Origin.VariantID != variant.ID || sheet.BaseSpeed == nil || len(sheet.Origin.Grants) != len(r.Entitlements) {
 						t.Fatal("sheet", err)
+					}
+					if species.ID == "dragonborn" {
+						entry := findTestCatalogAbility(t, sheet, "dragonborn-breath")
+						die := entry.Action.Resolution.Damage[0].Dice
+						wantCount, wantSides, wantCost := 2, 6, action.Main
+						if edition == ruleset.DnD2024 {
+							wantCount, wantSides, wantCost = 1, 10, action.AttackPart
+						}
+						if die.Count != wantCount || die.Sides != wantSides || entry.Action.Cost != wantCost {
+							t.Fatal("wrong breath formula", entry)
+						}
+						turn, err := ApplyStarterTracking(restored, action.Tracked)
+						if err != nil {
+							t.Fatal(err)
+						}
+						turn, err = StartStarterTurn(turn, 1, turn.ID, int(*sheet.EffectiveSpeed))
+						if err != nil {
+							t.Fatal(err)
+						}
+						use := StarterCatalogAbilityUse{ID: entry.ID, Roll: &StarterActionRollInput{SaveResult: "success", DamageFaces: make([]int, wantCount)}}
+						for i := range use.Roll.DamageFaces {
+							use.Roll.DamageFaces[i] = 4
+						}
+						after, err := ApplyStarterCatalogAbility(turn, use, nil)
+						if err != nil || after.Starter.Remaining[entry.PoolID] != int64(entry.Remaining)-1 || after.Starter.Turn.MainAvailable {
+							t.Fatal("breath spend", err)
+						}
+						last := after.Starter.RollHistory[len(after.Starter.RollHistory)-1].Free
+						if last.ActionOutcome != "half" || last.Result.Total != int64(4*wantCount) {
+							t.Fatal("breath save evidence", last)
+						}
+						if _, err := ApplyStarterCatalogAbility(after, use, nil); err == nil {
+							t.Fatal("second breath in same attack action")
+						}
+					}
+					if edition == ruleset.DnD2024 && species.ID == "orc" {
+						entry := findTestCatalogAbility(t, sheet, "orc-adrenaline-rush")
+						turn, err := ApplyStarterTracking(restored, action.Tracked)
+						if err != nil {
+							t.Fatal(err)
+						}
+						turn, err = StartStarterTurn(turn, 1, turn.ID, int(*sheet.EffectiveSpeed))
+						if err != nil {
+							t.Fatal(err)
+						}
+						after, err := ApplyStarterCatalogAbility(turn, StarterCatalogAbilityUse{ID: entry.ID}, nil)
+						if err != nil || after.Starter.TemporaryHP != int64(sheet.Proficiency) || after.Starter.Turn.BonusAvailable ||
+							after.Starter.Turn.MovementRemaining != 2*int(*sheet.EffectiveSpeed) || after.Starter.Remaining[entry.PoolID] != int64(entry.Remaining)-1 {
+							t.Fatal("adrenaline rush", err)
+						}
 					}
 					if edition == ruleset.DnD2024 && species.ID == "gnome" {
 						for _, q := range sheet.Checks {

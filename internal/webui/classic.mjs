@@ -377,9 +377,10 @@ function personalAbilityDialog(s,group){
   openDialog(key,[inputField("inventory.personal_name","name",group?.name||""),
     numField("inventory.personal_base","base",String(group?.base??0)),
     numField("inventory.personal_level","perLevel",String(group?.perLevel??0)),
+    inputField("inventory.personal_level_source","levelClassId",group?.levelClassId||"",{choices:[{value:"",label:t("inventory.personal_character_level")},...list(s.classes).map(c=>({value:c.id,label:className(s,c.id)}))]}),
     numField("inventory.personal_proficiency","perProficiency",String(group?.perProficiency??1)),
     inputField("inventory.custom_charge_recovery","recovery",group?.recovery||"long_rest",{choices:["short_rest","long_rest","none"].map(value=>({value,label:t("inventory.custom_charge_event_"+value)}))}),
-    node("p",t("inventory.personal_capacity_hint"),"muted"),editor.root],f=>confirmed("save_personal_abilities",{groupId:id,name:String(formValue(f,"name")).trim(),base:small(f,"base",0,100),perLevel:small(f,"perLevel",0,5),perProficiency:small(f,"perProficiency",0,5),recovery:formValue(f,"recovery"),actions:editor.read(f)}));
+    node("p",t("inventory.personal_capacity_hint"),"muted"),editor.root],f=>confirmed("save_personal_abilities",{groupId:id,name:String(formValue(f,"name")).trim(),base:small(f,"base",0,100),perLevel:small(f,"perLevel",0,5),levelClassId:formValue(f,"levelClassId"),perProficiency:small(f,"perProficiency",0,5),recovery:formValue(f,"recovery"),actions:editor.read(f)}));
 }
 function personalAbilityPanel(s){
   const p=panel("inventory.personal_abilities",button("inventory.personal_create",()=>personalAbilityDialog(s),blocked()||!canBookkeep(s)));
@@ -396,6 +397,11 @@ function personalAbilityPanel(s){
 }
 function actionPanel(s){
   const p=panel("sheet.attacks",button("roll.free",freeRoll,blocked()));
+  for(const entry of list(s.catalogAbilities)){
+    const a=entry.action,details=[t("inventory.custom_charge_cost_"+a.cost),entry.poolId?t("catalog.remaining",{amount:number(entry.remaining)}):"",entry.dieSides?"d"+entry.dieSides:""].filter(Boolean);
+    const label=append(node("div"),node("strong",t("catalog.ability."+entry.id)),node("small",details.join(" · "),"muted"));
+    p.append(row(label,button("catalog.use",()=>customActionUseDialog(s,null,a,false,entry),blocked()||s.cannotAct||entry.usedThisTurn||Number(entry.remaining)<a.charges||!customChargeAvailable(s,a))));
+  }
   for(const w of list(s.weapons)){
     p.append(row(node("span",ownedWeaponName(s,w)+" · "+w.baseDice.count+"d"+w.baseDice.sides),button("ui.preview_attack",()=>weaponDialog(s,w),blocked())));
   }
@@ -762,7 +768,7 @@ function restPanel(s){
 function historyPanel(s){
   const p=panel("nav.history");
   for(const e of [...list(s.rollHistory)].reverse()){
-    const label=e.effectSave?e.effectSave.name+" · "+t("inventory.effect_save"):e.actionName?e.actionName+" · "+t("inventory.action_phase_"+e.actionPhase):e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?((e.weaponName||weaponName(s,e.weaponId))+(e.attackName?" · "+e.attackName:"")):t("roll."+e.kind);
+    const label=e.effectSave?e.effectSave.name+" · "+t("inventory.effect_save"):e.actionName?(e.catalogAbilityId?t("catalog.ability."+e.catalogAbilityId):e.actionName)+" · "+t("inventory.action_phase_"+e.actionPhase):e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?((e.weaponName||weaponName(s,e.weaponId))+(e.attackName?" · "+e.attackName:"")):t("roll."+e.kind);
     const desc=[list(e.d20).join(", "),e.concentrationDc?t("roll.concentration_dc",{dc:number(e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
     const damage=e.damage?.byType?Object.entries(e.damage.byType).map(([type,value])=>number(value)+" "+term(s,"damage",type,type)).join(" · "):
       e.damage?number(e.damage.total)+" "+term(s,"damage",e.damage.type,e.damage.type):"";
@@ -898,6 +904,7 @@ function customChargeAvailable(s,c){
   if(s.turn.mode!=="tracked")return true;
   if(c.cost==="reaction")return s.turn.reactionAvailable;
   if(c.cost==="free")return true;
+  if(c.cost==="attack_part")return s.turn.phase==="own_turn"&&(s.turn.mainAvailable||s.turn.attacksRemaining>0);
   return s.turn.phase==="own_turn"&&(c.cost==="bonus"?s.turn.bonusAvailable:s.turn.mainAvailable);
 }
 function customPropertyTargetChoices(s,target){
@@ -1127,9 +1134,15 @@ function customItemDialog(s,item){
   });
   });
 }
-function customActionUseDialog(s,item,ability,personal=false){
-  const kind=personal?"use_personal_ability":"use_custom_item_action",identity=personal?{groupId:item.id,actionId:ability.id}:{instanceId:item.id,actionId:ability.id};
-  const a=ability.resolution,fields=[node("strong",ability.name),node("p",t("inventory.custom_charge_cost_"+ability.cost)),node("p",t("inventory.custom_ability_confirm")),...(ability.consume?[node("p",t("inventory.custom_ability_consume"))]:[])];
+function customActionUseDialog(s,item,ability,personal=false,catalog=null){
+  const kind=catalog?"use_catalog_ability":personal?"use_personal_ability":"use_custom_item_action",identity=catalog?{abilityId:catalog.id}:personal?{groupId:item.id,actionId:ability.id}:{instanceId:item.id,actionId:ability.id};
+  const a=ability.resolution,fields=[node("strong",catalog?t("catalog.ability."+catalog.id):ability.name),node("p",t("inventory.custom_charge_cost_"+ability.cost)),node("p",t("inventory.custom_ability_confirm")),...(ability.consume?[node("p",t("inventory.custom_ability_consume"))]:[])];
+  if(catalog){
+    fields.push(node("p",t("catalog.hint."+catalog.id),"muted"));
+    if(catalog.dieSides)fields.push(node("p","d"+catalog.dieSides));
+    if(catalog.rollDie)fields.push(inputField("ui.extra_dice_faces","featureFaces"));
+    if(catalog.variable)fields.push(numField("catalog.healing_amount","amount","1"),node("p",t("catalog.remaining",{amount:number(catalog.remaining)})));
+  }
   if(a){
     const bonus=a.flat+(a.ability?Number(s.modifiers[a.ability.toUpperCase()]??s.modifiers[a.ability]??0):0)+(a.proficiency?Number(s.proficiency):0);
     if(a.mode==="attack")fields.push(node("p",t("ui.attack_bonus")+": "+sign(bonus)),inputField("inventory.action_target_ac","targetAc"),checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),inputField("ui.d20_faces","attackFaces"));
@@ -1140,13 +1153,16 @@ function customActionUseDialog(s,item,ability,personal=false){
     fields.push(node("p",t("inventory.action_manual_hint"),"muted"));
   }
   openDialog("inventory.custom_ability_use",fields,f=>{
-    if(!a)return confirmed(kind,identity);
+    const extra={};
+    if(catalog?.variable)extra.amount=small(f,"amount",1,Number(catalog.remaining));
+    if(catalog?.rollDie){const faces=parseFaces(String(formValue(f,"featureFaces")),catalog.dieSides);if(faces)extra.featureFaces=faces;}
+    if(!a)return confirmed(kind,{...identity,...extra});
     const roll={};
     if(a.mode==="attack"){const ac=String(formValue(f,"targetAc")).trim();if(ac)roll.targetAc=integer(ac,0,100);roll.advantage=checked(f,"advantage");roll.disadvantage=checked(f,"disadvantage");}
     if(a.mode==="save")roll.saveResult=formValue(f,"saveResult");
     for(const [key,present,max] of [["attackFaces",a.mode==="attack",20],["damageFaces",a.damage?.length,100],["healingFaces",a.healing,100],["temporaryFaces",a.temporary,100]])if(present){const faces=parseFaces(String(formValue(f,key)),max);if(faces)roll[key]=faces;}
     if(a.temporary){const choice=formValue(f,"temporaryChoice");if(choice)roll.temporaryChoice=choice;}
-    return confirmed(kind,{...identity,roll});
+    return confirmed(kind,{...identity,...extra,roll});
   });
 }
 function inventoryPanel(s){

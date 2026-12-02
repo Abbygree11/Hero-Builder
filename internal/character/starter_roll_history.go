@@ -24,12 +24,13 @@ type StarterFreeRoll struct {
 	Faces   roll.Faces
 	Result  roll.Result
 
-	CheckKind       check.Kind `json:"CheckKind,omitempty"`
-	CheckID         string     `json:"CheckID,omitempty"`
-	ConcentrationDC int64      `json:",omitempty"`
-	ActionName      string     `json:",omitempty"`
-	ActionPhase     string     `json:",omitempty"`
-	ActionOutcome   string     `json:",omitempty"`
+	CheckKind        check.Kind `json:"CheckKind,omitempty"`
+	CheckID          string     `json:"CheckID,omitempty"`
+	ConcentrationDC  int64      `json:",omitempty"`
+	ActionName       string     `json:",omitempty"`
+	CatalogAbilityID string     `json:",omitempty"`
+	ActionPhase      string     `json:",omitempty"`
+	ActionOutcome    string     `json:",omitempty"`
 }
 
 type StarterRollEntry struct {
@@ -68,6 +69,9 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 		switch {
 		case e.Free != nil:
 			f := e.Free
+			if f.CatalogAbilityID != "" && (f.ActionName == "" || !validStarterCatalogAbilityID(f.CatalogAbilityID)) {
+				return fmt.Errorf("invalid catalog action evidence")
+			}
 			if err := validateStarterActionRollHistory(f); err != nil {
 				return err
 			}
