@@ -624,6 +624,7 @@ function advancementPolicies(s,step,plan,option,back){
   if(plan.hpBefore!==plan.hpAfter)fields.push(advanceCards(t("sheet.hit_points")+" · "+number(plan.hpBefore)+" → "+number(plan.hpAfter),"hpResize",[{value:"preserve_missing",label:t("ui.preserve_missing")},{value:"clamp_current",label:t("ui.clamp_current")}],"preserve_missing"));
   for(const [index,pool] of list(plan.pools).entries()){
     const name=poolChangeName(s,pool);
+    if(pool.removed){fields.push(node("p",name+" · "+number(pool.before)+" → "+t("catalog.unlimited")));continue;}
     if(pool.before===undefined)fields.push(inputField("ui.new_balance","new-"+index,"",{label:name+" · "+t("ui.new_balance")+" (0–"+number(pool.after)+")",numeric:true,required:true}));
     else fields.push(advanceCards(name+" · "+number(pool.before)+" → "+number(pool.after),"resize-"+index,choices,"preserve_spent"));
   }

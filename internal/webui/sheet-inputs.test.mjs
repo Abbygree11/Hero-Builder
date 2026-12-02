@@ -71,3 +71,9 @@ test("new wizard preparation can only select learned or newly acquired spells",(
   f.delete("learn-prepared-0");f.set("learn-prepared-1","on");
   assert.throws(()=>advancementPayload(step,plan,f));
 });
+
+test("unlimited resource transition sends no balance policy",()=>{
+  const step={confirmed:true,level:{classId:"barbarian",hpMode:"fixed",hpRaw:0}};
+  const plan={hpBefore:"100",hpAfter:"100",pools:[{id:"class:barbarian:rage",before:"6",after:"0",removed:true}]};
+  assert.deepEqual(advancementPayload(step,plan,form({confirmed:"on"})),step);
+});

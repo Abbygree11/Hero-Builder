@@ -109,7 +109,7 @@ func TestStarterAdvancementRejectsInvalidInputsAtomically(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			current := copySession(initial.Session)
 			mode := health.ClampCurrent
-			p := StarterAdvancementPolicies{Resize: ResizePolicies{HP: &mode, Resources: map[string]resource.ResizeMode{"hit-dice:fighter": resource.PreserveSpent}}}
+			p := StarterAdvancementPolicies{Resize: ResizePolicies{HP: &mode, Resources: map[string]resource.ResizeMode{"hit-dice:fighter": resource.PreserveSpent}}, NewRemaining: map[string]int64{progression.ActionSurgePoolID: 1}}
 			c := Conditions{Status: health.ActiveLife}
 			st := step
 			switch name {
@@ -146,7 +146,7 @@ func TestStarterAdvancementRejectsInvalidInputsAtomically(t *testing.T) {
 	initial.Session.HP.Current = 0
 	c := Conditions{Status: health.UnstableLife, Failures: 2, Successes: 1}
 	mode := health.ClampCurrent
-	p := StarterAdvancementPolicies{Resize: ResizePolicies{HP: &mode, Resources: map[string]resource.ResizeMode{"hit-dice:fighter": resource.PreserveSpent}}}
+	p := StarterAdvancementPolicies{Resize: ResizePolicies{HP: &mode, Resources: map[string]resource.ResizeMode{"hit-dice:fighter": resource.PreserveSpent}}, NewRemaining: map[string]int64{progression.ActionSurgePoolID: 1}}
 	r, err := AdvanceStarterSession(in, d, s, step, initial.Session, c, p)
 	if err != nil || r.Session.HP.Current != 0 || r.Conditions != c {
 		t.Fatal(r, err)

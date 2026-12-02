@@ -737,6 +737,7 @@
     "ui.prepared_quota": "Select exactly {count} prepared spells.",
     "ui.preserve_missing": "Preserve missing hit points",
     "ui.preserve_remaining": "Preserve remaining uses",
+    "catalog.unlimited": "Unlimited",
     "ui.preserve_spent": "Preserve spent uses",
     "ui.preview_attack": "Preview attack",
     "ui.preview_level": "Preview new level",

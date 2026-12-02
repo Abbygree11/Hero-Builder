@@ -13,6 +13,11 @@ import (
 
 const starterRageEffectID = starterCustomEffectPrefix + "catalog:barbarian-rage:barbarian-rage"
 
+func starterRageBecomesUnlimited(before, after ProgressionPreview) bool {
+	return before.Progression.Profile.Edition == ruleset.DnD2014 && before.Progression.Profile == after.Progression.Profile &&
+		starterClassLevels(before)["barbarian"] == 19 && starterClassLevels(after)["barbarian"] == 20
+}
+
 func starterRageActive(s *StarterState) bool {
 	_, ok := s.CustomEffects[starterRageEffectID]
 	return ok
@@ -101,7 +106,15 @@ func reconcileStarterRage(d Document) error {
 	}
 	modern := d.Profile.Edition == ruleset.DnD2024
 	def := s.CustomEffects[starterRageEffectID]
-	if starterHasCondition(s, "unconscious") || modern && (starterHasCondition(s, "incapacitated") || starterHeavyArmor(s)) ||
+	level := 0
+	if d.Draft != nil {
+		for _, step := range d.Draft.Progression.Steps {
+			if step.ClassID == "barbarian" {
+				level++
+			}
+		}
+	}
+	if starterHasCondition(s, "unconscious") || modern && (level < 15 && starterHasCondition(s, "incapacitated") || starterHeavyArmor(s)) ||
 		s.Turn.Mode != action.Tracked && def.Expiration != nil && def.Expiration.TurnEnds > 0 {
 		return advanceStarterEffect(s, lifecycle.ManualEnd, starterRageEffectID, 0)
 	}
