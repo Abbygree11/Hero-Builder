@@ -227,6 +227,86 @@ func previewCustomModifiers(p *previewFields, raw json.RawMessage) []character.S
 	return out
 }
 
+func previewActionAmount(p *previewFields, raw json.RawMessage) *character.StarterActionAmount {
+	f := previewPayload(raw, "flat", "dice", "ability")
+	c := &character.StarterActionAmount{Flat: f.integer("flat")}
+	if f.has("dice") {
+		d := previewPayload(f.f["dice"], "count", "sides")
+		c.Dice = &dice.Pool{Count: d.integer("count"), Sides: d.integer("sides")}
+		if d.err != nil {
+			f.err = ErrInvalid
+		}
+	}
+	if f.has("ability") {
+		a := previewPayload(f.f["ability"], "stat", "coefficient")
+		c.Ability = &damage.AbilityTerm{Stat: damage.Stat(a.str("stat")), Coefficient: a.integer("coefficient")}
+		if a.err != nil {
+			f.err = ErrInvalid
+		}
+	}
+	if f.err != nil {
+		p.err = ErrInvalid
+	}
+	return c
+}
+
+func previewActionResolution(p *previewFields, raw json.RawMessage) *character.StarterActionResolution {
+	f := previewPayload(raw, "mode", "ability", "proficiency", "flat", "saveStat", "halfOnSave", "damage", "healing", "temporary")
+	a := &character.StarterActionResolution{Mode: f.str("mode"), Flat: f.integer("flat"), Proficiency: f.boolean("proficiency"), HalfOnSave: f.boolean("halfOnSave")}
+	if f.has("ability") {
+		a.Ability = damage.Stat(f.str("ability"))
+	}
+	if f.has("saveStat") {
+		a.SaveStat = damage.Stat(f.str("saveStat"))
+	}
+	if f.has("damage") {
+		a.Damage = previewItemDamageFormula(f, f.f["damage"])
+	}
+	if f.has("healing") {
+		a.Healing = previewActionAmount(f, f.f["healing"])
+	}
+	if f.has("temporary") {
+		a.Temporary = previewActionAmount(f, f.f["temporary"])
+	}
+	if f.err != nil {
+		p.err = ErrInvalid
+	}
+	return a
+}
+
+func previewActionRoll(p *previewFields, raw json.RawMessage) *character.StarterActionRollInput {
+	f := previewPayload(raw, "targetAc", "saveResult", "advantage", "disadvantage", "attackFaces", "damageFaces", "healingFaces", "temporaryFaces", "temporaryChoice")
+	a := &character.StarterActionRollInput{}
+	if f.has("targetAc") {
+		ac := f.integer("targetAc")
+		a.TargetAC = &ac
+	}
+	if f.has("saveResult") {
+		a.SaveResult = f.str("saveResult")
+	}
+	if f.has("advantage") {
+		a.Advantage = f.boolean("advantage")
+	}
+	if f.has("disadvantage") {
+		a.Disadvantage = f.boolean("disadvantage")
+	}
+	for key, dst := range map[string]*[]int{"attackFaces": &a.AttackFaces, "damageFaces": &a.DamageFaces, "healingFaces": &a.HealingFaces, "temporaryFaces": &a.TemporaryFaces} {
+		if f.has(key) {
+			*dst = f.faces(key)
+			if len(*dst) == 0 {
+				f.err = ErrInvalid
+			}
+		}
+	}
+	if f.has("temporaryChoice") {
+		a.TemporaryChoice = f.str("temporaryChoice")
+	}
+	if f.err != nil {
+		p.err = ErrInvalid
+	}
+	return a
+}
+
 func previewCustomItem(p *previewFields) character.StarterCustomItemChange {
 	c := character.StarterCustomItemChange{Name: p.str("name"), Description: p.str("description"), RequiresAttunement: p.boolean("requiresAttunement")}
 	if p.has("instanceId") {
@@ -293,9 +373,12 @@ func previewCustomItem(p *previewFields) character.StarterCustomItemChange {
 			return c
 		}
 		for _, row := range actions {
-			f := previewPayload(row, "id", "name", "cost", "charges", "consume", "durationSeconds", "modifiers")
+			f := previewPayload(row, "id", "name", "cost", "charges", "consume", "durationSeconds", "modifiers", "resolution")
 			def := character.StarterCustomAction{ID: f.str("id"), Name: f.str("name"), Cost: action.Cost(f.str("cost")), Charges: f.integer("charges"), Consume: f.boolean("consume"), DurationSeconds: int64(f.integer("durationSeconds"))}
 			def.Modifiers = previewCustomModifiers(f, f.f["modifiers"])
+			if f.has("resolution") {
+				def.Resolution = previewActionResolution(f, f.f["resolution"])
+			}
 			if f.err != nil {
 				p.err = ErrInvalid
 			}
@@ -581,9 +664,12 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		item := previewCustomItem(p)
 		inv.Change.Custom = &item
 	case "use_custom_item_action":
-		p = previewPayload(c.Payload, "confirmed", "instanceId", "actionId")
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "actionId", "roll")
 		p.confirm()
 		inv.Change.UseCustom = &character.StarterCustomActionUse{InstanceID: p.str("instanceId"), ActionID: p.str("actionId")}
+		if p.has("roll") {
+			inv.Change.UseCustom.Roll = previewActionRoll(p, p.f["roll"])
+		}
 	case "end_custom_item_effect":
 		p = previewPayload(c.Payload, "confirmed", "effectId")
 		p.confirm()

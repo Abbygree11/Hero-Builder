@@ -124,7 +124,7 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 		return EndStarterCustomEffect(next, *change.EndCustomEffect)
 	}
 	if change.UseCustom != nil {
-		return useStarterCustomAction(next, *change.UseCustom)
+		return useStarterCustomAction(next, *change.UseCustom, rng)
 	}
 	if change.RestoreSlot != nil {
 		return restoreStarterItemSlot(next, *change.RestoreSlot)

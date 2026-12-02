@@ -9,23 +9,26 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 )
 
 // StarterCustomAction is a reusable item ability, separate from a normal
 // weapon attack. External effects are confirmed at the table.
 type StarterCustomAction struct {
-	ID              string                `json:"id"`
-	Name            string                `json:"name"`
-	Cost            action.Cost           `json:"cost"`
-	Charges         int                   `json:"charges"`
-	Consume         bool                  `json:"consume"`
-	DurationSeconds int64                 `json:"durationSeconds"`
-	Modifiers       []StarterItemModifier `json:"modifiers,omitempty"`
+	ID              string                   `json:"id"`
+	Name            string                   `json:"name"`
+	Cost            action.Cost              `json:"cost"`
+	Charges         int                      `json:"charges"`
+	Consume         bool                     `json:"consume"`
+	DurationSeconds int64                    `json:"durationSeconds"`
+	Modifiers       []StarterItemModifier    `json:"modifiers,omitempty"`
+	Resolution      *StarterActionResolution `json:"resolution,omitempty"`
 }
 
 type StarterCustomActionUse struct {
 	InstanceID string
 	ActionID   string
+	Roll       *StarterActionRollInput `json:",omitempty"`
 }
 
 // Effects hold an immutable activation snapshot so editing, removing or
@@ -57,6 +60,9 @@ func validateStarterCustomActionDefinitions(kind inventory.Kind, charges *Starte
 		if (len(def.Modifiers) == 0) != (def.DurationSeconds == 0) || def.DurationSeconds < 0 || def.DurationSeconds > 86400*365 {
 			return fmt.Errorf("invalid custom item action duration")
 		}
+		if err := validateStarterActionResolution(def.Resolution); err != nil {
+			return err
+		}
 		if err := validateStarterItemModifiers(def.Modifiers); err != nil {
 			return err
 		}
@@ -78,6 +84,7 @@ func setStarterCustomActions(s *StarterState, id string, defs []StarterCustomAct
 	copy := slices.Clone(defs)
 	for i := range copy {
 		copy[i].Modifiers = cloneStarterItemModifiers(copy[i].Modifiers)
+		copy[i].Resolution = cloneStarterActionResolution(copy[i].Resolution)
 	}
 	s.CustomItemActions[id] = copy
 }
@@ -134,7 +141,7 @@ func validateStarterCustomEffects(s *StarterState) error {
 	return nil
 }
 
-func useStarterCustomAction(next Document, use StarterCustomActionUse) (Document, error) {
+func useStarterCustomAction(next Document, use StarterCustomActionUse, rng roll.RNG) (Document, error) {
 	s := next.Starter
 	if !starterCanAct(s) {
 		return Document{}, action.BlockIneligible
@@ -158,6 +165,9 @@ func useStarterCustomAction(next Document, use StarterCustomActionUse) (Document
 	}
 	turn, _, err := action.Apply(s.Turn, nil, action.Use{Cost: def.Cost, Eligible: true, ReactionConfirmed: def.Cost == action.Reaction})
 	if err != nil {
+		return Document{}, err
+	}
+	if err := resolveStarterCustomAction(next, def, use.Roll, rng); err != nil {
 		return Document{}, err
 	}
 	if def.Charges > 0 {

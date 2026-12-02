@@ -714,11 +714,11 @@ function restPanel(s){
 function historyPanel(s){
   const p=panel("nav.history");
   for(const e of [...list(s.rollHistory)].reverse()){
-    const label=e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?((e.weaponName||weaponName(s,e.weaponId))+(e.attackName?" · "+e.attackName:"")):t("roll."+e.kind);
+    const label=e.actionName?e.actionName+" · "+t("inventory.action_phase_"+e.actionPhase):e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?((e.weaponName||weaponName(s,e.weaponId))+(e.attackName?" · "+e.attackName:"")):t("roll."+e.kind);
     const desc=[list(e.d20).join(", "),e.concentrationDc?t("roll.concentration_dc",{dc:number(e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
     const damage=e.damage?.byType?Object.entries(e.damage.byType).map(([type,value])=>number(value)+" "+term(s,"damage",type,type)).join(" · "):
       e.damage?number(e.damage.total)+" "+term(s,"damage",e.damage.type,e.damage.type):"";
-    p.append(append(node("div","","history"),row(node("strong",label),node("strong",number(e.total))),node("small",desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[])));
+    p.append(append(node("div","","history"),row(node("strong",label),node("strong",number(e.total))),node("small",desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[])));
   }
   if(!list(s.rollHistory).length)p.append(node("p",t("ui.no_history"),"muted"));
   return p;
@@ -754,7 +754,7 @@ const customItemKinds=["accessory","weapon","armor","shield","tool","consumable"
 const customItemConditions=["","unarmored","armored","shield","no_shield"];
 function customConditionLabel(id){return t("inventory.custom_condition_"+(id||"always"));}
 // Independent typed damage rows, shared by the primary formula and named variants.
-function customWeaponFormulaEditor(s,prefix,formula,allowAttackAbility=false,defaultAttackAbility=false){
+function customWeaponFormulaEditor(s,prefix,formula,allowAttackAbility=false,defaultAttackAbility=false,requirePrimaryDice=true){
   const root=node("div","","stack"),rows=node("div","","stack");
   let next=0;
   const add=button("inventory.custom_damage_add",()=>addRow({type:"fire",flat:1}));
@@ -764,7 +764,7 @@ function customWeaponFormulaEditor(s,prefix,formula,allowAttackAbility=false,def
     const stats=[{value:"",label:t("app.none")},...(first&&allowAttackAbility?[{value:"attack",label:t("inventory.custom_damage_attack_ability")}]:[]),...customAbilityTargets.map(value=>({value,label:term(s,"ability",value,value)}))];
     const entry=append(node("div","","stack"),
       inputField("inventory.property_damage_type",id+"type",c.type||"slashing",{choices:types}),
-      numField("inventory.property_dice_count",id+"count",String(c.dice?.count??(first?1:0))),
+      numField("inventory.property_dice_count",id+"count",String(c.dice?.count??(first&&requirePrimaryDice?1:0))),
       inputField("inventory.property_die",id+"sides",String(c.dice?.sides||6),{choices:[4,6,8,10,12,20,100].map(n=>({value:String(n),label:"d"+n}))}),
       numField("inventory.custom_amount",id+"flat",String(c.flat??0)),
       inputField("inventory.damage_ability",id+"stat",first&&defaultAttackAbility?"attack":c.ability?.stat||"",{choices:stats}));
@@ -777,7 +777,7 @@ function customWeaponFormulaEditor(s,prefix,formula,allowAttackAbility=false,def
   return {root,read:f=>{
     let useAttackAbility=false;
     const damage=[...rows.children].map((row,i)=>{
-      const id=row.dataset.formulaRow,stat=formValue(f,id+"stat"),count=small(f,id+"count",i===0?1:0,10);
+      const id=row.dataset.formulaRow,stat=formValue(f,id+"stat"),count=small(f,id+"count",i===0&&requirePrimaryDice?1:0,10);
       if(stat==="attack")useAttackAbility=true;
       return {type:formValue(f,id+"type"),flat:small(f,id+"flat",-100,100),...(count?{dice:{count,sides:small(f,id+"sides",4,100)}}:{}),...(stat&&stat!=="attack"?{ability:{stat,coefficient:1}}:{})};
     });
@@ -899,6 +899,49 @@ function customModifierEditor(s,definitions,prefix=""){
       return {target,...(condition?{condition}:{}),component:{type,flat:amount,...(count?{dice:{count,sides:small(f,"damageSides"+i,4,100)}}:{}),...(stat?{ability:{stat,coefficient:1}}:{})}};
     })};
 }
+function actionAmountEditor(s,prefix,amount,key){
+  const enabled=checkField(key,prefix+"enabled",Boolean(amount));
+  const fields=node("fieldset","","stack");
+  fields.append(numField("inventory.property_dice_count",prefix+"count",String(amount?amount.dice?.count??0:1)),
+    inputField("inventory.property_die",prefix+"sides",String(amount?.dice?.sides??8),{choices:[4,6,8,10,12,20,100].map(n=>({value:String(n),label:"d"+n}))}),
+    numField("inventory.custom_amount",prefix+"flat",String(amount?.flat??0)),
+    inputField("inventory.damage_ability",prefix+"stat",amount?.ability?.stat||"",{choices:[{value:"",label:t("app.none")},...customAbilityTargets.map(value=>({value,label:term(s,"ability",value,value)}))]}));
+  const sync=()=>{fields.hidden=!enabled.querySelector("input").checked;fields.disabled=fields.hidden;};
+  enabled.addEventListener("change",sync);sync();
+  return {root:append(node("div","","stack"),enabled,fields),read:f=>{
+    if(!checked(f,prefix+"enabled"))return null;
+    const count=small(f,prefix+"count",0,10),stat=formValue(f,prefix+"stat");
+    return {flat:small(f,prefix+"flat",-100,100),...(count?{dice:{count,sides:small(f,prefix+"sides",4,100)}}:{}),...(stat?{ability:{stat,coefficient:1}}:{})};
+  }};
+}
+function actionResolutionEditor(s,prefix,a){
+  const root=node("div","","stack");
+  const mode=inputField("inventory.action_resolution",prefix+"mode",a?.mode||"",{choices:["","automatic","attack","save"].map(value=>({value,label:t("inventory.action_mode_"+(value||"manual"))}))});
+  const stats=customAbilityTargets.map(value=>({value,label:term(s,"ability",value,value)}));
+  const stat=inputField("inventory.damage_ability",prefix+"stat",a?.ability||"",{choices:[{value:"",label:t("app.none")},...stats]});
+  const pb=checkField("inventory.action_proficiency",prefix+"pb",Boolean(a?.proficiency));
+  const flat=numField("inventory.custom_amount",prefix+"flat",String(a?.flat??0));
+  const save=inputField("inventory.action_save_stat",prefix+"save",a?.saveStat||"dex",{choices:stats});
+  const half=checkField("inventory.action_half",prefix+"half",Boolean(a?.halfOnSave));
+  const damageEnabled=checkField("inventory.action_damage",prefix+"damage",Boolean(a?.damage?.length));
+  const damage=customWeaponFormulaEditor(s,prefix+"damage-",list(a?.damage),false,false,false);
+  const damageFields=append(node("fieldset","","stack"),damage.root);
+  const healing=actionAmountEditor(s,prefix+"healing-",a?.healing,"inventory.action_healing");
+  const temporary=actionAmountEditor(s,prefix+"temporary-",a?.temporary,"inventory.action_temporary");
+  const automatic=append(node("fieldset","","stack"),healing.root,temporary.root);
+  const gate=append(node("fieldset","","stack"),stat,pb,flat),saveFields=append(node("fieldset","","stack"),save,half);
+  const details=append(node("fieldset","","stack"),gate,saveFields,damageEnabled,damageFields,automatic);
+  const visible=(field,yes)=>{field.hidden=!yes;field.disabled=!yes;};
+  const sync=()=>{const m=mode.querySelector("select").value;visible(details,Boolean(m));visible(gate,m==="attack"||m==="save");visible(saveFields,m==="save");visible(automatic,m==="automatic");visible(damageFields,damageEnabled.querySelector("input").checked);};
+  mode.addEventListener("change",sync);damageEnabled.addEventListener("change",sync);sync();
+  root.append(mode,details);
+  return {root,read:f=>{
+    const mode=formValue(f,prefix+"mode");if(!mode)return null;
+    const gate=mode!=="automatic",ability=gate?formValue(f,prefix+"stat"):"";
+    const heal=mode==="automatic"?healing.read(f):null,temp=mode==="automatic"?temporary.read(f):null;
+    return {mode,flat:gate?small(f,prefix+"flat",-100,100):0,proficiency:gate&&checked(f,prefix+"pb"),halfOnSave:mode==="save"&&checked(f,prefix+"half"),...(ability?{ability}:{}),...(mode==="save"?{saveStat:formValue(f,prefix+"save")}:{}),...(checked(f,prefix+"damage")?{damage:damage.read(f).damage}:{}),...(heal?{healing:heal}:{}),...(temp?{temporary:temp}:{})};
+  }};
+}
 function customActionEditor(s,item){
   const root=node("div","","stack"),rows=node("div","","stack"),editors=new Map();
   let next=0;
@@ -910,21 +953,22 @@ function customActionEditor(s,item){
     if(!id){do{id="ability-"+String(++next);}while(used.has(id));used.add(id);}
     const prefix="ability-"+id+"-";
     const modifiers=customModifierEditor(s,a?.modifiers,prefix);
+    const resolution=actionResolutionEditor(s,prefix+"roll-",a?.resolution);
     const entry=append(node("div","","stack"),
       inputField("inventory.custom_ability_name",prefix+"name",a?.name||""),
       inputField("inventory.custom_charge_cost",prefix+"cost",a?.cost||"action",{choices:["action","bonus","reaction","free"].map(value=>({value,label:t("inventory.custom_charge_cost_"+value)}))}),
       numField("inventory.custom_ability_charges",prefix+"charges",String(a?.charges??0)),
       checkField("inventory.custom_ability_consume",prefix+"consume",Boolean(a?.consume)),
       numField("inventory.custom_ability_duration",prefix+"seconds",String(a?.durationSeconds??0)),
-      modifiers.root,
+      modifiers.root,resolution.root,
       button("inventory.custom_ability_remove",()=>{entry.remove();editors.delete(id);add.disabled=false;}));
-    entry.dataset.customActionId=id;editors.set(id,modifiers);rows.append(entry);add.disabled=rows.children.length>=8;
+    entry.dataset.customActionId=id;editors.set(id,{modifiers,resolution});rows.append(entry);add.disabled=rows.children.length>=8;
   }
   for(const a of list(s.customItemActions?.[item?.id]))addRow(a);
   root.append(node("h3",t("inventory.custom_abilities")),rows,add);
   return {root,read:f=>[...rows.children].map(entry=>{
-    const id=entry.dataset.customActionId,prefix="ability-"+id+"-";
-    return {id,name:String(formValue(f,prefix+"name")).trim(),cost:formValue(f,prefix+"cost"),charges:small(f,prefix+"charges",0,100),consume:checked(f,prefix+"consume"),durationSeconds:small(f,prefix+"seconds",0,31536000),modifiers:editors.get(id).read(f)};
+    const id=entry.dataset.customActionId,prefix="ability-"+id+"-",editor=editors.get(id),resolution=editor.resolution.read(f);
+    return {id,name:String(formValue(f,prefix+"name")).trim(),cost:formValue(f,prefix+"cost"),charges:small(f,prefix+"charges",0,100),consume:checked(f,prefix+"consume"),durationSeconds:small(f,prefix+"seconds",0,31536000),modifiers:editor.modifiers.read(f),...(resolution?{resolution}:{})};
   })};
 }
 function customItemDialog(s,item){
@@ -973,6 +1017,27 @@ function customItemDialog(s,item){
     requiresAttunement:checked(f,"requiresAttunement"),
     modifiers:modifiers.read(f),actions:actions.read(f)
   });
+  });
+}
+function customActionUseDialog(s,item,ability){
+  const a=ability.resolution,fields=[node("strong",ability.name),node("p",t("inventory.custom_charge_cost_"+ability.cost)),node("p",t("inventory.custom_ability_confirm")),...(ability.consume?[node("p",t("inventory.custom_ability_consume"))]:[])];
+  if(a){
+    const bonus=a.flat+(a.ability?Number(s.modifiers[a.ability.toUpperCase()]??s.modifiers[a.ability]??0):0)+(a.proficiency?Number(s.proficiency):0);
+    if(a.mode==="attack")fields.push(node("p",t("ui.attack_bonus")+": "+sign(bonus)),inputField("inventory.action_target_ac","targetAc"),checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),inputField("ui.d20_faces","attackFaces"));
+    if(a.mode==="save")fields.push(node("p",term(s,"ability",a.saveStat,a.saveStat)+" · "+t("inventory.action_dc")+": "+(8+bonus)),inputField("inventory.action_save_outcome","saveResult","unresolved",{choices:["unresolved","failure","success"].map(value=>({value,label:t("inventory.action_outcome_"+value)}))}));
+    if(a.damage?.length)fields.push(node("p",a.damage.map(c=>damagePropertyText(s,c)).join(" + ")),inputField("inventory.action_damage_faces","damageFaces"));
+    for(const [key,def] of [["healing",a.healing],["temporary",a.temporary]])if(def)fields.push(node("p",t("inventory.action_"+key)+": "+(def.dice?def.dice.count+"d"+def.dice.sides+" + ":"")+def.flat+(def.ability?" + "+term(s,"ability",def.ability.stat,def.ability.stat):"")),inputField("inventory.action_"+key+"_faces",key+"Faces"));
+    if(a.temporary)fields.push(inputField("inventory.action_temporary_choice","temporaryChoice","",{choices:[{value:"",label:t("inventory.action_keep_highest")},{value:"keep",label:t("inventory.action_keep")},{value:"replace",label:t("inventory.action_replace")}]}));
+    fields.push(node("p",t("inventory.action_manual_hint"),"muted"));
+  }
+  openDialog("inventory.custom_ability_use",fields,f=>{
+    if(!a)return confirmed("use_custom_item_action",{instanceId:item.id,actionId:ability.id});
+    const roll={};
+    if(a.mode==="attack"){const ac=String(formValue(f,"targetAc")).trim();if(ac)roll.targetAc=integer(ac,0,100);roll.advantage=checked(f,"advantage");roll.disadvantage=checked(f,"disadvantage");}
+    if(a.mode==="save")roll.saveResult=formValue(f,"saveResult");
+    for(const [key,present,max] of [["attackFaces",a.mode==="attack",20],["damageFaces",a.damage?.length,100],["healingFaces",a.healing,100],["temporaryFaces",a.temporary,100]])if(present){const faces=parseFaces(String(formValue(f,key)),max);if(faces)roll[key]=faces;}
+    if(a.temporary){const choice=formValue(f,"temporaryChoice");if(choice)roll.temporaryChoice=choice;}
+    return confirmed("use_custom_item_action",{instanceId:item.id,actionId:ability.id,roll});
   });
 }
 function inventoryPanel(s){
@@ -1049,7 +1114,7 @@ function inventoryPanel(s){
     }
     for(const ability of list(s.customItemActions?.[item.id])){
       const available=(!item.details.requiresAttunement||bound)&&ability.charges<=(charges?.remaining??0)&&customChargeAvailable(s,ability)&&s.conditions.status==="active"&&!s.incapacitated;
-      itemRow.append(row(node("span",ability.name),button("inventory.custom_ability_use",()=>openDialog("inventory.custom_ability_use",[node("strong",ability.name),node("p",t("inventory.custom_charge_cost_"+ability.cost)),node("p",t("inventory.custom_ability_confirm")), ...(ability.consume?[node("p",t("inventory.custom_ability_consume"))]:[])],()=>confirmed("use_custom_item_action",{instanceId:item.id,actionId:ability.id})),blocked()||!available)));
+      itemRow.append(row(node("span",ability.name),button("inventory.custom_ability_use",()=>customActionUseDialog(s,item,ability),blocked()||!available)));
     }
     if(charges){
       itemRow.append(node("span",t("inventory.charges",{remaining:number(charges.remaining),capacity:number(charges.capacity)})));
