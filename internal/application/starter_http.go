@@ -306,7 +306,7 @@ func previewFreeRoll(raw json.RawMessage) (roll.Request, *roll.Faces, error) {
 }
 
 func previewWeapon(raw json.RawMessage) (character.StarterWeaponChange, bool, error) {
-	p := previewPayload(raw, confirmed", "itemId", "attackId", "otherItemId", "ammunitionItemId", "mode", "hands", "stat", "distance", "closeEnemy", "advantage", "disadvantage", "lightExtra", "useNick", "applyStyle", "useMastery", "tacticalReplace", "targetAc", "attackFaces", "damageFaces", "rerolls", "extraDamageFaces")
+	p := previewPayload(raw, "confirmed", "itemId", "attackId", "otherItemId", "ammunitionItemId", "mode", "hands", "stat", "distance", "closeEnemy", "advantage", "disadvantage", "lightExtra", "useNick", "applyStyle", "useMastery", "tacticalReplace", "targetAc", "attackFaces", "damageFaces", "rerolls", "extraDamageFaces")
 	p.confirm()
 	c := character.StarterWeaponChange{
 		ItemID: p.str("itemId"), Mode: weapon.Kind(p.str("mode")), Hands: p.integer("hands"),

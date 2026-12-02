@@ -59,8 +59,8 @@ func TestStarterCustomWeaponFormulaAndAttacks(t *testing.T) {
 			}
 			base := preview("", 1)
 			if base.NormalDiceCount != 3 || base.CriticalDiceCount != 6 || base.DiceSides != 8 || len(base.Damage) != 2 ||
-				base.Damage[0].Type != "fire" || base.Damage[0].Flat != 3+s.Modifiers.STR ||
-				base.Damage[1].Flat != 1+s.Modifiers.WIS {
+				base.Damage[0].Type != "fire" || int(base.Damage[0].Flat) != 3+s.Modifiers.STR ||
+				int(base.Damage[1].Flat) != 1+s.Modifiers.WIS {
 				t.Fatal("base formula not resolved", base)
 			}
 			if two := preview("sweep", 2); two.AttackName != "Sweep" || two.DiceSides != 8 || two.NormalDiceCount != 3 {
