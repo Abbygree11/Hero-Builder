@@ -30,15 +30,15 @@ type SheetCatalogAbility struct {
 }
 
 type StarterCatalogAbilityUse struct {
-	ID           string
-	Amount       int
-	FeatureFaces []int
+	ID           string                  `json:"ID"`
+	Amount       int                     `json:",omitempty"`
+	FeatureFaces []int                   `json:",omitempty"`
 	Roll         *StarterActionRollInput `json:",omitempty"`
 }
 
 func validStarterCatalogSource(id string) bool {
 	raw, ok := strings.CutPrefix(id, "catalog:")
-	return ok && validStarterPersonalAbilityID(raw)
+	return ok && validStarterCatalogAbilityID(raw)
 }
 
 func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable) []SheetCatalogAbility {

@@ -356,3 +356,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-EFFECTS: extended personal conditions, inherited action blocks, forced check failures, typed defenses, conditional save protection and explicit check context. CI pending.
 
 - HB-EFFECTS: repeat saving throws, personal ability groups independent of inventory, level/PB-scaled uses, rest recovery and advancement preview. CI pending.
+
+- HB-FEATURES: first earned class/subclass/species actions, canonical shared pool spending, class-level personal capacity, catalog Dash/attack replacement and localized history. CI pending.
