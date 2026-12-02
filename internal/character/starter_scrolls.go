@@ -10,7 +10,6 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
-	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
@@ -112,6 +111,7 @@ type StarterScrollUse struct {
 	InstanceID string
 	ClassID    string
 	Faces      []int
+	Self       bool `json:",omitempty"`
 }
 
 type StarterScrollRecord struct {
@@ -137,6 +137,7 @@ type SheetScroll struct {
 	SaveDC      int               `json:"saveDc"`
 	AttackBonus int               `json:"attackBonus"`
 	Modes       []SheetScrollMode `json:"modes"`
+	SelectSelf  bool              `json:"selectSelf,omitempty"`
 }
 
 type SheetScrollResult struct {
@@ -163,6 +164,7 @@ func scrollCheck(d Document, v StarterDocumentView, stat check.Stat) (check.Resu
 func projectStarterScroll(d Document, v StarterDocumentView, itemID string, spell magic.SpellDefinition) (SheetScroll, error) {
 	stats := starterScrollStats(spell.Level)
 	out := SheetScroll{ItemID: itemID, SpellID: spell.ID, Level: spell.Level, Timing: spell.Timing, CastingTime: spell.CastingTime, SaveDC: stats.dc, AttackBonus: stats.attack}
+	out.SelectSelf = supportsStarterSelfSpell(spell.ID) && spell.ID != "shield"
 	p := v.Build.Preview.Starter.Preview.Progression
 	for _, access := range p.Slots.Classes {
 		if !slices.Contains(spell.Classes, access.ClassID) {
@@ -193,7 +195,7 @@ func projectStarterScroll(d Document, v StarterDocumentView, itemID string, spel
 // An interrupted casting is not submitted. External spell effects are manual.
 func castStarterScroll(next Document, use StarterScrollUse, rng roll.RNG) (Document, error) {
 	s := next.Starter
-	if s.Conditions.Status != health.ActiveLife {
+	if !starterCanAct(s) {
 		return Document{}, fmt.Errorf("inactive character cannot read scroll")
 	}
 	at := slices.IndexFunc(s.Items, func(item inventory.Instance) bool { return item.ID == use.InstanceID })
@@ -204,6 +206,9 @@ func castStarterScroll(next Document, use StarterScrollUse, rng roll.RNG) (Docum
 	spell, ok := ownedStarterScroll(next.Profile, item)
 	if !ok {
 		return Document{}, fmt.Errorf("not a concrete spell scroll")
+	}
+	if use.Self && !supportsStarterSelfSpell(spell.ID) {
+		return Document{}, fmt.Errorf("unsupported automated self spell effect")
 	}
 	v, err := ProjectStarterDocument(next)
 	if err != nil || v.Armor.SpellcastingBlocked {
@@ -265,6 +270,11 @@ func castStarterScroll(next Document, use StarterScrollUse, rng roll.RNG) (Docum
 		}
 	}
 	s.LastScroll, s.Turn = &record, turn
+	if record.Check == nil || record.Check.Result.Total >= int64(record.DC) {
+		if err := startStarterSpellEffect(next, spell, use.Self); err != nil {
+			return Document{}, err
+		}
+	}
 	return validatedStarterCandidate(next)
 }
 

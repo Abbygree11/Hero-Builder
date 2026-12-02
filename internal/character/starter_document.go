@@ -24,6 +24,7 @@ type StarterState struct {
 	TemporaryHP      int64                   `json:"temporaryHp"`
 	Remaining        map[string]int64        `json:"remaining"`
 	Conditions       Conditions              `json:"conditions"`
+	Incapacitated    bool                    `json:"incapacitated,omitempty"`
 	Items            []inventory.Instance    `json:"items"`
 	CoinsCP          int64                   `json:"coinsCp"`
 	ArmorID          string                  `json:"armorId"`
@@ -203,7 +204,19 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if err := s.Lifecycle.Validate(); err != nil {
 		return StarterDocumentView{}, err
 	}
+	concentrating := 0
 	for _, e := range s.Lifecycle.Active {
+		if spell, _ := starterSpellEffectID(e.ID); spell != "" {
+			if err := validateStarterSpellEffect(d, e); err != nil {
+				return StarterDocumentView{}, err
+			}
+			for _, trigger := range e.Triggers {
+				if trigger.Kind == lifecycle.ConcentrationLost {
+					concentrating++
+				}
+			}
+			continue
+		}
 		if e.ID != StonecunningEffectID {
 			if _, ok := starterResistanceEffect(d.Profile, e); !ok {
 				return StarterDocumentView{}, fmt.Errorf("unsupported persisted starter effect")
@@ -213,6 +226,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		if _, err := StonecunningRange(d.savedStarter(), s.Lifecycle, false); err != nil {
 			return StarterDocumentView{}, err
 		}
+	}
+	if concentrating > 1 || concentrating == 1 && !starterCanAct(s) {
+		return StarterDocumentView{}, fmt.Errorf("invalid starter concentration")
 	}
 	issued := map[string]inventory.Instance{}
 	for _, item := range v.Preview.CreationEquipment.Items {
@@ -254,6 +270,12 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	e := inventory.Equipment{ArmorID: s.ArmorID, ShieldID: s.ShieldID, ShieldTrained: s.ShieldID != "" && trainedArmor(p, "shield")}
 	in := Input{Items: s.Items, Equipment: e}
 	bonuses := starterMagicACBonuses(d.Profile, s)
+	if starterSelfSpellActive(s, "shield") {
+		bonuses = append(bonuses, armor.Bonus{ID: "spell:shield", Value: 5, Requirement: armor.AnyArmor})
+	}
+	if starterSelfSpellActive(s, "shield-of-faith") {
+		bonuses = append(bonuses, armor.Bonus{ID: "spell:shield-of-faith", Value: 2, Requirement: armor.AnyArmor})
+	}
 	if p.Progression.FightingStyles.Has("defense") && defenseArmorEligible(in, d.Profile) {
 		bonuses = append(bonuses, armor.Bonus{ID: "progression:fighting-style:defense", Value: 1, Requirement: armor.WearingArmor})
 	}

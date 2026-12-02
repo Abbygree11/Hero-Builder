@@ -6,7 +6,6 @@ import (
 
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
-	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 )
 
@@ -39,7 +38,7 @@ func starterPearlSlots(s *StarterState, p ProgressionPreview) []SheetRestoreSlot
 
 func restoreStarterItemSlot(next Document, use StarterSlotRestore) (Document, error) {
 	s := next.Starter
-	if s.Conditions.Status != health.ActiveLife {
+	if !starterCanAct(s) {
 		return Document{}, fmt.Errorf("inactive character cannot use pearl")
 	}
 	at := slices.IndexFunc(s.Items, func(item inventory.Instance) bool { return item.ID == use.InstanceID })

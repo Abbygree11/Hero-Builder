@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"reflect"
 
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
@@ -126,6 +127,9 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 	next, err := copyInitializedStarter(d)
 	if err != nil {
 		return Document{}, err
+	}
+	if !starterCanAct(next.Starter) {
+		return Document{}, action.BlockIneligible
 	}
 	if !validStarterTarget(next.ID, c.TargetID) {
 		return Document{}, fmt.Errorf("invalid external target identity")

@@ -318,11 +318,24 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		yes := true
 		session.Stonecunning = &yes
 	case "cast":
-		p = previewPayload(c.Payload, "confirmed", "accessId", "poolId", "reactionConfirmed")
+		p = previewPayload(c.Payload, "confirmed", "accessId", "poolId", "reactionConfirmed", "self")
 		p.confirm()
 		session.Cast = &StarterCastCommand{AccessID: p.str("accessId"), PoolID: p.str("poolId"), Gate: action.Gate{Eligible: true, ReactionConfirmed: p.boolean("reactionConfirmed")}}
+		if p.has("self") {
+			session.Cast.Self = p.boolean("self")
+		}
+	case "end_spell_effect":
+		p = previewPayload(c.Payload, "confirmed", "effectId")
+		p.confirm()
+		id := p.str("effectId")
+		session.EndEffect = &id
+	case "set_incapacitated":
+		p = previewPayload(c.Payload, "confirmed", "enabled")
+		p.confirm()
+		enabled := p.boolean("enabled")
+		session.Incapacitated = &enabled
 	case "damage":
-		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance", "damageType", "magicMissile")
+		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance", "damageType", "magicMissile", "concentrationFaces", "concentrationAdvantage", "concentrationDisadvantage")
 		p.confirm()
 		input := &character.StarterDamage{Amount: p.decimal("amount"), Critical: p.boolean("critical")}
 		if p.has("useRelentlessEndurance") {
@@ -333,6 +346,18 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		if p.has("magicMissile") {
 			input.MagicMissile = p.boolean("magicMissile")
+		}
+		if p.has("concentrationFaces") {
+			input.ConcentrationFaces = p.faces("concentrationFaces")
+			if len(input.ConcentrationFaces) == 0 {
+				p.err = ErrInvalid
+			}
+		}
+		if p.has("concentrationAdvantage") {
+			input.ConcentrationAdvantage = p.boolean("concentrationAdvantage")
+		}
+		if p.has("concentrationDisadvantage") {
+			input.ConcentrationDisadvantage = p.boolean("concentrationDisadvantage")
 		}
 		combat.Life = &character.StarterLifeChange{Damage: input}
 	case "heal":
@@ -430,9 +455,12 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		inv.Change.RestoreSlot = &character.StarterSlotRestore{InstanceID: p.str("instanceId"), PoolID: p.str("poolId")}
 	case "cast_scroll":
-		p = previewPayload(c.Payload, "confirmed", "instanceId", "classId", "faces")
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "classId", "faces", "self")
 		p.confirm()
 		use := character.StarterScrollUse{InstanceID: p.str("instanceId"), ClassID: p.str("classId")}
+		if p.has("self") {
+			use.Self = p.boolean("self")
+		}
 		if p.has("faces") {
 			use.Faces = p.faces("faces")
 			if len(use.Faces) == 0 {

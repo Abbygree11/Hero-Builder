@@ -70,6 +70,10 @@ func starterMagicACBonuses(p ruleset.Ref, s *StarterState) []armor.Bonus {
 }
 
 func applyStarterMagicCheck(p ruleset.Ref, s *StarterState, q check.Request, r check.Result) check.Result {
+	if q.Kind == check.SkillCheck && q.Skill == check.Stealth && starterSelfSpellActive(s, "pass-without-trace") {
+		r.Contributions = append(slices.Clone(r.Contributions), check.Contribution{ID: "spell:pass-without-trace", Name: "Pass without Trace", Value: 10})
+		r.Total += 10
+	}
 	for _, item := range s.Items {
 		if !slices.Contains(s.ActiveMagicItemIDs, item.ID) {
 			continue

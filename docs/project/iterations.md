@@ -139,3 +139,5 @@ HB-013R4D: two commits (canonical acquisition/removal/equipment, level advanceme
 HB-013R4E: two functional commits: damage/healing/temp/death saves and weapon spending/evidence, integrated combat command, Memory/Postgres tests both editions. CI pending; no public gameplay.
 
 HB-013R4E: #89 green/merged (277d804a, CI 46657789011). Уточнение пользователя: интеллектуальный лист, не VTT. HB-013R4F приемка: самостоятельный лист без encounter/противников/кампании, собственные действия и ресурсы, ручные/цифровые броски с необязательным target context, типизированный API, ручные подтверждения внешних эффектов; не создавать многопользовательский боевой движок. Личный журнал и оптимизатор сохраняются, I18N до UI.
+
+HB-EFFECTS: единый PR для сохраняемых эффектов, концентрации и ее проверок, таймеров, недееспособности и конкретных модификаторов КД, скорости и Скрытности. [Объем](../modules/starter-spell-effects.md).

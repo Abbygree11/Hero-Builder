@@ -25,8 +25,10 @@ type StarterSessionCommand struct {
 	Stonecunning     *bool
 	Cast             *StarterCastCommand
 
-	EndTurn     *bool                         `json:"EndTurn,omitempty"`
-	ManualSpend *character.StarterManualSpend `json:"ManualSpend,omitempty"`
+	EndTurn       *bool                         `json:"EndTurn,omitempty"`
+	ManualSpend   *character.StarterManualSpend `json:"ManualSpend,omitempty"`
+	EndEffect     *string                       `json:",omitempty"`
+	Incapacitated *bool                         `json:",omitempty"`
 }
 
 type StarterTurnCommand struct {
@@ -50,6 +52,7 @@ type StarterCastCommand struct {
 	AccessID string
 	PoolID   string
 	Gate     action.Gate
+	Self     bool `json:",omitempty"`
 }
 
 func (c StarterSessionCommand) validate() error {
@@ -60,7 +63,7 @@ func (c StarterSessionCommand) validate() error {
 		return ErrInvalid
 	}
 	count := 0
-	for _, present := range []bool{c.Tracking != nil, c.Turn != nil, c.Time != nil, c.Rest != nil, c.Stonecunning != nil, c.Cast != nil, c.EndTurn != nil, c.ManualSpend != nil} {
+	for _, present := range []bool{c.Tracking != nil, c.Turn != nil, c.Time != nil, c.Rest != nil, c.Stonecunning != nil, c.Cast != nil, c.EndTurn != nil, c.ManualSpend != nil, c.EndEffect != nil, c.Incapacitated != nil} {
 		if present {
 			count++
 		}
@@ -125,7 +128,11 @@ func (s *Service) ExecuteStarterSessionForVerification(ctx context.Context, owne
 		case command.Stonecunning != nil:
 			next, err = character.ApplyStarterStonecunning(d, *command.Stonecunning)
 		case command.Cast != nil:
-			next, err = character.ApplyStarterCast(d, command.Cast.AccessID, command.Cast.PoolID, command.Cast.Gate)
+			next, err = character.ApplyStarterTargetedCast(d, command.Cast.AccessID, command.Cast.PoolID, command.Cast.Gate, command.Cast.Self)
+		case command.EndEffect != nil:
+			next, err = character.EndStarterSpellEffect(d, *command.EndEffect)
+		case command.Incapacitated != nil:
+			next, err = character.SetStarterIncapacitated(d, *command.Incapacitated)
 		}
 		if err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrInvalid, err)

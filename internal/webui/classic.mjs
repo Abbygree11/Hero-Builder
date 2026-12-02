@@ -152,6 +152,7 @@ function contributionName(s,c){
   if(c.id==="ability")return term(s,"ability",c.name,c.name);
   if(c.id==="proficiency")return t("sheet.proficiency");
   if(c.id==="origin:alert")return term(s,"feat","alert",c.name);
+  if(c.id?.startsWith("spell:"))return content(s,"srd-spells","v4","spell",c.id.slice(6),c.name||c.id);
   if(c.id==="situational-modifier"||c.id==="manual-modifier")return t("roll.situational_modifier");
   return c.name||c.id;
 }
@@ -186,15 +187,47 @@ function healthPanel(s){
   const damageFields=[checkField("ui.critical_damage","critical"),inputField("inventory.damage_type","damageType","",{choices:[{value:"",label:t("inventory.damage_final")},...["acid","bludgeoning","cold","fire","force","lightning","necrotic","piercing","poison","psychic","radiant","slashing","thunder"].map(id=>({value:id,label:term(s,"damage",id,id)}))]}),checkField("inventory.magic_missile","magicMissile")];
   const canEndure=endurance&&BigInt(endurance.pool.state.remaining)>0n&&c.status==="active";
   if(canEndure)damageFields.push(checkField("ui.use_relentless_endurance","endure"));
+  const spellEffects=list(s.spellEffects);
+  const concentrating=spellEffects.some(effect=>effect.concentration);
+  if(concentrating)damageFields.push(
+    inputField("ui.concentration_faces","concentrationFaces"),
+    checkField("roll.advantage","concentrationAdvantage"),
+    checkField("roll.disadvantage","concentrationDisadvantage")
+  );
   const buttons=row(
     button("ui.set_hp",()=>askAmount("ui.set_hp","set_current_hp","value",h.current),blocked()),
-    button("sheet.damage",()=>askAmount("sheet.damage","damage","amount","0",damageFields,f=>({critical:checked(f,"critical"),...(formValue(f,"damageType")?{damageType:formValue(f,"damageType")}:{}) ,...(checked(f,"magicMissile")?{magicMissile:true}:{}),...(canEndure?{useRelentlessEndurance:checked(f,"endure")}:{})})),blocked()),
+    button("sheet.damage",()=>askAmount("sheet.damage","damage","amount","0",damageFields,f=>{
+      const faces=concentrating?parseFaces(String(formValue(f,"concentrationFaces")),20):null;
+      return {
+        critical:checked(f,"critical"),
+        ...(formValue(f,"damageType")?{damageType:formValue(f,"damageType")}:{}),
+        ...(checked(f,"magicMissile")?{magicMissile:true}:{}),
+        ...(canEndure?{useRelentlessEndurance:checked(f,"endure")}:{}),
+        ...(faces?{concentrationFaces:faces}:{}),
+        ...(concentrating?{concentrationAdvantage:checked(f,"concentrationAdvantage"),concentrationDisadvantage:checked(f,"concentrationDisadvantage")}:{})
+      };
+    }),blocked()),
     button("sheet.heal",()=>askAmount("sheet.heal","heal","amount","0"),blocked()),
     button("sheet.temporary_hp",()=>askAmount("sheet.temporary_hp","temporary_hp","amount",h.temporary,[checkField("ui.replace_temporary","replace")],f=>({replace:checked(f,"replace")})),blocked())
   );
   const status=panel("sheet.conditions",row(node("span",term(s,"condition",c.status,c.status),"tag"),node("span",t("ui.exhaustion",{value:number(c.exhaustion)}))));
+  if(c.status==="active"||s.incapacitated){
+    const key=s.incapacitated?"ui.clear_incapacitated":"ui.set_incapacitated";
+    status.append(row(node("span",s.incapacitated?t("ui.incapacitated"):""),
+      button(key,()=>openDialog(key,[node("p",t("ui.incapacitated_help"))],()=>confirmed("set_incapacitated",{enabled:!s.incapacitated})),blocked())));
+  }
   if(list(s.damageResistances).length)status.append(node("p",t("inventory.resistances",{types:list(s.damageResistances).map(id=>term(s,"damage",id,id)).join(", ")})));
   if(s.magicMissileImmune)status.append(node("p",t("inventory.magic_missile_immune")));
+  if(spellEffects.length)status.append(node("h3",t("ui.active_spells")));
+  for(const effect of spellEffects){
+    const name=content(s,"srd-spells","v4","spell",effect.spellId,effect.spellId);
+    const details=[
+      effect.concentration?t("ui.spell_concentration"):"",
+      effect.seconds?t("ui.effect_seconds",{seconds:number(effect.seconds)}):""
+    ].filter(Boolean);
+    const end=button("ui.end_spell_effect",()=>openDialog("ui.end_spell_effect",[node("p",name)],()=>confirmed("end_spell_effect",{effectId:effect.id})),blocked());
+    status.append(row(append(node("div"),node("strong",name),node("p",details.join(" · "),"muted")),end));
+  }
   if(c.status==="unstable"){
     status.append(row(node("span",t("ui.successes")+": "+number(c.successes)),node("span",t("ui.failures")+": "+number(c.failures))),
       row(button("roll.death_save",()=>openDialog("roll.death_save",rollFields(),f=>confirmed("death_save",rollPayload(f))),blocked()),
@@ -326,7 +359,7 @@ function spellPanel(s){
         for(const o of modes){
           const label=o.poolId?t("ui.cast_level",{level:number(o.level)})+" · "+number(o.remaining):t("ui.no_slot");
           const effects=list(o.effects).map(e=>(e.count?e.count+"d"+e.sides:"")+(e.flat?(e.flat>0?"+":"")+e.flat:"")+(e.type?" "+term(s,"damage",e.type,e.type):"")).filter(Boolean).join(" · ");
-          box.append(row(node("span",label+" "+effects),button("spell.cast",()=>openDialog("spell.cast",[node("p",name+" · "+label),node("p",t("ui.no_auto_effects")),checkField("ui.confirm_external","confirmed"),checkField("ui.reaction_confirmed","reaction")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("cast",{accessId:mode.accessId,poolId:o.poolId,reactionConfirmed:checked(f,"reaction")});}),blocked()||s.armorConsequences?.spellcastingBlocked||spell.timing==="other"&&s.turn.mode==="tracked"||Boolean(o.poolId)&&BigInt(o.remaining)<=0n)));
+          box.append(row(node("span",label+" "+effects),button("spell.cast",()=>openDialog("spell.cast",[node("p",name+" · "+label),node("p",t("ui.spell_cast_effects")),checkField("ui.confirm_external","confirmed"),checkField("ui.reaction_confirmed","reaction"),...(spell.selectSelf?[checkField("ui.spell_self","self")]:[])],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("cast",{accessId:mode.accessId,poolId:o.poolId,reactionConfirmed:checked(f,"reaction"),...(spell.selectSelf?{self:checked(f,"self")}:{})});}),blocked()||s.armorConsequences?.spellcastingBlocked||spell.timing==="other"&&s.turn.mode==="tracked"||Boolean(o.poolId)&&BigInt(o.remaining)<=0n)));
         }
       }
       results.append(box);
@@ -623,7 +656,7 @@ function historyPanel(s){
   const p=panel("nav.history");
   for(const e of [...list(s.rollHistory)].reverse()){
     const label=e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?weaponName(s,e.weaponId):t("roll."+e.kind);
-    const desc=[list(e.d20).join(", "),...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
+    const desc=[list(e.d20).join(", "),e.concentrationDc?t("roll.concentration_dc",{dc:number(e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
     p.append(append(node("div","","history"),row(node("strong",label),node("strong",number(e.total))),node("small",desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.damage?[node("p",t("sheet.damage")+": "+number(e.damage.total)+" "+term(s,"damage",e.damage.type,e.damage.type))]:[])));
   }
   if(!list(s.rollHistory).length)p.append(node("p",t("ui.no_history"),"muted"));
@@ -698,7 +731,7 @@ function inventoryPanel(s){
       if(!list(scroll.modes).length)itemRow.append(node("small",t("inventory.scroll_unreadable")));
       else{
         const available=s.turn.mode==="untracked"||scroll.timing==="reaction"&&s.turn.reactionAvailable||s.turn.phase==="own_turn"&&(scroll.timing==="bonus"?s.turn.bonusAvailable:scroll.timing==="action"&&s.turn.mainAvailable);
-        itemRow.append(button("inventory.cast_scroll",()=>openDialog("inventory.cast_scroll",[node("p",itemName(s,item)),node("p",t("inventory.scroll_confirm")),node("small",scroll.castingTime||scroll.timing),inputField("builder.class","classId",scroll.modes[0].classId,{choices:scroll.modes.map(m=>({value:m.classId,label:content(s,"srd-progression","v1","class",m.classId,m.classId)+(m.checkDc?" · "+t("inventory.scroll_check",{dc:m.checkDc,modifier:m.checkModifier}):"")}))}),inputField("inventory.scroll_faces","faces")],f=>{const classId=formValue(f,"classId"),faces=parseFaces(String(formValue(f,"faces")),20);return confirmed("cast_scroll",{instanceId:item.id,classId,...(faces?{faces}:{})});}),blocked()||s.conditions.status!=="active"||!available||s.armorConsequences?.spellcastingBlocked));
+        itemRow.append(button("inventory.cast_scroll",()=>openDialog("inventory.cast_scroll",[node("p",itemName(s,item)),node("p",t("inventory.scroll_confirm")),node("small",scroll.castingTime||scroll.timing),inputField("builder.class","classId",scroll.modes[0].classId,{choices:scroll.modes.map(m=>({value:m.classId,label:content(s,"srd-progression","v1","class",m.classId,m.classId)+(m.checkDc?" · "+t("inventory.scroll_check",{dc:m.checkDc,modifier:m.checkModifier}):"")}))}),inputField("inventory.scroll_faces","faces"),...(scroll.selectSelf?[checkField("ui.spell_self","self")]:[])],f=>{const classId=formValue(f,"classId"),faces=parseFaces(String(formValue(f,"faces")),20);return confirmed("cast_scroll",{instanceId:item.id,classId,...(faces?{faces}:{}),...(scroll.selectSelf?{self:checked(f,"self")}:{})});}),blocked()||s.conditions.status!=="active"||!available||s.armorConsequences?.spellcastingBlocked));
       }
     }
     if(resistancePotion){

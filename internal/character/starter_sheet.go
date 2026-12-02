@@ -10,6 +10,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
@@ -18,6 +19,14 @@ import (
 )
 
 const StarterSheetVersion = 1
+
+type SheetSpellEffect struct {
+	ID            string      `json:"id"`
+	SpellID       string      `json:"spellId"`
+	Seconds       wireDecimal `json:"seconds,omitempty"`
+	Concentration bool        `json:"concentration,omitempty"`
+	Self          bool        `json:"self,omitempty"`
+}
 
 // StarterSheet is a read-only, bounded presentation contract. It is not a
 // storage document, an editable builder draft, or proof of ruleset readiness.
@@ -42,12 +51,14 @@ type StarterSheet struct {
 	ArmorClass    wireDecimal         `json:"armorClass"`
 	Session       wireSession         `json:"session"`
 	Conditions    wireConditions      `json:"conditions"`
+	Incapacitated bool                `json:"incapacitated,omitempty"`
 	Items         []wireItem          `json:"items"`
 	Equipment     wireEquipment       `json:"equipment"`
 	CoinsCP       wireDecimal         `json:"coinsCp"`
 	FocusItemID   string              `json:"focusItemId"`
 	Turn          SheetTurn           `json:"turn"`
 	Lifecycle     wireLifecycleState  `json:"lifecycle"`
+	SpellEffects  []SheetSpellEffect  `json:"spellEffects,omitempty"`
 	Weapons       []SheetWeapon       `json:"weapons"`
 	Spells        []SheetSpell        `json:"spells"`
 	RollHistory   []SheetRoll         `json:"rollHistory"`
@@ -194,6 +205,7 @@ type SheetSpell struct {
 	Duration       string           `json:"duration,omitempty"`
 	Concentration  bool             `json:"concentration,omitempty"`
 	Ritual         bool             `json:"ritual,omitempty"`
+	SelectSelf     bool             `json:"selectSelf,omitempty"`
 }
 
 type SheetSpellMode struct {
@@ -237,8 +249,9 @@ type SheetRoll struct {
 	Terms        []SheetRollTerm  `json:"terms"`
 	Damage       *SheetRollDamage `json:"damage,omitempty"`
 
-	CheckKind check.Kind `json:"checkKind,omitempty"`
-	CheckID   string     `json:"checkId,omitempty"`
+	CheckKind       check.Kind  `json:"checkKind,omitempty"`
+	CheckID         string      `json:"checkId,omitempty"`
+	ConcentrationDC wireDecimal `json:"concentrationDc,omitempty"`
 }
 
 type SheetRollTerm struct {
@@ -301,7 +314,8 @@ func sheetSpell(v magic.SpellView, selection magic.SpellSelection) SheetSpell {
 		CatalogID: selection.CatalogID, CatalogVersion: selection.Version,
 		ID: d.ID, Name: d.Name, Level: wireInt(d.Level), Timing: d.Timing,
 		CastingTime: d.CastingTime, Duration: d.Duration, Concentration: d.Concentration, Ritual: d.Ritual,
-		School: d.School, Range: d.Range, Components: d.Components,
+		SelectSelf: supportsStarterSelfSpell(d.ID) && d.ID != "shield",
+		School:     d.School, Range: d.Range, Components: d.Components,
 		Modes: wireSlice(v.Modes, func(m magic.SpellMode) SheetSpellMode {
 			return SheetSpellMode{
 				AccessID: m.AccessID, Source: m.Source, SourceID: m.SourceID, Ability: m.Ability,
@@ -328,6 +342,14 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 		out.Kind, r = "free", e.Free.Result
 		if e.Free.CheckKind != "" {
 			out.Kind, out.CheckKind, out.CheckID = "check", e.Free.CheckKind, e.Free.CheckID
+		}
+		if e.Free.ConcentrationDC != 0 {
+			out.Kind = "concentration"
+			out.ConcentrationDC = wireDecimal(e.Free.ConcentrationDC)
+			out.Outcome = "concentration_held"
+			if r.Total < e.Free.ConcentrationDC {
+				out.Outcome = "concentration_lost"
+			}
 		}
 	case e.Weapon != nil:
 		w := e.Weapon
@@ -381,11 +403,28 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Origin:    SheetOrigin{CatalogID: selectedOrigin.CatalogID, CatalogVersion: selectedOrigin.CatalogVersion, SpeciesID: selectedOrigin.SpeciesID, VariantID: selectedOrigin.VariantID, BackgroundID: selectedOrigin.BackgroundID},
 		Languages: p.Languages, ArmorClass: wireDecimal(v.AC.AC), Session: toWireSession(p.Starter.Session),
 		Conditions: toWireConditions(s.Conditions), Items: wireSlice(s.Items, toWireItem),
-		Equipment: toWireEquipment(v.Equipment), CoinsCP: wireDecimal(s.CoinsCP), FocusItemID: s.FocusItemID,
+		Incapacitated: s.Incapacitated,
+		Equipment:     toWireEquipment(v.Equipment), CoinsCP: wireDecimal(s.CoinsCP), FocusItemID: s.FocusItemID,
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
 		RollHistory: wireSlice(s.RollHistory, sheetRoll),
 	}
 	out.ItemContainers = s.ItemContainers
+	for _, e := range s.Lifecycle.Active {
+		id, self := starterSpellEffectID(e.ID)
+		if id == "" {
+			continue
+		}
+		row := SheetSpellEffect{ID: e.ID, SpellID: id, Self: self}
+		for _, t := range e.Triggers {
+			switch t.Kind {
+			case lifecycle.GameSeconds:
+				row.Seconds = wireDecimal(t.Remaining)
+			case lifecycle.ConcentrationLost:
+				row.Concentration = true
+			}
+		}
+		out.SpellEffects = append(out.SpellEffects, row)
+	}
 	out.Containers, err = projectStarterContainers(next.Profile, s)
 	if err != nil {
 		return StarterSheet{}, err
@@ -463,8 +502,12 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	}
 	out.ArmorConsequences = v.Armor
 	if out.BaseSpeed != nil {
-		speed := wireInt(max(0, int(*out.BaseSpeed)-v.Armor.SpeedPenalty))
-		out.EffectiveSpeed = &speed
+		speed := max(0, int(*out.BaseSpeed)-v.Armor.SpeedPenalty)
+		if starterSelfSpellActive(s, "longstrider") {
+			speed += 10
+		}
+		effective := wireInt(speed)
+		out.EffectiveSpeed = &effective
 	}
 	out.Acquisitions, err = starterAcquisitionRows(next.Profile)
 	if err != nil {
@@ -499,7 +542,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		row := sheetCheck(q, applyStarterArmorCheck(v.Armor, q, result, false, false))
 		out.Checks = append(out.Checks, row)
 		if q.Kind == check.AbilityCheck && q.Stat == check.DEX {
-			row = sheetCheck(q, applyStarterArmorCheck(v.Armor, q, starterInitiativeResult(calc, result), false, false))
+			row = sheetCheck(q, applyStarterArmorCheck(v.Armor, q, starterInitiativeResult(calc, result), false, s.Incapacitated && next.Profile.Edition == ruleset.DnD2024))
 			row.Kind, row.ID, row.Passive = starterInitiativeKind, "initiative", nil
 			out.Initiative = row
 		}
