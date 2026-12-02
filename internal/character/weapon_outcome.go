@@ -60,7 +60,7 @@ type WeaponOutcome struct {
 	Damage         *WeaponDamageResult
 	Mastery        MasteryCandidate
 	Critical       critical.Result
-	CunningStrikes []CunningStrikeCandidate    `json:",omitempty"`
+	CunningStrikes []CunningStrikeCandidate `json:",omitempty"`
 }
 
 func (t WeaponTarget) validate() error {

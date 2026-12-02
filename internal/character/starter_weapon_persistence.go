@@ -20,7 +20,7 @@ import (
 // the server and saved as historical evidence.
 type StarterWeaponChange struct {
 	ItemID              string
-	AttackID            string                 `json:",omitempty"`
+	AttackID            string `json:",omitempty"`
 	OtherItemID         string
 	AmmunitionItemID    string
 	TargetID            string
@@ -35,11 +35,11 @@ type StarterWeaponChange struct {
 	Eligible            bool
 	LightExtra          bool
 	UseNick             bool
-	SneakAttack         bool                   `json:",omitempty"`
-	SneakAttackAlly     bool                   `json:",omitempty"`
-	CunningStrikes      []string               `json:",omitempty"`
-	CunningPoisonKit    bool                   `json:",omitempty"`
-	CunningTripEligible bool                   `json:",omitempty"`
+	SneakAttack         bool     `json:",omitempty"`
+	SneakAttackAlly     bool     `json:",omitempty"`
+	CunningStrikes      []string `json:",omitempty"`
+	CunningPoisonKit    bool     `json:",omitempty"`
+	CunningTripEligible bool     `json:",omitempty"`
 	Choice              WeaponResolutionChoice
 	Attack              roll.Faces
 	Damage              *WeaponDamageFaces
@@ -49,19 +49,19 @@ type StarterWeaponChange struct {
 // These are not a current character snapshot or source of future bonuses.
 type StarterAttackEvidence struct {
 	WeaponID           string
-	WeaponName         string         `json:",omitempty"`
-	AttackName         string         `json:",omitempty"`
+	WeaponName         string `json:",omitempty"`
+	AttackName         string `json:",omitempty"`
 	Roll               roll.Request
 	Damage             damage.Formula
 	DiceRule           WeaponDiceRule
 	CriticalThreshold  int
-	SavageAttacks      bool           `json:"SavageAttacks,omitempty"`
+	SavageAttacks      bool `json:"SavageAttacks,omitempty"`
 	Mastery            weapon.Mastery
 	TacticalMaster     bool
 	AbilityModifier    int
 	CharacterPB        int
-	CunningRogueLevel  int            `json:",omitempty"`
-	CunningDexModifier int            `json:",omitempty"`
+	CunningRogueLevel  int `json:",omitempty"`
+	CunningDexModifier int `json:",omitempty"`
 }
 
 // StarterAttackRecord is historical evidence for a committed weapon roll.

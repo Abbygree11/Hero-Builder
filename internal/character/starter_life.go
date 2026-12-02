@@ -28,8 +28,8 @@ type StarterLifeChange struct {
 type StarterDamage struct {
 	Amount                 int64
 	Critical               bool
-	UseRelentlessEndurance bool `json:"UseRelentlessEndurance,omitempty"`
-	UseUncannyDodge        bool `json:",omitempty"`
+	UseRelentlessEndurance bool   `json:"UseRelentlessEndurance,omitempty"`
+	UseUncannyDodge        bool   `json:",omitempty"`
 	DexSaveHalf            string `json:",omitempty"`
 
 	Type                      damage.Type `json:"Type,omitempty"`
