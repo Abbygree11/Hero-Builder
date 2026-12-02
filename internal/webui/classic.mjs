@@ -3,7 +3,7 @@ import {paletteFor,readTheme,saveTheme,defaultCustom} from "./theme.mjs";
 import {createMediaController,MAX_IMAGE_BYTES} from "./media-controller.mjs";
 import {createMediaCache,createCachedImages} from "./media-cache.mjs";
 import {createController,request,APIError,decimal,integer,parseFaces,nextSequence,validID} from "./controller.mjs";
-import {canBookkeep,acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload,advancementLevel,advancementPayload,cunningStrikeOptions,cunningStrikePayload} from "./sheet-inputs.mjs";
+import {canBookkeep,acquisitionPayload,removalPayload,equipmentPayload,sorcerousRestorationAmount,restFields,restPayload,weaponDicePayload,advancementLevel,advancementPayload,cunningStrikeOptions,cunningStrikePayload} from "./sheet-inputs.mjs";
 
 import {catalogSourceGroups,filterByCatalogSelection} from "./creator-model.mjs";
 
@@ -87,6 +87,7 @@ function resourceName(s,pool){
   if(d.id.includes("second-wind"))return term(s,"resource","second-wind",d.name);
   if(d.id==="class:fighter:indomitable")return t("catalog.reroll_fighter-indomitable");
   if(d.id==="class:monk:uncanny-metabolism")return t("catalog.ability.monk-uncanny-metabolism");
+  if(d.id==="class:sorcerer:sorcerous-restoration")return t("catalog.sorcerous_restoration");
   if(d.id==="class:druid:wild-resurgence")return t("catalog.ability.druid-shape-to-slot");
   if(d.id==="class:warlock:pact-recovery")return t("catalog.ability."+(s.profile.editionId==="2024"?"warlock-magical-cunning":"warlock-eldritch-master"));
   if(d.id.includes("stonecunning"))return term(s,"feature","stonecunning",d.name);
@@ -816,6 +817,8 @@ function advancementDialog(s){
 function restDialog(s,event,key,seconds){
   const spec=restFields(s,event);
   const fields=[numField("ui.rest_seconds","seconds",seconds)];
+  const restoration=sorcerousRestorationAmount(s,event);
+  if(restoration>0)fields.push(namedCheck("sorcerous-restoration",t("catalog.sorcerous_restoration_choice",{count:number(String(restoration))})));
   for(const [i,d] of spec.dice.entries()){
     fields.push(inputField("ui.hit_die_faces","die-"+i,"",{label:resourceName(s,d.pool)+" · d"+d.sides+" · "+t("ui.hit_die_faces")+" ("+number(d.pool.state.remaining)+")"}));
   }

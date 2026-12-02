@@ -90,6 +90,8 @@ func expandedClassPools(r Result, c magic.ClassLevel) []resource.Recoverable {
 			if c.Level >= 5 {
 				add("wild-resurgence", "Wild Resurgence", 1, 0)
 			}
+		} else if !modern && c.Level >= 2 && c.Level < 20 {
+			add("wild-shape", "Wild Shape", 2, -1)
 		}
 	case "monk":
 		if c.Level >= 2 {
@@ -130,10 +132,17 @@ func expandedClassPools(r Result, c magic.ClassLevel) []resource.Recoverable {
 		}
 	case "sorcerer":
 		if c.Level >= 2 {
-			add("sorcery-points", "Sorcery Points", int64(c.Level), 0)
+			short := 0
+			if !modern && c.Level >= 20 {
+				short = 4
+			}
+			add("sorcery-points", "Sorcery Points", int64(c.Level), short)
 		}
 		if modern {
 			add("innate-sorcery", "Innate Sorcery", 2, 0)
+			if c.Level >= 5 {
+				add("sorcerous-restoration", "Sorcerous Restoration", 1, 0)
+			}
 		}
 	}
 	return out

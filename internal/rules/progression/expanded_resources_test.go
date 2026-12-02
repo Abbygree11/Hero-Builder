@@ -24,12 +24,17 @@ func TestExpandedClassResourceRecovery(t *testing.T) {
 		{ruleset.DnD2024, "barbarian", 6, "rage", 4, resource.FixedRecovery},
 		{ruleset.DnD2014, "barbarian", 1, "rage", 2, ""},
 		{ruleset.DnD2014, "barbarian", 19, "rage", 6, ""},
+		{ruleset.DnD2014, "druid", 2, "wild-shape", 2, resource.FullRecovery},
+		{ruleset.DnD2014, "druid", 19, "wild-shape", 2, resource.FullRecovery},
 		{ruleset.DnD2024, "druid", 6, "wild-shape", 3, resource.FixedRecovery},
 		{ruleset.DnD2024, "druid", 5, "wild-resurgence", 1, ""},
 		{ruleset.DnD2014, "cleric", 6, "channel-divinity", 2, resource.FullRecovery},
 		{ruleset.DnD2024, "cleric", 6, "channel-divinity", 3, resource.FixedRecovery},
 		{ruleset.DnD2014, "paladin", 5, "lay-on-hands", 25, ""},
 		{ruleset.DnD2024, "sorcerer", 4, "sorcery-points", 4, ""},
+		{ruleset.DnD2024, "sorcerer", 5, "sorcerous-restoration", 1, ""},
+		{ruleset.DnD2014, "sorcerer", 19, "sorcery-points", 19, ""},
+		{ruleset.DnD2014, "sorcerer", 20, "sorcery-points", 20, resource.FixedRecovery},
 		{ruleset.DnD2024, "warlock", 2, "pact-recovery", 1, ""},
 		{ruleset.DnD2014, "warlock", 20, "pact-recovery", 1, ""},
 		{ruleset.DnD2024, "bard", 5, "bardic-inspiration", 3, resource.FullRecovery},
@@ -60,6 +65,15 @@ func TestExpandedClassResourceRecovery(t *testing.T) {
 		}
 		if !found {
 			t.Fatal("missing pool", tc)
+		}
+	}
+}
+
+func TestLegacyWildShapeCapstoneHasNoFinitePool(t *testing.T) {
+	r := Result{Profile: starter(ruleset.DnD2014).Profile}
+	for _, p := range expandedClassPools(r, magic.ClassLevel{ClassID: "druid", Level: 20}) {
+		if p.Pool.Definition.ID == "class:druid:wild-shape" {
+			t.Fatal("unlimited Wild Shape represented by finite uses")
 		}
 	}
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload,restChoicePayload,advancementLevel,advancementPayload,cunningStrikeOptions,cunningStrikePayload} from "./sheet-inputs.mjs";
+import {acquisitionPayload,removalPayload,equipmentPayload,sorcerousRestorationAmount,restFields,restPayload,weaponDicePayload,restChoicePayload,advancementLevel,advancementPayload,cunningStrikeOptions,cunningStrikePayload} from "./sheet-inputs.mjs";
 const form=values=>new Map(Object.entries(values));
 const pool=(id,remaining,capacity)=>({definition:{id},state:{remaining,capacity}});
 const fixture=edition=>({profile:{editionId:edition},turn:{mode:"untracked"},conditions:{status:"active"},coinsCp:"500",lifecycle:{sequence:"9007199254740993"},
@@ -99,4 +99,22 @@ test("cunning strike choices obey edition, count, dice and confirmations",()=>{
   assert.throws(()=>cunningStrikePayload(modern,5,form({sneakAttack:"on","cunning-withdraw":"on","cunning-trip":"on",cunningTripEligible:"on"})));
   assert.throws(()=>cunningStrikePayload(modern,14,form({sneakAttack:"on","cunning-daze":"on","cunning-knock-out":"on"})));
   assert.deepEqual(cunningStrikePayload(modern,14,form({sneakAttack:"on","cunning-withdraw":"on","cunning-knock-out":"on"})),{cunningStrikes:["withdraw","knock-out"]});
+});
+
+test("sorcerous restoration is optional, capped and short-rest only",()=>{
+  const s=fixture("2024");
+  s.classes=[{id:"sorcerer",level:5}];
+  s.session.resources.push({pool:pool("class:sorcerer:sorcerous-restoration","1","1"),rules:[]},{pool:pool("class:sorcerer:sorcery-points","1","5"),rules:[]});
+  const f=form({confirmed:"on",seconds:"3600","recovery-0":"4","recovery-1":"0"});
+  assert.equal(sorcerousRestorationAmount(s,"short_rest"),2);
+  assert.equal(restPayload(s,"short_rest",f).sorcerousRestoration,undefined);
+  f.set("sorcerous-restoration","on");
+  assert.equal(restPayload(s,"short_rest",f).sorcerousRestoration,true);
+  s.session.resources.at(-1).pool.state.remaining="4";
+  assert.equal(sorcerousRestorationAmount(s,"short_rest"),1);
+  s.session.resources.at(-2).pool.state.remaining="0";
+  assert.throws(()=>restPayload(s,"short_rest",f));
+  assert.equal(sorcerousRestorationAmount(s,"long_rest"),0);
+  s.profile.editionId="2014";
+  assert.equal(sorcerousRestorationAmount(s,"short_rest"),0);
 });
