@@ -117,3 +117,24 @@ func TestRandomFace(t *testing.T) {
 		t.Fatal("invalid sides")
 	}
 }
+
+func TestMinimumD20PreservesRawFaces(t *testing.T) {
+	q := Request{D20: true, Disadvantage: true, MinimumD20: 10, Terms: []Term{{ID: "bonus", Name: "Bonus", Flat: 5}}}
+	f := Faces{D20: []int{18, 3}}
+	r, err := Manual(q, f)
+	if err != nil || r.Natural != 3 || r.Selected != 1 || r.EffectiveD20 != 10 || r.Total != 15 {
+		t.Fatal(r, err)
+	}
+	replayed, err := Replay(q, RecordedFaces(r), ManualSource)
+	if err != nil || !reflect.DeepEqual(r, replayed) {
+		t.Fatal("minimum replay", replayed, err)
+	}
+	r, err = Manual(q, Faces{D20: []int{18, 14}})
+	if err != nil || r.Natural != 14 || r.EffectiveD20 != 0 || r.Total != 19 {
+		t.Fatal("unaffected face", r, err)
+	}
+	q.MinimumD20 = 21
+	if _, err := Manual(q, f); err == nil {
+		t.Fatal("invalid floor accepted")
+	}
+}

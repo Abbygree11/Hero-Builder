@@ -469,7 +469,7 @@ func previewFreeRoll(raw json.RawMessage) (roll.Request, *roll.Faces, error) {
 }
 
 func previewWeapon(raw json.RawMessage) (character.StarterWeaponChange, bool, error) {
-	p := previewPayload(raw, "confirmed", "itemId", "attackId", "otherItemId", "ammunitionItemId", "mode", "hands", "stat", "distance", "closeEnemy", "advantage", "disadvantage", "lightExtra", "useNick", "applyStyle", "useMastery", "tacticalReplace", "targetAc", "attackFaces", "damageFaces", "rerolls", "extraDamageFaces")
+	p := previewPayload(raw, "confirmed", "itemId", "attackId", "otherItemId", "ammunitionItemId", "mode", "hands", "stat", "distance", "closeEnemy", "advantage", "disadvantage", "lightExtra", "useNick", "applyStyle", "useMastery", "tacticalReplace", "sneakAttack", "sneakAttackAlly", "cunningStrikes", "cunningPoisonKit", "cunningTripEligible", "targetAc", "attackFaces", "damageFaces", "rerolls", "extraDamageFaces")
 	p.confirm()
 	c := character.StarterWeaponChange{
 		ItemID: p.str("itemId"), Mode: weapon.Kind(p.str("mode")), Hands: p.integer("hands"),
@@ -481,7 +481,7 @@ func previewWeapon(raw json.RawMessage) (character.StarterWeaponChange, bool, er
 			*dst = p.str(key)
 		}
 	}
-	for key, dst := range map[string]*bool{"closeEnemy": &c.CloseEnemy, "lightExtra": &c.LightExtra, "useNick": &c.UseNick, "applyStyle": &c.Choice.ApplyStyle, "useMastery": &c.Choice.UseMastery} {
+	for key, dst := range map[string]*bool{"closeEnemy": &c.CloseEnemy, "lightExtra": &c.LightExtra, "useNick": &c.UseNick, "applyStyle": &c.Choice.ApplyStyle, "useMastery": &c.Choice.UseMastery, "sneakAttack": &c.SneakAttack, "sneakAttackAlly": &c.SneakAttackAlly, "cunningPoisonKit": &c.CunningPoisonKit, "cunningTripEligible": &c.CunningTripEligible} {
 		if p.has(key) {
 			*dst = p.boolean(key)
 		}
@@ -491,6 +491,9 @@ func previewWeapon(raw json.RawMessage) (character.StarterWeaponChange, bool, er
 	}
 	if p.has("tacticalReplace") {
 		c.Choice.TacticalReplace = weapon.Mastery(p.str("tacticalReplace"))
+	}
+	if p.has("cunningStrikes") {
+		c.CunningStrikes = p.strings("cunningStrikes")
 	}
 	c.Target.UnknownAC = true
 	if p.has("targetAc") {
@@ -546,8 +549,22 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 			return Result{}, err
 		}
 		return s.ExecuteStarterAdvancementForVerification(ctx, owner, id, StarterAdvancementCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, Change: change})
+	case "reroll_save":
+		p = previewPayload(c.Payload, "confirmed", "sequence", "feature", "faces")
+		p.confirm()
+		input := character.StarterSaveReroll{Sequence: p.decimal("sequence"), Feature: p.str("feature")}
+		if p.has("faces") {
+			input.Faces = p.faces("faces")
+			if len(input.Faces) == 0 {
+				p.err = ErrInvalid
+			}
+		}
+		if p.err != nil || input.Sequence < 1 {
+			return Result{}, ErrInvalid
+		}
+		return s.executeStarterPersonal(ctx, owner, id, starterPersonalCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, SaveReroll: &input}, roll.RandomFace)
 	case "check_roll":
-		p = previewPayload(c.Payload, "checkKind", "checkId", "advantage", "disadvantage", "flat", "faces", "againstCondition", "sense")
+		p = previewPayload(c.Payload, "checkKind", "checkId", "advantage", "disadvantage", "flat", "faces", "againstCondition", "sense", "uncannyMetabolism", "metabolismFaces")
 		input := character.StarterCheckRoll{
 			Kind: check.Kind(p.str("checkKind")), ID: p.str("checkId"),
 			Advantage: p.boolean("advantage"), Disadvantage: p.boolean("disadvantage"), Flat: p.decimal("flat"),
@@ -560,6 +577,15 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		if p.has("sense") {
 			input.Sense = p.str("sense")
+		}
+		if p.has("uncannyMetabolism") {
+			input.UseUncannyMetabolism = p.boolean("uncannyMetabolism")
+		}
+		if p.has("metabolismFaces") {
+			input.MetabolismFaces = p.faces("metabolismFaces")
+			if len(input.MetabolismFaces) != 1 {
+				p.err = ErrInvalid
+			}
 		}
 		if p.err != nil || !builderID(input.ID) || input.Flat < -roll.MaxFlat || input.Flat > roll.MaxFlat {
 			return Result{}, ErrInvalid
@@ -624,11 +650,14 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		session.PersonalAbility = &character.StarterPersonalAbilityChange{ID: p.str("groupId"), Remove: true}
 	case "use_catalog_ability":
-		p = previewPayload(c.Payload, "confirmed", "abilityId", "roll", "amount", "featureFaces", "cleanse")
+		p = previewPayload(c.Payload, "confirmed", "abilityId", "roll", "amount", "otherAmount", "featureFaces", "cleanse")
 		p.confirm()
 		use := &character.StarterCatalogAbilityUse{ID: p.str("abilityId")}
 		if p.has("amount") {
 			use.Amount = p.integer("amount")
+		}
+		if p.has("otherAmount") {
+			use.OtherAmount = p.integer("otherAmount")
 		}
 		if p.has("featureFaces") {
 			use.FeatureFaces = p.faces("featureFaces")
@@ -702,7 +731,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		session.Condition = &character.StarterPersonalConditionChange{ID: p.str("id"), Enabled: p.boolean("enabled")}
 	case "damage":
-		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance", "damageType", "magicMissile", "concentrationFaces", "concentrationAdvantage", "concentrationDisadvantage")
+		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance", "damageType", "magicMissile", "concentrationFaces", "concentrationAdvantage", "concentrationDisadvantage", "uncannyDodge", "dexSaveHalf", "monkDefense", "monkDefenseFaces")
 		p.confirm()
 		input := &character.StarterDamage{Amount: p.decimal("amount"), Critical: p.boolean("critical")}
 		if p.has("useRelentlessEndurance") {
@@ -710,6 +739,24 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		if p.has("damageType") {
 			input.Type = damage.Type(p.str("damageType"))
+		}
+		if p.has("uncannyDodge") {
+			input.UseUncannyDodge = p.boolean("uncannyDodge")
+		}
+		if p.has("monkDefense") {
+			input.MonkDefense = p.str("monkDefense")
+		}
+		if p.has("monkDefenseFaces") {
+			input.MonkDefenseFaces = p.faces("monkDefenseFaces")
+			if len(input.MonkDefenseFaces) != 1 {
+				p.err = ErrInvalid
+			}
+		}
+		if p.has("dexSaveHalf") {
+			input.DexSaveHalf = p.str("dexSaveHalf")
+			if input.DexSaveHalf != "success" && input.DexSaveHalf != "failure" {
+				p.err = ErrInvalid
+			}
 		}
 		if p.has("magicMissile") {
 			input.MagicMissile = p.boolean("magicMissile")
@@ -722,6 +769,9 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		if p.has("concentrationAdvantage") {
 			input.ConcentrationAdvantage = p.boolean("concentrationAdvantage")
+		}
+		if p.has("concentrationDisadvantage") {
+			input.ConcentrationDisadvantage = p.boolean("concentrationDisadvantage")
 		}
 		if p.has("concentrationDisadvantage") {
 			input.ConcentrationDisadvantage = p.boolean("concentrationDisadvantage")
@@ -757,6 +807,15 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 			input.Faces.D20 = p.faces("faces")
 		}
 		combat.Life = &character.StarterLifeChange{DeathSave: &input}
+	case "confirm_weapon_attack":
+		p = previewPayload(c.Payload, "confirmed", "sequence", "hit")
+		p.confirm()
+		input := character.StarterWeaponConfirmation{Sequence: p.decimal("sequence"), Hit: p.boolean("hit")}
+		if p.err != nil || input.Sequence < 1 {
+			return Result{}, ErrInvalid
+		}
+		combat.ConfirmWeapon = &input
+		return s.ExecuteStarterCombatForVerification(ctx, owner, id, combat)
 	case "weapon_attack":
 		input, digital, err := previewWeapon(c.Payload)
 		if err != nil {

@@ -35,6 +35,7 @@ type Request struct {
 	Advantage    bool   `json:"advantage"`
 	Disadvantage bool   `json:"disadvantage"`
 	Terms        []Term `json:"terms,omitempty"`
+	MinimumD20   int    `json:"minimumD20,omitempty"`
 }
 type Faces struct {
 	D20   []int            `json:"d20,omitempty"`
@@ -56,6 +57,7 @@ type Result struct {
 	D20          []int        `json:"d20,omitempty"`
 	Selected     int          `json:"selected"`
 	Natural      int          `json:"natural,omitempty"`
+	EffectiveD20 int          `json:"effectiveD20,omitempty"`
 	Terms        []TermResult `json:"terms,omitempty"`
 	Total        int64        `json:"total"`
 }
@@ -70,6 +72,9 @@ func (q Request) d20Count() int {
 	return 1
 }
 func (q Request) Validate() error {
+	if q.MinimumD20 < 0 || q.MinimumD20 > 20 || q.MinimumD20 != 0 && !q.D20 {
+		return fmt.Errorf("invalid d20 minimum")
+	}
 	if (!q.D20 && (q.Advantage || q.Disadvantage || len(q.Terms) == 0)) || len(q.Terms) > MaxTerms {
 		return fmt.Errorf("invalid roll request")
 	}
@@ -144,6 +149,10 @@ func resolve(q Request, f Faces, source Source) (Result, error) {
 		}
 		r.Natural = f.D20[r.Selected]
 		r.Total = int64(r.Natural)
+		if q.MinimumD20 > r.Natural {
+			r.EffectiveD20 = q.MinimumD20
+			r.Total = int64(r.EffectiveD20)
+		}
 	}
 	used := 0
 	for _, t := range q.Terms {

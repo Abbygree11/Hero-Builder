@@ -19,21 +19,23 @@ import (
 // canonical pools. Only the ID and external roll facts come from the client.
 // No second resource balance or mutable grant is stored.
 type SheetCatalogAbility struct {
-	ID           string              `json:"id"`
-	PoolID       string              `json:"poolId,omitempty"`
-	Remaining    wireDecimal         `json:"remaining"`
-	Action       StarterCustomAction `json:"action"`
-	Dash         bool                `json:"dash,omitempty"`
-	DieSides     int                 `json:"dieSides,omitempty"`
-	RollDie      bool                `json:"rollDie,omitempty"`
-	Variable     bool                `json:"variable,omitempty"`
-	UsedThisTurn bool                `json:"usedThisTurn,omitempty"`
-	Cleanse      []string            `json:"cleanse,omitempty"`
+	ID              string              `json:"id"`
+	PoolID          string              `json:"poolId,omitempty"`
+	Remaining       wireDecimal         `json:"remaining"`
+	Action          StarterCustomAction `json:"action"`
+	Dash            bool                `json:"dash,omitempty"`
+	DieSides        int                 `json:"dieSides,omitempty"`
+	RollDie         bool                `json:"rollDie,omitempty"`
+	Variable        bool                `json:"variable,omitempty"`
+	UsedThisTurn    bool                `json:"usedThisTurn,omitempty"`
+	Cleanse         []string            `json:"cleanse,omitempty"`
+	AllocationLimit int                 `json:"allocationLimit,omitempty"`
 }
 
 type StarterCatalogAbilityUse struct {
 	ID           string                  `json:"ID"`
 	Amount       int                     `json:",omitempty"`
+	OtherAmount  int                     `json:",omitempty"`
 	FeatureFaces []int                   `json:",omitempty"`
 	Cleanse      []string                `json:",omitempty"`
 	Roll         *StarterActionRollInput `json:",omitempty"`
@@ -155,6 +157,16 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		}
 		add("monk-wholeness", "Wholeness of Body", "class:monk:wholeness-of-body", cost, 1, &StarterActionResolution{Mode: "automatic", Healing: healing}, false, 0)
 	}
+	if level := levels["cleric"]; level >= 2 {
+		add("cleric-turn-undead", "Turn Undead", "class:cleric:channel-divinity", action.Main, 1, nil, false, 0)
+		if subclasses["cleric"] == "life-domain" && (!modern || level >= 3) {
+			before := len(out)
+			add("cleric-preserve-life", "Preserve Life", "class:cleric:channel-divinity", action.Main, 1, nil, false, 0)
+			if len(out) > before {
+				out[len(out)-1].AllocationLimit = 5 * level
+			}
+		}
+	}
 	if level := levels["paladin"]; level > 0 {
 		cost := action.Main
 		if modern {
@@ -234,7 +246,16 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if def.ID == "dragonborn-breath" && def.Action.Cost == action.AttackPart && s.Movement != nil && s.Movement.AttackReplacementUsed {
 		return Document{}, fmt.Errorf("attack replacement already used this turn")
 	}
-	if def.Variable {
+	if def.AllocationLimit > 0 {
+		if len(use.Cleanse) != 0 || use.Roll != nil || starterPreserveLifeAllocation(p.Session.HP.Current, p.Session.HP.Maximum, def.AllocationLimit, use.Amount, use.OtherAmount) != nil {
+			return Document{}, fmt.Errorf("invalid Preserve Life allocation")
+		}
+		if use.Amount > 0 {
+			def.Action.Resolution = &StarterActionResolution{Mode: "automatic", Healing: &StarterActionAmount{Flat: use.Amount}}
+		}
+	} else if use.OtherAmount != 0 {
+		return Document{}, fmt.Errorf("unexpected external allocation")
+	} else if def.Variable {
 		if use.Amount < 0 || use.Amount > 100 || use.Amount == 0 && len(use.Cleanse) == 0 {
 			return Document{}, fmt.Errorf("invalid healing pool amount")
 		}
@@ -297,6 +318,12 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if def.RollDie {
 		q := roll.Request{Terms: []roll.Term{{ID: "feature-die", Name: def.Action.Name, Dice: &dice.Pool{Count: 1, Sides: def.DieSides}}}}
 		if _, err := starterActionRoll(s, def.Action.Name, "feature_die", "", q, use.FeatureFaces, rng); err != nil {
+			return Document{}, err
+		}
+	}
+	if def.AllocationLimit > 0 && use.OtherAmount > 0 {
+		q := roll.Request{Terms: []roll.Term{{ID: "feature-amount", Name: def.Action.Name, Flat: int64(use.OtherAmount)}}}
+		if _, err := starterActionRoll(s, def.Action.Name, "feature_amount", "", q, []int{}, nil); err != nil {
 			return Document{}, err
 		}
 	}
@@ -378,7 +405,7 @@ func validStarterCatalogAbilityID(id string) bool {
 	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-str", "monk-flurry-dex",
 		"fighter-action-surge", "barbarian-rage", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
-		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush":
+		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead":
 		return true
 	}
 	return false

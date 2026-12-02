@@ -49,6 +49,11 @@ type SheetNextClass struct {
 	ReplaceStyleOptions   []string            `json:"replaceStyleOptions"`
 	ScholarRequired       bool                `json:"scholarRequired"`
 	ScholarOptions        []check.Skill       `json:"scholarOptions"`
+	ExpertiseCount        int                 `json:"expertiseCount"`
+	ExpertiseOptions      []check.Skill       `json:"expertiseOptions"`
+	ExpertiseTrained      []check.Skill       `json:"expertiseTrained"`
+	SkillGrantCount       int                 `json:"skillGrantCount"`
+	SkillGrantOptions     []check.Skill       `json:"skillGrantOptions"`
 	Blocked               string              `json:"blocked,omitempty"`
 }
 
@@ -131,6 +136,38 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 				}
 			}
 		}
+		trained := starterTrainedSkills(p.Starter.Preview.Origin, p.ClassSkills)
+		subclass := ""
+		for _, c := range r.Classes {
+			if c.ClassID == o.ClassID {
+				subclass = c.SubclassID
+			}
+		}
+		if len(o.Subclasses) == 1 {
+			subclass = o.Subclasses[0]
+		}
+		skillOptions, count, err := progression.AdditionalSkillChoices(r.Profile, o.ClassID, subclass, o.ClassLevel, len(d.Progression.Steps)+1)
+		if err != nil {
+			return SheetDevelopment{}, err
+		}
+		row.SkillGrantCount = count
+		for _, skill := range skillOptions {
+			if !slices.Contains(trained, skill) {
+				row.SkillGrantOptions = append(row.SkillGrantOptions, skill)
+			}
+		}
+		row.ExpertiseCount = progression.ExpertiseCount(r.Profile, o.ClassID, o.ClassLevel)
+		if row.ExpertiseCount > 0 {
+			for _, skill := range trained {
+				if !slices.Contains(p.Expertise, skill) {
+					row.ExpertiseTrained = append(row.ExpertiseTrained, skill)
+				}
+			}
+			row.ExpertiseOptions = append(slices.Clone(row.ExpertiseTrained), row.SkillGrantOptions...)
+		}
+		if row.Blocked == "" && (len(row.SkillGrantOptions) < row.SkillGrantCount || len(row.ExpertiseTrained)+row.SkillGrantCount < row.ExpertiseCount) {
+			row.Blocked = "no_supported_advancement_choice"
+		}
 		if o.ClassID == "wizard" && o.ClassLevel == 2 && r.Profile.Edition == ruleset.DnD2024 {
 			row.ScholarRequired = true
 			skills, err := progression.ScholarOptions(r.Profile)
@@ -144,7 +181,7 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 						trained = true
 					}
 				}
-				if trained {
+				if trained && !slices.Contains(p.Expertise, skill) {
 					row.ScholarOptions = append(row.ScholarOptions, skill)
 				}
 			}
@@ -268,7 +305,7 @@ func ProjectStarterAdvancementPlan(d Document, level BuilderLevel) (SheetAdvance
 		return SheetAdvancementPlan{}, err
 	}
 	r := after.Starter.Preview.Progression
-	if r.MissingScholar || len(r.FightingStyles.MissingLevels) != 0 || len(r.WeaponMastery.Missing) != 0 {
+	if after.MissingSkills != 0 || after.MissingExpertise != 0 || r.MissingScholar || len(r.FightingStyles.MissingLevels) != 0 || len(r.WeaponMastery.Missing) != 0 {
 		return SheetAdvancementPlan{}, fmt.Errorf("incomplete class choices")
 	}
 	if err := applyStarterRuntimeItemEffects(&after.Starter, starterItemSources(next.Profile, next.Starter)); err != nil {

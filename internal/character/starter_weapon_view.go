@@ -11,26 +11,27 @@ import (
 )
 
 type StarterWeaponView struct {
-	Version           wireInt               `json:"version"`
-	Revision          wireDecimal           `json:"revision"`
-	Profile           ruleset.Ref           `json:"profile"`
-	ItemID            string                `json:"itemId"`
-	WeaponID          string                `json:"weaponId"`
-	AttackID          string                `json:"attackId,omitempty"`
-	AttackName        string                `json:"attackName,omitempty"`
-	Available         bool                  `json:"available"`
-	Reason            action.Block          `json:"reason,omitempty"`
-	Cost              action.Cost           `json:"cost"`
-	AttackBonus       wireDecimal           `json:"attackBonus"`
-	Advantage         bool                  `json:"advantage"`
-	Disadvantage      bool                  `json:"disadvantage"`
-	Terms             []SheetContribution   `json:"terms"`
-	Damage            []wireDamageComponent `json:"damage"`
-	CriticalThreshold wireInt               `json:"criticalThreshold"`
-	Mastery           weapon.Mastery        `json:"mastery"`
-	NormalDiceCount   wireInt               `json:"normalDiceCount"`
-	CriticalDiceCount wireInt               `json:"criticalDiceCount"`
-	DiceSides         wireInt               `json:"diceSides"`
+	Version           wireInt                  `json:"version"`
+	Revision          wireDecimal              `json:"revision"`
+	Profile           ruleset.Ref              `json:"profile"`
+	ItemID            string                   `json:"itemId"`
+	WeaponID          string                   `json:"weaponId"`
+	AttackID          string                   `json:"attackId,omitempty"`
+	AttackName        string                   `json:"attackName,omitempty"`
+	Available         bool                     `json:"available"`
+	Reason            action.Block             `json:"reason,omitempty"`
+	Cost              action.Cost              `json:"cost"`
+	AttackBonus       wireDecimal              `json:"attackBonus"`
+	Advantage         bool                     `json:"advantage"`
+	Disadvantage      bool                     `json:"disadvantage"`
+	Terms             []SheetContribution      `json:"terms"`
+	Damage            []wireDamageComponent    `json:"damage"`
+	CriticalThreshold wireInt                  `json:"criticalThreshold"`
+	Mastery           weapon.Mastery           `json:"mastery"`
+	NormalDiceCount   wireInt                  `json:"normalDiceCount"`
+	CriticalDiceCount wireInt                  `json:"criticalDiceCount"`
+	DiceSides         wireInt                  `json:"diceSides"`
+	CunningStrikes    []CunningStrikeCandidate `json:"cunningStrikes,omitempty"`
 }
 
 func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (StarterWeaponView, error) {
@@ -40,6 +41,9 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 	next, err := copyInitializedStarter(d)
 	if err != nil {
 		return StarterWeaponView{}, err
+	}
+	if pendingStarterWeaponSequence(next.Starter) != 0 && next.Starter.LastWeaponAttack.Input.SneakAttack {
+		return StarterWeaponView{}, fmt.Errorf("confirm previous sneak attack before another weapon attack")
 	}
 	v, err := ProjectStarterDocument(next)
 	if err != nil {
@@ -51,7 +55,8 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
 		Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
 		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage || adv, Disadvantage: c.Disadvantage || dis || starterConditionAttackDisadvantage(next.Starter),
-		Eligible: c.Eligible && starterCanAct(next.Starter), LightExtra: c.LightExtra, UseNick: c.UseNick,
+		Eligible: c.Eligible && starterCanAct(next.Starter), LightExtra: c.LightExtra, UseNick: c.UseNick, SneakAttack: c.SneakAttack, SneakAttackAlly: c.SneakAttackAlly,
+		CunningStrikes: c.CunningStrikes, CunningPoisonKit: c.CunningPoisonKit, CunningTripEligible: c.CunningTripEligible,
 	}
 	view, err := PreviewSavedOwnedWeaponAttack(next.savedStarter(), next.Starter.Turn, ctx, c.Choice)
 	if err != nil {
@@ -80,6 +85,7 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 		}),
 		Damage:            wireSlice(p.Damage, func(c damage.Component) wireDamageComponent { return toWireDamageComponent(c) }),
 		CriticalThreshold: wireInt(p.CriticalThreshold), Mastery: mastery,
+		CunningStrikes:  p.CunningStrikes,
 		NormalDiceCount: wireInt(normal.DiceCount()), CriticalDiceCount: wireInt(critical.DiceCount()), DiceSides: wireInt(normal.DiceSides()),
 	}, nil
 }

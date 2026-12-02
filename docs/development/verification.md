@@ -754,3 +754,28 @@ CI №377 (46920634114): форматирование, Vet, Go Tests и Race Det
 Новый срез скорости: пороги уровней монаха, выключение щитом, комбинация классов, Roving только 2024, сохранение потраченного движения и Dash, повышение монаха до 2 уровня в тесте создания. CI ожидается.
 
 Дополнены регрессии всех историй классов до 20 уровня с приобретением спасбросков, Jack of All Trades и Remarkable Athlete, отсутствие двойного мастерства, пассивные проверки и различия редакций. CI ожидается.
+
+PR #141 merged after full green CI #379 (46922941482), head 0ecee3f7a741c9909e6920b822c49017fb291fdb; merge 01dc4ebc554db9e3db975c121c7e7a9424ce3785. Both test and local-compose jobs succeeded including localization, gofmt, vet, race and desktop/mobile Chromium. Follow-up fixes Rage termination when HP is set to zero manually or a life transition makes the character unconscious. Added class creation regression. New CI pending.
+
+HB-FEATURES skill slice: хронологическая валидация новых владений и Expertise, Creator и level-up UI, HTTP decoder, общая проекция check.Rank. CI ожидается.
+
+PR #142: коммиты 3212c2c (Rage), 06c6b73 (хронологические владения/Expertise), f42d85f (Creator/level-up RU/EN), 3114937 (Reliable Talent), 423ea00 (Sneak Attack). Добавлены тесты Go и JS: порядок/квоты выбора, отсутствие повторов, соответствие расчета листа и броска, минимальная грань с replay, критический урон Sneak Attack, промах и сброс на границе хода. На 3114937 run 46925369251 прошел локализацию, синтаксис, зависимости, gofmt, Vet и local-compose; Go Tests/Race выполняются. Итоговый CI ожидается. Ручная локальная приемка не проводилась.
+
+CI #381 (46925369251) на 3114937 полностью пройден (Go, race, браузеры, Compose). На 423ea00 и 10c1dc6 проверки не зарегистрированы, PR #142 закрыт и сразу переоткрыт без изменений истории. Cunning Strike core 4320014 и UI/tests: проверка уровней, цен, двух эффектов, внешних подтверждений, расход до критического удвоения, нулевой остаток к6, отсутствие последствий промаха. Итоговый CI ожидается.
+
+CI #382 (46927057981) на 10c1dc6 полностью зеленый. Последующие Cunning Strike и optional AC + подтверждение требуют итогового CI. Новые тесты: режимы tracked/untracked, подтверждение попадания/промаха с теми же кубиками, без второго расхода действия, запрет повтора, сохранение, Evasion/Uncanny Dodge и реакция. Ручная приемка не проводилась.
+
+HB-FEATURES PR #142: Indomitable и monk save reroll, canonical pool, evidence replay, UI/API. CI ожидается; предыдущий run #384 на 5840a5e остановился на gofmt; последующий 3cd73e6 не подтвержден CI. Не сливать до зеленого head.
+
+HB-FEATURES: monk Deflect/Slow Fall, reaction and incoming damage pipeline, manual/digital reduction journal, tests for levels, edition/type and reaction exhaustion. CI pending.
+
+HB-FEATURES: Uncanny Metabolism canonical long-rest counter, initiative-triggered Focus/Ki/Bardic Inspiration refill, manual/digital healing journal, level/edition tests. CI pending.
+
+CI #387 (46930853934) на 3cd73e6: Compose green, formatting only starter_weapon_view.go; выравнивание composite literal исправлено. Champion Survivor/Defy Death, Preserve Life allocation, Turn Undead; tests for thresholds and budget. Итоговый CI ожидается.
+
+## HB-FEATURES PR #142 — проверка защитных способностей и классовых ресурсов
+
+- На `d5c60ba` локально прошли все 38 тестов JavaScript из задания Go CI и проверка синтаксиса `classic.mjs` и `creator.mjs` (Node.js 24.22.3).
+- На `3cd73e6` [CI №387](https://github.com/Abbygree11/Hero-Builder/actions/runs/46930853934) подтвердил `local-compose`; задание `test` остановилось на `gofmt`, до Vet, Go/Race и Chromium. [CI №388](https://github.com/Abbygree11/Hero-Builder/actions/runs/46932850559) на `d5c60ba` прошел Compose, форматирование и Vet. Go/Race остановился на устаревшем ожидании `TestStarterPreviewHTTP` для обычной атаки без учета ходов. Chromium был пропущен.
+- Локальные Go, Docker Compose, Chromium и ручная приемка для `d5c60ba` не выполнялись.
+- HTTP-регрессия теперь проверяет доступность обычной атаки без учета ходов, отсутствие расхода бюджета и изменения ревизии в предпросмотре, запрет до начала своего хода в режиме учета и доступность после его начала. Повторный полный CI ожидается.

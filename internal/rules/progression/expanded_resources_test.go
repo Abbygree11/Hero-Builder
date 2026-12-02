@@ -20,6 +20,7 @@ func TestExpandedClassResourceRecovery(t *testing.T) {
 	}{
 		{ruleset.DnD2014, "monk", 5, "ki", 5, resource.FullRecovery},
 		{ruleset.DnD2024, "monk", 5, "focus", 5, resource.FullRecovery},
+		{ruleset.DnD2024, "monk", 2, "uncanny-metabolism", 1, ""},
 		{ruleset.DnD2024, "barbarian", 6, "rage", 4, resource.FixedRecovery},
 		{ruleset.DnD2014, "barbarian", 1, "rage", 2, ""},
 		{ruleset.DnD2014, "barbarian", 19, "rage", 6, ""},

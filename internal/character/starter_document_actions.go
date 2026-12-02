@@ -49,11 +49,7 @@ func ApplyStarterManualHP(d Document, value int64) (Document, error) {
 	if err := clampStarterItemHealth(next); err != nil {
 		return Document{}, err
 	}
-	reconcileStarterMovement(next)
-	if err := next.Validate(); err != nil {
-		return Document{}, err
-	}
-	return next, nil
+	return validatedStarterCandidate(next)
 }
 
 func ApplyStarterSecondWind(d Document, face int, eligible bool) (Document, error) {
@@ -86,6 +82,9 @@ func ApplyStarterTracking(d Document, mode action.Mode) (Document, error) {
 	if next.Starter.Turn.Mode == mode {
 		return Document{}, fmt.Errorf("tracking mode unchanged")
 	}
+	// Keep journal evidence, but an unresolved roll from another tracking
+	// epoch must not become eligible in a new turn with the same sequence.
+	next.Starter.LastWeaponAttack = nil
 	next.Starter.Turn, err = action.NewState(next.Profile, mode, next.ID)
 	next.Starter.Movement = nil
 	next.Starter.DeathSaveTurn = 0
@@ -149,7 +148,11 @@ func StartStarterTurn(d Document, sequence int64, owner string, movement int) (D
 	if err := clampStarterItemHealth(next); err != nil {
 		return Document{}, err
 	}
-	return validatedStarterCandidate(next)
+	next, err = validatedStarterCandidate(next)
+	if err != nil || owner != next.ID {
+		return next, err
+	}
+	return applyStarterChampionRally(next)
 }
 
 // EndStarterOwnTurn leaves the personal tracker active between own turns.

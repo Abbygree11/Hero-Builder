@@ -84,22 +84,27 @@ func ammunitionKind(w weapon.Definition) string {
 // not a client assertion of ownership. The existing inventory.Instance and
 // Equipment types are reused. Held IDs are not yet persisted in the main store.
 type OwnedWeaponContext struct {
-	Items            []inventory.Instance
-	Equipment        inventory.Equipment
-	ItemID           string
-	AttackID         string
-	OtherItemID      string
-	AmmunitionItemID string
-	Mode             weapon.Kind
-	Hands            int
-	Stat             check.Stat
-	Distance         int
-	CloseEnemy       bool
-	Advantage        bool
-	Disadvantage     bool
-	Eligible         bool
-	LightExtra       bool
-	UseNick          bool
+	Items               []inventory.Instance
+	Equipment           inventory.Equipment
+	ItemID              string
+	AttackID            string
+	OtherItemID         string
+	AmmunitionItemID    string
+	Mode                weapon.Kind
+	Hands               int
+	Stat                check.Stat
+	Distance            int
+	CloseEnemy          bool
+	Advantage           bool
+	Disadvantage        bool
+	Eligible            bool
+	LightExtra          bool
+	UseNick             bool
+	SneakAttack         bool
+	SneakAttackAlly     bool
+	CunningStrikes      []string
+	CunningPoisonKit    bool
+	CunningTripEligible bool
 }
 
 type OwnedWeaponView struct {
@@ -260,6 +265,12 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 		}
 	}
 	preview.Damage[0].Flat += starterRageWeaponBonus(p.Progression.Profile, s.raging, starterClassLevels(p)["barbarian"], preview.Stat, preview.Mode == weapon.Melee)
+	if err := addStarterSneakAttack(p, turn, &preview, c.SneakAttack, c.SneakAttackAlly); err != nil {
+		return ownedWeaponPlan{}, err
+	}
+	if err := applyStarterCunningStrikes(p, &preview, c); err != nil {
+		return ownedWeaponPlan{}, err
+	}
 	m, err := selectedMastery(preview, choice)
 	if err != nil {
 		return ownedWeaponPlan{}, err
@@ -274,7 +285,9 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 		preview.Damage[0].Flat -= damageAbility
 	}
 	cost := action.AttackPart
-	if c.LightExtra {
+	if turn.Mode == action.Untracked && !c.LightExtra {
+		cost = action.Free
+	} else if c.LightExtra {
 		cost = action.Bonus
 		if c.UseNick {
 			cost = action.Free
@@ -354,6 +367,10 @@ func ExecuteSavedOwnedWeaponAttack(s SavedStarterBuild, turn action.State, c Own
 		return OwnedWeaponAttackResult{}, p.view.Availability.Reason
 	}
 	outcome, err := resolveWeaponOutcome(p.view.Preview, target, choice, dice)
+	if err != nil {
+		return OwnedWeaponAttackResult{}, err
+	}
+	p.turn, err = finishStarterSneakAttack(p.turn, c.SneakAttack, outcome)
 	if err != nil {
 		return OwnedWeaponAttackResult{}, err
 	}

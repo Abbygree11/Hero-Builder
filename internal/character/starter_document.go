@@ -88,6 +88,9 @@ func StarterCreationGaps(d Document) ([]string, error) {
 	if p.MissingSkills != 0 {
 		gaps = append(gaps, "class-skills")
 	}
+	if p.MissingExpertise != 0 {
+		gaps = append(gaps, "expertise")
+	}
 	if p.MissingLanguages != 0 {
 		gaps = append(gaps, "languages")
 	}
@@ -210,10 +213,16 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if err := validateStarterRollHistory(d.Profile, d.ID, s.RollHistory); err != nil {
 		return StarterDocumentView{}, err
 	}
+	if v.Preview.MissingExpertise != 0 || v.Preview.MissingSkills != 0 {
+		return StarterDocumentView{}, fmt.Errorf("incomplete skill features")
+	}
 	p := v.Preview.Starter.Preview
 	monkLevel := starterClassLevels(p)["monk"]
 	if s.Turn.FlurryRemaining > 0 && (monkLevel < 2 || s.Turn.FlurryRemaining > starterFlurryCount(d.Profile.Edition == ruleset.DnD2024, monkLevel)) {
 		return StarterDocumentView{}, fmt.Errorf("flurry not acquired")
+	}
+	if s.Turn.SneakAttackUsed && starterClassLevels(p)["rogue"] < 1 {
+		return StarterDocumentView{}, fmt.Errorf("sneak attack not acquired")
 	}
 	if s.Turn.SurgeGranted && starterClassLevels(p)["fighter"] < 2 {
 		return StarterDocumentView{}, fmt.Errorf("action surge not acquired")

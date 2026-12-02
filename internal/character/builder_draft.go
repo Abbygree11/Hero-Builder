@@ -50,6 +50,8 @@ type BuilderLevel struct {
 	ASI                  []BuilderIncrease `json:"asi"`
 	FeatID               string            `json:"featId"`
 	Scholar              check.Skill       `json:"scholar,omitempty"`
+	Expertise            []check.Skill     `json:"expertise,omitempty"`
+	SkillGrants          []check.Skill     `json:"skillGrants,omitempty"`
 	FightingStyle        string            `json:"fightingStyle,omitempty"`
 	ReplaceFightingStyle string            `json:"replaceFightingStyle,omitempty"`
 	WeaponMastery        []string          `json:"weaponMastery,omitempty"`
@@ -70,7 +72,7 @@ func (p BuilderProgression) selection() progression.Selection {
 		MasteryChanges:  slices.Clone(p.MasteryChanges),
 	}
 	for i, v := range p.Steps {
-		step := progression.Step{ClassID: v.ClassID, SubclassID: v.SubclassID, HPMode: v.HPMode, HPRaw: v.HPRaw, FeatID: v.FeatID, Scholar: v.Scholar, FightingStyle: v.FightingStyle, ReplaceFightingStyle: v.ReplaceFightingStyle, WeaponMastery: slices.Clone(v.WeaponMastery)}
+		step := progression.Step{ClassID: v.ClassID, SubclassID: v.SubclassID, HPMode: v.HPMode, HPRaw: v.HPRaw, FeatID: v.FeatID, Scholar: v.Scholar, Expertise: slices.Clone(v.Expertise), SkillGrants: slices.Clone(v.SkillGrants), FightingStyle: v.FightingStyle, ReplaceFightingStyle: v.ReplaceFightingStyle, WeaponMastery: slices.Clone(v.WeaponMastery)}
 		for _, a := range v.ASI {
 			step.ASI = append(step.ASI, progression.Increase{Stat: a.Stat, Amount: a.Amount})
 		}

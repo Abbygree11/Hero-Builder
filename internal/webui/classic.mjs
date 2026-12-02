@@ -3,7 +3,7 @@ import {paletteFor,readTheme,saveTheme,defaultCustom} from "./theme.mjs";
 import {createMediaController,MAX_IMAGE_BYTES} from "./media-controller.mjs";
 import {createMediaCache,createCachedImages} from "./media-cache.mjs";
 import {createController,request,APIError,decimal,integer,parseFaces,nextSequence,validID} from "./controller.mjs";
-import {canBookkeep,acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload,advancementLevel,advancementPayload} from "./sheet-inputs.mjs";
+import {canBookkeep,acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload,advancementLevel,advancementPayload,cunningStrikeOptions,cunningStrikePayload} from "./sheet-inputs.mjs";
 
 import {catalogSourceGroups,filterByCatalogSelection} from "./creator-model.mjs";
 
@@ -85,6 +85,8 @@ function resourceName(s,pool){
   }
   if(d.kind==="hit_die")return term(s,"resource","hit-dice")+" · "+content(s,"srd-progression","v1","class",d.id.split(":").at(-1),d.name);
   if(d.id.includes("second-wind"))return term(s,"resource","second-wind",d.name);
+  if(d.id==="class:fighter:indomitable")return t("catalog.reroll_fighter-indomitable");
+  if(d.id==="class:monk:uncanny-metabolism")return t("catalog.ability.monk-uncanny-metabolism");
   if(d.id.includes("stonecunning"))return term(s,"feature","stonecunning",d.name);
   if(d.id.endsWith(":relentless-endurance"))return term(s,"feature","relentless-endurance-"+s.profile.editionId,d.name);
   if(d.id==="origin:dragonborn:breath")return term(s,"feature","breath-weapon-"+s.profile.editionId,d.name);
@@ -169,15 +171,18 @@ function openCheck(c){
   for(const termRow of list(c.contributions))explanation.append(row(node("span",contributionName(s,termRow)),node("span",sign(termRow.value))));
   if(c.passive!==undefined&&c.passive!==null)explanation.append(row(node("span",t("ui.passive_check")),node("strong",number(c.passive))));
   if(c.advantage||c.disadvantage)explanation.append(node("p",t(c.advantage?"ui.inherent_advantage":"ui.inherent_disadvantage"),"muted"));
+  if(c.minimumD20)explanation.append(node("p",t("roll.reliable_talent_minimum",{value:number(c.minimumD20)}),"muted"));
   const identity={checkKind:c.kind,checkId:c.id};
   if(c.forcedFailure){
     explanation.append(node("p",t("ui.automatic_failure_reason",{condition:t("condition."+c.forcedFailure)})));
     return openDialog("ui.roll_mode",[explanation],()=>command("check_roll",{...identity,advantage:false,disadvantage:false,flat:"0"}));
   }
   const context=[];
+  const metabolism=c.kind==="initiative"&&s.profile.editionId==="2024"&&BigInt(list(s.session.resources).find(x=>x.pool.definition.id==="class:monk:uncanny-metabolism")?.pool.state.remaining||0)>0n;
+  if(metabolism)context.push(checkField("catalog.ability.monk-uncanny-metabolism","uncannyMetabolism"),node("small",t("catalog.metabolism_hint"),"muted"),inputField("catalog.metabolism_face","metabolismFaces"));
   if(c.kind==="save")context.push(inputField("ui.save_against_condition","againstCondition","",{choices:[{value:"",label:t("app.none")},...["incapacitated",...personalConditionIDs].map(value=>({value,label:t("condition."+value)}))]}));
   if(c.kind!=="save"&&c.kind!=="initiative")context.push(inputField("ui.check_sense","sense","",{choices:["","sight","hearing"].map(value=>({value,label:t("ui.sense_"+(value||"none"))}))}));
-  openDialog(c.kind==="initiative"?"sheet.initiative":"ui.roll_mode",[explanation,...context,...rollFields()],f=>{const sense=formValue(f,"sense"),againstCondition=formValue(f,"againstCondition");return command("check_roll",{...identity,...rollPayload(f),...(sense?{sense}:{}),...(againstCondition?{againstCondition}:{})});});
+  openDialog(c.kind==="initiative"?"sheet.initiative":"ui.roll_mode",[explanation,...context,...rollFields()],f=>{const sense=formValue(f,"sense"),againstCondition=formValue(f,"againstCondition");const useMetabolism=metabolism&&checked(f,"uncannyMetabolism"),metabolismFaces=metabolism?parseFaces(String(formValue(f,"metabolismFaces")),12):null;if(metabolismFaces&&!useMetabolism)throw new APIError("invalid_request",400);return command("check_roll",{...identity,...rollPayload(f),...(sense?{sense}:{}),...(againstCondition?{againstCondition}:{}),...(useMetabolism?{uncannyMetabolism:true}:{}),...(metabolismFaces?{metabolismFaces}:{})});});
 
 }
 function freeRoll(){
@@ -201,6 +206,16 @@ function healthPanel(s){
   const meter=node("progress","","bar");meter.max=Number(h.maximum);meter.value=Number(h.current);meter.setAttribute("aria-label",t("sheet.hit_points"));
   const endurance=list(s.session.resources).find(x=>x.pool.definition.id.endsWith(":relentless-endurance"));
   const damageFields=[checkField("ui.critical_damage","critical"),inputField("inventory.damage_type","damageType","",{choices:[{value:"",label:t("inventory.damage_final")},...["acid","bludgeoning","cold","fire","force","lightning","necrotic","piercing","poison","psychic","radiant","slashing","thunder"].map(id=>({value:id,label:term(s,"damage",id,id)}))]}),checkField("inventory.magic_missile","magicMissile")];
+  const rogueLevel=Number(list(s.classes).find(x=>x.id==="rogue")?.level||0),monkLevel=Number(list(s.classes).find(x=>x.id==="monk")?.level||0);
+  const canReact=!s.cannotAct&&(s.turn.mode==="untracked"||s.turn.reactionAvailable);
+  const canDodge=rogueLevel>=5&&canReact&&!list(s.personalConditions).includes("blinded");
+  if(monkLevel>=3&&canReact){
+    const modern=s.profile.editionId==="2024";
+    damageFields.push(inputField("catalog.monk_defense","monkDefense","",{choices:[{value:"",label:t("app.none")},{value:"deflect",label:t(modern?monkLevel>=13?"catalog.deflect_energy":"catalog.deflect_attacks":"catalog.deflect_missiles")},...(monkLevel>=4?[{value:"slow-fall",label:t("catalog.ability.monk-slow-fall")}]:[])]}),node("small",t(modern?"catalog.deflect_hint_2024":"catalog.deflect_hint_2014"),"muted"),inputField("catalog.deflect_face","monkDefenseFaces"));
+  }
+  if(canDodge)damageFields.push(checkField("catalog.uncanny_dodge","uncannyDodge"),node("small",t("catalog.uncanny_dodge_hint"),"muted"));
+  damageFields.push(inputField("catalog.dex_save_half","dexSaveHalf","",{choices:[{value:"",label:t("app.none")},{value:"success",label:t("inventory.action_outcome_success")},{value:"failure",label:t("inventory.action_outcome_failure")}]}));
+  if(rogueLevel>=7||monkLevel>=7)damageFields.push(node("small",t("catalog.evasion_hint"),"muted"));
   const canEndure=endurance&&BigInt(endurance.pool.state.remaining)>0n&&c.status==="active";
   if(canEndure)damageFields.push(checkField("ui.use_relentless_endurance","endure"));
   const spellEffects=list(s.spellEffects);
@@ -216,6 +231,10 @@ function healthPanel(s){
       const faces=concentrating?parseFaces(String(formValue(f,"concentrationFaces")),20):null;
       return {
         critical:checked(f,"critical"),
+        ...(canDodge&&checked(f,"uncannyDodge")?{uncannyDodge:true}:{}),
+        ...(formValue(f,"monkDefense")?{monkDefense:formValue(f,"monkDefense")}:{}),
+        ...(formValue(f,"monkDefenseFaces")?{monkDefenseFaces:parseFaces(String(formValue(f,"monkDefenseFaces")),10)}:{}),
+        ...(formValue(f,"dexSaveHalf")?{dexSaveHalf:formValue(f,"dexSaveHalf")}:{}),
         ...(formValue(f,"damageType")?{damageType:formValue(f,"damageType")}:{}),
         ...(checked(f,"magicMissile")?{magicMissile:true}:{}),
         ...(canEndure?{useRelentlessEndurance:checked(f,"endure")}:{}),
@@ -279,7 +298,7 @@ function healthPanel(s){
   }
   if(c.status==="unstable"){
     status.append(row(node("span",t("ui.successes")+": "+number(c.successes)),node("span",t("ui.failures")+": "+number(c.failures))),
-      row(button("roll.death_save",()=>openDialog("roll.death_save",rollFields(),f=>confirmed("death_save",rollPayload(f))),blocked()),
+      row(button("roll.death_save",()=>{const defy=s.profile.editionId==="2024"&&list(s.classes).some(x=>x.id==="fighter"&&x.subclassId==="champion"&&Number(x.level)>=18);openDialog("roll.death_save",[...(defy?[node("p",t("catalog.defy_death_hint"))]:[]),...rollFields()],f=>confirmed("death_save",{...rollPayload(f),...(defy?{advantage:true}:{})}));},blocked()),
       button("ui.stabilize",()=>openDialog("ui.stabilize",[checkField("ui.confirm_external","confirmed")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("stabilize");}),blocked())));
   }
   return [panel("sheet.hit_points",node("div",number(h.current)+" / "+number(h.maximum),"hpbig"),meter,node("p",t("sheet.temporary_hp")+": "+number(h.temporary)),buttons),status];
@@ -328,6 +347,12 @@ function ownedWeaponName(s,w){
   const item=list(s.items).find(i=>i.id===w.itemId);
   return item?itemName(s,item):content(s,w.catalogId,w.catalogVersion,"weapon",w.weaponId,w.name);
 }
+function cunningStrikeText(s,c){
+  const details=[t("catalog.cunning_"+c.id),t("catalog.cunning_cost",{dice:number(c.diceCost)})];
+  if(c.saveStat)details.push(term(s,"ability",c.saveStat)+" · "+t("inventory.action_dc")+": "+number(c.saveDc));
+  details.push(t("catalog.cunning_detail_"+c.id));
+  return details.join(" · ");
+}
 function weaponDialog(s,w){
   const ammo=list(s.items).filter(i=>i.origin?.id===w.ammunitionId);
   const properties=list(w.properties), has=x=>properties.includes(x);
@@ -340,7 +365,24 @@ function weaponDialog(s,w){
     inputField("ui.hands","hands",handChoices[0].value,{choices:handChoices}),
     checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),
     checkField("ui.close_enemy","closeEnemy"),
-    inputField("roll.target_ac","targetAc"),checkField("ui.confirm_external","confirmed")];
+    inputField("roll.target_ac_optional","targetAc"),checkField("ui.confirm_external","confirmed")];
+  const rogue=list(s.classes).find(c=>c.id==="rogue");
+  if(rogue&&(has("finesse")||w.kind==="ranged")){
+    if(s.turn.sneakAttackUsed)fields.push(node("p",t("catalog.sneak_attack_used"),"muted"));
+    else{
+      fields.push(checkField("catalog.sneak_attack","sneakAttack"),checkField(s.profile.editionId==="2024"?"catalog.sneak_attack_ally_2024":"catalog.sneak_attack_ally","sneakAttackAlly"),node("p",t("catalog.sneak_attack_hint",{dice:Math.ceil(Number(rogue.level)/2)}),"muted"));
+      const options=cunningStrikeOptions(s.profile,Number(rogue.level));
+      if(options.length){
+        const section=node("fieldset","","advance-section");
+        section.append(node("legend",t("catalog.cunning_strike")),node("p",t("catalog.cunning_hint",{count:Number(rogue.level)>=11?2:1,dice:Math.ceil(Number(rogue.level)/2)}),"muted"));
+        for(const x of options){
+          section.append(checkField("catalog.cunning_"+x.id,"cunning-"+x.id),node("small",t("catalog.cunning_cost",{dice:number(x.cost)})+" · "+t("catalog.cunning_detail_"+x.id),"muted"));
+        }
+        section.append(checkField("catalog.cunning_kit","cunningPoisonKit"),checkField("catalog.cunning_size","cunningTripEligible"));
+        fields.push(section);
+      }
+    }
+  }
   const variants=list(list(s.items).find(i=>i.id===w.itemId)?.details.attacks);
   if(variants.length)fields.unshift(inputField("inventory.custom_attack_select","attackId","",{choices:[{value:"",label:t("inventory.custom_attack_default")},...variants.map(a=>({value:a.id,label:a.name}))]}));
   if(has("finesse"))fields.push(inputField("ui.attack_ability","stat","",{choices:[{value:"",label:t("ui.default_ability")},{value:"str",label:term(s,"ability","str")},{value:"dex",label:term(s,"ability","dex")}]}));
@@ -357,7 +399,8 @@ function weaponDialog(s,w){
     const payload={confirmed:true,itemId:w.itemId,mode:formValue(f,"mode"),hands:small(f,"hands",1,2),distance:small(f,"distance",0,1000000),advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),
       ...(target?{targetAc:decimal(target)}:{}),...(formValue(f,"ammo")?{ammunitionItemId:formValue(f,"ammo")}:{})};
     for(const key of ["stat","otherItemId","attackId"])if(formValue(f,key))payload[key]=formValue(f,key);
-    for(const key of ["closeEnemy","lightExtra","useNick","useMastery"])if(checked(f,key))payload[key]=true;
+    for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly"])if(checked(f,key))payload[key]=true;
+    if(rogue)Object.assign(payload,cunningStrikePayload(s.profile,Number(rogue.level),f));
     const v=await controller.preview(payload);
     const notes=[...(v.attackName?[node("h3",v.attackName)]:[]),node("p",t("ui.attack_bonus")+": "+sign(v.attackBonus)),
       ...list(v.damage).slice(0,1).map(c=>node("p",damagePropertyText(s,c))),
@@ -365,9 +408,11 @@ function weaponDialog(s,w){
       node("p",t("ui.critical_threshold",{value:number(v.criticalThreshold)})),
       node("p",v.available?t("sheet.available"):t("block."+v.reason)),node("p",t("ui.no_auto_effects"),"muted")];
     if(v.cost)notes.push(node("p",term(s,"action",v.cost,v.cost)));
+    if(v.available&&!target)notes.push(node("p",t("roll.unknown_target_hint"),"muted"));
     if(v.available)notes.push(node("p",t("ui.manual_attack_help"),"muted"),inputField("ui.d20_faces","attackFaces"),inputField("ui.damage_faces","damageFaces"),inputField("ui.reroll_faces","rerolls"));
     const additional=list(v.damage).slice(1);
     for(const c of additional)notes.push(node("p",damagePropertyText(s,c)));
+    for(const c of list(v.cunningStrikes))notes.push(node("p",cunningStrikeText(s,c)));
     if(v.available&&additional.some(c=>c.dice))notes.push(inputField("inventory.extra_damage_faces","extraDamageFaces"));
     $("fields").replaceChildren(...notes);
     dialogAction=f=>command("weapon_attack",weaponDicePayload(payload,v,f));
@@ -408,6 +453,7 @@ function actionPanel(s){
     const label=append(node("div"),node("strong",t("catalog.ability."+entry.id)),node("small",details.join(" · "),"muted"));
     p.append(row(label,button("catalog.use",()=>customActionUseDialog(s,null,a,false,entry),blocked()||s.cannotAct||entry.usedThisTurn||Number(entry.remaining)<a.charges||!customChargeAvailable(s,a))));
   }
+  const pendingWeapon=weaponConfirmationControls(s);if(pendingWeapon)p.append(pendingWeapon);
   for(const w of list(s.weapons)){
     p.append(row(node("span",ownedWeaponName(s,w)+" · "+w.baseDice.count+"d"+w.baseDice.sides),button("ui.preview_attack",()=>weaponDialog(s,w),blocked())));
   }
@@ -683,6 +729,9 @@ function advancementOptions(s,option,back){
   select("ui.fighting_style","fightingStyle",option.styleOptions,"style",!option.styleRequired);
   select("ui.replace_style","replaceFightingStyle",option.replaceStyleOptions,"style",true);
   if(option.scholarRequired&&list(option.scholarOptions).length)fields.push(advanceCards(t("ui.scholar"),"scholar",option.scholarOptions.map(id=>({value:id,label:term(s,"skill",id,id)})),"__unselected__"));
+  let skillGrantGroup=null;
+  if(option.skillGrantCount){skillGrantGroup=advanceChecks(t("ui.additional_skills"),list(option.skillGrantOptions).map(id=>({id})),"skill-grant-",option.skillGrantCount,x=>term(s,"skill",x.id));fields.push(skillGrantGroup.group);}
+  if(option.expertiseCount){const group=advanceChecks(t("ui.expertise"),list(option.expertiseOptions).map(id=>({id})),"expertise-",option.expertiseCount,x=>term(s,"skill",x.id),x=>list(option.expertiseTrained).includes(x.id)||skillGrantGroup?.chosen().includes(x.id));fields.push(group.group);skillGrantGroup?.group.addEventListener("change",group.refresh);}
   if(option.requiresAsi){
     const choices=list(option.improvements).map((changes,i)=>({value:String(i),label:changes.map(a=>term(s,"ability",a.stat)+" +"+number(a.amount)).join(", ")}));
     for(const id of list(option.feats))choices.push({value:"feat:"+id,label:content(s,"srd-progression","v1","feat",id,id)});
@@ -772,14 +821,38 @@ function restPanel(s){
   p.append(button("inventory.advance_rounds",()=>openDialog("inventory.advance_rounds",[numField("inventory.expiration_rounds","rounds","1")],f=>confirmed("advance_rounds",{sequence:nextSequence(s.lifecycle.sequence),rounds:dec(f,"rounds")})),blocked()));
   return p;
 }
+function weaponConfirmationControls(s){
+  if(!s.pendingWeaponConfirmation||s.pendingWeaponConfirmation==="0")return null;
+  const e=list(s.rollHistory).find(x=>x.sequence===s.pendingWeaponConfirmation);
+  if(!e)return null;
+  return append(node("section","","stack"),node("p",t("roll.confirm_weapon_hint",{total:number(e.total)})),row(button("roll.confirm_hit",()=>confirmed("confirm_weapon_attack",{sequence:e.sequence,hit:true}),blocked()),button("roll.confirm_miss",()=>confirmed("confirm_weapon_attack",{sequence:e.sequence,hit:false}),blocked())));
+}
+function saveRerollControls(s){
+  const e=list(s.rollHistory).at(-1);
+  if(!e||e.kind!=="check"||e.checkKind!=="save"||e.conditionReason||e.effectSave||e.rerollFeature)return null;
+  const level=id=>Number(list(s.classes).find(c=>c.id===id)?.level||0);
+  const remaining=id=>BigInt(list(s.session.resources).find(x=>x.pool.definition.id===id)?.pool.state.remaining||0);
+  const options=[];
+  if(level("fighter")>=9&&remaining("class:fighter:indomitable")>0n)options.push("fighter-indomitable");
+  if(level("monk")>=14&&remaining(s.profile.editionId==="2024"?"class:monk:focus":"class:monk:ki")>0n)options.push("monk-save-reroll");
+  if(!options.length)return null;
+  return row(...options.map(id=>button("catalog.reroll_"+id,()=>openDialog("catalog.reroll_"+id,[node("p",t("catalog.reroll_hint",{total:number(e.total)})),checkField("catalog.reroll_failed","failed"),inputField("ui.d20_faces","faces")],f=>{
+    if(!checked(f,"failed"))throw new APIError("invalid_request",400);
+    const faces=parseFaces(String(formValue(f,"faces")),20);
+    return confirmed("reroll_save",{sequence:e.sequence,feature:id,...(faces?{faces}:{})});
+  }),blocked())));
+}
 function historyPanel(s){
   const p=panel("nav.history");
+  const pending=weaponConfirmationControls(s);if(pending)p.append(pending);
+  const reroll=saveRerollControls(s);if(reroll)p.append(reroll);
+  const superseded=new Set(list(s.rollHistory).filter(x=>x.rerollFeature).map(x=>x.rerollOf));
   for(const e of [...list(s.rollHistory)].reverse()){
     const label=e.effectSave?e.effectSave.name+" · "+t("inventory.effect_save"):e.actionName?(e.catalogAbilityId?t("catalog.ability."+e.catalogAbilityId):e.actionName)+" · "+t("inventory.action_phase_"+e.actionPhase):e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?((e.weaponName||weaponName(s,e.weaponId))+(e.attackName?" · "+e.attackName:"")):t("roll."+e.kind);
-    const desc=[list(e.d20).join(", "),e.concentrationDc?t("roll.concentration_dc",{dc:number(e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
+    const desc=[list(e.d20).join(", "),e.effectiveD20?t("roll.reliable_talent_applied",{from:number(e.natural),to:number(e.effectiveD20)}):"",e.concentrationDc?t("roll.concentration_dc",{dc:number(e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
     const damage=e.damage?.byType?Object.entries(e.damage.byType).map(([type,value])=>number(value)+" "+term(s,"damage",type,type)).join(" · "):
       e.damage?number(e.damage.total)+" "+term(s,"damage",e.damage.type,e.damage.type):"";
-    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[])));
+    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[]),...list(e.cunningStrikes).map(c=>node("p",cunningStrikeText(s,c))),...(e.rerollFeature?[node("p",t("catalog.reroll_"+e.rerollFeature))]:[]),...(e.defyDeath&&Number(e.natural)>=18?[node("p",t("catalog.defy_death_applied"))]:[]),...(superseded.has(e.sequence)?[node("small",t("catalog.reroll_replaced"),"muted")]:[])));
   }
   if(!list(s.rollHistory).length)p.append(node("p",t("ui.no_history"),"muted"));
   return p;
@@ -1150,6 +1223,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     if(catalog.dieSides)fields.push(node("p","d"+catalog.dieSides));
     if(catalog.rollDie)fields.push(inputField("ui.extra_dice_faces","featureFaces"));
     if(catalog.variable)fields.push(numField("catalog.healing_amount","amount","1"),node("p",t("catalog.remaining",{amount:number(catalog.remaining)})));
+    if(catalog.allocationLimit)fields.push(node("p",t("catalog.preserve_limit",{amount:number(catalog.allocationLimit)})),numField("catalog.preserve_self","amount","0"),numField("catalog.preserve_other","otherAmount","0"));
     if(cleanse.length)fields.push(node("p",t("catalog.cleanse_hint"),"muted"),...cleanse.map(id=>checkField(id==="disease"?"catalog.disease":"condition."+id,"cleanse-"+id)));
   }
   if(a){
@@ -1164,6 +1238,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
   openDialog("inventory.custom_ability_use",fields,f=>{
     const extra={};
     if(catalog?.variable)extra.amount=small(f,"amount",cleanse.length?0:1,Number(catalog.remaining));
+    if(catalog?.allocationLimit){const limit=Number(catalog.allocationLimit);extra.amount=small(f,"amount",0,limit);extra.otherAmount=small(f,"otherAmount",0,limit-extra.amount);if(extra.amount+extra.otherAmount===0)throw new APIError("invalid_request",400);}
     if(cleanse.length){const selected=cleanse.filter(id=>checked(f,"cleanse-"+id));if(selected.length)extra.cleanse=selected;}
     if(catalog?.rollDie){const faces=parseFaces(String(formValue(f,"featureFaces")),catalog.dieSides);if(faces)extra.featureFaces=faces;}
     if(!a)return confirmed(kind,{...identity,...extra});

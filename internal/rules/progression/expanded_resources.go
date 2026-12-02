@@ -95,6 +95,9 @@ func expandedClassPools(r Result, c magic.ClassLevel) []resource.Recoverable {
 				id, name = "focus", "Focus Points"
 			}
 			add(id, name, int64(c.Level), -1)
+			if modern {
+				add("uncanny-metabolism", "Uncanny Metabolism", 1, 0)
+			}
 		}
 		if c.Level >= 6 && c.SubclassID == "open-hand" {
 			capacity := 1

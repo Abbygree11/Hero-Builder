@@ -24,13 +24,14 @@ type StarterFreeRoll struct {
 	Faces   roll.Faces
 	Result  roll.Result
 
-	CheckKind        check.Kind `json:"CheckKind,omitempty"`
-	CheckID          string     `json:"CheckID,omitempty"`
-	ConcentrationDC  int64      `json:",omitempty"`
-	ActionName       string     `json:",omitempty"`
-	CatalogAbilityID string     `json:",omitempty"`
-	ActionPhase      string     `json:",omitempty"`
-	ActionOutcome    string     `json:",omitempty"`
+	CheckKind        check.Kind                 `json:"CheckKind,omitempty"`
+	CheckID          string                     `json:"CheckID,omitempty"`
+	ConcentrationDC  int64                      `json:",omitempty"`
+	ActionName       string                     `json:",omitempty"`
+	CatalogAbilityID string                     `json:",omitempty"`
+	ActionPhase      string                     `json:",omitempty"`
+	ActionOutcome    string                     `json:",omitempty"`
+	SaveReroll       *StarterSaveRerollEvidence `json:",omitempty"`
 }
 
 type StarterRollEntry struct {
@@ -69,6 +70,9 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 		switch {
 		case e.Free != nil:
 			f := e.Free
+			if err := validateStarterSaveReroll(profile, entries, i); err != nil {
+				return err
+			}
 			if f.CatalogAbilityID != "" && (f.ActionName == "" || !validStarterCatalogAbilityID(f.CatalogAbilityID)) {
 				return fmt.Errorf("invalid catalog action evidence")
 			}
@@ -77,6 +81,9 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 			}
 			if f.ConcentrationDC != 0 && (f.ConcentrationDC < 10 || f.CheckKind != check.SavingThrow || f.CheckID != string(check.CON) || profile.Edition == ruleset.DnD2024 && f.ConcentrationDC > 30) {
 				return fmt.Errorf("invalid concentration save history")
+			}
+			if f.Request.MinimumD20 != 0 && (f.Request.MinimumD20 != 10 || f.CheckKind != check.SkillCheck && f.CheckKind != check.AbilityCheck) {
+				return fmt.Errorf("invalid historical check minimum")
 			}
 			if f.CheckKind != "" || f.CheckID != "" {
 				if !f.Request.D20 || !validSheetCheckIdentity(f.CheckKind, f.CheckID) {
@@ -137,6 +144,9 @@ func appendStarterRoll(s *StarterState, e StarterRollEntry) error {
 // actions, spell slots, inventory, or the authoritative build. A nil faces
 // pointer means digital input; otherwise RNG must be absent.
 func ApplyStarterFreeRoll(d Document, q roll.Request, faces *roll.Faces, rng roll.RNG) (Document, error) {
+	if q.MinimumD20 != 0 {
+		return Document{}, fmt.Errorf("free rolls cannot assert a class minimum")
+	}
 	return applyStarterRecordedRoll(d, q, faces, rng, "", "")
 }
 

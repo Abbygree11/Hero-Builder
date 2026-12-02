@@ -36,48 +36,49 @@ type SheetSpellEffect struct {
 // storage document, an editable builder draft, or proof of ruleset readiness.
 // All int64 values use decimal strings on the wire, including revision.
 type StarterSheet struct {
-	Version                 wireInt             `json:"version"`
-	Revision                wireDecimal         `json:"revision"`
-	ID                      string              `json:"id"`
-	Name                    string              `json:"name"`
-	Profile                 ruleset.Ref         `json:"profile"`
-	ProfileStatus           ruleset.Status      `json:"profileStatus"`
-	Coverage                string              `json:"coverage"`
-	Level                   wireInt             `json:"level"`
-	Proficiency             wireInt             `json:"proficiency"`
-	Abilities               wireScores          `json:"abilities"`
-	Modifiers               ability.Modifiers   `json:"modifiers"`
-	AbilityItemChanges      []effect.Change     `json:"abilityItemChanges,omitempty"`
-	Classes                 []SheetClass        `json:"classes"`
-	Origin                  SheetOrigin         `json:"origin"`
-	Features                []SheetFeature      `json:"features"`
-	Languages               []string            `json:"languages"`
-	Checks                  []SheetCheck        `json:"checks"`
-	ArmorClass              wireDecimal         `json:"armorClass"`
-	Session                 wireSession         `json:"session"`
-	Conditions              wireConditions      `json:"conditions"`
-	Incapacitated           bool                `json:"incapacitated,omitempty"`
-	CannotAct               bool                `json:"cannotAct"`
-	PersonalConditions      []string            `json:"personalConditions,omitempty"`
-	ConditionImmunities     []string            `json:"conditionImmunities,omitempty"`
-	ConditionSaveAdvantages []string            `json:"conditionSaveAdvantages,omitempty"`
-	Items                   []wireItem          `json:"items"`
-	Equipment               wireEquipment       `json:"equipment"`
-	CoinsCP                 wireDecimal         `json:"coinsCp"`
-	FocusItemID             string              `json:"focusItemId"`
-	Turn                    SheetTurn           `json:"turn"`
-	Lifecycle               wireLifecycleState  `json:"lifecycle"`
-	SpellEffects            []SheetSpellEffect  `json:"spellEffects,omitempty"`
-	Weapons                 []SheetWeapon       `json:"weapons"`
-	Spells                  []SheetSpell        `json:"spells"`
-	RollHistory             []SheetRoll         `json:"rollHistory"`
-	Acquisitions            []SheetAcquisition  `json:"acquisitions"`
-	Development             SheetDevelopment    `json:"development"`
-	Initiative              SheetCheck          `json:"initiative"`
-	BaseSpeed               *wireInt            `json:"baseSpeed,omitempty"`
-	ACDetails               []SheetContribution `json:"acDetails"`
-	Training                []SheetTraining     `json:"training"`
-	Personal                PersonalDetails     `json:"personal"`
+	Version                   wireInt             `json:"version"`
+	Revision                  wireDecimal         `json:"revision"`
+	ID                        string              `json:"id"`
+	Name                      string              `json:"name"`
+	Profile                   ruleset.Ref         `json:"profile"`
+	ProfileStatus             ruleset.Status      `json:"profileStatus"`
+	Coverage                  string              `json:"coverage"`
+	Level                     wireInt             `json:"level"`
+	Proficiency               wireInt             `json:"proficiency"`
+	Abilities                 wireScores          `json:"abilities"`
+	Modifiers                 ability.Modifiers   `json:"modifiers"`
+	AbilityItemChanges        []effect.Change     `json:"abilityItemChanges,omitempty"`
+	Classes                   []SheetClass        `json:"classes"`
+	Origin                    SheetOrigin         `json:"origin"`
+	Features                  []SheetFeature      `json:"features"`
+	Languages                 []string            `json:"languages"`
+	Checks                    []SheetCheck        `json:"checks"`
+	ArmorClass                wireDecimal         `json:"armorClass"`
+	Session                   wireSession         `json:"session"`
+	Conditions                wireConditions      `json:"conditions"`
+	Incapacitated             bool                `json:"incapacitated,omitempty"`
+	CannotAct                 bool                `json:"cannotAct"`
+	PersonalConditions        []string            `json:"personalConditions,omitempty"`
+	ConditionImmunities       []string            `json:"conditionImmunities,omitempty"`
+	ConditionSaveAdvantages   []string            `json:"conditionSaveAdvantages,omitempty"`
+	Items                     []wireItem          `json:"items"`
+	Equipment                 wireEquipment       `json:"equipment"`
+	CoinsCP                   wireDecimal         `json:"coinsCp"`
+	FocusItemID               string              `json:"focusItemId"`
+	Turn                      SheetTurn           `json:"turn"`
+	Lifecycle                 wireLifecycleState  `json:"lifecycle"`
+	SpellEffects              []SheetSpellEffect  `json:"spellEffects,omitempty"`
+	Weapons                   []SheetWeapon       `json:"weapons"`
+	Spells                    []SheetSpell        `json:"spells"`
+	RollHistory               []SheetRoll         `json:"rollHistory"`
+	PendingWeaponConfirmation wireDecimal         `json:"pendingWeaponConfirmation,omitempty"`
+	Acquisitions              []SheetAcquisition  `json:"acquisitions"`
+	Development               SheetDevelopment    `json:"development"`
+	Initiative                SheetCheck          `json:"initiative"`
+	BaseSpeed                 *wireInt            `json:"baseSpeed,omitempty"`
+	ACDetails                 []SheetContribution `json:"acDetails"`
+	Training                  []SheetTraining     `json:"training"`
+	Personal                  PersonalDetails     `json:"personal"`
 
 	AttunedItemIDs  []string    `json:"attunedItemIds"`
 	AttunementLimit wireInt     `json:"attunementLimit"`
@@ -192,6 +193,7 @@ type SheetCheck struct {
 	Disadvantage  bool                `json:"disadvantage"`
 	Contributions []SheetContribution `json:"contributions"`
 	ForcedFailure string              `json:"forcedFailure,omitempty"`
+	MinimumD20    int                 `json:"minimumD20,omitempty"`
 }
 
 type SheetTurn struct {
@@ -201,6 +203,7 @@ type SheetTurn struct {
 	MainAvailable     bool        `json:"mainAvailable"`
 	SurgeAvailable    bool        `json:"surgeAvailable,omitempty"`
 	FlurryRemaining   wireInt     `json:"flurryRemaining,omitempty"`
+	SneakAttackUsed   bool        `json:"sneakAttackUsed,omitempty"`
 	BonusAvailable    bool        `json:"bonusAvailable"`
 	ReactionAvailable bool        `json:"reactionAvailable"`
 	MovementRemaining wireInt     `json:"movementRemaining"`
@@ -280,31 +283,36 @@ type SheetSpellFormula struct {
 }
 
 type SheetRoll struct {
-	Sequence         wireDecimal      `json:"sequence"`
-	Kind             string           `json:"kind"`
-	Source           roll.Source      `json:"source"`
-	WeaponID         string           `json:"weaponId,omitempty"`
-	WeaponName       string           `json:"weaponName,omitempty"`
-	AttackName       string           `json:"attackName,omitempty"`
-	ActionName       string           `json:"actionName,omitempty"`
-	CatalogAbilityID string           `json:"catalogAbilityId,omitempty"`
-	ActionPhase      string           `json:"actionPhase,omitempty"`
-	ActionOutcome    string           `json:"actionOutcome,omitempty"`
-	Outcome          string           `json:"outcome,omitempty"`
-	D20              []int            `json:"d20"`
-	Selected         wireInt          `json:"selected"`
-	Natural          wireInt          `json:"natural"`
-	Total            wireDecimal      `json:"total"`
-	Advantage        bool             `json:"advantage"`
-	Disadvantage     bool             `json:"disadvantage"`
-	Terms            []SheetRollTerm  `json:"terms"`
-	Damage           *SheetRollDamage `json:"damage,omitempty"`
+	Sequence         wireDecimal              `json:"sequence"`
+	Kind             string                   `json:"kind"`
+	Source           roll.Source              `json:"source"`
+	WeaponID         string                   `json:"weaponId,omitempty"`
+	WeaponName       string                   `json:"weaponName,omitempty"`
+	AttackName       string                   `json:"attackName,omitempty"`
+	ActionName       string                   `json:"actionName,omitempty"`
+	CatalogAbilityID string                   `json:"catalogAbilityId,omitempty"`
+	ActionPhase      string                   `json:"actionPhase,omitempty"`
+	ActionOutcome    string                   `json:"actionOutcome,omitempty"`
+	Outcome          string                   `json:"outcome,omitempty"`
+	D20              []int                    `json:"d20"`
+	Selected         wireInt                  `json:"selected"`
+	Natural          wireInt                  `json:"natural"`
+	EffectiveD20     wireInt                  `json:"effectiveD20,omitempty"`
+	Total            wireDecimal              `json:"total"`
+	Advantage        bool                     `json:"advantage"`
+	Disadvantage     bool                     `json:"disadvantage"`
+	Terms            []SheetRollTerm          `json:"terms"`
+	Damage           *SheetRollDamage         `json:"damage,omitempty"`
+	CunningStrikes   []CunningStrikeCandidate `json:"cunningStrikes,omitempty"`
 
 	CheckKind       check.Kind                 `json:"checkKind,omitempty"`
 	CheckID         string                     `json:"checkId,omitempty"`
 	ConcentrationDC wireDecimal                `json:"concentrationDc,omitempty"`
 	ConditionReason string                     `json:"conditionReason,omitempty"`
 	EffectSave      *StarterEffectSaveEvidence `json:"effectSave,omitempty"`
+	RerollOf        wireDecimal                `json:"rerollOf,omitempty"`
+	RerollFeature   string                     `json:"rerollFeature,omitempty"`
+	DefyDeath       bool                       `json:"defyDeath,omitempty"`
 }
 
 type SheetRollTerm struct {
@@ -341,7 +349,7 @@ func sheetTurn(s action.State) SheetTurn {
 	}
 	return SheetTurn{
 		Mode: s.Mode, Phase: phase, Sequence: wireDecimal(s.Sequence),
-		MainAvailable: s.MainAvailable, SurgeAvailable: s.SurgeAvailable, FlurryRemaining: wireInt(s.FlurryRemaining), BonusAvailable: s.BonusAvailable,
+		MainAvailable: s.MainAvailable, SurgeAvailable: s.SurgeAvailable, FlurryRemaining: wireInt(s.FlurryRemaining), SneakAttackUsed: s.SneakAttackUsed, BonusAvailable: s.BonusAvailable,
 		ReactionAvailable: s.ReactionAvailable, MovementRemaining: wireInt(s.MovementRemaining),
 		AttacksPerAction: wireInt(s.AttacksPerAction), AttacksRemaining: wireInt(s.AttacksRemaining),
 	}
@@ -402,6 +410,9 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 		out.Kind, r = "free", e.Free.Result
 		out.ActionName, out.ActionPhase, out.ActionOutcome = e.Free.ActionName, e.Free.ActionPhase, e.Free.ActionOutcome
 		out.CatalogAbilityID = e.Free.CatalogAbilityID
+		if e.Free.SaveReroll != nil {
+			out.RerollOf, out.RerollFeature = wireDecimal(e.Free.SaveReroll.Sequence), e.Free.SaveReroll.Feature
+		}
 		if out.ActionPhase == "damage" {
 			out.Damage = &SheetRollDamage{ByType: make(map[damage.Type]wireDecimal)}
 			for kind, total := range starterActionDamageTotals(r, out.ActionOutcome == "half") {
@@ -429,7 +440,14 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 		out.Kind, out.WeaponID, out.Outcome, r = "weapon", w.Evidence.WeaponID, string(w.Outcome.Kind), w.Outcome.Roll
 		out.WeaponName = w.Evidence.WeaponName
 		out.AttackName = w.Evidence.AttackName
-		if d := w.Outcome.Damage; d != nil {
+		out.CunningStrikes = w.Outcome.CunningStrikes
+		if w.ConfirmedOutcome != "" {
+			out.Outcome = string(w.ConfirmedOutcome)
+			if w.ConfirmedOutcome == inventory.AttackHit && w.Outcome.Damage != nil {
+				out.CunningStrikes = w.ConfirmedCunningStrikes
+			}
+		}
+		if d := w.Outcome.Damage; d != nil && w.ConfirmedOutcome != inventory.AttackMiss {
 			out.Damage = &SheetRollDamage{Initial: d.Initial, Rerolls: d.Rerolls, Effective: d.Effective, Flat: wireInt(d.Flat), Type: string(d.Type), Total: wireDecimal(d.Total)}
 			if len(d.ByType) != 0 {
 				out.Damage.ByType = make(map[damage.Type]wireDecimal, len(d.ByType))
@@ -440,8 +458,10 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 		}
 	case e.DeathSave != nil:
 		out.Kind, r = "death_save", e.DeathSave.Result
+		out.DefyDeath = e.DeathSave.DefyDeath
 	}
 	out.Source, out.D20, out.Selected, out.Natural, out.Total = r.Source, r.D20, wireInt(r.Selected), wireInt(r.Natural), wireDecimal(r.Total)
+	out.EffectiveD20 = wireInt(r.EffectiveD20)
 	out.Advantage, out.Disadvantage = r.Advantage, r.Disadvantage
 	out.Terms = wireSlice(r.Terms, func(t roll.TermResult) SheetRollTerm {
 		return SheetRollTerm{ID: t.ID, Name: t.Name, Flat: wireDecimal(t.Flat), Sides: wireInt(t.Sides), Faces: t.Faces, Subtract: t.Subtract, Value: wireDecimal(t.Value)}
@@ -489,7 +509,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		PersonalConditions: slices.Clone(s.PersonalConditions),
 		Equipment:          toWireEquipment(v.Equipment), CoinsCP: wireDecimal(s.CoinsCP), FocusItemID: s.FocusItemID,
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
-		RollHistory: wireSlice(s.RollHistory, sheetRoll),
+		RollHistory: wireSlice(s.RollHistory, sheetRoll), PendingWeaponConfirmation: wireDecimal(pendingStarterWeaponSequence(s)),
 	}
 	out.ConditionImmunities = starterConditionProtections(s, "condition_immunity")
 	for _, id := range []string{"charmed", "frightened"} {
@@ -688,6 +708,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		adv = adv || starterCatalogCheckAdvantage(calc, s, q, false)
 		row := sheetCheck(q, applyStarterArmorCheck(v.Armor, q, result, adv, conditionDisadvantage || dis))
 		row.ForcedFailure = starterConditionForcedFailure(s, q, "")
+		row.MinimumD20 = starterCatalogCheckMinimum(calc, q, result, false)
 		out.Checks = append(out.Checks, row)
 		if q.Kind == check.AbilityCheck && q.Stat == check.DEX {
 			adv, dis := starterCustomCheckModes(s, q, result.Stat, true)

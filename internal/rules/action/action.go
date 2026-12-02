@@ -59,6 +59,7 @@ type State struct {
 	SurgeAvailable       bool `json:"SurgeAvailable,omitempty"`
 	AttackActionsStarted int  `json:"AttackActionsStarted,omitempty"`
 	FlurryRemaining      int  `json:"FlurryRemaining,omitempty"`
+	SneakAttackUsed      bool `json:"SneakAttackUsed,omitempty"`
 }
 
 func validID(s string) bool {
@@ -110,6 +111,9 @@ func (s State) Validate() error {
 	}
 	if s.FlurryRemaining < 0 || s.FlurryRemaining > 3 || s.FlurryRemaining > 0 && (s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor || s.BonusAvailable) {
 		return fmt.Errorf("invalid flurry budget")
+	}
+	if s.SneakAttackUsed && (s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor || len(s.WeaponAttacks) == 0) {
+		return fmt.Errorf("invalid sneak attack usage")
 	}
 	if s.BetweenTurns && (s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != "") {
 		return fmt.Errorf("invalid personal between-turn state")
@@ -260,6 +264,22 @@ func SpendFlurryStrike(s State) (State, error) {
 	}
 	s.FlurryRemaining--
 	return s, nil
+}
+
+// MarkSneakAttack is called only after a confirmed hit. In untracked play
+// the once-per-turn boundary is confirmed by the player.
+func MarkSneakAttack(s State) (State, error) {
+	if err := s.Validate(); err != nil {
+		return State{}, err
+	}
+	if s.Mode == Untracked {
+		return s, nil
+	}
+	if s.SneakAttackUsed || s.TurnOwner != s.Actor || len(s.WeaponAttacks) == 0 {
+		return State{}, BlockIneligible
+	}
+	s.SneakAttackUsed = true
+	return s, s.Validate()
 }
 
 type ResourceCost struct {

@@ -55,11 +55,12 @@ type MasteryCandidate struct {
 }
 
 type WeaponOutcome struct {
-	Kind     inventory.AttackOutcomeKind
-	Roll     roll.Result
-	Damage   *WeaponDamageResult
-	Mastery  MasteryCandidate
-	Critical critical.Result
+	Kind           inventory.AttackOutcomeKind
+	Roll           roll.Result
+	Damage         *WeaponDamageResult
+	Mastery        MasteryCandidate
+	Critical       critical.Result
+	CunningStrikes []CunningStrikeCandidate `json:",omitempty"`
 }
 
 func (t WeaponTarget) validate() error {
@@ -215,5 +216,8 @@ func resolveWeaponOutcome(p WeaponAttackPreview, t WeaponTarget, c WeaponResolut
 		return WeaponOutcome{}, fmt.Errorf("unexpected weapon damage dice on miss")
 	}
 	out.Mastery = masteryCandidate(p, m, t, hit)
+	if hit && out.Damage != nil {
+		out.CunningStrikes = slices.Clone(p.CunningStrikes)
+	}
 	return out, nil
 }

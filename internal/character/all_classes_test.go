@@ -13,6 +13,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -42,6 +43,9 @@ func TestNewCoreClassCreators(t *testing.T) {
 					if len(d.Draft.Choices.Skills) == klass.SkillCount {
 						break
 					}
+				}
+				if klass.ExpertiseCount > 0 {
+					d.Draft.Progression.Steps[0].Expertise = slices.Clone(d.Draft.Choices.Skills[:klass.ExpertiseCount])
 				}
 				wealth := klass.GoldGP + 50
 				if edition == ruleset.DnD2014 {
@@ -95,6 +99,29 @@ func TestNewCoreClassCreators(t *testing.T) {
 				if err != nil || !reflect.DeepEqual(*preview.Candidate, sheet) || int64(sheet.CoinsCP) != wealth*100 || len(sheet.Classes) != 1 || sheet.Classes[0].ID != klass.ID {
 					t.Fatal("persisted class", err)
 				}
+				if klass.ExpertiseCount > 0 {
+					for _, skill := range d.Draft.Progression.Steps[0].Expertise {
+						found := false
+						for _, row := range sheet.Checks {
+							if row.Kind != check.SkillCheck || row.ID != string(skill) {
+								continue
+							}
+							found = true
+							if !slices.ContainsFunc(row.Contributions, func(c SheetContribution) bool {
+								return c.ID == "proficiency" && int64(c.Value) == 2*int64(sheet.Proficiency)
+							}) {
+								t.Fatal("expertise missing from sheet", skill)
+							}
+							rolled, err := ApplyStarterCheckRoll(reloaded, StarterCheckRoll{Kind: check.SkillCheck, ID: string(skill), Faces: &roll.Faces{D20: []int{8}}}, nil)
+							if err != nil || rolled.Starter.RollHistory[0].Free.Result.Total != int64(row.Total)+8 {
+								t.Fatal("expertise roll differs from sheet", err)
+							}
+						}
+						if !found {
+							t.Fatal("missing expert skill", skill)
+						}
+					}
+				}
 				if klass.ID == "barbarian" || klass.ID == "monk" || klass.ID == "sorcerer" && edition == ruleset.DnD2014 {
 					view, err := ProjectStarterDocument(reloaded)
 					if err != nil {
@@ -130,6 +157,10 @@ func TestNewCoreClassCreators(t *testing.T) {
 					adv, _ := starterCustomCheckModes(after.Starter, check.Request{Kind: check.SavingThrow, Stat: check.STR}, check.STR, false)
 					if !adv {
 						t.Fatal("rage save advantage missing")
+					}
+					fallen, err := ApplyStarterManualHP(after, 0)
+					if err != nil || starterRageActive(fallen.Starter) || !starterRageActive(after.Starter) {
+						t.Fatal("rage must end at zero HP", err)
 					}
 					ended, err := EndStarterCustomEffect(after, starterRageEffectID)
 					if err != nil || starterRageActive(ended.Starter) || ended.Starter.Remaining[entry.PoolID] != int64(entry.Remaining)-1 {

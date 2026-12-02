@@ -384,3 +384,23 @@ HB-FEATURES: дополнен независимый расчетный срез
 HB-FEATURES: классовые бонусы ходьбы монаха, варвара и следопыта 2024 выведены из истории уровней и экипировки, применяются в личном бюджете движения и Dash. Не автоматизированы пока прочие скорости и полная динамика штрафа брони. CI ожидается.
 
 HB-FEATURES: подключены поздние владения спасбросками монаха/плута, половина мастерства барда и чемпиона 2014, расчеты и RU/EN. Текущий PR #141 расширен независимыми расчетными подэтапами, итоговый CI обязателен. Следующее: закончить проверку, затем новые классовые действия и черты, выборы Expertise и каталог.
+
+PR #141 merged after green CI #379 (46922941482), 01dc4ebc554db9e3db975c121c7e7a9424ce3785. HB-FEATURES next: class skill choices/Expertise and follow-up health-transition cleanup. CI pending. No manual local acceptance.
+
+HB-FEATURES next: в шагах уровня сохраняются новые навыки и Expertise (Rogue/Bard/Ranger, Lore, multiclass), Scholar использует тот же запрет повторов. RU/EN, конструктор, повышение. Инструменты вора 2014 и языки Deft Explorer остаются отдельными задачами. CI ожидается.
+
+PR #142 feat/class-skill-features: владения и Expertise с хронологией, UI и API; Reliable Talent с replay исходных граней; Sneak Attack с отдельным условным уроном и флагом попадания за ход. Сохраняются ограничения инструментов, языков, реакций, Cunning Strike, внешнего контекста и ручного подтверждения в untracked. Итоговый CI обязателен перед merge.
+
+PR #142: промежуточный CI #381 (46925369251) зеленый; последующие коммиты пока без запуска, PR переоткрыт для повторного триггера. Добавлены Cunning Strike / Improved / Devious Strikes 2024, цена в к6, DC от ЛОВ, RU/EN, типизированные рекомендации и replay. Слияние только после зеленого итогового SHA.
+
+HB-FEATURES PR #142: возвращена граница личного листа: КД цели необязательна, подтверждение результата в журнале, обычное оружие в untracked, личная защита Evasion/Uncanny Dodge и контекст спасброска. CI #382 зеленый на 10c1dc6, итоговый head требует проверки. Следующий пакет: перебросы спасбросков и классовые ресурсы, черты.
+
+HB-FEATURES: пакет защитных реакций/перебросов/ресурсов/подклассов. Indomitable и monk save reroll используют общий журнал и канонические ресурсы. Итоговый CI ожидается.
+
+HB-FEATURES: monk Deflect Missiles/Attacks/Energy and Slow Fall integrated with personal damage and reaction. Redirect and mixed incoming damage still manual. CI pending.
+
+HB-FEATURES: initiative resources for bard/monk, Uncanny Metabolism with healing and long-rest pool. CI pending.
+
+HB-FEATURES: Champion Survivor/Defy Death, Life Domain Preserve Life allocation, Turn Undead using Channel Divinity. Последний известный CI #387 остановился на форматировании starter_weapon_view.go, исправлено. Итоговый CI обязателен. Ручная приемка не проведена.
+
+HB-FEATURES PR #142: актуальный статус — CI №388 на `d5c60ba` прошел Compose, форматирование и Vet, но выявил устаревшее ожидание HTTP-теста об обычной атаке вне учета ходов. В `aa9b692` HTTP-тест сверяет доступность в обоих режимах и неизменность ревизии при предпросмотре. 38 локальных тестов JavaScript прошли. Слияние и следующий пакет (возврат отраженного снаряда, перебросы проверок концентрации, преобразование магических ресурсов, черты и Homebrew) ждут полного зеленого CI. Ручная приемка не проводилась.

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload,restChoicePayload,advancementLevel,advancementPayload} from "./sheet-inputs.mjs";
+import {acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload,restChoicePayload,advancementLevel,advancementPayload,cunningStrikeOptions,cunningStrikePayload} from "./sheet-inputs.mjs";
 const form=values=>new Map(Object.entries(values));
 const pool=(id,remaining,capacity)=>({definition:{id},state:{remaining,capacity}});
 const fixture=edition=>({profile:{editionId:edition},turn:{mode:"untracked"},conditions:{status:"active"},coinsCp:"500",lifecycle:{sequence:"9007199254740993"},
@@ -76,4 +76,27 @@ test("unlimited resource transition sends no balance policy",()=>{
   const step={confirmed:true,level:{classId:"barbarian",hpMode:"fixed",hpRaw:0}};
   const plan={hpBefore:"100",hpAfter:"100",pools:[{id:"class:barbarian:rage",before:"6",after:"0",removed:true}]};
   assert.deepEqual(advancementPayload(step,plan,form({confirmed:"on"})),step);
+});
+
+test("expertise may use only acquired or newly selected skills",()=>{
+  const s=fixture("2024"),o={classId:"rogue",classLevel:1,hitDie:8,weaponMasteryRequired:0,skillGrantCount:1,skillGrantOptions:["stealth","acrobatics"],expertiseCount:2,expertiseTrained:["perception"],expertiseOptions:["perception","stealth","acrobatics"]};
+  s.development={nextClasses:[o]};
+  const f=form({hpMode:"fixed","skill-grant-0":"on","expertise-0":"on","expertise-1":"on"});
+  assert.deepEqual(advancementLevel(s,o,f),{confirmed:true,level:{classId:"rogue",hpMode:"fixed",hpRaw:0,skillGrants:["stealth"],expertise:["perception","stealth"]}});
+  f.delete("expertise-1");f.set("expertise-2","on");
+  assert.throws(()=>advancementLevel(s,o,f));
+  f.delete("expertise-2");
+  assert.throws(()=>advancementLevel(s,o,f));
+});
+
+test("cunning strike choices obey edition, count, dice and confirmations",()=>{
+  const modern={editionId:"2024"};
+  assert.deepEqual(cunningStrikeOptions({editionId:"2014"},20),[]);
+  assert.equal(cunningStrikeOptions(modern,5).length,3);
+  assert.equal(cunningStrikeOptions(modern,14).length,6);
+  assert.deepEqual(cunningStrikePayload(modern,5,form({sneakAttack:"on","cunning-trip":"on",cunningTripEligible:"on"})),{cunningStrikes:["trip"],cunningTripEligible:true});
+  assert.throws(()=>cunningStrikePayload(modern,5,form({sneakAttack:"on","cunning-poison":"on"})));
+  assert.throws(()=>cunningStrikePayload(modern,5,form({sneakAttack:"on","cunning-withdraw":"on","cunning-trip":"on",cunningTripEligible:"on"})));
+  assert.throws(()=>cunningStrikePayload(modern,14,form({sneakAttack:"on","cunning-daze":"on","cunning-knock-out":"on"})));
+  assert.deepEqual(cunningStrikePayload(modern,14,form({sneakAttack:"on","cunning-withdraw":"on","cunning-knock-out":"on"})),{cunningStrikes:["withdraw","knock-out"]});
 });

@@ -23,6 +23,8 @@ type Step struct {
 	ASI                  []Increase
 	FeatID               string
 	Scholar              check.Skill
+	Expertise            []check.Skill
+	SkillGrants          []check.Skill
 	FightingStyle        string
 	ReplaceFightingStyle string
 	WeaponMastery        []string

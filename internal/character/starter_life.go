@@ -28,7 +28,11 @@ type StarterLifeChange struct {
 type StarterDamage struct {
 	Amount                 int64
 	Critical               bool
-	UseRelentlessEndurance bool `json:"UseRelentlessEndurance,omitempty"`
+	UseRelentlessEndurance bool   `json:"UseRelentlessEndurance,omitempty"`
+	UseUncannyDodge        bool   `json:",omitempty"`
+	DexSaveHalf            string `json:",omitempty"`
+	MonkDefense            string `json:",omitempty"`
+	MonkDefenseFaces       []int  `json:",omitempty"`
 
 	Type                      damage.Type `json:"Type,omitempty"`
 	MagicMissile              bool        `json:"MagicMissile,omitempty"`
@@ -50,8 +54,9 @@ type StarterDeathSave struct {
 // StarterDeathSaveRecord is historical evidence only. It never grants a
 // new roll or modifies current HP during restoration.
 type StarterDeathSaveRecord struct {
-	Input  StarterDeathSave
-	Result roll.Result
+	Input     StarterDeathSave
+	Result    roll.Result
+	DefyDeath bool `json:",omitempty"`
 }
 
 func validateStarterDeathSave(s *StarterState) error {
@@ -63,7 +68,10 @@ func validateStarterDeathSave(s *StarterState) error {
 		return nil
 	}
 	record := s.LastDeathSave
-	if !record.Input.Request.D20 {
+	if record.DefyDeath && !record.Input.Request.Advantage {
+		return fmt.Errorf("invalid Defy Death evidence")
+	}
+	if !record.Input.Request.D20 || record.Input.Request.MinimumD20 != 0 {
 		return fmt.Errorf("death save requires a d20")
 	}
 	r, err := roll.Replay(record.Input.Request, record.Input.Faces, record.Result.Source)
@@ -113,7 +121,16 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 	life := s.Conditions.Life(v.Build.Preview.Starter.Session.HP)
 	switch {
 	case c.Damage != nil:
-		amount, e := starterDamageAfterDefenses(next.Profile, s, v.Build.Preview.Starter.Preview, *c.Damage)
+		input, turn, e := starterClassDamageReduction(next.Profile, s, v.Build.Preview.Starter.Preview, *c.Damage)
+		if e != nil {
+			return Document{}, e
+		}
+		s.Turn = turn
+		input, e = applyStarterMonkDefense(next.Profile, s, v.Build.Preview.Starter.Preview, input, rng)
+		if e != nil {
+			return Document{}, e
+		}
+		amount, e := starterDamageAfterDefenses(next.Profile, s, v.Build.Preview.Starter.Preview, input)
 		if e != nil {
 			return Document{}, e
 		}
@@ -179,6 +196,13 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 			s.DeathSaveTurn = s.Turn.Sequence
 		}
 		input := *c.DeathSave
+		if input.Request.MinimumD20 != 0 {
+			return Document{}, fmt.Errorf("death save cannot assert a minimum")
+		}
+		defyDeath := starterChampionDefyDeath(v.Build.Preview.Starter.Preview)
+		if defyDeath {
+			input.Request.Advantage = true
+		}
 		input.Request.Terms = slices.Clone(input.Request.Terms)
 		for _, item := range s.Items {
 			if !slices.Contains(s.ActiveMagicItemIDs, item.ID) {
@@ -200,8 +224,8 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 		if e != nil {
 			return Document{}, e
 		}
-		life, err = life.ResolveDeathSave(r.Natural, r.Total)
-		s.LastDeathSave = &StarterDeathSaveRecord{Input: input, Result: r}
+		life, err = life.ResolveDeathSave(starterDeathSaveEffectiveNatural(r.Natural, defyDeath), r.Total)
+		s.LastDeathSave = &StarterDeathSaveRecord{Input: input, Result: r, DefyDeath: defyDeath}
 	}
 	if err != nil {
 		return Document{}, err
@@ -213,6 +237,9 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 	}
 	s.CurrentHP, s.TemporaryHP = life.HP.Current, life.HP.Temporary
 	s.Conditions.Status, s.Conditions.Successes, s.Conditions.Failures = life.Status, life.Successes, life.Failures
+	if err := reconcileStarterRage(next); err != nil {
+		return Document{}, err
+	}
 	if err := reconcileStarterConcentration(s); err != nil {
 		return Document{}, err
 	}

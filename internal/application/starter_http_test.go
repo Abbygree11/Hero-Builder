@@ -207,8 +207,12 @@ func TestStarterPreviewHTTP(t *testing.T) {
 		previewPath := sheet + "/weapon-preview"
 		check(call("POST", previewPath, preview("13"), origin, second), 404, "not_found")
 		check(call("POST", previewPath, preview("12"), origin, first), 409, "revision_conflict")
-		check(call("POST", previewPath, preview("13"), origin, first), 200, `"available":false`)
+		untrackedPreview := call("POST", previewPath, preview("13"), origin, first)
+		check(untrackedPreview, 200, `"available":true`)
+		check(untrackedPreview, 200, `"cost":"free"`)
+		check(call("GET", sheet, "", "", first), 200, `"revision":"13"`)
 		check(call("POST", path, cmd("track-again", "13", "tracking", `{"confirmed":true,"mode":"tracked"}`), origin, first), 200, `"revision":"14"`)
+		check(call("POST", previewPath, preview("14"), origin, first), 200, `"available":false`)
 		check(call("POST", path, cmd("new-turn", "14", "start_turn", `{"confirmed":true,"sequence":"1","movement":25}`), origin, first), 200, `"revision":"15"`)
 		check(call("POST", previewPath, preview("15"), origin, first), 200, `"available":true`)
 		check(call("POST", previewPath, preview("15"), origin, first), 200, `"available":true`)

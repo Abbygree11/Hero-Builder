@@ -147,3 +147,9 @@ HB-FEATURES #140 merged after green CI #369. Working branch continuation: paladi
 HB-FEATURES PR #141: #371 paladin and #372 rage green. Next internal commits add Action Surge with extra budget, Loading/Magic gates, martial arts and Flurry with independent strikes, and passive class/species checks. #373/#374 gofmt failures corrected; final CI pending.
 
 HB-FEATURES PR #141: после серверно-зеленого #377 исправлен Chromium сценарий Action Surge, добавлены отдельные независимые расчетные коммиты: альтернативная КД и Draconic Resilience, классовая скорость, поздние спасброски и половина мастерства. Итоговый CI ожидается.
+
+PR #141 merged after green CI #379. HB-FEATURES next group: class skill choices and Expertise, first follow-up: terminate Rage on unconsciousness in direct health transitions. CI pending.
+
+HB-FEATURES PR #142: Rage health transition, skill proficiency/Expertise progression, creator + level-up, Reliable Talent, Sneak Attack. CI pending. Следующие срезы: Cunning Strike, повторные спасброски, особые атаки и черты, затем расширение каталога/Homebrew.
+
+HB-FEATURES PR #142: CI #381 зеленый для промежуточного SHA 3114937; добавлены Cunning Strike/Improved/Devious Strikes (core 4320014, RU/EN/UI, tests) на основе Sneak Attack. Проверить итоговый SHA. Состояния внешних целей не мутируются.

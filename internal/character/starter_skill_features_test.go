@@ -1,0 +1,73 @@
+package character
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+func TestSkillFeatureChronology(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		profile := ruleset.Ref{System: ruleset.DnD5e, Edition: edition, Version: ruleset.InitialVersion}
+		o := origin.Result{Profile: profile}
+		initial := []check.Skill{check.Athletics, check.Perception, check.Stealth}
+		s := progression.Selection{Profile: profile, Steps: []progression.Step{
+			{ClassID: "fighter"},
+			{ClassID: "rogue", SkillGrants: []check.Skill{check.Acrobatics}, Expertise: []check.Skill{check.Acrobatics, check.Perception}},
+		}}
+		out, err := resolveStarterSkillFeatures(o, s, initial)
+		if err != nil || out.MissingExpertise != 0 || out.MissingSkills != 0 || !slices.Contains(out.ClassSkills, check.Acrobatics) || len(out.Expertise) != 2 {
+			t.Fatal("multiclass skill and expertise", out, err)
+		}
+		s.Steps[1].Expertise = []check.Skill{check.Acrobatics, check.Acrobatics}
+		if _, err := resolveStarterSkillFeatures(o, s, initial); err == nil {
+			t.Fatal("duplicate expertise")
+		}
+		s.Steps[1].Expertise = []check.Skill{check.Arcana, check.Perception}
+		if _, err := resolveStarterSkillFeatures(o, s, initial); err == nil {
+			t.Fatal("expertise without proficiency")
+		}
+		s.Steps[1].Expertise = nil
+		out, err = resolveStarterSkillFeatures(o, s, initial)
+		if err != nil || out.MissingExpertise != 2 {
+			t.Fatal("missing choice diagnostics", out, err)
+		}
+		s.Steps[0].Expertise = []check.Skill{check.Athletics}
+		if _, err := resolveStarterSkillFeatures(o, s, initial); err == nil {
+			t.Fatal("fighter expertise not granted")
+		}
+	}
+}
+
+func TestReliableTalentByEditionAndProficiency(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		p := ProgressionPreview{Progression: progression.Result{Profile: ruleset.Ref{Edition: edition}, Classes: []magic.ClassLevel{{ClassID: "rogue", Level: 7}}}, Snapshot: Snapshot{Proficiency: 4}}
+		q := check.Request{Kind: check.SkillCheck, Skill: check.Stealth}
+		r := check.Result{Contributions: []check.Contribution{{ID: "proficiency", Value: 8}}}
+		want := 10
+		if edition == ruleset.DnD2014 {
+			want = 0
+		}
+		if got := starterCatalogCheckMinimum(p, q, r, false); got != want {
+			t.Fatal("edition gate", edition, got)
+		}
+		p.Progression.Classes[0].Level = 11
+		if starterCatalogCheckMinimum(p, q, r, false) != 10 || starterCatalogCheckMinimum(p, q, r, true) != 0 {
+			t.Fatal("eligible skill")
+		}
+		r.Contributions[0].Value = 2
+		if starterCatalogCheckMinimum(p, q, r, false) != 0 {
+			t.Fatal("half proficiency")
+		}
+		r.Contributions[0].Value = 4
+		q.Kind = check.SavingThrow
+		if starterCatalogCheckMinimum(p, q, r, false) != 0 {
+			t.Fatal("saving throw")
+		}
+	}
+}
