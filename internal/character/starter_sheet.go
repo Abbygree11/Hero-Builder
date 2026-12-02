@@ -310,6 +310,8 @@ type SheetRoll struct {
 	ConcentrationDC wireDecimal                `json:"concentrationDc,omitempty"`
 	ConditionReason string                     `json:"conditionReason,omitempty"`
 	EffectSave      *StarterEffectSaveEvidence `json:"effectSave,omitempty"`
+	RerollOf        wireDecimal                `json:"rerollOf,omitempty"`
+	RerollFeature   string                     `json:"rerollFeature,omitempty"`
 }
 
 type SheetRollTerm struct {
@@ -407,6 +409,9 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 		out.Kind, r = "free", e.Free.Result
 		out.ActionName, out.ActionPhase, out.ActionOutcome = e.Free.ActionName, e.Free.ActionPhase, e.Free.ActionOutcome
 		out.CatalogAbilityID = e.Free.CatalogAbilityID
+		if e.Free.SaveReroll != nil {
+			out.RerollOf, out.RerollFeature = wireDecimal(e.Free.SaveReroll.Sequence), e.Free.SaveReroll.Feature
+		}
 		if out.ActionPhase == "damage" {
 			out.Damage = &SheetRollDamage{ByType: make(map[damage.Type]wireDecimal)}
 			for kind, total := range starterActionDamageTotals(r, out.ActionOutcome == "half") {

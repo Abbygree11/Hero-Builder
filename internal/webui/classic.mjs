@@ -816,15 +816,32 @@ function weaponConfirmationControls(s){
   if(!e)return null;
   return append(node("section","","stack"),node("p",t("roll.confirm_weapon_hint",{total:number(e.total)})),row(button("roll.confirm_hit",()=>confirmed("confirm_weapon_attack",{sequence:e.sequence,hit:true}),blocked()),button("roll.confirm_miss",()=>confirmed("confirm_weapon_attack",{sequence:e.sequence,hit:false}),blocked())));
 }
+function saveRerollControls(s){
+  const e=list(s.rollHistory).at(-1);
+  if(!e||e.kind!=="check"||e.checkKind!=="save"||e.conditionReason||e.effectSave||e.rerollFeature)return null;
+  const level=id=>Number(list(s.classes).find(c=>c.id===id)?.level||0);
+  const remaining=id=>BigInt(list(s.session.resources).find(x=>x.pool.definition.id===id)?.pool.state.remaining||0);
+  const options=[];
+  if(level("fighter")>=9&&remaining("class:fighter:indomitable")>0n)options.push("fighter-indomitable");
+  if(level("monk")>=14&&remaining(s.profile.editionId==="2024"?"class:monk:focus":"class:monk:ki")>0n)options.push("monk-save-reroll");
+  if(!options.length)return null;
+  return row(...options.map(id=>button("catalog.reroll_"+id,()=>openDialog("catalog.reroll_"+id,[node("p",t("catalog.reroll_hint",{total:number(e.total)})),checkField("catalog.reroll_failed","failed"),inputField("ui.d20_faces","faces")],f=>{
+    if(!checked(f,"failed"))throw new APIError("invalid_request",400);
+    const faces=parseFaces(String(formValue(f,"faces")),20);
+    return confirmed("reroll_save",{sequence:e.sequence,feature:id,...(faces?{faces}:{})});
+  }),blocked())));
+}
 function historyPanel(s){
   const p=panel("nav.history");
   const pending=weaponConfirmationControls(s);if(pending)p.append(pending);
+  const reroll=saveRerollControls(s);if(reroll)p.append(reroll);
+  const superseded=new Set(list(s.rollHistory).filter(x=>x.rerollFeature).map(x=>x.rerollOf));
   for(const e of [...list(s.rollHistory)].reverse()){
     const label=e.effectSave?e.effectSave.name+" · "+t("inventory.effect_save"):e.actionName?(e.catalogAbilityId?t("catalog.ability."+e.catalogAbilityId):e.actionName)+" · "+t("inventory.action_phase_"+e.actionPhase):e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?((e.weaponName||weaponName(s,e.weaponId))+(e.attackName?" · "+e.attackName:"")):t("roll."+e.kind);
     const desc=[list(e.d20).join(", "),e.effectiveD20?t("roll.reliable_talent_applied",{from:number(e.natural),to:number(e.effectiveD20)}):"",e.concentrationDc?t("roll.concentration_dc",{dc:number(e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
     const damage=e.damage?.byType?Object.entries(e.damage.byType).map(([type,value])=>number(value)+" "+term(s,"damage",type,type)).join(" · "):
       e.damage?number(e.damage.total)+" "+term(s,"damage",e.damage.type,e.damage.type):"";
-    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[]),...list(e.cunningStrikes).map(c=>node("p",cunningStrikeText(s,c)))));
+    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[]),...list(e.cunningStrikes).map(c=>node("p",cunningStrikeText(s,c))),...(e.rerollFeature?[node("p",t("catalog.reroll_"+e.rerollFeature))]:[]),...(superseded.has(e.sequence)?[node("small",t("catalog.reroll_replaced"),"muted")]:[])));
   }
   if(!list(s.rollHistory).length)p.append(node("p",t("ui.no_history"),"muted"));
   return p;

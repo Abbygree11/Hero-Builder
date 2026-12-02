@@ -12,6 +12,7 @@ import (
 
 const SecondWindPoolID = "class:fighter:second-wind"
 const ActionSurgePoolID = "class:fighter:action-surge"
+const IndomitablePoolID = "class:fighter:indomitable"
 
 type SecondWindSpec struct {
 	PoolID string
@@ -88,6 +89,21 @@ func deriveCapabilities(r Result) Capabilities {
 			Rules: []resource.RecoveryRule{short, {Event: resource.LongRest, Mode: resource.FullRecovery}},
 		})
 		out.SecondWind = &SecondWindSpec{PoolID: SecondWindPoolID, Sides: 10, Bonus: c.Level}
+		if c.Level >= 9 {
+			uses := int64(1)
+			if c.Level >= 17 {
+				uses = 3
+			} else if c.Level >= 13 {
+				uses = 2
+			}
+			out.InitialResources = append(out.InitialResources, resource.Recoverable{
+				Pool: resource.Pool{
+					Definition: resource.Definition{ID: IndomitablePoolID, SourceID: "fighter", Name: "Indomitable", Kind: resource.ClassFeature},
+					State:      resource.State{Capacity: uses, Remaining: uses},
+				},
+				Rules: []resource.RecoveryRule{{Event: resource.LongRest, Mode: resource.FullRecovery}},
+			})
+		}
 		if c.Level >= 2 {
 			uses := int64(1)
 			if c.Level >= 17 {

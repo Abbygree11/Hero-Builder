@@ -549,6 +549,20 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 			return Result{}, err
 		}
 		return s.ExecuteStarterAdvancementForVerification(ctx, owner, id, StarterAdvancementCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, Change: change})
+	case "reroll_save":
+		p = previewPayload(c.Payload, "confirmed", "sequence", "feature", "faces")
+		p.confirm()
+		input := character.StarterSaveReroll{Sequence: p.decimal("sequence"), Feature: p.str("feature")}
+		if p.has("faces") {
+			input.Faces = p.faces("faces")
+			if len(input.Faces) == 0 {
+				p.err = ErrInvalid
+			}
+		}
+		if p.err != nil || input.Sequence < 1 {
+			return Result{}, ErrInvalid
+		}
+		return s.executeStarterPersonal(ctx, owner, id, starterPersonalCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, SaveReroll: &input}, roll.RandomFace)
 	case "check_roll":
 		p = previewPayload(c.Payload, "checkKind", "checkId", "advantage", "disadvantage", "flat", "faces", "againstCondition", "sense")
 		input := character.StarterCheckRoll{

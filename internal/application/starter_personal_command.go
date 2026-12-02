@@ -27,12 +27,13 @@ type starterPersonalCommand struct {
 	Profile          ruleset.Ref
 	Check            *character.StarterCheckRoll
 	Correction       *starterResourceCorrection
-	Text             *starterTextChange `json:"Text,omitempty"`
+	Text             *starterTextChange           `json:"Text,omitempty"`
+	SaveReroll       *character.StarterSaveReroll `json:",omitempty"`
 }
 
 func (s *Service) executeStarterPersonal(ctx context.Context, owner, id string, c starterPersonalCommand, rng roll.RNG) (Result, error) {
 	count := 0
-	for _, present := range []bool{c.Check != nil, c.Correction != nil, c.Text != nil} {
+	for _, present := range []bool{c.Check != nil, c.Correction != nil, c.Text != nil, c.SaveReroll != nil} {
 		if present {
 			count++
 		}
@@ -60,6 +61,8 @@ func (s *Service) executeStarterPersonal(ctx context.Context, owner, id string, 
 		var next character.Document
 		if command.Check != nil {
 			next, err = character.ApplyStarterCheckRoll(d, *command.Check, rng)
+		} else if command.SaveReroll != nil {
+			next, err = character.ApplyStarterSaveReroll(d, *command.SaveReroll, rng)
 		} else if command.Correction != nil {
 			next, err = character.ApplyStarterResourceCorrection(d, command.Correction.PoolID, command.Correction.Remaining)
 		} else {
