@@ -352,24 +352,31 @@ func ApplyStarterSpellCast(d Document, accessID, poolID string, gate action.Gate
 	if v.Armor.SpellcastingBlocked {
 		return Document{}, fmt.Errorf("spellcasting blocked by armor or rage")
 	}
+	spell, err := starterSpellDefinition(next, accessID, v)
+	if err != nil {
+		return Document{}, err
+	}
+	cost, err := starterMetamagicCost(next, v.Build.Preview.Starter.Preview, spell, use.Metamagic)
+	if err != nil {
+		return Document{}, err
+	}
 	var r SavedStarterCastResult
 	switch {
 	case strings.HasPrefix(accessID, "wizard:"), strings.HasPrefix(accessID, "class:"):
-		r, err = CastSavedStarterSpell(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate)
+		r, err = CastSavedStarterSpell(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate, use.Metamagic == "quickened")
 	case strings.HasPrefix(accessID, "origin:magic-initiate:"):
-		r, err = CastSavedMagicInitiate(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate)
+		r, err = CastSavedMagicInitiate(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate, use.Metamagic == "quickened")
 	default:
 		return Document{}, fmt.Errorf("unsupported spell access source")
 	}
 	if err != nil {
 		return Document{}, err
 	}
-	spell, err := starterSpellDefinition(next, accessID, v)
-	if err != nil {
-		return Document{}, err
-	}
 	replaceStarterBuild(&next, r.Build)
 	next.Starter.Turn = r.Turn
+	if cost > 0 {
+		next.Starter.Remaining[starterSorceryPointPool] -= cost
+	}
 	if err := finishStarterSpellCast(next, spell, max(spell.Level, r.Option.Level), self, use, rng); err != nil {
 		return Document{}, err
 	}

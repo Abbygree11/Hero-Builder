@@ -93,7 +93,7 @@ func refreshOriginSpells(p *StarterChoicePreview) error {
 // CastSavedMagicInitiate uses the exact background acquisition and the
 // current saved resources. Both free and slot casting share the action ledger
 // with ordinary class spells. The result is a formula, not applied effects.
-func CastSavedMagicInitiate(s SavedStarterBuild, turn action.State, accessID, poolID string, gate action.Gate) (SavedStarterCastResult, error) {
+func CastSavedMagicInitiate(s SavedStarterBuild, turn action.State, accessID, poolID string, gate action.Gate, quickened ...bool) (SavedStarterCastResult, error) {
 	v, err := RestoreStarterBuild(s)
 	if err != nil {
 		return SavedStarterCastResult{}, err
@@ -107,7 +107,7 @@ func CastSavedMagicInitiate(s SavedStarterBuild, turn action.State, accessID, po
 		return SavedStarterCastResult{}, err
 	}
 	session := copySession(p.Starter.Session)
-	next, pools, option, err := action.CastMagicInitiate(turn, *p.MagicInitiate, p.Starter.Preview.Progression.Classes, appendStarterCreatedPools(session.Resources, s.createdSlots), mod, accessID, poolID, gate.Eligible, gate.ReactionConfirmed)
+	next, pools, option, err := action.CastMagicInitiate(turn, *p.MagicInitiate, p.Starter.Preview.Progression.Classes, appendStarterCreatedPools(session.Resources, s.createdSlots), mod, accessID, poolID, gate.Eligible, gate.ReactionConfirmed, quickened...)
 	if err != nil {
 		return SavedStarterCastResult{}, err
 	}

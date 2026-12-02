@@ -14,6 +14,7 @@ const starterFalseLifeID = starterSelfSpellEffectPrefix + "false-life"
 const starterMageArmorID = starterSelfSpellEffectPrefix + "mage-armor"
 
 type StarterSpellUse struct {
+	Metamagic       string `json:",omitempty"`
 	Faces           []int  `json:",omitempty"`
 	TemporaryChoice string `json:",omitempty"`
 }

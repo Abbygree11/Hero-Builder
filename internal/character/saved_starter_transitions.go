@@ -132,7 +132,7 @@ type SavedStarterCastResult struct {
 // CastSavedStarterSpell derives spell access from the stored choices, not a
 // supplied grant. It spends the actual slot and action budget together, but
 // returns only a formula preview: target effects are not applied here.
-func CastSavedStarterSpell(saved SavedStarterBuild, turn action.State, accessID, poolID string, gate action.Gate) (SavedStarterCastResult, error) {
+func CastSavedStarterSpell(saved SavedStarterBuild, turn action.State, accessID, poolID string, gate action.Gate, quickened ...bool) (SavedStarterCastResult, error) {
 	view, err := RestoreStarterBuild(saved)
 	if err != nil {
 		return SavedStarterCastResult{}, err
@@ -157,7 +157,7 @@ func CastSavedStarterSpell(saved SavedStarterBuild, turn action.State, accessID,
 		}
 	}
 	pools = appendStarterCreatedPools(pools, saved.createdSlots)
-	next, balances, option, err := action.Cast(turn, selection, p.Starter.Preview.Progression.Classes, "", pools, mods, accessID, poolID, gate.Eligible, gate.ReactionConfirmed)
+	next, balances, option, err := action.Cast(turn, selection, p.Starter.Preview.Progression.Classes, "", pools, mods, accessID, poolID, gate.Eligible, gate.ReactionConfirmed, quickened...)
 	if err != nil {
 		return SavedStarterCastResult{}, err
 	}
