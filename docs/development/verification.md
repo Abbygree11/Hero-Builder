@@ -660,3 +660,5 @@ HB-ITEMS passive item integration tests: acquisition versus attunement versus wo
 #122 CI #304 (46849627453): Compose passed, Go formatting parser failed because the inserted regexp literal was malformed. Repaired literal and aligned new Go fields; #305 superseded by latest head. Full CI still required.
 
 Healing potion tests both editions: invalid dice, real tracked action or bonus use, second use rejection, cap HP, digital roll and final stack removal. New head CI pending.
+
+#122 CI #306 (46849999334) success including Go/race, Compose and desktop/mobile Chromium for armor and passive magic items head 91e9314. New charge accounting tests cover real capacity/spend, attunement, action, daily recovery/cap, duplicate dawn, 2024 limit, final destruction and removal. Potion and charge code not yet verified by final head CI.

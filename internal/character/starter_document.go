@@ -38,6 +38,9 @@ type StarterState struct {
 
 	ActiveMagicItemIDs []string `json:"activeMagicItemIds,omitempty"`
 
+	ItemCharges      map[string]int `json:"itemCharges,omitempty"`
+	ItemDawnSequence int64          `json:"itemDawnSequence,omitempty"`
+
 	RollHistory []StarterRollEntry `json:"rollHistory,omitempty"`
 	Personal    *PersonalDetails   `json:"personal,omitempty"`
 }
@@ -138,6 +141,9 @@ func InitializeStarterDocument(d Document) (Document, error) {
 		FocusItemID: p.CreationEquipment.FocusItemID,
 		Turn:        turn,
 	}
+	for _, item := range d.Starter.Items {
+		initializeStarterItemCharges(d.Profile, d.Starter, item)
+	}
 	if err := d.Validate(); err != nil {
 		return Document{}, err
 	}
@@ -224,6 +230,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, err
 	}
 	if err := validateActiveStarterMagic(d.Profile, s); err != nil {
+		return StarterDocumentView{}, err
+	}
+	if err := validateStarterItemCharges(d.Profile, s); err != nil {
 		return StarterDocumentView{}, err
 	}
 	if s.FocusItemID != "" && (!owned[s.FocusItemID] || s.FocusItemID != v.Preview.CreationEquipment.FocusItemID) {

@@ -69,6 +69,9 @@ type StarterSheet struct {
 	ActivatableMagicItemIDs []string `json:"activatableMagicItemIds"`
 
 	HealingPotions []SheetHealingPotion `json:"healingPotions"`
+
+	ItemCharges      []SheetItemCharge `json:"itemCharges"`
+	ItemDawnSequence wireDecimal       `json:"itemDawnSequence"`
 }
 
 // SheetWeight is a known subtotal, not a claim that all items have a known mass.
@@ -371,8 +374,12 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	}
 	out.AttunedItemIDs = append([]string(nil), s.AttunedItemIDs...)
 	out.AttunementLimit = starterAttunementLimit
+	out.ItemDawnSequence = wireDecimal(s.ItemDawnSequence)
 	out.ActiveMagicItemIDs = append([]string(nil), s.ActiveMagicItemIDs...)
 	for _, item := range s.Items {
+		if rule, ok := starterChargeRule(next.Profile, item); ok {
+			out.ItemCharges = append(out.ItemCharges, SheetItemCharge{ItemID: item.ID, Remaining: wireInt(s.ItemCharges[item.ID]), Capacity: wireInt(rule.capacity), MaxSpend: wireInt(rule.maxSpend), RecoverySides: wireInt(rule.recoverySides), RecoveryFlat: wireInt(rule.recoveryFlat), DestroyOnEmpty: rule.destroyOnEmpty})
+		}
 		if formula, ok := starterPotionFormula(next.Profile, item); ok {
 			out.HealingPotions = append(out.HealingPotions, SheetHealingPotion{ItemID: item.ID, Count: wireInt(formula.count), Flat: wireInt(formula.flat), Cost: formula.cost})
 		}

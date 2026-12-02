@@ -43,7 +43,9 @@ type StarterInventoryChange struct {
 	ActivateMagic   *string
 	DeactivateMagic *string
 
-	DrinkPotion *StarterPotionUse
+	DrinkPotion  *StarterPotionUse
+	SpendCharges *StarterChargeSpend
+	ItemDawn     *StarterItemDawn
 }
 
 func starterAcquisitionTemplate(p ruleset.Ref, catalog, id string) (inventory.Template, error) {
@@ -88,7 +90,7 @@ func ApplyStarterInventory(d Document, change StarterInventoryChange, acquisitio
 	return ApplyStarterInventoryWithRNG(d, change, acquisitionID, nil)
 }
 
-// ApplyStarterInventoryWithRNG uses an injected die source only for a digital potion roll.
+// ApplyStarterInventoryWithRNG uses an injected die source only for item rolls.
 func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acquisitionID string, rng roll.RNG) (Document, error) {
 	next, err := copyInitializedStarter(d)
 	if err != nil {
@@ -96,7 +98,7 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 	}
 	s := next.Starter
 	count := 0
-	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil, change.Attune != nil, change.Unattune != nil, change.ActivateMagic != nil, change.DeactivateMagic != nil, change.DrinkPotion != nil} {
+	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil, change.Attune != nil, change.Unattune != nil, change.ActivateMagic != nil, change.DeactivateMagic != nil, change.DrinkPotion != nil, change.SpendCharges != nil, change.ItemDawn != nil} {
 		if present {
 			count++
 		}
@@ -106,6 +108,12 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 	}
 	if change.DrinkPotion != nil {
 		return drinkStarterHealingPotion(next, *change.DrinkPotion, rng)
+	}
+	if change.SpendCharges != nil {
+		return spendStarterItemCharges(next, *change.SpendCharges, rng)
+	}
+	if change.ItemDawn != nil {
+		return recoverStarterItemCharges(next, *change.ItemDawn, rng)
 	}
 	if s.Turn.Mode != action.Untracked || s.Conditions.Status != health.ActiveLife {
 		return Document{}, fmt.Errorf("inventory change requires active untracked character")
@@ -129,6 +137,7 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 			return Document{}, err
 		}
 		s.Items = append(s.Items, item)
+		initializeStarterItemCharges(next.Profile, s, item)
 		s.CoinsCP -= a.TotalCP
 	case change.Remove != nil:
 		r := change.Remove
@@ -140,6 +149,7 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 			s.Items = slices.Delete(s.Items, at, at+1)
 			s.AttunedItemIDs = slices.DeleteFunc(s.AttunedItemIDs, func(id string) bool { return id == r.InstanceID })
 			removeActiveStarterMagic(s, r.InstanceID)
+			deleteStarterItemCharges(s, r.InstanceID)
 			if len(s.AttunedItemIDs) == 0 {
 				s.AttunedItemIDs = nil
 			}

@@ -659,9 +659,11 @@ function inventoryPanel(s){
       inputField("ui.armor","armorId",s.equipment.armorId||"",{choices:[{value:"",label:t("app.none")},...list(s.items).filter(i=>i.details.kind==="armor").map(i=>({value:i.id,label:itemName(s,i)}))]}),
       inputField("ui.shield","shieldId",s.equipment.shieldId||"",{choices:[{value:"",label:t("app.none")},...list(s.items).filter(i=>i.details.kind==="shield").map(i=>({value:i.id,label:itemName(s,i)}))]})
     ],f=>command("equip",equipmentPayload(s,formValue(f,"armorId"),formValue(f,"shieldId")))),disabled)));
+  const depleted=list(s.itemCharges).filter(c=>c.remaining<c.capacity);
+  if(depleted.length)p.append(button("inventory.item_dawn",()=>openDialog("inventory.item_dawn",[node("p",t("inventory.item_dawn_confirm")),...depleted.map((c,i)=>inputField("inventory.recovery_face","recover"+i,"",{label:itemName(s,list(s.items).find(item=>item.id===c.itemId))+" · d"+c.recoverySides+" + "+c.recoveryFlat+" · "+t("inventory.optional_face")}))],f=>confirmed("item_dawn",{sequence:nextSequence(s.itemDawnSequence),recoveryFaces:depleted.flatMap((c,i)=>{const value=String(formValue(f,"recover"+i)).trim();return value?[{instanceId:c.itemId,face:integer(value,1,c.recoverySides)}]:[];})})),blocked()||s.turn.mode!=="untracked"));
   for(const item of list(s.items)){
     const equipped=[s.equipment.armorId,s.equipment.shieldId].includes(item.id);
-    const bound=attuned.includes(item.id),active=list(s.activeMagicItemIds).includes(item.id),activatable=list(s.activatableMagicItemIds).includes(item.id),potion=list(s.healingPotions).find(p=>p.itemId===item.id);
+    const bound=attuned.includes(item.id),active=list(s.activeMagicItemIds).includes(item.id),activatable=list(s.activatableMagicItemIds).includes(item.id),potion=list(s.healingPotions).find(p=>p.itemId===item.id),charges=list(s.itemCharges).find(c=>c.itemId===item.id);
     const itemRow=row(node("span",itemName(s,item)+(equipped?" · "+t("ui.equipped"):"")+(bound?" · "+t("inventory.attuned"):"")+(active?" · "+t("inventory.magic_active"):"")+(list(item.details.tags).includes("manual-effect")&&!activatable&&!potion?" · "+t("inventory.manual_effect"):"")),node("strong","× "+number(item.quantity)),
       button("inventory.remove",()=>openDialog("inventory.remove",[node("p",itemName(s,item)),numField("inventory.quantity","quantity","1")],f=>command("remove_item",removalPayload(s,item.id,formValue(f,"quantity")))),disabled));
     if(item.details.requiresAttunement){
@@ -675,6 +677,10 @@ function inventoryPanel(s){
     if(potion){
       const available=s.turn.mode==="untracked"||s.turn.phase==="own_turn"&&(potion.cost==="bonus"?s.turn.bonusAvailable:s.turn.mainAvailable);
       itemRow.append(button("inventory.drink_potion",()=>openDialog("inventory.drink_potion",[node("p",itemName(s,item)+" · "+potion.count+"d4 + "+potion.flat),node("p",t("inventory.potion_confirm")),inputField("inventory.potion_faces","faces")],f=>{const faces=parseFaces(String(formValue(f,"faces")),4);return confirmed("drink_potion",{instanceId:item.id,...(faces?{faces}:{})});}),blocked()||s.conditions.status!=="active"||!available));
+    }
+    if(charges){
+      itemRow.append(node("span",t("inventory.charges",{remaining:number(charges.remaining),capacity:number(charges.capacity)})));
+      itemRow.append(button("inventory.spend_charges",()=>openDialog("inventory.spend_charges",[node("p",itemName(s,item)),node("p",t("inventory.spend_charges_confirm")),numField("inventory.charge_amount","amount","1"),...(charges.destroyOnEmpty?[inputField("inventory.last_charge_face","lastFace")]:[])],f=>{const amount=small(f,"amount",1,Math.min(charges.remaining,charges.maxSpend)),face=String(formValue(f,"lastFace")).trim();return confirmed("spend_item_charges",{instanceId:item.id,amount,...(face?{lastFace:integer(face,1,20)}:{})});}),blocked()||s.conditions.status!=="active"||charges.remaining===0||item.details.requiresAttunement&&!bound||s.turn.mode==="tracked"&&!(s.turn.phase==="own_turn"&&s.turn.mainAvailable)));
     }
     p.append(itemRow);
   }

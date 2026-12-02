@@ -307,3 +307,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-ITEMS: actual worn/carried passive effects for four SRD magic items in each edition; derived AC, ability checks/saves and initiative; explicit use and release; CI pending.
 
 - HB-ITEMS: healing potion variants and atomic self-use with actual action expenditure, HP, stack and journal; manual/digital dice. CI pending.
+
+- HB-ITEMS: nine charge-bearing wand types per edition, actual action/charge spend, confirmed dawn recovery, last-charge destruction, manual/digital dice and persisted balances; effects external. CI pending.
