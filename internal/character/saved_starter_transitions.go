@@ -42,7 +42,7 @@ func AdvanceSavedStarterBuildWithOrigin(saved SavedStarterBuild, level BuilderLe
 	}
 	d := saved.Draft
 	step := (BuilderProgression{Steps: []BuilderLevel{level}}).selection().Steps[0]
-	next, err := AdvanceStarterSession(builderInput(d.Base), d.Origin, d.Progression.selection(), step, before.Preview.Starter.Session, before.Conditions, policies)
+	next, err := advanceStarterSession(builderInput(d.Base), d.Origin, d.Progression.selection(), step, before.Preview.Starter.Session, before.Conditions, policies, saved.itemSources)
 	if err != nil {
 		return SavedStarterBuild{}, err
 	}
@@ -95,7 +95,7 @@ func AdvanceSavedStarterBuildWithOrigin(saved SavedStarterBuild, level BuilderLe
 		}
 		d.Choices.Wizard = &w
 	}
-	return CaptureStarterBuild(d, next.Session, next.Conditions)
+	return saved.capture(d, next.Session, next.Conditions)
 }
 
 type SavedStarterSecondWindResult struct {
@@ -112,11 +112,11 @@ func UseSavedStarterSecondWind(saved SavedStarterBuild, turn action.State, face 
 		return SavedStarterSecondWindResult{}, err
 	}
 	d := saved.Draft
-	next, err := UseStarterSecondWind(builderInput(d.Base), d.Origin, d.Progression.selection(), view.Preview.Starter.Session, turn, face, eligible && view.Conditions.Status == health.ActiveLife)
+	next, err := useStarterSecondWind(builderInput(d.Base), d.Origin, d.Progression.selection(), view.Preview.Starter.Session, turn, face, eligible && view.Conditions.Status == health.ActiveLife, saved.itemSources)
 	if err != nil {
 		return SavedStarterSecondWindResult{}, err
 	}
-	build, err := CaptureStarterBuild(d, next.Session, view.Conditions)
+	build, err := saved.capture(d, next.Session, view.Conditions)
 	if err != nil {
 		return SavedStarterSecondWindResult{}, err
 	}
@@ -169,7 +169,7 @@ func CastSavedStarterSpell(saved SavedStarterBuild, turn action.State, accessID,
 			session.Resources[i] = v
 		}
 	}
-	build, err := CaptureStarterBuild(saved.Draft, session, view.Conditions)
+	build, err := saved.capture(saved.Draft, session, view.Conditions)
 	if err != nil {
 		return SavedStarterCastResult{}, err
 	}
@@ -215,7 +215,7 @@ func CompleteSavedStarterRest(saved SavedStarterBuild, completed ConfirmedStarte
 			return SavedStarterRestResult{}, fmt.Errorf("ordinary wizard preparation requires a long rest and a stored spellbook")
 		}
 		p := view.Preview.Starter.Preview
-		choices, err := magic.PrepareWizardAfterLongRest(d.Progression.Profile, p.Progression.Classes, p.Snapshot.Abilities.Scores.INT, *d.Choices.Wizard, *completed.Preparation)
+		choices, err := magic.PrepareWizardAfterLongRest(d.Progression.Profile, p.Progression.Classes, p.Progression.Scores.INT, *d.Choices.Wizard, *completed.Preparation)
 		if err != nil {
 			return SavedStarterRestResult{}, err
 		}
@@ -226,7 +226,7 @@ func CompleteSavedStarterRest(saved SavedStarterBuild, completed ConfirmedStarte
 			return SavedStarterRestResult{}, fmt.Errorf("class spell preparation requires long rest")
 		}
 		p := view.Preview.Starter.Preview
-		d.Choices.ClassSpells, err = magic.PrepareClassesAfterLongRest(d.Progression.Profile, p.Progression.Classes, p.Snapshot.Abilities.Scores, d.Choices.ClassSpells, completed.ClassPreparation)
+		d.Choices.ClassSpells, err = magic.PrepareClassesAfterLongRest(d.Progression.Profile, p.Progression.Classes, p.Progression.Scores, d.Choices.ClassSpells, completed.ClassPreparation)
 		if err != nil {
 			return SavedStarterRestResult{}, err
 		}
@@ -262,7 +262,7 @@ func CompleteSavedStarterRest(saved SavedStarterBuild, completed ConfirmedStarte
 		conditions.Status = health.ActiveLife
 		conditions.Successes, conditions.Failures = 0, 0
 	}
-	build, err := CaptureStarterBuild(d, next, conditions)
+	build, err := saved.capture(d, next, conditions)
 	if err != nil {
 		return SavedStarterRestResult{}, err
 	}

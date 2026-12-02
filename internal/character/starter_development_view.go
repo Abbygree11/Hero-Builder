@@ -260,6 +260,9 @@ func ProjectStarterAdvancementPlan(d Document, level BuilderLevel) (SheetAdvance
 	if r.MissingScholar || len(r.FightingStyles.MissingLevels) != 0 || len(r.WeaponMastery.Missing) != 0 {
 		return SheetAdvancementPlan{}, fmt.Errorf("incomplete class choices")
 	}
+	if err := applyStarterRuntimeItemEffects(&after.Starter, starterItemSources(next.Profile, next.Starter)); err != nil {
+		return SheetAdvancementPlan{}, err
+	}
 	old, target := before.Preview.Starter.Session, after.Starter.Session
 	out := SheetAdvancementPlan{HPBefore: wireDecimal(old.HP.Maximum), HPAfter: wireDecimal(target.HP.Maximum)}
 	existing := map[string]int64{}

@@ -247,6 +247,15 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 		}
 		removeActiveStarterMagic(s, *change.DeactivateMagic)
 	}
+	// Equipment may change derived maximum HP, but never heals on activation.
+	preview, err := PreviewBuilderDraft(*next.Draft)
+	if err != nil {
+		return Document{}, err
+	}
+	if err := applyStarterRuntimeItemEffects(&preview.Starter, starterItemSources(next.Profile, s)); err != nil {
+		return Document{}, err
+	}
+	s.CurrentHP = min(s.CurrentHP, preview.Starter.Session.HP.Maximum)
 	return validatedStarterCandidate(next)
 }
 

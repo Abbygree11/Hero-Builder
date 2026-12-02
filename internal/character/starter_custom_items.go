@@ -82,11 +82,11 @@ func validateStarterItemModifiers(rows []StarterItemModifier) error {
 			return fmt.Errorf("invalid item modifier")
 		}
 		switch row.Target {
-		case "str", "dex", "int", "wis", "cha":
+		case "str", "dex", "con", "int", "wis", "cha":
 			if row.PerLevel != 0 {
 				return fmt.Errorf("ability modifiers require a fixed amount")
 			}
-		case string(effect.ArmorClass), string(effect.WeaponAttack), string(effect.WeaponDamage),
+		case string(effect.MaximumHP), string(effect.ArmorClass), string(effect.WeaponAttack), string(effect.WeaponDamage),
 			string(effect.SpellAttack), string(effect.SpellSaveDC), string(effect.SpellDamage):
 		default:
 			return fmt.Errorf("unsupported item modifier target: %q", row.Target)
@@ -154,7 +154,7 @@ func starterCustomItemSource(item inventory.Instance, rows []StarterItemModifier
 		// Rows are independent even when they modify the same target.
 		id := fmt.Sprintf("%s:%02d", row.Target, i)
 		switch row.Target {
-		case "str", "dex", "int", "wis", "cha":
+		case "str", "dex", "con", "int", "wis", "cha":
 			source.Effects = append(source.Effects, effect.AbilityEffect{ID: id, Stat: effect.Stat(row.Target), Amount: row.Amount, Priority: -1})
 		default:
 			source.Bonuses = append(source.Bonuses, effect.NumericEffect{ID: id, Target: effect.Target{Kind: effect.TargetKind(row.Target)}, Fixed: row.Amount, PerLevel: row.PerLevel})

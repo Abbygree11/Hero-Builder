@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/rest"
@@ -28,8 +29,15 @@ type StarterAdvancement struct {
 // Identity, revision, level eligibility and persistence belong to the caller.
 // No rest is implied, and no existing choice or condition is rewritten.
 func AdvanceStarterSession(in Input, d OriginDraft, actual progression.Selection, step progression.Step, current rest.State, conditions Conditions, policies StarterAdvancementPolicies) (StarterAdvancement, error) {
+	return advanceStarterSession(in, d, actual, step, current, conditions, policies, nil)
+}
+
+func advanceStarterSession(in Input, d OriginDraft, actual progression.Selection, step progression.Step, current rest.State, conditions Conditions, policies StarterAdvancementPolicies, sources []effect.Source) (StarterAdvancement, error) {
 	before, err := InitialStarterSession(in, d, actual)
 	if err != nil {
+		return StarterAdvancement{}, err
+	}
+	if err := applyStarterRuntimeItemEffects(&before, sources); err != nil {
 		return StarterAdvancement{}, err
 	}
 	if err := validateStarterSession(current, before.Session); err != nil {
@@ -51,6 +59,9 @@ func AdvanceStarterSession(in Input, d OriginDraft, actual progression.Selection
 	}
 	after, err := InitialStarterSession(in, d, next)
 	if err != nil {
+		return StarterAdvancement{}, err
+	}
+	if err := applyStarterRuntimeItemEffects(&after, sources); err != nil {
 		return StarterAdvancement{}, err
 	}
 	// Seed only newly acquired pools; reconcile existing pools with their actual
