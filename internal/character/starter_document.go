@@ -29,11 +29,17 @@ type StarterState struct {
 	ArmorID          string                  `json:"armorId"`
 	ShieldID         string                  `json:"shieldId"`
 	FocusItemID      string                  `json:"focusItemId"`
+	AttunedItemIDs   []string                `json:"attunedItemIds,omitempty"`
 	Turn             action.State            `json:"turn"`
 	Lifecycle        lifecycle.State         `json:"lifecycle"`
 	LastDeathSave    *StarterDeathSaveRecord `json:"lastDeathSave,omitempty"`
 	DeathSaveTurn    int64                   `json:"deathSaveTurn,omitempty"`
 	LastWeaponAttack *StarterAttackRecord    `json:"lastWeaponAttack,omitempty"`
+
+	ActiveMagicItemIDs []string `json:"activeMagicItemIds,omitempty"`
+
+	ItemCharges      map[string]int `json:"itemCharges,omitempty"`
+	ItemDawnSequence int64          `json:"itemDawnSequence,omitempty"`
 
 	RollHistory []StarterRollEntry `json:"rollHistory,omitempty"`
 	Personal    *PersonalDetails   `json:"personal,omitempty"`
@@ -43,6 +49,7 @@ type StarterDocumentView struct {
 	Build     SavedStarterView
 	Equipment inventory.Equipment
 	AC        armor.Result
+	Armor     StarterArmorConsequences
 }
 
 // StarterCreationGaps covers the supported level-one constructor only.
@@ -134,6 +141,9 @@ func InitializeStarterDocument(d Document) (Document, error) {
 		FocusItemID: p.CreationEquipment.FocusItemID,
 		Turn:        turn,
 	}
+	for _, item := range d.Starter.Items {
+		initializeStarterItemCharges(d.Profile, d.Starter, item)
+	}
 	if err := d.Validate(); err != nil {
 		return Document{}, err
 	}
@@ -216,12 +226,21 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		}
 		owned[item.ID] = true
 	}
+	if err := validateStarterAttunement(s); err != nil {
+		return StarterDocumentView{}, err
+	}
+	if err := validateActiveStarterMagic(d.Profile, s); err != nil {
+		return StarterDocumentView{}, err
+	}
+	if err := validateStarterItemCharges(d.Profile, s); err != nil {
+		return StarterDocumentView{}, err
+	}
 	if s.FocusItemID != "" && (!owned[s.FocusItemID] || s.FocusItemID != v.Preview.CreationEquipment.FocusItemID) {
 		return StarterDocumentView{}, fmt.Errorf("focus not owned")
 	}
 	e := inventory.Equipment{ArmorID: s.ArmorID, ShieldID: s.ShieldID, ShieldTrained: s.ShieldID != "" && trainedArmor(p, "shield")}
 	in := Input{Items: s.Items, Equipment: e}
-	var bonuses []armor.Bonus
+	bonuses := starterMagicACBonuses(d.Profile, s)
 	if p.Progression.FightingStyles.Has("defense") && defenseArmorEligible(in, d.Profile) {
 		bonuses = append(bonuses, armor.Bonus{ID: "progression:fighting-style:defense", Value: 1, Requirement: armor.WearingArmor})
 	}
@@ -229,9 +248,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if e.ArmorID != "" {
 		selected = "equipment:armor"
 	}
-	ac, err := e.CalculateAC(s.Items, p.Snapshot.Abilities.Scores, ability.Standard, nil, selected, bonuses)
+	ac, err := starterACEquipment(d.Profile, e).CalculateAC(s.Items, p.Snapshot.Abilities.Scores, ability.Standard, nil, selected, bonuses)
 	if err != nil {
 		return StarterDocumentView{}, err
 	}
-	return StarterDocumentView{Build: v, Equipment: e, AC: ac}, nil
+	return StarterDocumentView{Build: v, Equipment: e, AC: ac, Armor: starterArmorConsequences(d, p)}, nil
 }

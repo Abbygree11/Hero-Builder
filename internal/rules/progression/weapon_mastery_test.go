@@ -82,7 +82,7 @@ func TestWeaponMasteryOptionsUseFighterNotCharacterLevel(t *testing.T) {
 	s.Steps[0].WeaponMastery = []string{"dagger", "longsword", "greatsword"}
 	s.Steps = append(s.Steps, Step{ClassID: "wizard", HPMode: health.Fixed})
 	opts, err := NextOptions(scores(), s)
-	if err != nil || opts[0].ClassLevel != 4 || opts[0].WeaponMasteryRequired != 1 || len(opts[0].WeaponMasteryOptions) != 16 || opts[1].WeaponMasteryRequired != 0 {
+	if err != nil || opts[0].ClassLevel != 4 || opts[0].WeaponMasteryRequired != 1 || len(opts[0].WeaponMasteryOptions) != 34 || opts[1].WeaponMasteryRequired != 0 {
 		t.Fatal(opts, err)
 	}
 	for _, id := range opts[0].WeaponMasteryOptions {

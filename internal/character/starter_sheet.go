@@ -3,6 +3,7 @@ package character
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
@@ -56,6 +57,27 @@ type StarterSheet struct {
 	ACDetails     []SheetContribution `json:"acDetails"`
 	Training      []SheetTraining     `json:"training"`
 	Personal      PersonalDetails     `json:"personal"`
+
+	AttunedItemIDs  []string    `json:"attunedItemIds"`
+	AttunementLimit wireInt     `json:"attunementLimit"`
+	InventoryWeight SheetWeight `json:"inventoryWeight"`
+
+	ArmorConsequences StarterArmorConsequences `json:"armorConsequences"`
+	EffectiveSpeed    *wireInt                 `json:"effectiveSpeed,omitempty"`
+
+	ActiveMagicItemIDs      []string `json:"activeMagicItemIds"`
+	ActivatableMagicItemIDs []string `json:"activatableMagicItemIds"`
+
+	HealingPotions []SheetHealingPotion `json:"healingPotions"`
+
+	ItemCharges      []SheetItemCharge `json:"itemCharges"`
+	ItemDawnSequence wireDecimal       `json:"itemDawnSequence"`
+}
+
+// SheetWeight is a known subtotal, not a claim that all items have a known mass.
+type SheetWeight struct {
+	KnownMilliLB    wireDecimal `json:"knownMilliLb"`
+	UnknownQuantity wireDecimal `json:"unknownQuantity"`
 }
 
 // SheetTraining is a resolved grant reference, not an extra numeric bonus.
@@ -350,6 +372,32 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
 		RollHistory: wireSlice(s.RollHistory, sheetRoll),
 	}
+	out.AttunedItemIDs = append([]string(nil), s.AttunedItemIDs...)
+	out.AttunementLimit = starterAttunementLimit
+	out.ItemDawnSequence = wireDecimal(s.ItemDawnSequence)
+	out.ActiveMagicItemIDs = append([]string(nil), s.ActiveMagicItemIDs...)
+	for _, item := range s.Items {
+		if rule, ok := starterChargeRule(next.Profile, item); ok {
+			out.ItemCharges = append(out.ItemCharges, SheetItemCharge{ItemID: item.ID, Remaining: wireInt(s.ItemCharges[item.ID]), Capacity: wireInt(rule.capacity), MaxSpend: wireInt(rule.maxSpend), RecoverySides: wireInt(rule.recoverySides), RecoveryFlat: wireInt(rule.recoveryFlat), DestroyOnEmpty: rule.destroyOnEmpty})
+		}
+		if formula, ok := starterPotionFormula(next.Profile, item); ok {
+			out.HealingPotions = append(out.HealingPotions, SheetHealingPotion{ItemID: item.ID, Count: wireInt(formula.count), Flat: wireInt(formula.flat), Cost: formula.cost})
+		}
+		if starterPassiveMagicID(next.Profile, item) != "" {
+			out.ActivatableMagicItemIDs = append(out.ActivatableMagicItemIDs, item.ID)
+		}
+	}
+	for _, item := range s.Items {
+		if item.Details.WeightMilliLB == nil {
+			out.InventoryWeight.UnknownQuantity += wireDecimal(item.Quantity)
+		} else {
+			weight := wireDecimal(*item.Details.WeightMilliLB * item.Quantity)
+			if weight > math.MaxInt64-out.InventoryWeight.KnownMilliLB {
+				return StarterSheet{}, fmt.Errorf("inventory weight overflow")
+			}
+			out.InventoryWeight.KnownMilliLB += weight
+		}
+	}
 	if s.Personal != nil {
 		out.Personal = *s.Personal
 	}
@@ -373,6 +421,11 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 			out.Training = append(out.Training, SheetTraining{Kind: string(g.Kind), Target: g.Target, Source: entitlement.SourceID})
 		}
 	}
+	out.ArmorConsequences = v.Armor
+	if out.BaseSpeed != nil {
+		speed := wireInt(max(0, int(*out.BaseSpeed)-v.Armor.SpeedPenalty))
+		out.EffectiveSpeed = &speed
+	}
 	out.Acquisitions, err = starterAcquisitionRows(next.Profile)
 	if err != nil {
 		return StarterSheet{}, err
@@ -392,7 +445,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		return StarterSheet{}, fmt.Errorf("sheet check layout differs from calculated snapshot")
 	}
 	for i, q := range requests {
-		result := snap.Checks[i]
+		result := applyStarterMagicCheck(next.Profile, s, q, snap.Checks[i])
 		stat := q.Stat
 		if q.Skill != "" {
 			stat, err = check.DefaultStat(q.Skill)
@@ -403,10 +456,10 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		if result.Stat != stat {
 			return StarterSheet{}, fmt.Errorf("sheet check identity differs from calculated snapshot")
 		}
-		row := sheetCheck(q, result)
+		row := sheetCheck(q, applyStarterArmorCheck(v.Armor, q, result, false, false))
 		out.Checks = append(out.Checks, row)
 		if q.Kind == check.AbilityCheck && q.Stat == check.DEX {
-			row = sheetCheck(q, starterInitiativeResult(calc, result))
+			row = sheetCheck(q, applyStarterArmorCheck(v.Armor, q, starterInitiativeResult(calc, result), false, false))
 			row.Kind, row.ID, row.Passive = starterInitiativeKind, "initiative", nil
 			out.Initiative = row
 		}

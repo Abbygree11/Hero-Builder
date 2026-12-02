@@ -35,6 +35,7 @@ const (
 	Ammunition Property = "ammunition"
 	Loading    Property = "loading"
 	Heavy      Property = "heavy"
+	Reach      Property = "reach"
 
 	Nick   Mastery = "nick"
 	Vex    Mastery = "vex"
@@ -43,6 +44,7 @@ const (
 	Topple Mastery = "topple"
 	Graze  Mastery = "graze"
 	Push   Mastery = "push"
+	Cleave Mastery = "cleave"
 )
 
 // Definition contains base mechanical data, not an owned item or an

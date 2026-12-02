@@ -28,7 +28,7 @@ func TestStarterEquipment2024Packages(t *testing.T) {
 		t.Fatal("arrows not granted")
 	}
 	r, err = PreviewStarterEquipment(d, "fighter", &StarterEquipmentChoices{ClassPackage: "a"})
-	if err != nil || r.GoldGP != 12 || len(r.Pending) != 3 || r.Pending[1].ItemID != "javelin" || r.Pending[1].Quantity != 8 {
+	if err != nil || r.GoldGP != 12 || len(r.Pending) != 1 || len(r.Items) != 17 {
 		t.Fatal(r, err)
 	}
 	d.Selection.Choices["acolyte"]["equipment"] = []string{"gold"}

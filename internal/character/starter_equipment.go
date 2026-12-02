@@ -42,6 +42,11 @@ type startingItem struct {
 // starterGear materializes bounded equipment snapshots with known data.
 // Unknown value/weight and unsupported special properties remain absent.
 func starterGear(profile ruleset.Ref, item startingItem) inventory.Template {
+	if item.kind == inventory.Armor || item.kind == inventory.Shield {
+		if t, err := equipmentCatalogTemplate(profile, "srd-starter-gear", item.id); err == nil {
+			return t
+		}
+	}
 	d := inventory.Details{Name: item.name, Kind: item.kind}
 	switch item.id {
 	case "chain-mail":
@@ -226,9 +231,12 @@ func PreviewStarterEquipment(d OriginDraft, firstClass string, c *StarterEquipme
 			if err := weapons("class", "greatsword", 1); err != nil {
 				return StarterEquipmentPreview{}, err
 			}
-			// These two weapon types are not in the pinned weapon v1 catalog.
-			// Do not fabricate usable attack definitions for them.
-			out.Pending = append(out.Pending, PendingEquipment{Source: "class", ItemID: "flail", Quantity: 1}, PendingEquipment{Source: "class", ItemID: "javelin", Quantity: 8})
+			if err := weapons("class", "flail", 1); err != nil {
+				return StarterEquipmentPreview{}, err
+			}
+			if err := weapons("class", "javelin", 8); err != nil {
+				return StarterEquipmentPreview{}, err
+			}
 			err = gear("class", startingItem{"chain-mail", "Chain Mail", inventory.Armor, 1}, startingItem{"dungeoneer-pack", "Dungeoneer's Pack", inventory.Container, 1})
 		case "b":
 			out.GoldGP += 11

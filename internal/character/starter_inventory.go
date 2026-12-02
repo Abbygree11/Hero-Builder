@@ -9,6 +9,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -33,9 +34,18 @@ type StarterEquipmentSelection struct {
 // public shop DTO. Acquiring at zero price is an explicitly confirmed grant.
 // TotalCP is the confirmed total transaction price, not inferred catalog value.
 type StarterInventoryChange struct {
-	Acquire *StarterItemAcquisition
-	Remove  *StarterItemRemoval
-	Equip   *StarterEquipmentSelection
+	Acquire  *StarterItemAcquisition
+	Remove   *StarterItemRemoval
+	Equip    *StarterEquipmentSelection
+	Attune   *string
+	Unattune *string
+
+	ActivateMagic   *string
+	DeactivateMagic *string
+
+	DrinkPotion  *StarterPotionUse
+	SpendCharges *StarterChargeSpend
+	ItemDawn     *StarterItemDawn
 }
 
 func starterAcquisitionTemplate(p ruleset.Ref, catalog, id string) (inventory.Template, error) {
@@ -44,22 +54,8 @@ func starterAcquisitionTemplate(p ruleset.Ref, catalog, id string) (inventory.Te
 		return StarterWeaponTemplate(p, id)
 	case "srd-ammunition":
 		return StarterAmmunitionTemplate(p, id)
-	case "srd-starter-gear":
-		var item startingItem
-		switch id {
-		case "chain-mail":
-			item = startingItem{id, "Chain Mail", inventory.Armor, 1}
-		case "leather-armor":
-			item = startingItem{id, "Leather Armor", inventory.Armor, 1}
-		case "studded-leather":
-			item = startingItem{id, "Studded Leather Armor", inventory.Armor, 1}
-		case "shield":
-			item = startingItem{id, "Shield", inventory.Shield, 1}
-		default:
-			return inventory.Template{}, fmt.Errorf("unsupported acquisition gear")
-		}
-		t := starterGear(p, item)
-		return t, t.Validate()
+	case "srd-starter-gear", "srd-gear", "srd-magic-items":
+		return equipmentCatalogTemplate(p, catalog, id)
 	default:
 		return inventory.Template{}, fmt.Errorf("unsupported acquisition catalog")
 	}
@@ -78,7 +74,7 @@ func validateAcquiredStarterItem(p ruleset.Ref, item inventory.Instance) error {
 	if !acquiredStarterID(item.ID) || item.Origin == nil {
 		return fmt.Errorf("invalid acquired item identity")
 	}
-	for _, catalog := range []string{"srd-weapons", "srd-ammunition", "srd-starter-gear"} {
+	for _, catalog := range []string{"srd-weapons", "srd-ammunition", "srd-starter-gear", "srd-gear", "srd-magic-items"} {
 		t, err := starterAcquisitionTemplate(p, catalog, item.Origin.ID)
 		if err == nil && matchStarterItem(item, t) {
 			if t.Details.Kind != inventory.Consumable && item.Quantity != 1 {
@@ -91,22 +87,36 @@ func validateAcquiredStarterItem(p ruleset.Ref, item inventory.Instance) error {
 }
 
 func ApplyStarterInventory(d Document, change StarterInventoryChange, acquisitionID string) (Document, error) {
+	return ApplyStarterInventoryWithRNG(d, change, acquisitionID, nil)
+}
+
+// ApplyStarterInventoryWithRNG uses an injected die source only for item rolls.
+func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acquisitionID string, rng roll.RNG) (Document, error) {
 	next, err := copyInitializedStarter(d)
 	if err != nil {
 		return Document{}, err
 	}
 	s := next.Starter
-	if s.Turn.Mode != action.Untracked || s.Conditions.Status != health.ActiveLife {
-		return Document{}, fmt.Errorf("inventory change requires active untracked character")
-	}
 	count := 0
-	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil} {
+	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil, change.Attune != nil, change.Unattune != nil, change.ActivateMagic != nil, change.DeactivateMagic != nil, change.DrinkPotion != nil, change.SpendCharges != nil, change.ItemDawn != nil} {
 		if present {
 			count++
 		}
 	}
 	if count != 1 || (change.Acquire != nil) != (acquisitionID != "") {
 		return Document{}, fmt.Errorf("exactly one inventory change required")
+	}
+	if change.DrinkPotion != nil {
+		return drinkStarterHealingPotion(next, *change.DrinkPotion, rng)
+	}
+	if change.SpendCharges != nil {
+		return spendStarterItemCharges(next, *change.SpendCharges, rng)
+	}
+	if change.ItemDawn != nil {
+		return recoverStarterItemCharges(next, *change.ItemDawn, rng)
+	}
+	if s.Turn.Mode != action.Untracked || s.Conditions.Status != health.ActiveLife {
+		return Document{}, fmt.Errorf("inventory change requires active untracked character")
 	}
 	switch {
 	case change.Acquire != nil:
@@ -127,6 +137,7 @@ func ApplyStarterInventory(d Document, change StarterInventoryChange, acquisitio
 			return Document{}, err
 		}
 		s.Items = append(s.Items, item)
+		initializeStarterItemCharges(next.Profile, s, item)
 		s.CoinsCP -= a.TotalCP
 	case change.Remove != nil:
 		r := change.Remove
@@ -136,6 +147,12 @@ func ApplyStarterInventory(d Document, change StarterInventoryChange, acquisitio
 		}
 		if r.Quantity == s.Items[at].Quantity {
 			s.Items = slices.Delete(s.Items, at, at+1)
+			s.AttunedItemIDs = slices.DeleteFunc(s.AttunedItemIDs, func(id string) bool { return id == r.InstanceID })
+			removeActiveStarterMagic(s, r.InstanceID)
+			deleteStarterItemCharges(s, r.InstanceID)
+			if len(s.AttunedItemIDs) == 0 {
+				s.AttunedItemIDs = nil
+			}
 			if len(s.Items) == 0 {
 				s.Items = nil
 			}
@@ -157,6 +174,48 @@ func ApplyStarterInventory(d Document, change StarterInventoryChange, acquisitio
 	case change.Equip != nil:
 		s.ArmorID = change.Equip.ArmorID
 		s.ShieldID = change.Equip.ShieldID
+	case change.Attune != nil:
+		s.AttunedItemIDs = append(s.AttunedItemIDs, *change.Attune)
+	case change.Unattune != nil:
+		at := slices.Index(s.AttunedItemIDs, *change.Unattune)
+		if at < 0 {
+			return Document{}, fmt.Errorf("item is not attuned")
+		}
+		s.AttunedItemIDs = slices.Delete(s.AttunedItemIDs, at, at+1)
+		removeActiveStarterMagic(s, *change.Unattune)
+		if len(s.AttunedItemIDs) == 0 {
+			s.AttunedItemIDs = nil
+		}
+	case change.ActivateMagic != nil:
+		s.ActiveMagicItemIDs = append(s.ActiveMagicItemIDs, *change.ActivateMagic)
+	case change.DeactivateMagic != nil:
+		if !slices.Contains(s.ActiveMagicItemIDs, *change.DeactivateMagic) {
+			return Document{}, fmt.Errorf("magic item is not active")
+		}
+		removeActiveStarterMagic(s, *change.DeactivateMagic)
 	}
 	return validatedStarterCandidate(next)
+}
+
+const starterAttunementLimit = 3
+
+// A personal sheet records a player/GM-confirmed completed attunement or
+// release, not an automatic rest or proof that a curse/prerequisite permits it.
+func validateStarterAttunement(s *StarterState) error {
+	if len(s.AttunedItemIDs) > starterAttunementLimit || (s.Conditions.Status == health.TerminalLife && len(s.AttunedItemIDs) != 0) {
+		return fmt.Errorf("invalid attunement count or life state")
+	}
+	seen := map[inventory.Reference]bool{}
+	for _, id := range s.AttunedItemIDs {
+		at := slices.IndexFunc(s.Items, func(item inventory.Instance) bool { return item.ID == id })
+		if at < 0 {
+			return fmt.Errorf("attuned item not owned")
+		}
+		item := s.Items[at]
+		if item.Origin == nil || !item.Details.RequiresAttunement || item.Quantity != 1 || seen[*item.Origin] {
+			return fmt.Errorf("invalid or duplicate attuned item type")
+		}
+		seen[*item.Origin] = true
+	}
+	return nil
 }

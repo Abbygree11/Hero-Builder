@@ -267,6 +267,13 @@ func ApplyStarterCast(d Document, accessID, poolID string, gate action.Gate) (Do
 	if err != nil {
 		return Document{}, err
 	}
+	v, err := ProjectStarterDocument(next)
+	if err != nil {
+		return Document{}, err
+	}
+	if v.Armor.SpellcastingBlocked {
+		return Document{}, fmt.Errorf("spellcasting blocked by untrained armor")
+	}
 	var r SavedStarterCastResult
 	switch {
 	case strings.HasPrefix(accessID, "wizard:"), strings.HasPrefix(accessID, "class:"):

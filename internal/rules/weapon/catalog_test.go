@@ -16,7 +16,7 @@ func TestIndependentStarterWeaponCatalogs(t *testing.T) {
 	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
 		p := profile(edition)
 		c, err := StarterCatalog(p, StarterCatalogID, StarterVersion)
-		if err != nil || c.Profile != p || len(c.Weapons) != 19 {
+		if err != nil || c.Profile != p || len(c.Weapons) != map[ruleset.EditionID]int{ruleset.DnD2014: 34, ruleset.DnD2024: 37}[edition] {
 			t.Fatal(c, err)
 		}
 		ids := map[string]bool{}

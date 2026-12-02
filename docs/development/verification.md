@@ -641,3 +641,28 @@ Same class batch: 187 (2014) and 188 (2024) manual level-feature records importe
 #121 CI #293 stopped at Go map alignment, fixed; subsequent #294 passed Docker build and reached tests. Follow-up adds ordinary class spell acquisition plan/preview/confirmation and focused regression. New head CI pending.
 
 Same magic batch: ordinary class spell additions are integrated in actual level-up plan, candidate preview and confirmed command; previous 2014 daily prepared lists may defer filling expanded quota until long rest. Daily preparation now supports Cleric/Druid both editions, Paladin 2014 unrestricted, Paladin/Ranger 2024 one replacement; verifies actual class list, capacity, spell level, duplicate picks, 2014 study time, confirmed long rest and current resource balances. Level-up replacements, class-specific always-prepared spells, extra cantrips and Mystic Arcanum remain outstanding. Added pure rule/advancement regression tests. Latest CI pending; no full local startup claim.
+
+
+2026-12-02 — #121 final CI #296 green (run 46774215469), merged. #122 regression matrix covers concrete acquisition counts, canonical templates, ownership validation, armor formula/cap, magic metadata, family rejection and immutable snapshots. Source snapshots pinned and selected discrepancies corrected against official rules. Full local checkout unavailable; remote CI pending.
+
+#122 CI #299 (46847190509): Docker build, offline compendium and JS checks passed; Go test job stopped at gofmt in item_catalog_test.go before vet/race/browser. Fixed spacing; rerun pending.
+
+#122 CI #300 (46847525061): formatting, vet, Docker and offline compendium, JS, application, character, localization and weapon packages passed; race run failed only on old progression mastery option count (16 vs 34). Updated expectation for new catalog and added reach plus magic acquisition/persistence/isolation regressions. New CI pending; browser step not reached on #300.
+
+#122 CI #301 (46847969914): Go/race and Compose passed; browser failed selecting exact Dagger label now augmented by price. Changed browser scenario to stable acquisition index plus search; same group added attunement validation/persistence and weight projection. Memory/Postgres tests cover cap, duplicates, release and removal; current head CI pending.
+
+HB-ITEMS browser regression now dispatches actual search input event and checks filtered choices; adds confirmed cloak attune/release and weight projection in both editions. Known subtotal checks overflow. New tests not yet verified by CI.
+
+#122 CI #303 (46848825552): Go/race and Compose passed; browser failed missing itemSearch. 2024 Luckstone ID contains parentheses rejected by localization contentKey; normalized ID and added key grammar regression, browser wait. Added actual armor check regression including cancellation and removal. Current head CI pending.
+
+HB-ITEMS passive item integration tests: acquisition versus attunement versus worn use, cumulative compatible AC/save bonuses, actual save roll, luckstone initiative, bracers blocked by armor, cleanup after release/removal; browser cloak wear/release. CI pending.
+
+#122 CI #304 (46849627453): Compose passed, Go formatting parser failed because the inserted regexp literal was malformed. Repaired literal and aligned new Go fields; #305 superseded by latest head. Full CI still required.
+
+Healing potion tests both editions: invalid dice, real tracked action or bonus use, second use rejection, cap HP, digital roll and final stack removal. New head CI pending.
+
+#122 CI #306 (46849999334) success including Go/race, Compose and desktop/mobile Chromium for armor and passive magic items head 91e9314. New charge accounting tests cover real capacity/spend, attunement, action, daily recovery/cap, duplicate dawn, 2024 limit, final destruction and removal. Potion and charge code not yet verified by final head CI.
+
+HB-ITEMS CI #307 (46850344557) success for potion head 3ffab9a including Go/race, Compose, desktop/mobile browser. Expanded service tests in Memory/Postgres for potion/charge persistence, replay, owner and duplicate dawn; browser scenario uses actual healing and wand recovery in both editions. Final head CI pending.
+
+HB-ITEMS #122: runs #308 (46850707176) and #309 (46850933603) passed test and local-compose jobs; integrated browser potion/charge interactions and Memory/Postgres checks passed. Edition-specific shield AC regression added afterward; final run pending. Local user acceptance not performed.

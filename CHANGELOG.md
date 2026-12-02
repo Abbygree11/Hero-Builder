@@ -296,3 +296,16 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-UI: approved v3 creator interaction direction, Classic unchanged. Authenticated preview-only creator catalog, pure review and atomic creation backend; UI pending, CI pending.
 
 - HB-UI: separate live v3 creator page and existing-sheet opening, blank draft, real catalogs, server preview/confirm, text and optional photo queue. CI pending; no redesign of Classic.
+
+- HB-MAGIC: #121 green CI #296, merged.
+- HB-ITEMS: profile-scoped equipment/magic item catalogs, ordinary weapon and armor mechanics, confirmed acquisition, price/weight metadata and searchable existing dialog. Manual special effects; CI pending (#122).
+
+- HB-ITEMS: actual confirmed item attunement and release, three distinct item types, cleanup on removal/death; known weight subtotal with unknown units, Classic RU/EN controls. No automatic magical effects; CI pending.
+
+- HB-ITEMS: armor consequences for current equipment, personal checks and spellcasting restriction, armor-adjusted walking speed and RU/EN explanations; safe catalog ID normalization. CI pending.
+
+- HB-ITEMS: actual worn/carried passive effects for four SRD magic items in each edition; derived AC, ability checks/saves and initiative; explicit use and release; CI pending.
+
+- HB-ITEMS: healing potion variants and atomic self-use with actual action expenditure, HP, stack and journal; manual/digital dice. CI pending.
+
+- HB-ITEMS: nine charge-bearing wand types per edition, actual action/charge spend, confirmed dawn recovery, last-charge destruction, manual/digital dice and persisted balances; effects external. CI pending.

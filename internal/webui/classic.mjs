@@ -204,7 +204,7 @@ function turnPanel(s){
   const p=panel("ui.turn_counts",row(node("strong",term(s,"phase",q.phase,q.phase)),button(tracking?"sheet.untrack":"sheet.track",()=>confirmed("tracking",{mode:tracking?"untracked":"tracked"}),blocked())));
   if(!tracking)return p;
   const own=q.phase==="own_turn";
-  p.append(row(button("sheet.start_turn",()=>openDialog("sheet.start_turn",[numField("ui.movement_allowance","movement",String(s.baseSpeed??0))],f=>confirmed("start_turn",{sequence:nextSequence(q.sequence),movement:small(f,"movement",0,1000000)})),blocked()||own),
+  p.append(row(button("sheet.start_turn",()=>openDialog("sheet.start_turn",[numField("ui.movement_allowance","movement",String(s.effectiveSpeed??s.baseSpeed??0))],f=>confirmed("start_turn",{sequence:nextSequence(q.sequence),movement:small(f,"movement",0,1000000)})),blocked()||own),
     button("sheet.end_turn",()=>confirmed("end_turn"),blocked()||!own)));
   const counts=node("div","","counts");
   for(const [cost,available] of [["action",q.mainAvailable],["bonus",q.bonusAvailable],["reaction",q.reactionAvailable]]){
@@ -323,7 +323,7 @@ function spellPanel(s){
         for(const o of modes){
           const label=o.poolId?t("ui.cast_level",{level:number(o.level)})+" · "+number(o.remaining):t("ui.no_slot");
           const effects=list(o.effects).map(e=>(e.count?e.count+"d"+e.sides:"")+(e.flat?(e.flat>0?"+":"")+e.flat:"")+(e.type?" "+term(s,"damage",e.type,e.type):"")).filter(Boolean).join(" · ");
-          box.append(row(node("span",label+" "+effects),button("spell.cast",()=>openDialog("spell.cast",[node("p",name+" · "+label),node("p",t("ui.no_auto_effects")),checkField("ui.confirm_external","confirmed"),checkField("ui.reaction_confirmed","reaction")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("cast",{accessId:mode.accessId,poolId:o.poolId,reactionConfirmed:checked(f,"reaction")});}),blocked()||spell.timing==="other"&&s.turn.mode==="tracked"||Boolean(o.poolId)&&BigInt(o.remaining)<=0n)));
+          box.append(row(node("span",label+" "+effects),button("spell.cast",()=>openDialog("spell.cast",[node("p",name+" · "+label),node("p",t("ui.no_auto_effects")),checkField("ui.confirm_external","confirmed"),checkField("ui.reaction_confirmed","reaction")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("cast",{accessId:mode.accessId,poolId:o.poolId,reactionConfirmed:checked(f,"reaction")});}),blocked()||s.armorConsequences?.spellcastingBlocked||spell.timing==="other"&&s.turn.mode==="tracked"||Boolean(o.poolId)&&BigInt(o.remaining)<=0n)));
         }
       }
       results.append(box);
@@ -628,23 +628,61 @@ function historyPanel(s){
 }
 function acquisitionDialog(s){
   const items=list(s.acquisitions);
-  const choices=items.map((item,i)=>({value:String(i),label:content(s,item.catalogId,item.catalogVersion,item.catalogId==="srd-weapons"?"weapon":"item",item.id,item.name)}));
-  openDialog("inventory.acquire",[inputField("inventory.acquire","item","0",{choices}),numField("inventory.quantity","quantity","1"),numField("ui.total_price_cp","totalCp","0"),node("p",t("ui.price_confirm"),"muted")],
+  const choices=items.map((item,i)=>({value:String(i),label:[content(s,item.catalogId,item.catalogVersion,item.catalogId==="srd-weapons"?"weapon":"item",item.id,item.name),item.valueCp!=null?number(item.valueCp)+" CP":null,item.rarity||null,item.requiresAttunement?t("inventory.attunement_required"):null,item.manual?t("inventory.manual_effect"):null].filter(Boolean).join(" · ")}));
+  const search=inputField("inventory.search","itemSearch","");
+  const picker=inputField("inventory.acquire","item","0",{choices});
+  const select=picker.querySelector("select");
+  search.querySelector("input").addEventListener("input",e=>{
+    const query=e.target.value.trim().toLocaleLowerCase(),previous=select.value;
+    const matches=choices.filter(c=>c.label.toLocaleLowerCase().includes(query));
+    select.replaceChildren(...matches.map(c=>{const option=node("option",c.label);option.value=c.value;return option;}));
+    if(matches.some(c=>c.value===previous))select.value=previous;
+  });
+  openDialog("inventory.acquire",[search,picker,numField("inventory.quantity","quantity","1"),numField("ui.total_price_cp","totalCp","0"),node("p",t("ui.price_confirm"),"muted")],
     f=>command("acquire_item",acquisitionPayload(s,formValue(f,"item"),formValue(f,"quantity"),formValue(f,"totalCp"))));
 }
 function inventoryPanel(s){
   const disabled=blocked()||!canBookkeep(s);
   const p=panel("nav.inventory",node("p",t("inventory.coins")+": "+number(s.coinsCp)+" CP"));
+  const attuned=list(s.attunedItemIds);
+  if(s.armorConsequences?.untrained)p.append(node("p",t("inventory.armor_untrained"),"muted"));
+  if(s.armorConsequences?.stealthDisadvantage)p.append(node("p",t("inventory.armor_stealth"),"muted"));
+  if(s.armorConsequences?.speedPenalty)p.append(node("p",t("inventory.armor_speed",{amount:number(s.armorConsequences.speedPenalty)}),"muted"));
+  p.append(node("p",t("inventory.attuned_count",{count:number(attuned.length),limit:number(s.attunementLimit)})));
+  if(s.inventoryWeight){
+    const weight=new Intl.NumberFormat(document.documentElement.lang||"en",{maximumFractionDigits:3}).format(Number(s.inventoryWeight.knownMilliLb)/1000);
+    p.append(node("p",t("inventory.known_weight",{weight})+(BigInt(s.inventoryWeight.unknownQuantity)>0n?" · "+t("inventory.unknown_weight",{count:number(s.inventoryWeight.unknownQuantity)}):"")));
+  }
   if(!canBookkeep(s))p.append(node("p",t("ui.bookkeeping_blocked"),"muted"));
   p.append(row(button("inventory.acquire",()=>acquisitionDialog(s),disabled||!list(s.acquisitions).length),
     button("inventory.equip",()=>openDialog("inventory.equip",[
       inputField("ui.armor","armorId",s.equipment.armorId||"",{choices:[{value:"",label:t("app.none")},...list(s.items).filter(i=>i.details.kind==="armor").map(i=>({value:i.id,label:itemName(s,i)}))]}),
       inputField("ui.shield","shieldId",s.equipment.shieldId||"",{choices:[{value:"",label:t("app.none")},...list(s.items).filter(i=>i.details.kind==="shield").map(i=>({value:i.id,label:itemName(s,i)}))]})
     ],f=>command("equip",equipmentPayload(s,formValue(f,"armorId"),formValue(f,"shieldId")))),disabled)));
+  const depleted=list(s.itemCharges).filter(c=>c.remaining<c.capacity);
+  if(depleted.length)p.append(button("inventory.item_dawn",()=>openDialog("inventory.item_dawn",[node("p",t("inventory.item_dawn_confirm")),...depleted.map((c,i)=>inputField("inventory.recovery_face","recover"+i,"",{label:itemName(s,list(s.items).find(item=>item.id===c.itemId))+" · d"+c.recoverySides+" + "+c.recoveryFlat+" · "+t("inventory.optional_face")}))],f=>confirmed("item_dawn",{sequence:nextSequence(s.itemDawnSequence),recoveryFaces:depleted.flatMap((c,i)=>{const value=String(formValue(f,"recover"+i)).trim();return value?[{instanceId:c.itemId,face:integer(value,1,c.recoverySides)}]:[];})})),blocked()||s.turn.mode!=="untracked"));
   for(const item of list(s.items)){
     const equipped=[s.equipment.armorId,s.equipment.shieldId].includes(item.id);
-    p.append(row(node("span",itemName(s,item)+(equipped?" · "+t("ui.equipped"):"")),node("strong","× "+number(item.quantity)),
-      button("inventory.remove",()=>openDialog("inventory.remove",[node("p",itemName(s,item)),numField("inventory.quantity","quantity","1")],f=>command("remove_item",removalPayload(s,item.id,formValue(f,"quantity")))),disabled)));
+    const bound=attuned.includes(item.id),active=list(s.activeMagicItemIds).includes(item.id),activatable=list(s.activatableMagicItemIds).includes(item.id),potion=list(s.healingPotions).find(p=>p.itemId===item.id),charges=list(s.itemCharges).find(c=>c.itemId===item.id);
+    const itemRow=row(node("span",itemName(s,item)+(equipped?" · "+t("ui.equipped"):"")+(bound?" · "+t("inventory.attuned"):"")+(active?" · "+t("inventory.magic_active"):"")+(list(item.details.tags).includes("manual-effect")&&!activatable&&!potion?" · "+t("inventory.manual_effect"):"")),node("strong","× "+number(item.quantity)),
+      button("inventory.remove",()=>openDialog("inventory.remove",[node("p",itemName(s,item)),numField("inventory.quantity","quantity","1")],f=>command("remove_item",removalPayload(s,item.id,formValue(f,"quantity")))),disabled));
+    if(item.details.requiresAttunement){
+      const key=bound?"inventory.unattune":"inventory.attune";
+      itemRow.append(button(key,()=>openDialog(key,[node("p",itemName(s,item)),node("p",t("inventory.attune_confirm"))],()=>confirmed(bound?"unattune_item":"attune_item",{instanceId:item.id})),disabled||(!bound&&attuned.length>=Number(s.attunementLimit))));
+    }
+    if(activatable){
+      const key=active?"inventory.magic_deactivate":"inventory.magic_activate";
+      itemRow.append(button(key,()=>openDialog(key,[node("p",itemName(s,item)),node("p",t("inventory.magic_confirm"))],()=>confirmed(active?"deactivate_magic_item":"activate_magic_item",{instanceId:item.id})),disabled||!bound));
+    }
+    if(potion){
+      const available=s.turn.mode==="untracked"||s.turn.phase==="own_turn"&&(potion.cost==="bonus"?s.turn.bonusAvailable:s.turn.mainAvailable);
+      itemRow.append(button("inventory.drink_potion",()=>openDialog("inventory.drink_potion",[node("p",itemName(s,item)+" · "+potion.count+"d4 + "+potion.flat),node("p",t("inventory.potion_confirm")),inputField("inventory.potion_faces","faces")],f=>{const faces=parseFaces(String(formValue(f,"faces")),4);return confirmed("drink_potion",{instanceId:item.id,...(faces?{faces}:{})});}),blocked()||s.conditions.status!=="active"||!available));
+    }
+    if(charges){
+      itemRow.append(node("span",t("inventory.charges",{remaining:number(charges.remaining),capacity:number(charges.capacity)})));
+      itemRow.append(button("inventory.spend_charges",()=>openDialog("inventory.spend_charges",[node("p",itemName(s,item)),node("p",t("inventory.spend_charges_confirm")),numField("inventory.charge_amount","amount","1"),...(charges.destroyOnEmpty?[inputField("inventory.last_charge_face","lastFace")]:[])],f=>{const amount=small(f,"amount",1,Math.min(charges.remaining,charges.maxSpend)),face=String(formValue(f,"lastFace")).trim();return confirmed("spend_item_charges",{instanceId:item.id,amount,...(face?{lastFace:integer(face,1,20)}:{})});}),blocked()||s.conditions.status!=="active"||charges.remaining===0||item.details.requiresAttunement&&!bound||s.turn.mode==="tracked"&&!(s.turn.phase==="own_turn"&&s.turn.mainAvailable)));
+    }
+    p.append(itemRow);
   }
   if(!list(s.items).length)p.append(node("p",t("ui.no_items")));
   return p;
@@ -807,11 +845,11 @@ function render(){
   initiative.setAttribute("aria-label",t("sheet.initiative")+" "+sign(s.initiative.total));
   const lastInitiative=[...list(s.rollHistory)].reverse().find(x=>x.checkKind==="initiative");
   if(lastInitiative)initiative.append(node("small",t("ui.last_roll",{value:number(lastInitiative.total)})));
-  const speed=append(node("div","","metric"),node("b",s.baseSpeed==null?"—":number(s.baseSpeed)),node("span",t("ui.base_speed")));
+  const speed=append(node("div","","metric"),node("b",s.baseSpeed==null?"—":number(s.effectiveSpeed??s.baseSpeed)),node("span",t(s.armorConsequences?.speedPenalty?"inventory.armor_adjusted_speed":"ui.base_speed")));
   metrics.append(initiative,speed);
   const ac=append(node("details","","calculation panel"),node("summary",t("ui.ac_details")));
   for(const detail of list(s.acDetails)){
-    const label=detail.id==="shield"?t("ui.shield"):detail.id==="progression:fighting-style:defense"?t("ui.defense_style"):detail.id==="equipment:unarmored"?t("ui.unarmored"):t("ui.ac_component");
+    const label=detail.id.startsWith("magic-item:")?t("inventory.magic_bonus")+": "+itemName(s,list(s.items).find(i=>i.id===detail.id.slice("magic-item:".length))):detail.id==="shield"?t("ui.shield"):detail.id==="progression:fighting-style:defense"?t("ui.defense_style"):detail.id==="equipment:unarmored"?t("ui.unarmored"):t("ui.ac_component");
     ac.append(row(node("span",label),node("strong",sign(detail.value))));
   }
   root.append(metrics,ac);

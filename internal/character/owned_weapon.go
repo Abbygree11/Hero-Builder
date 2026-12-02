@@ -30,26 +30,17 @@ func StarterWeaponTemplate(p ruleset.Ref, id string) (inventory.Template, error)
 		Ref:     starterItemReference(p, weapon.StarterCatalogID, id),
 		Details: inventory.Details{Name: w.Name, Kind: inventory.Weapon, Damage: damage.Formula{{Type: w.DamageType, Dice: &w.Dice}}},
 	}
+	row, err := equipmentCatalogLookup(p, "srd-weapons", id)
+	if err != nil {
+		return inventory.Template{}, err
+	}
+	t.Details.WeightMilliLB, t.Details.ValueCP = row.Weight, row.CP
+	t.Details = t.Details.Clone()
 	return t, t.Validate()
 }
 
 func StarterAmmunitionTemplate(p ruleset.Ref, id string) (inventory.Template, error) {
-	if _, err := weapon.StarterCatalog(p, weapon.StarterCatalogID, weapon.StarterVersion); err != nil {
-		return inventory.Template{}, err
-	}
-	name := ""
-	switch id {
-	case "arrow":
-		name = "Arrow"
-	case "bolt":
-		name = "Crossbow Bolt"
-	case "bullet":
-		name = "Sling Bullet"
-	default:
-		return inventory.Template{}, fmt.Errorf("unknown starter ammunition")
-	}
-	t := inventory.Template{Ref: starterItemReference(p, "srd-ammunition", id), Details: inventory.Details{Name: name, Kind: inventory.Consumable}}
-	return t, t.Validate()
+	return equipmentCatalogTemplate(p, "srd-ammunition", id)
 }
 
 func matchStarterItem(item inventory.Instance, t inventory.Template) bool {
@@ -71,10 +62,12 @@ func ammunitionKind(w weapon.Definition) string {
 	switch w.ID {
 	case "longbow", "shortbow":
 		return "arrow"
-	case "light-crossbow":
+	case "light-crossbow", "hand-crossbow", "heavy-crossbow":
 		return "bolt"
 	case "sling":
 		return "bullet"
+	case "musket", "pistol":
+		return "firearm-bullet"
 	}
 	return ""
 }

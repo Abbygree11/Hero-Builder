@@ -137,8 +137,11 @@ func previewWeaponAttack(p ProgressionPreview, q WeaponAttackRequest) (WeaponAtt
 	dis := q.Disadvantage
 	switch q.Mode {
 	case weapon.Melee:
-		// All weapons in the pinned starter catalog have ordinary reach.
-		if q.Distance > 5 {
+		reach := 5
+		if w.Has(weapon.Reach) {
+			reach = 10
+		}
+		if q.Distance > reach {
 			return WeaponAttackPreview{}, fmt.Errorf("target outside melee reach")
 		}
 	case weapon.Ranged:

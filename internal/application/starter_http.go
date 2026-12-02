@@ -379,6 +379,65 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p = previewPayload(c.Payload, "confirmed", "instanceId", "quantity")
 		p.confirm()
 		inv.Change.Remove = &character.StarterItemRemoval{InstanceID: p.str("instanceId"), Quantity: p.decimal("quantity")}
+	case "attune_item", "unattune_item":
+		p = previewPayload(c.Payload, "confirmed", "instanceId")
+		p.confirm()
+		itemID := p.str("instanceId")
+		if c.Kind == "attune_item" {
+			inv.Change.Attune = &itemID
+		} else {
+			inv.Change.Unattune = &itemID
+		}
+	case "spend_item_charges":
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "amount", "lastFace")
+		p.confirm()
+		spend := character.StarterChargeSpend{InstanceID: p.str("instanceId"), Amount: p.integer("amount")}
+		if p.has("lastFace") {
+			face := p.integer("lastFace")
+			spend.LastFace = &face
+		}
+		inv.Change.SpendCharges = &spend
+	case "item_dawn":
+		p = previewPayload(c.Payload, "confirmed", "sequence", "recoveryFaces")
+		p.confirm()
+		dawn := character.StarterItemDawn{Sequence: p.decimal("sequence")}
+		if p.has("recoveryFaces") {
+			var inputs []json.RawMessage
+			raw := p.f["recoveryFaces"]
+			if len(raw) == 0 || raw[0] != '[' || json.Unmarshal(raw, &inputs) != nil || len(inputs) > 10000 {
+				p.err = ErrInvalid
+			}
+			dawn.RecoveryFaces = map[string]int{}
+			for _, input := range inputs {
+				f := previewPayload(input, "instanceId", "face")
+				id, face := f.str("instanceId"), f.integer("face")
+				if _, exists := dawn.RecoveryFaces[id]; f.err != nil || exists {
+					p.err = ErrInvalid
+				}
+				dawn.RecoveryFaces[id] = face
+			}
+		}
+		inv.Change.ItemDawn = &dawn
+	case "drink_potion":
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "faces")
+		p.confirm()
+		use := character.StarterPotionUse{InstanceID: p.str("instanceId")}
+		if _, present := p.f["faces"]; present {
+			use.Faces = p.faces("faces")
+			if len(use.Faces) == 0 {
+				p.err = ErrInvalid
+			}
+		}
+		inv.Change.DrinkPotion = &use
+	case "activate_magic_item", "deactivate_magic_item":
+		p = previewPayload(c.Payload, "confirmed", "instanceId")
+		p.confirm()
+		itemID := p.str("instanceId")
+		if c.Kind == "activate_magic_item" {
+			inv.Change.ActivateMagic = &itemID
+		} else {
+			inv.Change.DeactivateMagic = &itemID
+		}
 	case "equip":
 		p = previewPayload(c.Payload, "confirmed", "armorId", "shieldId")
 		p.confirm()
@@ -394,7 +453,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		return s.ExecuteStarterForVerification(ctx, owner, id, v)
 	case combat.Life != nil:
 		return s.ExecuteStarterCombatForVerification(ctx, owner, id, combat)
-	case inv.Change.Acquire != nil || inv.Change.Remove != nil || inv.Change.Equip != nil:
+	case inv.Change.Acquire != nil || inv.Change.Remove != nil || inv.Change.Equip != nil || inv.Change.Attune != nil || inv.Change.Unattune != nil || inv.Change.ActivateMagic != nil || inv.Change.DeactivateMagic != nil || inv.Change.DrinkPotion != nil || inv.Change.SpendCharges != nil || inv.Change.ItemDawn != nil:
 		return s.ExecuteStarterInventoryForVerification(ctx, owner, id, inv)
 	default:
 		return s.ExecuteStarterSessionForVerification(ctx, owner, id, session)

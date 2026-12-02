@@ -154,6 +154,10 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 	}
 	s.CurrentHP, s.TemporaryHP = life.HP.Current, life.HP.Temporary
 	s.Conditions.Status, s.Conditions.Successes, s.Conditions.Failures = life.Status, life.Successes, life.Failures
+	if life.Status == health.TerminalLife {
+		s.AttunedItemIDs = nil
+		s.ActiveMagicItemIDs = nil
+	}
 	if c.DeathSave != nil {
 		if err := appendStarterRoll(s, StarterRollEntry{DeathSave: s.LastDeathSave}); err != nil {
 			return Document{}, err
