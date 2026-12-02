@@ -24,6 +24,9 @@ type StarterActionResolution struct {
 	Damage      damage.Formula       `json:"damage,omitempty"`
 	Healing     *StarterActionAmount `json:"healing,omitempty"`
 	Temporary   *StarterActionAmount `json:"temporary,omitempty"`
+
+	// Only trusted catalog definitions may direct healing to an external target.
+	externalHealing bool
 }
 
 type StarterActionAmount struct {
@@ -378,6 +381,9 @@ func resolveStarterCustomAction(d Document, def StarterCustomAction, input *Star
 		}
 		n := max(int64(entry.def.Minimum), result.Total)
 		if entry.phase == "healing" {
+			if a.externalHealing {
+				continue
+			}
 			hp := v.Build.Preview.Starter.Session.HP
 			hp.Current, hp.Temporary = s.CurrentHP, s.TemporaryHP
 			life, err := s.Conditions.Life(hp).HealLife(n)
