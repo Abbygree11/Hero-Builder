@@ -798,6 +798,10 @@ function advancementOptions(s,option,back){
     for(const id of list(option.feats))choices.push({value:"feat:"+id,label:content(s,"srd-progression","v1","feat",id,id)});
     fields.push(advanceCards(t("ui.ability_improvement"),"improvement",choices,"__unselected__"));
   }
+  if(option.metamagicRequired)fields.push(advanceChecks(t("ui.metamagic_choose",{count:number(option.metamagicRequired)}),list(option.metamagicOptions),"metamagic-",option.metamagicRequired,id=>t("metamagic."+id)).group);
+  if(list(option.metamagicKnown).length&&list(option.metamagicOptions).length){
+    fields.push(inputField("ui.metamagic_replace","replaceMetamagic","",{choices:[{value:"",label:t("app.none")},...option.metamagicKnown.map(id=>({value:id,label:t("metamagic."+id)}))]}),inputField("ui.metamagic_replacement","newMetamagic","",{choices:[{value:"",label:t("app.none")},...option.metamagicOptions.map(id=>({value:id,label:t("metamagic."+id)}))]}));
+  }
   if(option.weaponMasteryRequired)fields.push(advanceChecks(t("ui.choose_mastery",{count:number(option.weaponMasteryRequired)}),list(option.weaponMasteryOptions),"mastery-",option.weaponMasteryRequired,id=>weaponName(s,id)).group);
   const show=()=>advancementStage(s,1,fields,async f=>{
     const step=advancementLevel(s,option,f);

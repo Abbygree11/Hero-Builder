@@ -56,6 +56,7 @@ func advanceStarterSession(in Input, d OriginDraft, actual progression.Selection
 	for i := range next.Steps {
 		next.Steps[i].ASI = slices.Clone(next.Steps[i].ASI)
 		next.Steps[i].WeaponMastery = slices.Clone(next.Steps[i].WeaponMastery)
+		next.Steps[i].Metamagic = slices.Clone(next.Steps[i].Metamagic)
 	}
 	after, err := InitialStarterSession(in, d, next)
 	if err != nil {

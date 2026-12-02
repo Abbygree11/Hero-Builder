@@ -335,6 +335,9 @@ func TestNewCoreClassCreators(t *testing.T) {
 func testStarterMagicConversion(t *testing.T, d Document, classID string) {
 	t.Helper()
 	step := BuilderLevel{ClassID: classID, HPMode: health.Fixed}
+	if classID == "sorcerer" && d.Profile.Edition == ruleset.DnD2024 {
+		step.Metamagic = []string{"quickened", "extended"}
+	}
 	plan, err := ProjectStarterAdvancementPlan(d, step)
 	if err != nil {
 		t.Fatal(err)

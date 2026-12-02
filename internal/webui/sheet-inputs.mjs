@@ -170,6 +170,14 @@ export function advancementLevel(s,option,form){
   const masteries=selected(form,"mastery-",list(option.weaponMasteryOptions));
   if(masteries.length!==option.weaponMasteryRequired)invalid();
   if(masteries.length)level.weaponMastery=masteries;
+  const metamagic=selected(form,"metamagic-",list(option.metamagicOptions));
+  if(metamagic.length!==(option.metamagicRequired||0))invalid();
+  if(metamagic.length)level.metamagic=metamagic;
+  const replace=get(form,"replaceMetamagic"),replacement=get(form,"newMetamagic");
+  if(replace||replacement){
+    if(!list(option.metamagicKnown).includes(replace)||!list(option.metamagicOptions).includes(replacement)||metamagic.includes(replacement))invalid();
+    level.replaceMetamagic=replace;level.newMetamagic=replacement;
+  }
   return {confirmed:true,level};
 }
 export function advancementPayload(step,plan,form){

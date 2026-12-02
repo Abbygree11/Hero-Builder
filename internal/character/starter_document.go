@@ -110,6 +110,9 @@ func StarterCreationGaps(d Document) ([]string, error) {
 	if r.MissingScholar {
 		gaps = append(gaps, "scholar")
 	}
+	if r.Metamagic.Missing != 0 {
+		gaps = append(gaps, "metamagic")
+	}
 	if p.ClassMagic.Missing != 0 {
 		gaps = append(gaps, "class-spells")
 	}

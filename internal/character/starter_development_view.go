@@ -54,6 +54,9 @@ type SheetNextClass struct {
 	ExpertiseTrained      []check.Skill       `json:"expertiseTrained"`
 	SkillGrantCount       int                 `json:"skillGrantCount"`
 	SkillGrantOptions     []check.Skill       `json:"skillGrantOptions"`
+	MetamagicRequired     int                 `json:"metamagicRequired,omitempty"`
+	MetamagicOptions      []string            `json:"metamagicOptions,omitempty"`
+	MetamagicKnown        []string            `json:"metamagicKnown,omitempty"`
 	Blocked               string              `json:"blocked,omitempty"`
 }
 
@@ -105,6 +108,17 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 			ClassID: o.ClassID, ClassLevel: wireInt(o.ClassLevel), HitDie: wireInt(o.HitDie),
 			Subclasses: o.Subclasses, SourceID: source.ID, RequiresASI: o.RequiresASI, Feats: o.Feats,
 			WeaponMasteryRequired: wireInt(o.WeaponMasteryRequired), WeaponMasteryOptions: o.WeaponMasteryOptions, Blocked: o.Blocked,
+		}
+		if o.ClassID == "sorcerer" {
+			row.MetamagicRequired = progression.MetamagicAdditions(r.Profile, o.ClassLevel)
+			for _, id := range progression.MetamagicOptions(r.Profile) {
+				if !slices.Contains(r.Metamagic.Known, id) {
+					row.MetamagicOptions = append(row.MetamagicOptions, id)
+				}
+			}
+			if r.Profile.Edition == ruleset.DnD2024 {
+				row.MetamagicKnown = slices.Clone(r.Metamagic.Known)
+			}
 		}
 		if len(o.Subclasses) != 0 {
 			row.SubclassSources = map[string]string{}
@@ -305,7 +319,7 @@ func ProjectStarterAdvancementPlan(d Document, level BuilderLevel) (SheetAdvance
 		return SheetAdvancementPlan{}, err
 	}
 	r := after.Starter.Preview.Progression
-	if after.MissingSkills != 0 || after.MissingExpertise != 0 || r.MissingScholar || len(r.FightingStyles.MissingLevels) != 0 || len(r.WeaponMastery.Missing) != 0 {
+	if after.MissingSkills != 0 || after.MissingExpertise != 0 || r.MissingScholar || r.Metamagic.Missing != 0 || len(r.FightingStyles.MissingLevels) != 0 || len(r.WeaponMastery.Missing) != 0 {
 		return SheetAdvancementPlan{}, fmt.Errorf("incomplete class choices")
 	}
 	if err := applyStarterRuntimeItemEffects(&after.Starter, starterItemSources(next.Profile, next.Starter)); err != nil {

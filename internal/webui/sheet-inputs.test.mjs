@@ -118,3 +118,12 @@ test("sorcerous restoration is optional, capped and short-rest only",()=>{
   s.profile.editionId="2014";
   assert.equal(sorcerousRestorationAmount(s,"short_rest"),0);
 });
+
+test("metamagic advancement requires new distinct options and a complete replacement",()=>{
+  const s=fixture("2024"), o={classId:"sorcerer",classLevel:10,hitDie:6,weaponMasteryRequired:0,metamagicRequired:2,metamagicOptions:["careful","distant","empowered"],metamagicKnown:["quickened","extended"]};
+  s.development={nextClasses:[o]};
+  const f=form({hpMode:"fixed","metamagic-0":"on","metamagic-1":"on",replaceMetamagic:"extended",newMetamagic:"empowered"});
+  assert.deepEqual(advancementLevel(s,o,f).level,{classId:"sorcerer",hpMode:"fixed",hpRaw:0,metamagic:["careful","distant"],replaceMetamagic:"extended",newMetamagic:"empowered"});
+  f.set("newMetamagic","careful");assert.throws(()=>advancementLevel(s,o,f));
+  f.delete("metamagic-1");assert.throws(()=>advancementLevel(s,o,f));
+});

@@ -28,6 +28,9 @@ type Step struct {
 	FightingStyle        string
 	ReplaceFightingStyle string
 	WeaponMastery        []string
+	Metamagic            []string
+	ReplaceMetamagic     string
+	NewMetamagic         string
 }
 
 type Increase struct {
@@ -75,6 +78,7 @@ type Result struct {
 	MissingScholar   bool
 	FightingStyles   FightingStyleState
 	WeaponMastery    WeaponMasteryState
+	Metamagic        MetamagicState
 }
 
 func StarterClasses(profile ruleset.Ref, id, version string) ([]Definition, error) {
@@ -208,6 +212,9 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 		}
 		class := &out.Classes[n]
 		class.Level++
+		if err := applyMetamagic(&out, step, class.Level); err != nil {
+			return Result{}, err
+		}
 		if err := validateScholar(s.Profile, d.ID, class.Level, step.Scholar); err != nil {
 			return Result{}, err
 		}
