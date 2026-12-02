@@ -190,3 +190,25 @@ func TestCatalogPartialProficiency(t *testing.T) {
 		}
 	}
 }
+
+func TestFiendBlessingAndLegacyStillness(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		p := ProgressionPreview{Progression: progression.Result{Profile: ruleset.Ref{Edition: edition}, Classes: []magic.ClassLevel{
+			{ClassID: "warlock", Level: 5, SubclassID: "fiend"},
+			{ClassID: "monk", Level: 10},
+		}}}
+		s := StarterSheet{CatalogAbilities: starterCatalogAbilities(p, nil)}
+		a := findTestCatalogAbility(t, s, "warlock-dark-blessing")
+		if a.Action.Cost != action.Free || a.Action.Resolution.Temporary.Flat != 5 || a.Action.Resolution.Temporary.Minimum != 1 {
+			t.Fatal("Fiend temporary HP", a)
+		}
+		if edition == ruleset.DnD2014 {
+			a = findTestCatalogAbility(t, s, "monk-stillness-charmed")
+			if a.Action.Cost != action.Main || !starterCatalogConditionImmune(p, &StarterState{}, "poisoned") {
+				t.Fatal("legacy monk benefits")
+			}
+		} else if starterCatalogConditionImmune(p, &StarterState{}, "poisoned") {
+			t.Fatal("legacy poison immunity leaked into 2024")
+		}
+	}
+}
