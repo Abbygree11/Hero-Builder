@@ -43,13 +43,12 @@ func TestStarterCustomActionResolution(t *testing.T) {
 						Damage: damage.Formula{{Type: damage.Fire, Dice: &dice.Pool{Count: 1, Sides: 8}, Flat: 1}, {Type: damage.Fire, Flat: 2}, {Type: damage.Cold, Flat: 3}}}},
 				}}
 			apply(StarterInventoryChange{Custom: &item}, id)
-			s := sheet()
 			ac := 100
 			use := func(ability string, input *StarterActionRollInput) StarterInventoryChange {
 				return StarterInventoryChange{UseCustom: &StarterCustomActionUse{InstanceID: id, ActionID: ability, Roll: input}}
 			}
 			apply(use("arc", &StarterActionRollInput{TargetAC: &ac, AttackFaces: []int{1}}), "")
-			s = sheet()
+			s := sheet()
 			if len(s.RollHistory) != 1 || s.RollHistory[0].ActionOutcome != "miss" || d.Starter.ItemCharges[id] != 4 {
 				t.Fatal("miss failed to spend charge or rolled damage")
 			}
@@ -74,7 +73,7 @@ func TestStarterCustomActionResolution(t *testing.T) {
 			potionID := fmt.Sprintf("acquired:%064x", 2)
 			potion := StarterCustomItemChange{Name: "Recovery tonic", Kind: inventory.Consumable, Actions: []StarterCustomAction{
 				{ID: "drink", Name: "Recover", Cost: action.Bonus, Consume: true, Resolution: &StarterActionResolution{Mode: "automatic",
-					Healing: &StarterActionAmount{Dice: &dice.Pool{Count: 1, Sides: 4}, Flat: 2},
+					Healing:   &StarterActionAmount{Dice: &dice.Pool{Count: 1, Sides: 4}, Flat: 2},
 					Temporary: &StarterActionAmount{Flat: 5}}},
 			}}
 			apply(StarterInventoryChange{Custom: &potion}, potionID)
