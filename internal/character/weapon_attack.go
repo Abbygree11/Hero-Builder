@@ -242,6 +242,7 @@ func previewWeaponAttack(p ProgressionPreview, q WeaponAttackRequest) (WeaponAtt
 		dice.Sides = w.VersatileSides
 	}
 	out.Damage = damage.Formula{{Type: w.DamageType, Dice: &dice, Flat: mod + out.StyleDamageBonus + int(p.Snapshot.Numeric.Total(effect.Target{Kind: effect.WeaponDamage}))}}
+	out.Damage = append(out.Damage, p.Snapshot.itemDamage.Weapon...)
 	if err := out.Damage.Validate(); err != nil {
 		return WeaponAttackPreview{}, err
 	}

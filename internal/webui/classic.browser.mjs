@@ -371,8 +371,14 @@ try{
       const activeCharm=await api(id);
       assert.equal(activeCharm.abilities.str,buffed.abilities.str+2);
       assert.equal(activeCharm.abilityItemChanges[0].sourceId,"magic-item:"+charm.id);
-      await click("Edit custom item");await fill("amount0","3");await submit();await closed();
-      assert.equal((await api(id)).abilities.str,buffed.abilities.str+3);
+      await click("Edit custom item");await fill("amount0","3");await click("Add modifier");
+      await js("(()=>{const e=document.querySelector('[name=target1]');e.value='spell_damage';e.dispatchEvent(new Event('change',{bubbles:true}));})()");
+      await fill("damageCount1","2");await fill("damageStat1","str");await submit();await closed();
+      const editedCharm=await api(id);
+      assert.equal(editedCharm.abilities.str,buffed.abilities.str+3);
+      assert.equal(editedCharm.customItemModifiers[charm.id][1].component.type,"fire");
+      const fireBolt=editedCharm.spells.find(spell=>spell.id==="fire-bolt");
+      assert.ok(fireBolt.modes[0].options[0].effects.some(e=>e.type==="fire"&&e.count===2&&e.sides===6));
     }
     console.log("New creator browser flow "+edition+" passed");
   }

@@ -165,7 +165,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 	if rng != nil {
 		c.Attack = roll.RecordedFaces(out.Roll)
 		if out.Damage != nil {
-			c.Damage = &WeaponDamageFaces{Initial: out.Damage.Initial, Rerolls: out.Damage.Rerolls}
+			c.Damage = &WeaponDamageFaces{Initial: out.Damage.Initial, Rerolls: out.Damage.Rerolls, Extra: out.Damage.Extra}
 		}
 	}
 	s.Turn, s.Items = plan.turn, plan.items

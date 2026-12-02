@@ -174,8 +174,33 @@ func previewCustomItem(p *previewFields) character.StarterCustomItemChange {
 		return c
 	}
 	for _, row := range rows {
-		f := previewPayload(row, "target", "amount", "perLevel")
-		modifier := character.StarterItemModifier{Target: f.str("target"), Amount: f.integer("amount")}
+		f := previewPayload(row, "target", "amount", "perLevel", "component")
+		modifier := character.StarterItemModifier{Target: f.str("target")}
+		if !f.has("component") || f.has("amount") {
+			modifier.Amount = f.integer("amount")
+		}
+		if f.has("component") {
+			v := previewPayload(f.f["component"], "type", "flat", "dice", "ability")
+			c := &damage.Component{Type: damage.Type(v.str("type")), Flat: v.integer("flat")}
+			if v.has("dice") {
+				d := previewPayload(v.f["dice"], "count", "sides")
+				c.Dice = &dice.Pool{Count: d.integer("count"), Sides: d.integer("sides")}
+				if d.err != nil {
+					v.err = ErrInvalid
+				}
+			}
+			if v.has("ability") {
+				a := previewPayload(v.f["ability"], "stat", "coefficient")
+				c.Ability = &damage.AbilityTerm{Stat: damage.Stat(a.str("stat")), Coefficient: a.integer("coefficient")}
+				if a.err != nil {
+					v.err = ErrInvalid
+				}
+			}
+			if v.err != nil {
+				f.err = ErrInvalid
+			}
+			modifier.Component = c
+		}
 		if f.has("perLevel") {
 			modifier.PerLevel = f.integer("perLevel")
 		}
@@ -217,7 +242,7 @@ func previewFreeRoll(raw json.RawMessage) (roll.Request, *roll.Faces, error) {
 }
 
 func previewWeapon(raw json.RawMessage) (character.StarterWeaponChange, bool, error) {
-	p := previewPayload(raw, "confirmed", "itemId", "otherItemId", "ammunitionItemId", "mode", "hands", "stat", "distance", "closeEnemy", "advantage", "disadvantage", "lightExtra", "useNick", "applyStyle", "useMastery", "tacticalReplace", "targetAc", "attackFaces", "damageFaces", "rerolls")
+	p := previewPayload(raw, "confirmed", "itemId", "otherItemId", "ammunitionItemId", "mode", "hands", "stat", "distance", "closeEnemy", "advantage", "disadvantage", "lightExtra", "useNick", "applyStyle", "useMastery", "tacticalReplace", "targetAc", "attackFaces", "damageFaces", "rerolls", "extraDamageFaces")
 	p.confirm()
 	c := character.StarterWeaponChange{
 		ItemID: p.str("itemId"), Mode: weapon.Kind(p.str("mode")), Hands: p.integer("hands"),
@@ -256,10 +281,13 @@ func previewWeapon(raw json.RawMessage) (character.StarterWeaponChange, bool, er
 			if p.has("rerolls") {
 				c.Damage.Rerolls = p.faces("rerolls")
 			}
-		} else if p.has("rerolls") {
+			if p.has("extraDamageFaces") {
+				c.Damage.Extra = p.faces("extraDamageFaces")
+			}
+		} else if p.has("rerolls") || p.has("extraDamageFaces") {
 			p.err = ErrInvalid
 		}
-	} else if p.has("damageFaces") || p.has("rerolls") {
+	} else if p.has("damageFaces") || p.has("rerolls") || p.has("extraDamageFaces") {
 		p.err = ErrInvalid
 	}
 	if p.err != nil {
