@@ -33,31 +33,32 @@ type SheetWizardBook struct {
 }
 
 type SheetNextClass struct {
-	ClassID               string              `json:"classId"`
-	ClassLevel            wireInt             `json:"classLevel"`
-	HitDie                wireInt             `json:"hitDie"`
-	Subclasses            []string            `json:"subclasses"`
-	SourceID              string              `json:"sourceId"`
-	SubclassSources       map[string]string   `json:"subclassSources"`
-	RequiresASI           bool                `json:"requiresAsi"`
-	Improvements          [][]BuilderIncrease `json:"improvements"`
-	Feats                 []string            `json:"feats"`
-	WeaponMasteryRequired wireInt             `json:"weaponMasteryRequired"`
-	WeaponMasteryOptions  []string            `json:"weaponMasteryOptions"`
-	StyleRequired         bool                `json:"styleRequired"`
-	StyleOptions          []string            `json:"styleOptions"`
-	ReplaceStyleOptions   []string            `json:"replaceStyleOptions"`
-	ScholarRequired       bool                `json:"scholarRequired"`
-	ScholarOptions        []check.Skill       `json:"scholarOptions"`
-	ExpertiseCount        int                 `json:"expertiseCount"`
-	ExpertiseOptions      []check.Skill       `json:"expertiseOptions"`
-	ExpertiseTrained      []check.Skill       `json:"expertiseTrained"`
-	SkillGrantCount       int                 `json:"skillGrantCount"`
-	SkillGrantOptions     []check.Skill       `json:"skillGrantOptions"`
-	MetamagicRequired     int                 `json:"metamagicRequired,omitempty"`
-	MetamagicOptions      []string            `json:"metamagicOptions,omitempty"`
-	MetamagicKnown        []string            `json:"metamagicKnown,omitempty"`
-	Blocked               string              `json:"blocked,omitempty"`
+	ClassID               string                   `json:"classId"`
+	ClassLevel            wireInt                  `json:"classLevel"`
+	HitDie                wireInt                  `json:"hitDie"`
+	Subclasses            []string                 `json:"subclasses"`
+	SourceID              string                   `json:"sourceId"`
+	SubclassSources       map[string]string        `json:"subclassSources"`
+	RequiresASI           bool                     `json:"requiresAsi"`
+	Improvements          [][]BuilderIncrease      `json:"improvements"`
+	Feats                 []string                 `json:"feats"`
+	FeatIncreases         map[string][]effect.Stat `json:"featIncreases,omitempty"`
+	WeaponMasteryRequired wireInt                  `json:"weaponMasteryRequired"`
+	WeaponMasteryOptions  []string                 `json:"weaponMasteryOptions"`
+	StyleRequired         bool                     `json:"styleRequired"`
+	StyleOptions          []string                 `json:"styleOptions"`
+	ReplaceStyleOptions   []string                 `json:"replaceStyleOptions"`
+	ScholarRequired       bool                     `json:"scholarRequired"`
+	ScholarOptions        []check.Skill            `json:"scholarOptions"`
+	ExpertiseCount        int                      `json:"expertiseCount"`
+	ExpertiseOptions      []check.Skill            `json:"expertiseOptions"`
+	ExpertiseTrained      []check.Skill            `json:"expertiseTrained"`
+	SkillGrantCount       int                      `json:"skillGrantCount"`
+	SkillGrantOptions     []check.Skill            `json:"skillGrantOptions"`
+	MetamagicRequired     int                      `json:"metamagicRequired,omitempty"`
+	MetamagicOptions      []string                 `json:"metamagicOptions,omitempty"`
+	MetamagicKnown        []string                 `json:"metamagicKnown,omitempty"`
+	Blocked               string                   `json:"blocked,omitempty"`
 }
 
 type SheetClassPreparation struct {
@@ -106,7 +107,7 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 	for _, o := range options {
 		row := SheetNextClass{
 			ClassID: o.ClassID, ClassLevel: wireInt(o.ClassLevel), HitDie: wireInt(o.HitDie),
-			Subclasses: o.Subclasses, SourceID: source.ID, RequiresASI: o.RequiresASI, Feats: o.Feats,
+			Subclasses: o.Subclasses, SourceID: source.ID, RequiresASI: o.RequiresASI, Feats: o.Feats, FeatIncreases: o.FeatIncreases,
 			WeaponMasteryRequired: wireInt(o.WeaponMasteryRequired), WeaponMasteryOptions: o.WeaponMasteryOptions, Blocked: o.Blocked,
 		}
 		row.Feats = slices.DeleteFunc(slices.Clone(row.Feats), func(id string) bool {

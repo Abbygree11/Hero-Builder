@@ -158,9 +158,10 @@ export function advancementLevel(s,option,form){
   if(option.requiresAsi){
     const value=get(form,"improvement");
     if(value.startsWith("feat:")){
-      const feat=value.slice(5);
-      if(!list(option.feats).includes(feat))invalid();
+      const parts=value.slice(5).split(":"),[feat,stat]=parts,stats=list(option.featIncreases?.[feat]);
+      if(!list(option.feats).includes(feat)||parts.length!==(stats.length?2:1)||stats.length&&!stats.includes(stat))invalid();
       level.featId=feat;
+      if(stats.length)level.asi=[{stat,amount:1}];
     }else{
       const pick=list(option.improvements)[integer(value,0,list(option.improvements).length-1)];
       if(!pick)invalid();

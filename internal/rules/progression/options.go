@@ -16,6 +16,7 @@ type NextOption struct {
 	RequiresASI           bool
 	Improvements          [][]Increase
 	Feats                 []string
+	FeatIncreases         map[string][]effect.Stat
 	WeaponMasteryRequired int
 	WeaponMasteryOptions  []string
 	Blocked               string
@@ -91,6 +92,12 @@ func NextOptions(start ability.Scores, actual Selection) ([]NextOption, error) {
 			}
 			for _, feat := range availableAdvancementFeats(actual.Profile, r.Scores, r.Feats) {
 				o.Feats = append(o.Feats, feat.ID)
+				if len(feat.Increase) > 0 {
+					if o.FeatIncreases == nil {
+						o.FeatIncreases = map[string][]effect.Stat{}
+					}
+					o.FeatIncreases[feat.ID] = feat.Increase
+				}
 			}
 			if o.Blocked == "" && len(o.Improvements) == 0 && len(o.Feats) == 0 {
 				o.Blocked = "no_supported_advancement_choice"

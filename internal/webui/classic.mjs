@@ -848,7 +848,11 @@ function advancementOptions(s,option,back){
   if(option.expertiseCount){const group=advanceChecks(t("ui.expertise"),list(option.expertiseOptions).map(id=>({id})),"expertise-",option.expertiseCount,x=>term(s,"skill",x.id),x=>list(option.expertiseTrained).includes(x.id)||skillGrantGroup?.chosen().includes(x.id));fields.push(group.group);skillGrantGroup?.group.addEventListener("change",group.refresh);}
   if(option.requiresAsi){
     const choices=list(option.improvements).map((changes,i)=>({value:String(i),label:changes.map(a=>term(s,"ability",a.stat)+" +"+number(a.amount)).join(", ")}));
-    for(const id of list(option.feats))choices.push({value:"feat:"+id,label:content(s,"srd-progression","v1","feat",id,id)});
+    for(const id of list(option.feats)){
+      const name=content(s,"srd-progression","v1","feat",id,id),stats=list(option.featIncreases?.[id]);
+      if(stats.length)for(const stat of stats)choices.push({value:"feat:"+id+":"+stat,label:name+" · "+term(s,"ability",stat)+" +1"});
+      else choices.push({value:"feat:"+id,label:name});
+    }
     fields.push(advanceCards(t("ui.ability_improvement"),"improvement",choices,"__unselected__"));
   }
   if(option.metamagicRequired)fields.push(advanceChecks(t("ui.metamagic_choose",{count:number(option.metamagicRequired)}),list(option.metamagicOptions),"metamagic-",option.metamagicRequired,id=>t("metamagic."+id)).group);

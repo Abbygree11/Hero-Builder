@@ -127,3 +127,11 @@ test("metamagic advancement requires new distinct options and a complete replace
   f.set("newMetamagic","careful");assert.throws(()=>advancementLevel(s,o,f));
   f.delete("metamagic-1");assert.throws(()=>advancementLevel(s,o,f));
 });
+
+test("feat ability choice is explicit and bounded",()=>{
+  const s=fixture("2024"),o={classId:"fighter",requiresAsi:true,feats:["grappler"],featIncreases:{grappler:["str","dex"]},weaponMasteryRequired:0};
+  s.development={nextClasses:[o]};
+  assert.deepEqual(advancementLevel(s,o,form({hpMode:"fixed",improvement:"feat:grappler:dex"})).level,{classId:"fighter",hpMode:"fixed",hpRaw:0,featId:"grappler",asi:[{stat:"dex",amount:1}]});
+  assert.throws(()=>advancementLevel(s,o,form({hpMode:"fixed",improvement:"feat:grappler"})));
+  assert.throws(()=>advancementLevel(s,o,form({hpMode:"fixed",improvement:"feat:grappler:con"})));
+});

@@ -252,8 +252,15 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 					return Result{}, err
 				}
 				out.Sources = append(out.Sources, src)
-			case featOK && len(step.ASI) == 0:
+			case featOK:
+				src, err := featIncreaseSource(feat, step.ASI, i+1)
+				if err != nil {
+					return Result{}, err
+				}
 				out.Feats = append(out.Feats, feat.ID)
+				if len(src.Effects) != 0 {
+					out.Sources = append(out.Sources, src)
+				}
 				if feat.HPPerLevel > 0 {
 					featHPPerLevel += feat.HPPerLevel
 					out.Sources = append(out.Sources, effect.Source{

@@ -113,7 +113,7 @@ func TestPrerequisitesAndOptions(t *testing.T) {
 	s.Steps = s.Steps[:3]
 	options, err := NextOptions(start, s)
 	if err != nil || len(options) != 12 || !options[0].RequiresASI || len(options[0].Improvements) != 21 ||
-		len(options[0].Feats) != 3 || options[1].Blocked != "new_class_prerequisite" {
+		len(options[0].Feats) != 4 || options[1].Blocked != "new_class_prerequisite" {
 		t.Fatal(options, err)
 	}
 	if _, err := PreviewPlan(start, s, []Step{{ClassID: "wizard", HPMode: health.Fixed}}); err == nil {
@@ -230,5 +230,21 @@ func TestAdvancementFeatCatalog(t *testing.T) {
 	s.Steps[3].FeatID = "savage-attacker"
 	if _, err := Resolve(scores(), s); err == nil {
 		t.Fatal("2024 feat leaked into 2014")
+	}
+}
+
+func TestModernFeatAbilityChoice(t *testing.T) {
+	s := fighterFour(ruleset.DnD2024)
+	s.Steps[3].FeatID = "grappler"
+	s.Steps[3].ASI = []Increase{{Stat: effect.DEX, Amount: 1}}
+	r, err := Resolve(scores(), s)
+	if err != nil || r.Scores.DEX != 13 || len(r.Feats) != 1 || r.Feats[0] != "grappler" {
+		t.Fatal(r, err)
+	}
+	for _, invalid := range [][]Increase{nil, {{Stat: effect.CON, Amount: 1}}, {{Stat: effect.DEX, Amount: 2}}} {
+		s.Steps[3].ASI = invalid
+		if _, err := Resolve(scores(), s); err == nil {
+			t.Fatal("invalid feat increase", invalid)
+		}
 	}
 }
