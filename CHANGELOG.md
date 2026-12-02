@@ -352,3 +352,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-EFFECTS: extended properties for skills, saves, initiative, walking speed, ability bounds, roll modes, typed defenses and combined owned facts. CI pending.
 
 - HB-EFFECTS: alternative expiration triggers, explicit round advancement, shared concentration and mutually exclusive replacement groups. CI pending.
+
+- HB-EFFECTS: extended personal conditions, inherited action blocks, forced check failures, typed defenses, conditional save protection and explicit check context. CI pending.
