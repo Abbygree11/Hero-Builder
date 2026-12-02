@@ -416,6 +416,13 @@ try{
       const tonicAfter=await api(id);assert.ok(!tonicAfter.items.some(i=>i.id===tonic.id));
       assert.equal(tonicAfter.abilities.str,tonicBefore.abilities.str+2);assert.equal(tonicAfter.customEffects[0].seconds,"60");
       assert.equal(tonicAfter.session.hp.temporary,"4");assert.ok(tonicAfter.rollHistory.some(e=>e.actionName==="Vigor"&&e.actionPhase==="temporary"&&e.total==="4"));
+      await click("Create custom item");await fill("name","Test extended charm");
+      await click("Add modifier");await js("(()=>{const e=document.querySelector('[name=target0]');e.value='immunity';e.dispatchEvent(new Event('change',{bubbles:true}));})()");await fill("targetId0","cold");
+      await click("Add modifier");await js("(()=>{const e=document.querySelector('[name=target1]');e.value='skill_bonus';e.dispatchEvent(new Event('change',{bubbles:true}));})()");await fill("targetId1","stealth");await fill("amount1","3");
+      await fill("when1-unarmored","all");await fill("when1-restrained","none");
+      await submit();await closed();
+      const extended=await api(id), extendedItem=extended.items.find(i=>i.details.name==="Test extended charm"), rows=extended.customItemModifiers[extendedItem.id];
+      assert.equal(rows[0].targetId,"cold");assert.equal(rows[1].targetId,"stealth");assert.deepEqual(rows[1].when,{all:["unarmored"],none:["restrained"]});
     }
     console.log("New creator browser flow "+edition+" passed");
   }
