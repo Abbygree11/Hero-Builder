@@ -150,6 +150,7 @@ func testStarterDruidResurgence(t *testing.T, d Document) {
 			}
 		}
 	}
+	testStarterWildShapeModern(t, d)
 	d, err = ApplyStarterResourceCorrection(d, starterWildShapePool, 0)
 	if err != nil {
 		t.Fatal(err)
@@ -219,5 +220,31 @@ func testStarterDruidResurgence(t *testing.T, d Document) {
 	long, err := ApplyStarterRest(short, ConfirmedStarterRest{Event: resource.LongRest}, short.Starter.Lifecycle.Sequence+1, 28800)
 	if err != nil || long.Starter.Remaining[starterWildResurgencePool] != 1 {
 		t.Fatal("long rest did not restore daily conversion", err)
+	}
+}
+
+func testStarterWildShapeModern(t *testing.T, d Document) {
+	t.Helper()
+	learned, err := ApplyStarterWildShape(d, StarterWildShapeUse{Operation: "learn", FormID: "wolf"}, nil)
+	if err != nil {
+		t.Fatal("learn form", err)
+	}
+	out, err := ApplyStarterWildShape(learned, StarterWildShapeUse{Operation: "enter", FormID: "wolf"}, nil)
+	if err != nil {
+		t.Fatal("enter form", err)
+	}
+	if out.Starter.WildShape.Active != "wolf" || out.Starter.Remaining[starterWildShapePool] != learned.Starter.Remaining[starterWildShapePool]-1 || out.Starter.CurrentHP != learned.Starter.CurrentHP || out.Starter.TemporaryHP < 5 {
+		t.Fatal("shape state or resource", out.Starter.WildShape)
+	}
+	sheet, err := ProjectStarterSheet(out, 1)
+	if err != nil || sheet.WildShape == nil || sheet.WildShape.Active == nil || sheet.ArmorClass != 12 {
+		t.Fatal("shape sheet", err)
+	}
+	out, err = ApplyStarterWildShape(out, StarterWildShapeUse{Operation: "revert"}, nil)
+	if err != nil || out.Starter.WildShape.Active != "" {
+		t.Fatal("reversion", err)
+	}
+	if len(out.Starter.WildShape.Known) != 1 {
+		t.Fatal("known form lost")
 	}
 }

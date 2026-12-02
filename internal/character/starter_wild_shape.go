@@ -3,6 +3,7 @@ package character
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
@@ -154,7 +155,7 @@ func ApplyStarterWildShape(d Document, use StarterWildShapeUse, rng roll.RNG) (D
 			return Document{}, e
 		}
 		i := slices.IndexFunc(b.Actions, func(a shape.Action) bool { return a.ID == use.AttackID })
-		if i < 0 || b.Actions[i].AttackBonus == nil || b.Actions[i].Damage == nil {
+		if i < 0 || b.Actions[i].Timing != "ACTION" || b.Actions[i].AttackBonus == nil || b.Actions[i].Damage == nil {
 			return Document{}, fmt.Errorf("manual beast action")
 		}
 		a := b.Actions[i]
@@ -236,4 +237,8 @@ func starterWildShapeCheck(profile ruleset.Ref, s *StarterState, q check.Request
 		r.Passive = &value
 	}
 	return r
+}
+
+func starterWildShapeCatalogBlocked(s *StarterState, id string) bool {
+	return s.WildShape.Active != "" && (id == "unarmed-str" || strings.HasPrefix(id, "monk-unarmed-") || strings.HasPrefix(id, "monk-bonus-") || strings.HasPrefix(id, "monk-flurry"))
 }

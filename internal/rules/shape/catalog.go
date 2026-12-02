@@ -28,6 +28,7 @@ type Action struct {
 	ID          string  `json:"id"`
 	Name        string  `json:"name"`
 	Text        string  `json:"text"`
+	Timing      string  `json:"timing"`
 	AttackBonus *int    `json:"attackBonus,omitempty"`
 	Damage      *Damage `json:"damage,omitempty"`
 }

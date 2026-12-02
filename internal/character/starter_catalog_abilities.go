@@ -338,6 +338,9 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	}
 	def := defs[i]
 	s := next.Starter
+	if starterWildShapeCatalogBlocked(s, def.ID) {
+		return Document{}, fmt.Errorf("use beast actions while transformed")
+	}
 	slotIndex := slices.IndexFunc(def.SlotOptions, func(slot SheetRestoreSlot) bool { return slot.PoolID == use.SlotPoolID })
 	usesSlot := def.ID == "sorcerer-slot-to-points" || def.ID == "druid-slot-to-shape" || def.ID == "bard-slot-to-inspiration"
 	if usesSlot && slotIndex < 0 || !usesSlot && use.SlotPoolID != "" {

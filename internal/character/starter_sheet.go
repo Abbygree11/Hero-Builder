@@ -549,7 +549,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	for i := range out.CatalogAbilities {
 		a := &out.CatalogAbilities[i]
 		starterAdjustUnarmed(calc, s, a)
-		a.UsedThisTurn = starterMonkActionBlocked(calc, s, a.ID) || starterClericMagicBlocked(s.Turn, a.ID)
+		a.UsedThisTurn = starterMonkActionBlocked(calc, s, a.ID) || starterClericMagicBlocked(s.Turn, a.ID) || starterWildShapeCatalogBlocked(s, a.ID)
 		if s.Movement != nil && s.Movement.AttackReplacementUsed && a.ID == "dragonborn-breath" && a.Action.Cost == action.AttackPart {
 			a.UsedThisTurn = true
 		}
@@ -819,6 +819,10 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	}
 	applySheetMetamagic(next, calc, out.Spells)
 	out.LastMetamagic = s.LastMetamagic
+	if s.WildShape.Active != "" {
+		out.Weapons = nil
+		out.ArmorConsequences.SpellcastingBlocked = out.ArmorConsequences.SpellcastingBlocked || starterClassLevels(calc)["druid"] < 18
+	}
 	return out, nil
 }
 
