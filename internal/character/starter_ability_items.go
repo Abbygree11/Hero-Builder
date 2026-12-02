@@ -31,7 +31,7 @@ func starterItemSources(p ruleset.Ref, s *StarterState) []effect.Source {
 	for _, item := range s.Items {
 		if item.Origin == nil {
 			if starterCustomItemActive(s, item) {
-				sources = append(sources, starterCustomItemSource(s, item, s.CustomItemModifiers[item.ID]))
+				sources = append(sources, starterCustomItemSource(s, item, s.CustomItemModifiers[item.ID], false))
 			}
 			continue
 		}

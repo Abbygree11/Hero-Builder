@@ -12,6 +12,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 type StarterItemModifier struct {
@@ -67,6 +68,7 @@ type StarterCustomItemChange struct {
 	ArmorCategory      inventory.ArmorCategory
 	ArmorBase          *int
 	ShieldAC           *int
+	WeaponBase         string
 }
 
 func validateStarterItemModifiers(rows []StarterItemModifier) error {
@@ -108,14 +110,14 @@ func validateStarterItemModifiers(rows []StarterItemModifier) error {
 	return nil
 }
 
-func applyStarterCustomItem(s *StarterState, c StarterCustomItemChange, newID string) error {
+func applyStarterCustomItem(profile ruleset.Ref, s *StarterState, c StarterCustomItemChange, newID string) error {
 	if strings.TrimSpace(c.Name) != c.Name || len(c.Name) > 128 || len(c.Description) > 4000 {
 		return fmt.Errorf("invalid custom item text")
 	}
 	if err := validateStarterItemModifiers(c.Modifiers); err != nil {
 		return err
 	}
-	details, err := starterCustomItemDetails(c)
+	details, err := starterCustomItemDetails(profile, c)
 	if err != nil {
 		return err
 	}
@@ -146,7 +148,7 @@ func applyStarterCustomItem(s *StarterState, c StarterCustomItemChange, newID st
 		if !c.RequiresAttunement {
 			s.AttunedItemIDs = slices.DeleteFunc(s.AttunedItemIDs, func(bound string) bool { return bound == id })
 		}
-		if len(c.Modifiers) == 0 || c.RequiresAttunement && !slices.Contains(s.AttunedItemIDs, id) {
+		if !starterHasWearerModifiers(details.Kind, c.Modifiers) || c.RequiresAttunement && !slices.Contains(s.AttunedItemIDs, id) {
 			removeActiveStarterMagic(s, id)
 		}
 	}
@@ -164,10 +166,10 @@ func applyStarterCustomItem(s *StarterState, c StarterCustomItemChange, newID st
 	return nil
 }
 
-func starterCustomItemSource(s *StarterState, item inventory.Instance, rows []StarterItemModifier) effect.Source {
+func starterCustomItemSource(s *StarterState, item inventory.Instance, rows []StarterItemModifier, weaponOnly bool) effect.Source {
 	source := effect.Source{ID: "magic-item:" + item.ID, Name: item.Details.Name, Kind: effect.Item}
 	for i, row := range rows {
-		if row.Component != nil || !starterItemConditionApplies(s, row.Condition) {
+		if row.Component != nil || !starterItemConditionApplies(s, row.Condition) || item.Details.Kind == inventory.Weapon && weaponOnly != starterWeaponProperty(row) {
 			continue
 		}
 		// Rows are independent even when they modify the same target.
@@ -194,7 +196,7 @@ func activeStarterItemDamage(s *StarterState) starterItemDamage {
 			continue
 		}
 		for _, row := range s.CustomItemModifiers[item.ID] {
-			if row.Component == nil || !starterItemConditionApplies(s, row.Condition) {
+			if row.Component == nil || !starterItemConditionApplies(s, row.Condition) || item.Details.Kind == inventory.Weapon && starterWeaponProperty(row) {
 				continue
 			}
 			if row.Target == string(effect.WeaponDamage) {
@@ -207,16 +209,24 @@ func activeStarterItemDamage(s *StarterState) starterItemDamage {
 	return out
 }
 
-func starterCustomItemDetails(c StarterCustomItemChange) (inventory.Details, error) {
+func starterCustomItemDetails(profile ruleset.Ref, c StarterCustomItemChange) (inventory.Details, error) {
 	kind := c.Kind
 	if kind == "" {
 		kind = inventory.Accessory
 	}
 	d := inventory.Details{Name: c.Name, Kind: kind, Description: c.Description, RequiresAttunement: c.RequiresAttunement}
-	if kind != inventory.Armor && (c.ArmorBase != nil || c.ArmorCategory != "") || kind != inventory.Shield && c.ShieldAC != nil {
+	if kind != inventory.Armor && (c.ArmorBase != nil || c.ArmorCategory != "") || kind != inventory.Shield && c.ShieldAC != nil || kind != inventory.Weapon && c.WeaponBase != "" {
 		return inventory.Details{}, fmt.Errorf("defense properties on wrong item kind")
 	}
 	switch kind {
+	case inventory.Weapon:
+		template, err := StarterWeaponTemplate(profile, c.WeaponBase)
+		if err != nil {
+			return inventory.Details{}, err
+		}
+		d.Damage = template.Details.Damage.Clone()
+		d.WeightMilliLB = template.Details.WeightMilliLB
+		d.Tags = []string{"custom-weapon-base:" + c.WeaponBase}
 	case inventory.Armor:
 		if c.ArmorBase == nil || *c.ArmorBase < 0 || *c.ArmorBase > 30 {
 			return inventory.Details{}, fmt.Errorf("invalid custom base AC")
@@ -245,13 +255,16 @@ func starterCustomItemDetails(c StarterCustomItemChange) (inventory.Details, err
 	return d, d.Validate()
 }
 
-func validateStarterCustomItemDetails(d inventory.Details) error {
+func validateStarterCustomItemDetails(profile ruleset.Ref, d inventory.Details) error {
 	c := StarterCustomItemChange{Name: d.Name, Description: d.Description, Kind: d.Kind, RequiresAttunement: d.RequiresAttunement, ShieldAC: d.ShieldAC}
 	if d.Armor != nil {
 		c.ArmorBase = &d.Armor.Formula.Base
 		c.ArmorCategory = d.Armor.Category
 	}
-	expected, err := starterCustomItemDetails(c)
+	if d.Kind == inventory.Weapon {
+		c.WeaponBase = starterCustomWeaponBase(d)
+	}
+	expected, err := starterCustomItemDetails(profile, c)
 	if err != nil || !reflect.DeepEqual(expected.Clone(), d.Clone()) {
 		return fmt.Errorf("invalid custom item details")
 	}
@@ -291,4 +304,55 @@ func starterItemConditionApplies(s *StarterState, condition string) bool {
 	default:
 		return false
 	}
+}
+
+func starterCustomWeaponBase(d inventory.Details) string {
+	for _, tag := range d.Tags {
+		if id, ok := strings.CutPrefix(tag, "custom-weapon-base:"); ok {
+			return id
+		}
+	}
+	return ""
+}
+
+func starterWeaponProperty(row StarterItemModifier) bool {
+	return row.Target == string(effect.WeaponAttack) || row.Target == string(effect.WeaponDamage)
+}
+
+func starterHasWearerModifiers(kind inventory.Kind, rows []StarterItemModifier) bool {
+	return slices.ContainsFunc(rows, func(row StarterItemModifier) bool {
+		return kind != inventory.Weapon || !starterWeaponProperty(row)
+	})
+}
+
+type starterWeaponProperties struct {
+	source effect.Source
+	damage damage.Formula
+}
+
+// Attack and damage properties on a custom weapon belong to that instance,
+// not every weapon the character owns. Using it is the activation fact.
+func starterWeaponItemProperties(s *StarterState) map[string]starterWeaponProperties {
+	var out map[string]starterWeaponProperties
+	for _, item := range s.Items {
+		if item.Origin != nil || item.Details.Kind != inventory.Weapon ||
+			item.Details.RequiresAttunement && !slices.Contains(s.AttunedItemIDs, item.ID) {
+			continue
+		}
+		rows := s.CustomItemModifiers[item.ID]
+		if !slices.ContainsFunc(rows, starterWeaponProperty) {
+			continue
+		}
+		entry := starterWeaponProperties{source: starterCustomItemSource(s, item, rows, true)}
+		for _, row := range rows {
+			if row.Component != nil && row.Target == string(effect.WeaponDamage) && starterItemConditionApplies(s, row.Condition) {
+				entry.damage = append(entry.damage, *row.Component)
+			}
+		}
+		if out == nil {
+			out = make(map[string]starterWeaponProperties)
+		}
+		out[item.ID] = entry
+	}
+	return out
 }

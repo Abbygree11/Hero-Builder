@@ -164,7 +164,7 @@ func (d Document) savedStarter() SavedStarterBuild {
 	s := d.Starter
 	return SavedStarterBuild{
 		Version: SavedStarterBuildVersion, Draft: *d.Draft, CurrentHP: s.CurrentHP, Temporary: s.TemporaryHP,
-		Remaining: s.Remaining, Conditions: s.Conditions, itemSources: starterItemSources(d.Profile, s), itemDamage: activeStarterItemDamage(s),
+		Remaining: s.Remaining, Conditions: s.Conditions, itemSources: starterItemSources(d.Profile, s), itemDamage: activeStarterItemDamage(s), weaponProperties: starterWeaponItemProperties(s),
 	}
 }
 
@@ -264,7 +264,7 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 			}
 		} else if item.Origin == nil {
 			rows, exists := s.CustomItemModifiers[item.ID]
-			if !exists || !acquiredStarterID(item.ID) || item.Quantity != 1 || validateStarterCustomItemDetails(item.Details) != nil {
+			if !exists || !acquiredStarterID(item.ID) || item.Quantity != 1 || validateStarterCustomItemDetails(d.Profile, item.Details) != nil {
 				return StarterDocumentView{}, fmt.Errorf("invalid custom item")
 			}
 			if err := validateStarterItemModifiers(rows); err != nil {
