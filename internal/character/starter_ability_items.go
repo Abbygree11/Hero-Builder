@@ -75,7 +75,13 @@ func applyStarterItemEffects(snap *Snapshot, sources []effect.Source) error {
 			if r.Stat != check.Stat(change.Stat) {
 				continue
 			}
-			r.Contributions = append(r.Contributions, check.Contribution{ID: change.SourceID, Name: change.SourceName, Value: delta})
+			// Check and roll contributions require unique source IDs.
+			at := slices.IndexFunc(r.Contributions, func(c check.Contribution) bool { return c.ID == change.SourceID })
+			if at < 0 {
+				r.Contributions = append(r.Contributions, check.Contribution{ID: change.SourceID, Name: change.SourceName, Value: delta})
+			} else {
+				r.Contributions[at].Value += delta
+			}
 			r.Total += delta
 			if r.Passive != nil {
 				value := *r.Passive + delta

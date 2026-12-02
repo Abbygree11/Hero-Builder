@@ -6,8 +6,10 @@ import (
 	"testing"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/dice"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/weapon"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
@@ -49,8 +51,8 @@ func TestStarterCustomItemModifiers(t *testing.T) {
 			base, baseWeapon := project()
 			id := fmt.Sprintf("acquired:%064x", 1)
 			c := StarterCustomItemChange{Name: "Test charm", RequiresAttunement: true, Modifiers: []StarterItemModifier{
-				{Target: "str", Amount: 1},
-				{Target: "str", Amount: 1},
+				{Target: "str", Amount: 2},
+				{Target: "str", Amount: 2},
 				{Target: "armor_class", Amount: 1},
 				{Target: "armor_class", PerLevel: 1},
 				{Target: "weapon_attack", Amount: 2},
@@ -75,9 +77,12 @@ func TestStarterCustomItemModifiers(t *testing.T) {
 			if !reflect.DeepEqual(got.CustomItemModifiers[id], c.Modifiers) {
 				t.Fatal("independent modifier rows were not preserved")
 			}
-			if got.Abilities.STR != base.Abilities.STR+2 || got.ArmorClass != base.ArmorClass+2 ||
-				gotWeapon.AttackBonus != baseWeapon.AttackBonus+3 || gotWeapon.Damage[0].Flat != baseWeapon.Damage[0].Flat+4 {
+			if got.Abilities.STR != base.Abilities.STR+4 || got.ArmorClass != base.ArmorClass+2 ||
+				gotWeapon.AttackBonus != baseWeapon.AttackBonus+4 || gotWeapon.Damage[0].Flat != baseWeapon.Damage[0].Flat+5 {
 				t.Fatal("unexpected strength, AC or weapon effect", got.Abilities, got.ArmorClass, gotWeapon)
+			}
+			if _, err := ApplyStarterCheckRoll(d, StarterCheckRoll{Kind: check.SavingThrow, ID: "str", Faces: &roll.Faces{D20: []int{10}}}, nil); err != nil {
+				t.Fatal("same-source contributions broke actual saving throw", err)
 			}
 			fire, oldFire := spell(got, "fire-bolt"), spell(base, "fire-bolt")
 			hands, oldHands := spell(got, "burning-hands"), spell(base, "burning-hands")
