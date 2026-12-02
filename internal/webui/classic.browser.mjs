@@ -387,9 +387,14 @@ try{
       assert.equal(shielded.armorClass,editedCharm.armorClass);
       await click("Create custom item");await fill("name","Ember dagger");
       await js("(()=>{const e=document.querySelector('[name=kind]');e.value='weapon';e.dispatchEvent(new Event('change',{bubbles:true}));})()");
-      await fill("weaponBase","dagger");await click("Add modifier");await fill("target0","weapon_attack");await submit();await closed();
+      await fill("weaponBase","dagger");await click("Add modifier");await fill("target0","weapon_attack");
+      await js("document.querySelector('[name=overrideWeaponDamage]').click()");
+      await fill("baseDamage-0type","fire");await fill("baseDamage-0count","3");await fill("baseDamage-0sides","8");await fill("baseDamage-0flat","2");
+      await click("Add attack");await fill("variant-attack-1-name","Flame sweep");
+      await submit();await closed();
       const armed=await api(id), dagger=armed.items.find(i=>i.details.name==="Ember dagger");
-      assert.ok(armed.weapons.some(w=>w.itemId===dagger.id&&w.weaponId==="dagger"&&w.name==="Ember dagger"));
+      assert.ok(armed.weapons.some(w=>w.itemId===dagger.id&&w.weaponId==="dagger"&&w.name==="Ember dagger"&&w.baseDice.count===3&&w.baseDice.sides===8&&w.damageType==="fire"));
+      assert.equal(dagger.details.attacks[0].name,"Flame sweep");assert.equal(dagger.details.damage[0].flat,2);
     }
     console.log("New creator browser flow "+edition+" passed");
   }
