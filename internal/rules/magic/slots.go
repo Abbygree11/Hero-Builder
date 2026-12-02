@@ -228,6 +228,10 @@ func ResolveSlots(profile ruleset.Ref, classes []ClassLevel, rounding RoundingPo
 func InitialPools(layout Layout) []resource.Recoverable {
 	out := make([]resource.Recoverable, 0, len(layout.Pools))
 	for _, p := range layout.Pools {
+		if level := CreatedSlotLevel(p.ID); level > 0 {
+			out = append(out, CreatedSlotPool(level, p.Capacity))
+			continue
+		}
 		source := "spellcasting"
 		rules := []resource.RecoveryRule{{Event: resource.LongRest, Mode: resource.FullRecovery}}
 		if p.Kind == resource.PactSlot {

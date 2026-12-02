@@ -2,6 +2,12 @@
   "version": 1,
   "locale": "en",
   "entries": {
+    "catalog.ability.sorcerer-create-slot": "Create Spell Slot",
+    "catalog.hint.sorcerer-create-slot": "The extra slot can be spent until your next long rest.",
+    "catalog.created_slot_choice": "Spell slot to create",
+    "catalog.created_slot_cost": "Level {level} · {cost} Sorcery Points",
+    "catalog.created_slot_level": "Created slot, level {level}",
+    "catalog.created_slot_count": "Created slots, level {level}: {count}",
     "catalog.ability.sorcerer-slot-to-points": "Convert Slot to Sorcery Points",
     "catalog.hint.sorcerer-slot-to-points": "Spend one available slot to gain points equal to its level, up to your maximum.",
     "catalog.ability.warlock-magical-cunning": "Magical Cunning",

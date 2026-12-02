@@ -258,6 +258,7 @@ func replaceStarterBuild(d *Document, b SavedStarterBuild) {
 	d.Starter.CurrentHP = b.CurrentHP
 	d.Starter.TemporaryHP = b.Temporary
 	d.Starter.Remaining = b.Remaining
+	d.Starter.CreatedSpellSlots = b.createdSlots
 	d.Starter.Conditions = b.Conditions
 }
 

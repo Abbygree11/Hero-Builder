@@ -73,11 +73,11 @@ func wireSlice[A, B any](v []A, f func(A) B) []B {
 	return out
 }
 
-func wireMap[A, B any](v map[string]A, f func(A) B) map[string]B {
+func wireMap[K comparable, A, B any](v map[K]A, f func(A) B) map[K]B {
 	if v == nil {
 		return nil
 	}
-	out := make(map[string]B, len(v))
+	out := make(map[K]B, len(v))
 	for k, x := range v {
 		out[k] = f(x)
 	}

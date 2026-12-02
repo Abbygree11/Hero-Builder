@@ -40,6 +40,7 @@ type StarterChoicePreview struct {
 	MissingMagicInitiate bool
 	OriginSpells         []magic.SpellView
 	CreationEquipment    StarterEquipmentPreview
+	createdSlots         map[int]int64
 }
 
 // PreviewStarterChoices derives class skill ranks and spell access from choices.

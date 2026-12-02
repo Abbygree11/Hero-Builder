@@ -2,6 +2,12 @@
   "version": 1,
   "locale": "ru",
   "entries": {
+    "catalog.ability.sorcerer-create-slot": "Создать ячейку заклинания",
+    "catalog.hint.sorcerer-create-slot": "Дополнительную ячейку можно потратить до следующего продолжительного отдыха.",
+    "catalog.created_slot_choice": "Круг создаваемой ячейки",
+    "catalog.created_slot_cost": "{level}-й круг · стоимость {cost} очк.",
+    "catalog.created_slot_level": "Созданная ячейка, {level}-й круг",
+    "catalog.created_slot_count": "Созданные ячейки, {level}-й круг: {count}",
     "catalog.ability.sorcerer-slot-to-points": "Превратить ячейку в очки чародейства",
     "catalog.hint.sorcerer-slot-to-points": "Потратьте доступную ячейку и получите очки по её кругу в пределах вашего максимума.",
     "catalog.ability.warlock-magical-cunning": "Магическая хитрость",

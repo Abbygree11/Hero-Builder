@@ -35,6 +35,7 @@ func refreshOrdinaryClassSpells(out *StarterChoicePreview) error {
 			pools = append(pools, r)
 		}
 	}
+	pools = appendStarterCreatedPools(pools, out.createdSlots)
 	var err error
 	out.ClassSpellViews, err = magic.PreviewSpellListAllSlots(out.ClassMagic.Selection, p.Progression.Classes, "", pools, classMagicModifiers(p.Snapshot.Abilities.Scores))
 	return err

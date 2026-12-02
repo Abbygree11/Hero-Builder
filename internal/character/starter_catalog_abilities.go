@@ -2,6 +2,7 @@ package character
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/dice"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
@@ -31,11 +33,13 @@ type SheetCatalogAbility struct {
 	Cleanse         []string            `json:"cleanse,omitempty"`
 	AllocationLimit int                 `json:"allocationLimit,omitempty"`
 	SlotOptions     []SheetRestoreSlot  `json:"slotOptions,omitempty"`
+	SlotCreation    []SheetSlotCreation `json:"slotCreation,omitempty"`
 }
 
 type StarterCatalogAbilityUse struct {
 	ID           string                  `json:"ID"`
 	SlotPoolID   string                  `json:",omitempty"`
+	SlotLevel    int                     `json:",omitempty"`
 	Amount       int                     `json:",omitempty"`
 	OtherAmount  int                     `json:",omitempty"`
 	FeatureFaces []int                   `json:",omitempty"`
@@ -159,7 +163,18 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		}
 		add("monk-wholeness", "Wholeness of Body", "class:monk:wholeness-of-body", cost, 1, &StarterActionResolution{Mode: "automatic", Healing: healing}, false, 0)
 	}
-	if levels["sorcerer"] >= 2 {
+	if sorcererLevel := levels["sorcerer"]; sorcererLevel >= 2 {
+		var creation []SheetSlotCreation
+		points, _ := starterMagicPoolState(pools, starterSorceryPointPool)
+		for level := 1; level <= 5; level++ {
+			if cost := magic.SorcerySlotCost(p.Progression.Profile, sorcererLevel, level); cost > 0 && cost <= points.Remaining {
+				creation = append(creation, SheetSlotCreation{Level: level, Cost: wireDecimal(cost)})
+			}
+		}
+		if len(creation) > 0 {
+			add("sorcerer-create-slot", "Create Spell Slot", starterSorceryPointPool, action.Bonus, 0, nil, false, 0)
+			out[len(out)-1].SlotCreation = creation
+		}
 		options := starterSorcerySourceSlots(p, pools)
 		if len(options) > 0 {
 			cost := action.Bonus
@@ -255,7 +270,7 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 		return Document{}, err
 	}
 	p := v.Build.Preview.Starter
-	defs := starterCatalogAbilities(p.Preview, p.Session.Resources)
+	defs := starterCatalogAbilities(p.Preview, appendStarterCreatedPools(p.Session.Resources, next.Starter.CreatedSpellSlots))
 	i := slices.IndexFunc(defs, func(a SheetCatalogAbility) bool { return a.ID == use.ID })
 	if i < 0 {
 		return Document{}, fmt.Errorf("catalog ability not acquired")
@@ -265,6 +280,15 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	slotIndex := slices.IndexFunc(def.SlotOptions, func(slot SheetRestoreSlot) bool { return slot.PoolID == use.SlotPoolID })
 	if def.ID == "sorcerer-slot-to-points" && slotIndex < 0 || def.ID != "sorcerer-slot-to-points" && use.SlotPoolID != "" {
 		return Document{}, fmt.Errorf("invalid slot conversion source")
+	}
+	if def.ID == "sorcerer-create-slot" {
+		index := slices.IndexFunc(def.SlotCreation, func(slot SheetSlotCreation) bool { return slot.Level == use.SlotLevel })
+		if index < 0 || s.CreatedSpellSlots[use.SlotLevel] == math.MaxInt64 {
+			return Document{}, fmt.Errorf("spell slot creation unavailable")
+		}
+		def.Action.Charges = int(def.SlotCreation[index].Cost)
+	} else if use.SlotLevel != 0 {
+		return Document{}, fmt.Errorf("unexpected slot creation level")
 	}
 	if starterMonkActionBlocked(p.Preview, s, def.ID) {
 		return Document{}, fmt.Errorf("monk action unavailable")
@@ -328,8 +352,21 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	case "sorcerer-slot-to-points":
 		slot := def.SlotOptions[slotIndex]
 		points, _ := starterMagicPoolState(p.Session.Resources, starterSorceryPointPool)
-		s.Remaining[slot.PoolID]--
+		if level := magic.CreatedSlotLevel(slot.PoolID); level > 0 {
+			if s.CreatedSpellSlots[level] == 1 {
+				delete(s.CreatedSpellSlots, level)
+			} else {
+				s.CreatedSpellSlots[level]--
+			}
+		} else {
+			s.Remaining[slot.PoolID]--
+		}
 		s.Remaining[starterSorceryPointPool] = min(points.Capacity, points.Remaining+int64(slot.Level))
+	case "sorcerer-create-slot":
+		if s.CreatedSpellSlots == nil {
+			s.CreatedSpellSlots = make(map[int]int64)
+		}
+		s.CreatedSpellSlots[use.SlotLevel]++
 	case "warlock-magical-cunning", "warlock-eldritch-master":
 		pool, amount := starterPactRecovery(p.Preview, p.Session.Resources, starterClassLevels(p.Preview)["warlock"])
 		s.Remaining[pool] += amount
@@ -442,7 +479,7 @@ func validStarterCatalogAbilityID(id string) bool {
 	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-str", "monk-flurry-dex",
 		"fighter-action-surge", "barbarian-rage", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
-		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "sorcerer-slot-to-points", "warlock-magical-cunning", "warlock-eldritch-master":
+		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "sorcerer-slot-to-points", "sorcerer-create-slot", "warlock-magical-cunning", "warlock-eldritch-master":
 		return true
 	}
 	return false
