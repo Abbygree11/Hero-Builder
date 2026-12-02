@@ -65,7 +65,6 @@ func validateStarterItemModifiers(rows []StarterItemModifier) error {
 	if len(rows) > 16 {
 		return fmt.Errorf("too many item modifiers")
 	}
-	seen := map[string]bool{}
 	for _, row := range rows {
 		if c := row.Component; c != nil {
 			if row.Target != string(effect.WeaponDamage) && row.Target != string(effect.SpellDamage) ||
@@ -79,10 +78,9 @@ func validateStarterItemModifiers(rows []StarterItemModifier) error {
 			}
 			continue
 		}
-		if row.Amount < -20 || row.Amount > 20 || row.PerLevel < -5 || row.PerLevel > 5 || row.Amount == 0 && row.PerLevel == 0 || seen[row.Target] {
+		if row.Amount < -20 || row.Amount > 20 || row.PerLevel < -5 || row.PerLevel > 5 || row.Amount == 0 && row.PerLevel == 0 {
 			return fmt.Errorf("invalid item modifier")
 		}
-		seen[row.Target] = true
 		switch row.Target {
 		case "str", "dex", "int", "wis", "cha":
 			if row.PerLevel != 0 {
@@ -149,15 +147,17 @@ func applyStarterCustomItem(s *StarterState, c StarterCustomItemChange, newID st
 
 func starterCustomItemSource(item inventory.Instance, rows []StarterItemModifier) effect.Source {
 	source := effect.Source{ID: "magic-item:" + item.ID, Name: item.Details.Name, Kind: effect.Item}
-	for _, row := range rows {
+	for i, row := range rows {
 		if row.Component != nil {
 			continue
 		}
+		// Rows are independent even when they modify the same target.
+		id := fmt.Sprintf("%s:%02d", row.Target, i)
 		switch row.Target {
 		case "str", "dex", "int", "wis", "cha":
-			source.Effects = append(source.Effects, effect.AbilityEffect{ID: row.Target, Stat: effect.Stat(row.Target), Amount: row.Amount, Priority: -1})
+			source.Effects = append(source.Effects, effect.AbilityEffect{ID: id, Stat: effect.Stat(row.Target), Amount: row.Amount, Priority: -1})
 		default:
-			source.Bonuses = append(source.Bonuses, effect.NumericEffect{ID: row.Target, Target: effect.Target{Kind: effect.TargetKind(row.Target)}, Fixed: row.Amount, PerLevel: row.PerLevel})
+			source.Bonuses = append(source.Bonuses, effect.NumericEffect{ID: id, Target: effect.Target{Kind: effect.TargetKind(row.Target)}, Fixed: row.Amount, PerLevel: row.PerLevel})
 		}
 	}
 	return source
