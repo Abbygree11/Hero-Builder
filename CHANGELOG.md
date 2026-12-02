@@ -354,3 +354,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-EFFECTS: alternative expiration triggers, explicit round advancement, shared concentration and mutually exclusive replacement groups. CI pending.
 
 - HB-EFFECTS: extended personal conditions, inherited action blocks, forced check failures, typed defenses, conditional save protection and explicit check context. CI pending.
+
+- HB-EFFECTS: repeat saving throws, personal ability groups independent of inventory, level/PB-scaled uses, rest recovery and advancement preview. CI pending.
