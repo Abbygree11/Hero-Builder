@@ -333,7 +333,7 @@ function healthPanel(s){
   if(s.magicMissileImmune)status.append(node("p",t("inventory.magic_missile_immune")));
   if(spellEffects.length)status.append(node("h3",t("ui.active_spells")));
   for(const effect of spellEffects){
-    const name=content(s,"srd-spells","v4","spell",effect.spellId,effect.spellId);
+    const name=effect.id==="class-effect:sorcerer:innate-sorcery"?t("catalog.ability.sorcerer-innate"):content(s,"srd-spells","v4","spell",effect.spellId,effect.spellId);
     const details=[
       effect.concentration?t("ui.spell_concentration"):"",
       effect.seconds?t("ui.effect_seconds",{seconds:number(effect.seconds)}):"",
@@ -572,6 +572,7 @@ function spellPanel(s){
         const modes=list(mode.options);
         const info=[term(s,"ability",mode.ability,mode.ability),t("ui.source")+": "+(mode.source==="class"?className(s,mode.sourceId):term(s,"source",mode.source,mode.source))];
         if(mode.attackBonus!==undefined)info.push(t("spell.attack_bonus")+" "+sign(mode.attackBonus));
+        if(mode.attackAdvantage)info.push(t("roll.advantage"));
         if(mode.saveDc!==undefined)info.push(t("spell.save_dc")+" "+number(mode.saveDc));
         box.append(node("p",info.join(" · "),"muted"));
         for(const o of modes){

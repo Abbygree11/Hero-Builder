@@ -250,13 +250,14 @@ type SheetSpell struct {
 }
 
 type SheetSpellMode struct {
-	AccessID    string             `json:"accessId"`
-	Source      magic.SourceKind   `json:"source"`
-	SourceID    string             `json:"sourceId"`
-	Ability     check.Stat         `json:"ability"`
-	AttackBonus *wireInt           `json:"attackBonus,omitempty"`
-	SaveDC      *wireInt           `json:"saveDc,omitempty"`
-	Options     []SheetSpellOption `json:"options"`
+	AccessID        string             `json:"accessId"`
+	Source          magic.SourceKind   `json:"source"`
+	SourceID        string             `json:"sourceId"`
+	Ability         check.Stat         `json:"ability"`
+	AttackBonus     *wireInt           `json:"attackBonus,omitempty"`
+	AttackAdvantage bool               `json:"attackAdvantage,omitempty"`
+	SaveDC          *wireInt           `json:"saveDc,omitempty"`
+	Options         []SheetSpellOption `json:"options"`
 }
 
 type SheetSpellOption struct {
@@ -545,6 +546,8 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 			a.UsedThisTurn = true
 		}
 		switch a.ID {
+		case "sorcerer-innate", "sorcerer-incarnate":
+			a.UsedThisTurn = starterInnateSorceryActive(s)
 		case "druid-slot-to-shape":
 			a.UsedThisTurn = starterWildResurgenceBlocked(s.Turn)
 		case "fighter-action-surge":
@@ -588,6 +591,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	}
 	for _, e := range s.Lifecycle.Active {
 		id, self := starterSpellEffectID(e.ID)
+		if e.ID == starterInnateSorceryEffectID {
+			id, self = "sorcerer-innate", true
+		}
 		if id == "" {
 			continue
 		}
@@ -777,6 +783,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		for _, spell := range p.OriginSpells {
 			out.Spells = append(out.Spells, sheetSpell(next.Profile, spell, p.MagicInitiate.Selection))
 		}
+	}
+	if starterInnateSorceryActive(s) {
+		applySheetInnateSorcery(out.Spells)
 	}
 	return out, nil
 }

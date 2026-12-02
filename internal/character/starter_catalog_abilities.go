@@ -82,6 +82,12 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 			add("barbarian-rage-confirm", "Extend Rage: qualifying event", "", action.Free, 0, nil, false, 0)
 		}
 	}
+	if modern && levels["sorcerer"] >= 1 {
+		add("sorcerer-innate", "Innate Sorcery", starterInnateSorceryPool, action.Bonus, 1, nil, false, 0)
+		if uses, ok := starterMagicPoolState(pools, starterInnateSorceryPool); ok && uses.Remaining == 0 && levels["sorcerer"] >= 7 {
+			add("sorcerer-incarnate", "Sorcery Incarnate", starterSorceryPointPool, action.Bonus, 2, nil, false, 0)
+		}
+	}
 	if levels["fighter"] >= 2 {
 		add("fighter-action-surge", "Action Surge", "class:fighter:action-surge", action.Free, 1, nil, false, 0)
 	}
@@ -371,6 +377,9 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if len(s.RollHistory) > 0 {
 		beforeSequence = s.RollHistory[len(s.RollHistory)-1].Sequence
 	}
+	if starterInnateSorceryAction(def.ID) && starterInnateSorceryActive(s) {
+		return Document{}, fmt.Errorf("innate sorcery already active")
+	}
 	if def.ID == "barbarian-rage" {
 		modern := d.Profile.Edition == ruleset.DnD2024
 		if starterRageActive(s) || modern && starterHeavyArmor(s) {
@@ -390,6 +399,8 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 		return Document{}, err
 	}
 	switch def.ID {
+	case "sorcerer-innate", "sorcerer-incarnate":
+		startStarterInnateSorcery(s)
 	case "sorcerer-slot-to-points":
 		slot := def.SlotOptions[slotIndex]
 		points, _ := starterMagicPoolState(p.Session.Resources, starterSorceryPointPool)
@@ -524,7 +535,7 @@ func validStarterCatalogAbilityID(id string) bool {
 	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-str", "monk-flurry-dex",
 		"fighter-action-surge", "barbarian-rage", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
-		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master":
+		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead", "sorcerer-innate", "sorcerer-incarnate", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master":
 		return true
 	}
 	return false

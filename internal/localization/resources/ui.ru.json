@@ -2,6 +2,10 @@
   "version": 1,
   "locale": "ru",
   "entries": {
+    "catalog.ability.sorcerer-innate": "Врождённое чародейство",
+    "catalog.hint.sorcerer-innate": "На одну минуту заклинания чародея получают +1 к Сл спасброска и преимущество на броски атаки. Концентрация не требуется.",
+    "catalog.ability.sorcerer-incarnate": "Воплощённое чародейство",
+    "catalog.hint.sorcerer-incarnate": "Если применения Врождённого чародейства закончились, потратьте 2 очка чародейства на его активацию на одну минуту.",
     "catalog.ability.cleric-divine-spark-radiant": "Божественная искра: урон излучением",
     "catalog.hint.cleric-divine-spark-radiant": "Подтвердите другое видимое существо в пределах 30 футов. Спасбросок Телосложения, при успехе половина урона. Одно применение Божественного канала.",
     "catalog.ability.cleric-divine-spark-necrotic": "Божественная искра: некротический урон",

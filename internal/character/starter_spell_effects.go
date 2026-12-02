@@ -222,7 +222,7 @@ func EndStarterSpellEffect(d Document, id string) (Document, error) {
 	if err != nil {
 		return Document{}, err
 	}
-	if spell, _ := starterSpellEffectID(id); spell == "" {
+	if spell, _ := starterSpellEffectID(id); spell == "" && id != starterInnateSorceryEffectID {
 		return Document{}, fmt.Errorf("spell effect required")
 	}
 	if err := advanceStarterEffect(next.Starter, lifecycle.ManualEnd, id, 0); err != nil {

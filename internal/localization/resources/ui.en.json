@@ -2,6 +2,10 @@
   "version": 1,
   "locale": "en",
   "entries": {
+    "catalog.ability.sorcerer-innate": "Innate Sorcery",
+    "catalog.hint.sorcerer-innate": "For one minute, your Sorcerer spells gain +1 save DC and advantage on their attack rolls. Does not require concentration.",
+    "catalog.ability.sorcerer-incarnate": "Sorcery Incarnate: Innate Sorcery",
+    "catalog.hint.sorcerer-incarnate": "When no Innate Sorcery uses remain, spend 2 Sorcery Points to activate it for one minute.",
     "catalog.ability.cleric-divine-spark-radiant": "Divine Spark: Radiant Damage",
     "catalog.hint.cleric-divine-spark-radiant": "Confirm another visible creature within 30 feet. Constitution save; half damage on success. Uses one Channel Divinity.",
     "catalog.ability.cleric-divine-spark-necrotic": "Divine Spark: Necrotic Damage",

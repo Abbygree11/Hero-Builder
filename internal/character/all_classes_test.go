@@ -208,6 +208,7 @@ func TestNewCoreClassCreators(t *testing.T) {
 					testStarterMagicConversion(t, reloaded, klass.ID)
 				}
 				if klass.ID == "sorcerer" && edition == ruleset.DnD2024 {
+					testStarterInnateSorcery(t, reloaded)
 					testStarterSorcerousRestoration(t, reloaded)
 				}
 				if klass.ID == "cleric" && edition == ruleset.DnD2024 {

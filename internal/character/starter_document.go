@@ -248,6 +248,12 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	}
 	concentrating := 0
 	for _, e := range s.Lifecycle.Active {
+		if e.ID == starterInnateSorceryEffectID {
+			if err := validateStarterInnateSorcery(p, s, e); err != nil {
+				return StarterDocumentView{}, err
+			}
+			continue
+		}
 		if e.ID == starterFalseLifeID && s.TemporaryHP <= 0 || e.ID == starterMageArmorID && s.ArmorID != "" {
 			return StarterDocumentView{}, fmt.Errorf("self spell effect disagrees with character state")
 		}
