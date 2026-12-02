@@ -656,3 +656,5 @@ HB-ITEMS browser regression now dispatches actual search input event and checks 
 #122 CI #303 (46848825552): Go/race and Compose passed; browser failed missing itemSearch. 2024 Luckstone ID contains parentheses rejected by localization contentKey; normalized ID and added key grammar regression, browser wait. Added actual armor check regression including cancellation and removal. Current head CI pending.
 
 HB-ITEMS passive item integration tests: acquisition versus attunement versus worn use, cumulative compatible AC/save bonuses, actual save roll, luckstone initiative, bracers blocked by armor, cleanup after release/removal; browser cloak wear/release. CI pending.
+
+#122 CI #304 (46849627453): Compose passed, Go formatting parser failed because the inserted regexp literal was malformed. Repaired literal and aligned new Go fields; #305 superseded by latest head. Full CI still required.
