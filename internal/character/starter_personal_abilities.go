@@ -25,20 +25,22 @@ type StarterPersonalAbilityGroup struct {
 }
 
 type StarterPersonalAbilityChange struct {
-	ID     string
+	ID     string                       `json:"ID"`
 	Save   *StarterPersonalAbilityGroup `json:",omitempty"`
-	Remove bool
+	Remove bool                         `json:"Remove"`
 	Use    *StarterPersonalAbilityUse   `json:",omitempty"`
 }
 
 type StarterPersonalAbilityUse struct {
-	ActionID string
+	ActionID string                  `json:"ActionID"`
 	Roll     *StarterActionRollInput `json:",omitempty"`
 }
 
 type SheetPersonalAbilityGroup struct {
 	ID string `json:"id"`
+
 	StarterPersonalAbilityGroup
+
 	Capacity  int `json:"capacity"`
 	Remaining int `json:"remaining"`
 }
