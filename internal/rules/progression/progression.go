@@ -292,6 +292,9 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 			out.AttacksPerAction = attacks
 			out.Features = append(out.Features, Feature{ClassID: d.ID, ID: "extra-attack", ClassLevel: class.Level, CharacterLevel: i + 1})
 		}
+		if d.ID == "barbarian" && class.Level == 20 {
+			out.Sources = append(out.Sources, primalChampionSource(s.Profile, i+1))
+		}
 		appendManualFeatures(&out, d.ID, class.SubclassID, class.Level, i+1)
 		resolved, err := effect.ResolveAbilities(start, ability.Standard, out.Sources, nil)
 		if err != nil {
@@ -344,4 +347,19 @@ func PreviewPlan(start ability.Scores, actual Selection, future []Step) (Result,
 	}
 	actual.Steps = append(slices.Clone(actual.Steps), future...)
 	return Resolve(start, actual)
+}
+
+// Primal Champion raises permanent scores, not temporary item bonuses.
+func primalChampionSource(profile ruleset.Ref, priority int) effect.Source {
+	cap := 24
+	if profile.Edition == ruleset.DnD2024 {
+		cap = 25
+	}
+	return effect.Source{
+		ID: "progression:barbarian:primal-champion", Name: "Primal Champion", Kind: effect.Class,
+		Effects: []effect.AbilityEffect{
+			{ID: "strength", Stat: effect.STR, Amount: 4, Cap: &cap, Priority: priority},
+			{ID: "constitution", Stat: effect.CON, Amount: 4, Cap: &cap, Priority: priority},
+		},
+	}
 }

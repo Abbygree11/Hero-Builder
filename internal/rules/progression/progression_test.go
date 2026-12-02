@@ -156,3 +156,17 @@ func TestInvalidProgression(t *testing.T) {
 		t.Fatal("ASI exceeded cap")
 	}
 }
+
+func TestPrimalChampionEditionCaps(t *testing.T) {
+	for _, tc := range []struct {
+		edition ruleset.EditionID
+		cap     int
+	}{{ruleset.DnD2014, 24}, {ruleset.DnD2024, 25}} {
+		source := primalChampionSource(starter(tc.edition).Profile, 20)
+		for _, e := range source.Effects {
+			if e.Cap == nil || *e.Cap != tc.cap || e.Amount != 4 || e.Priority != 20 {
+				t.Fatal(tc, e)
+			}
+		}
+	}
+}
