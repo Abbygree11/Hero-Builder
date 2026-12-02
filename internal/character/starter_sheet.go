@@ -379,6 +379,13 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 	case e.Free != nil:
 		out.Kind, r = "free", e.Free.Result
 		out.ActionName, out.ActionPhase, out.ActionOutcome = e.Free.ActionName, e.Free.ActionPhase, e.Free.ActionOutcome
+		if out.ActionPhase == "damage" {
+			out.Damage = &SheetRollDamage{ByType: make(map[damage.Type]wireDecimal)}
+			for kind, total := range starterActionDamageTotals(r, out.ActionOutcome == "half") {
+				out.Damage.ByType[kind] = wireDecimal(total)
+				out.Damage.Total += wireDecimal(total)
+			}
+		}
 		if e.Free.CheckKind != "" {
 			out.Kind, out.CheckKind, out.CheckID = "check", e.Free.CheckKind, e.Free.CheckID
 		}

@@ -144,6 +144,15 @@ func validateStarterActionResolution(a *StarterActionResolution) error {
 func starterActionRoll(s *StarterState, name, phase, outcome string, q roll.Request, manual []int, rng roll.RNG) (roll.Result, error) {
 	var result roll.Result
 	var err error
+	if manual == nil && !q.D20 {
+		hasDice := false
+		for _, t := range q.Terms {
+			hasDice = hasDice || t.Dice != nil
+		}
+		if !hasDice {
+			manual = []int{}
+		}
+	}
 	if manual == nil {
 		result, err = roll.Digital(q, rng)
 	} else {
@@ -218,6 +227,13 @@ func validateStarterActionRollHistory(f *StarterFreeRoll) error {
 			return fmt.Errorf("invalid action save evidence")
 		}
 	case "damage", "healing", "temporary":
+		if f.ActionPhase == "damage" {
+			for _, term := range f.Request.Terms {
+				if err := (damage.Formula{{Type: damage.Type(term.Name), Flat: int(term.Flat), Dice: term.Dice}}).Validate(); err != nil {
+					return fmt.Errorf("invalid action damage evidence")
+				}
+			}
+		}
 		if f.Request.D20 || f.ActionOutcome != "" && !(f.ActionPhase == "damage" && f.ActionOutcome == "half") {
 			return fmt.Errorf("invalid action amount evidence")
 		}
@@ -367,4 +383,21 @@ func resolveStarterCustomAction(d Document, def StarterCustomAction, input *Star
 		}
 	}
 	return nil
+}
+
+// Derive typed totals from replayable roll evidence, retaining the raw dice
+// in history. Same-type rows sum before clamping and the save reduction.
+func starterActionDamageTotals(r roll.Result, half bool) map[damage.Type]int64 {
+	out := make(map[damage.Type]int64)
+	for _, term := range r.Terms {
+		out[damage.Type(term.Name)] += term.Value
+	}
+	for kind, total := range out {
+		total = max(0, total)
+		if half {
+			total /= 2
+		}
+		out[kind] = total
+	}
+	return out
 }
