@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/dice"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
@@ -53,6 +54,9 @@ func applyStarterInitiativeRecovery(d Document, c StarterCheckRoll, rng roll.RNG
 		if cap, ok := capacity[pool]; ok {
 			s.Remaining[pool] = min(cap, max(s.Remaining[pool], starterInitiativeMinimum(d.Profile, classID, levels[classID], s.Remaining[pool], c.UseUncannyMetabolism)))
 		}
+	}
+	if cap, ok := capacity[progression.BoonFatePoolID]; ok {
+		s.Remaining[progression.BoonFatePoolID] = cap
 	}
 	if !c.UseUncannyMetabolism {
 		return validatedStarterCandidate(d)

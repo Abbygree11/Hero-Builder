@@ -1360,7 +1360,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     if(creation.length)fields.push(inputField("catalog.created_slot_choice","slotLevel",String(creation[0].level),{choices:creation.map(slot=>({
       value:String(slot.level),label:t("catalog.created_slot_cost",{level:number(slot.level),cost:number(slot.cost)})
     }))}));
-    if(catalog.dieSides)fields.push(node("p","d"+catalog.dieSides));
+    if(catalog.dieSides)fields.push(node("p",(catalog.dieCount||1)+"d"+catalog.dieSides));
     if(catalog.rollDie)fields.push(inputField("ui.extra_dice_faces","featureFaces"));
     if(catalog.variable)fields.push(numField("catalog.healing_amount","amount","1"),node("p",t("catalog.remaining",{amount:number(catalog.remaining)})));
     if(catalog.allocationLimit)fields.push(node("p",t("catalog.preserve_limit",{amount:number(catalog.allocationLimit)})),numField("catalog.preserve_self","amount","0"),numField("catalog.preserve_other","otherAmount","0"));

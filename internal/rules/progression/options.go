@@ -90,7 +90,7 @@ func NextOptions(start ability.Scores, actual Selection) ([]NextOption, error) {
 					}
 				}
 			}
-			for _, feat := range availableAdvancementFeats(actual.Profile, r.Scores, r.Feats) {
+			for _, feat := range availableAdvancementFeats(actual.Profile, r.Scores, r.Feats, len(actual.Steps)+1, r.Classes) {
 				o.Feats = append(o.Feats, feat.ID)
 				if len(feat.Increase) > 0 {
 					if o.FeatIncreases == nil {

@@ -244,7 +244,7 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 		}
 		out.History = append(out.History, health.Level{ClassID: d.ID, HitDie: d.HitDie, Mode: step.HPMode, Raw: step.HPRaw, Constitution: out.Scores.CON})
 		if slices.Contains(d.ASILevels, class.Level) {
-			feat, featOK := findAdvancementFeat(s.Profile, out.Scores, out.Feats, step.FeatID)
+			feat, featOK := findAdvancementFeat(s.Profile, out.Scores, out.Feats, i+1, out.Classes, step.FeatID)
 			switch {
 			case step.FeatID == "" && len(step.ASI) > 0:
 				src, err := improvement(out.Scores, step.ASI, i+1)

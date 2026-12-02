@@ -238,7 +238,11 @@ func validateStarterActionRollHistory(f *StarterFreeRoll) error {
 			return fmt.Errorf("invalid defensive reduction evidence")
 		}
 	case "feature_die":
-		if f.Request.D20 || f.ActionOutcome != "" || len(f.Request.Terms) != 1 || f.Request.Terms[0].ID != "feature-die" || f.Request.Terms[0].Dice == nil || f.Request.Terms[0].Dice.Count != 1 || !validStarterActionDie(f.Request.Terms[0].Dice.Sides) || f.Request.Terms[0].Flat != 0 {
+		count := 1
+		if f.CatalogAbilityID == "feat-boon-fate" {
+			count = 2
+		}
+		if f.Request.D20 || f.ActionOutcome != "" || len(f.Request.Terms) != 1 || f.Request.Terms[0].ID != "feature-die" || f.Request.Terms[0].Dice == nil || f.Request.Terms[0].Dice.Count != count || !validStarterActionDie(f.Request.Terms[0].Dice.Sides) || f.Request.Terms[0].Flat != 0 {
 			return fmt.Errorf("invalid feature die evidence")
 		}
 	case "feature_amount":

@@ -14,6 +14,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
@@ -29,6 +30,7 @@ type SheetCatalogAbility struct {
 	Action          StarterCustomAction `json:"action"`
 	Dash            bool                `json:"dash,omitempty"`
 	DieSides        int                 `json:"dieSides,omitempty"`
+	DieCount        int                 `json:"dieCount,omitempty"`
 	RollDie         bool                `json:"rollDie,omitempty"`
 	Variable        bool                `json:"variable,omitempty"`
 	UsedThisTurn    bool                `json:"usedThisTurn,omitempty"`
@@ -99,6 +101,20 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 	}
 	if !modern && levels["paladin"] >= 14 {
 		add("paladin-cleansing-touch", "Cleansing Touch", "class:paladin:cleansing-touch", action.Main, 1, nil, false, 0)
+	}
+	if modern && slices.Contains(p.Progression.Feats, "boon-of-fate") {
+		before := len(out)
+		add("feat-boon-fate", "Improve Fate", progression.BoonFatePoolID, action.Free, 1, nil, false, 4)
+		if len(out) > before {
+			out[len(out)-1].RollDie = true
+			out[len(out)-1].DieCount = 2
+		}
+	}
+	if modern && slices.Contains(p.Progression.Feats, "boon-of-the-night-spirit") {
+		add("feat-boon-night", "Merge with Shadows", "", action.Bonus, 0, nil, false, 0)
+	}
+	if modern && slices.Contains(p.Progression.Feats, "boon-of-dimensional-travel") {
+		add("feat-boon-travel", "Blink Steps", "", action.Free, 0, nil, false, 0)
 	}
 	if !modern && slices.Contains(p.Progression.Feats, "grappler") && p.Snapshot.Abilities.Scores.STR >= 13 {
 		add("feat-grappler-pin", "Grappler: Pin", "", action.Main, 0, nil, false, 0)
@@ -559,7 +575,7 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 		}
 	}
 	if def.RollDie {
-		q := roll.Request{Terms: []roll.Term{{ID: "feature-die", Name: def.Action.Name, Dice: &dice.Pool{Count: 1, Sides: def.DieSides}}}}
+		q := roll.Request{Terms: []roll.Term{{ID: "feature-die", Name: def.Action.Name, Dice: &dice.Pool{Count: max(1, def.DieCount), Sides: def.DieSides}}}}
 		if _, err := starterActionRoll(s, def.Action.Name, "feature_die", "", q, use.FeatureFaces, rng); err != nil {
 			return Document{}, err
 		}
@@ -648,7 +664,7 @@ func validStarterCatalogAbilityID(id string) bool {
 	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-str", "monk-flurry-dex",
 		"fighter-action-surge", "barbarian-rage", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
-		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead", "sorcerer-innate", "sorcerer-incarnate", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master", "warlock-dark-blessing", "monk-stillness-charmed", "monk-stillness-frightened", "rogue-fast-hands", "ranger-tireless", "paladin-divine-sense-2014", "paladin-divine-sense-2024", "feat-grappler-pin",
+		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead", "sorcerer-innate", "sorcerer-incarnate", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master", "warlock-dark-blessing", "monk-stillness-charmed", "monk-stillness-frightened", "rogue-fast-hands", "ranger-tireless", "paladin-divine-sense-2014", "paladin-divine-sense-2024", "feat-grappler-pin", "feat-boon-fate", "feat-boon-night", "feat-boon-travel",
 		"monk-stunning-strike", "barbarian-retaliation", "bard-countercharm", "ranger-vanish", "warlock-dark-luck", "paladin-cleansing-touch", "goliath-cloud", "goliath-fire", "goliath-frost", "goliath-hill", "goliath-stone", "goliath-storm", "goliath-large", "dragonborn-flight":
 		return true
 	}
