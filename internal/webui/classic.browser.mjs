@@ -412,7 +412,7 @@ try{
       await submit();await closed();
       const tonicBefore=await api(id), tonic=tonicBefore.items.find(i=>i.details.name==="Test tonic");
       assert.equal(tonicBefore.customItemActions[tonic.id][0].name,"Vigor");
-      await click("Use ability");await submit();await closed();
+      await click("Use ability");await fill("temporaryChoice","replace");await submit();await closed();
       const tonicAfter=await api(id);assert.ok(!tonicAfter.items.some(i=>i.id===tonic.id));
       assert.equal(tonicAfter.abilities.str,tonicBefore.abilities.str+2);assert.equal(tonicAfter.customEffects[0].seconds,"60");
       assert.equal(tonicAfter.session.hp.temporary,"4");assert.ok(tonicAfter.rollHistory.some(e=>e.actionName==="Vigor"&&e.actionPhase==="temporary"&&e.total==="4"));
