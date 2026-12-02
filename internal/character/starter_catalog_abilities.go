@@ -157,6 +157,11 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 			add("monk-wind-disengage", "Step of the Wind: Disengage", pool, action.Bonus, 1, nil, false, 0)
 		}
 	}
+	if !modern && levels["monk"] >= 7 {
+		for _, id := range []string{"charmed", "frightened"} {
+			add("monk-stillness-"+id, "Stillness of Mind", "", action.Main, 0, nil, false, 0)
+		}
+	}
 	if level := levels["monk"]; level >= 6 && subclasses["monk"] == "open-hand" {
 		cost := action.Main
 		healing := &StarterActionAmount{Flat: 3 * level}
@@ -210,6 +215,10 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		}
 	}
 	warlockLevel := levels["warlock"]
+	if subclasses["warlock"] == "fiend" && ((!modern && warlockLevel >= 1) || (modern && warlockLevel >= 3)) {
+		add("warlock-dark-blessing", "Dark One's Blessing", "", action.Free, 0,
+			&StarterActionResolution{Mode: "automatic", Temporary: &StarterActionAmount{Flat: warlockLevel, Ability: &damage.AbilityTerm{Stat: damage.CHA, Coefficient: 1}, Minimum: 1}}, false, 0)
+	}
 	if modern && warlockLevel >= 2 || !modern && warlockLevel >= 20 {
 		if _, amount := starterPactRecovery(p, pools, warlockLevel); amount > 0 {
 			id, name := "warlock-eldritch-master", "Eldritch Master"
@@ -377,6 +386,10 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if len(s.RollHistory) > 0 {
 		beforeSequence = s.RollHistory[len(s.RollHistory)-1].Sequence
 	}
+	stillness, stillnessUsed := strings.CutPrefix(def.ID, "monk-stillness-")
+	if stillnessUsed && !slices.Contains(s.PersonalConditions, stillness) {
+		return Document{}, fmt.Errorf("condition not active")
+	}
 	if starterInnateSorceryAction(def.ID) && starterInnateSorceryActive(s) {
 		return Document{}, fmt.Errorf("innate sorcery already active")
 	}
@@ -397,6 +410,14 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	}
 	if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, use.Roll, rng); err != nil {
 		return Document{}, err
+	}
+	if stillnessUsed {
+		s.PersonalConditions = slices.DeleteFunc(s.PersonalConditions, func(c string) bool { return c == stillness })
+		if starterHasLifecycleTrigger(s, lifecycle.ConditionEnded, stillness) {
+			if err := advanceStarterEffect(s, lifecycle.ConditionEnded, stillness, 0); err != nil {
+				return Document{}, err
+			}
+		}
 	}
 	switch def.ID {
 	case "sorcerer-innate", "sorcerer-incarnate":
@@ -535,7 +556,7 @@ func validStarterCatalogAbilityID(id string) bool {
 	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-str", "monk-flurry-dex",
 		"fighter-action-surge", "barbarian-rage", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
-		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead", "sorcerer-innate", "sorcerer-incarnate", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master":
+		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead", "sorcerer-innate", "sorcerer-incarnate", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master", "warlock-dark-blessing", "monk-stillness-charmed", "monk-stillness-frightened":
 		return true
 	}
 	return false
