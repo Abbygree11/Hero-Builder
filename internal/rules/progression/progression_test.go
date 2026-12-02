@@ -113,7 +113,7 @@ func TestPrerequisitesAndOptions(t *testing.T) {
 	s.Steps = s.Steps[:3]
 	options, err := NextOptions(start, s)
 	if err != nil || len(options) != 12 || !options[0].RequiresASI || len(options[0].Improvements) != 21 ||
-		len(options[0].Feats) != 1 || options[1].Blocked != "new_class_prerequisite" {
+		len(options[0].Feats) != 2 || options[1].Blocked != "new_class_prerequisite" {
 		t.Fatal(options, err)
 	}
 	if _, err := PreviewPlan(start, s, []Step{{ClassID: "wizard", HPMode: health.Fixed}}); err == nil {
@@ -168,5 +168,19 @@ func TestPrimalChampionEditionCaps(t *testing.T) {
 				t.Fatal(tc, e)
 			}
 		}
+	}
+}
+
+func TestAlertAdvancement(t *testing.T) {
+	s := fighterFour(ruleset.DnD2024)
+	s.Steps[3].ASI = nil
+	s.Steps[3].FeatID = "alert"
+	r, err := Resolve(scores(), s)
+	if err != nil || len(r.Feats) != 1 || r.Feats[0] != "alert" {
+		t.Fatal(r, err)
+	}
+	s.Steps = append(s.Steps, Step{ClassID: "fighter", HPMode: health.Fixed}, Step{ClassID: "fighter", HPMode: health.Fixed, FeatID: "alert"})
+	if _, err := Resolve(scores(), s); err == nil {
+		t.Fatal("duplicate Alert accepted")
 	}
 }

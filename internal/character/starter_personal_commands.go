@@ -50,11 +50,20 @@ func starterInitiativeResult(p ProgressionPreview, r check.Result) check.Result 
 			r.Total += c.Value
 		}
 	}
-	for _, e := range p.Origin.Entitlements {
-		if p.Progression.Profile.Edition == "2024" && e.Grant.Kind == origin.Feat && e.Grant.Target == "alert" {
-			r.Contributions = append(append([]check.Contribution(nil), r.Contributions...), check.Contribution{ID: "origin:alert", Name: "Alert", Value: int64(p.Snapshot.Proficiency)})
+	if p.Progression.Profile.Edition == "2024" {
+		id := ""
+		for _, e := range p.Origin.Entitlements {
+			if e.Grant.Kind == origin.Feat && e.Grant.Target == "alert" {
+				id = "origin:alert"
+				break
+			}
+		}
+		if id == "" && slices.Contains(p.Progression.Feats, "alert") {
+			id = "progression:feat:alert"
+		}
+		if id != "" {
+			r.Contributions = append(append([]check.Contribution(nil), r.Contributions...), check.Contribution{ID: id, Name: "Alert", Value: int64(p.Snapshot.Proficiency)})
 			r.Total += int64(p.Snapshot.Proficiency)
-			break
 		}
 	}
 	return r

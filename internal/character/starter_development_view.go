@@ -109,6 +109,14 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 			Subclasses: o.Subclasses, SourceID: source.ID, RequiresASI: o.RequiresASI, Feats: o.Feats,
 			WeaponMasteryRequired: wireInt(o.WeaponMasteryRequired), WeaponMasteryOptions: o.WeaponMasteryOptions, Blocked: o.Blocked,
 		}
+		row.Feats = slices.DeleteFunc(slices.Clone(row.Feats), func(id string) bool {
+			for _, e := range p.Starter.Preview.Origin.Entitlements {
+				if e.Grant.Kind == origin.Feat && e.Grant.Target == id {
+					return true
+				}
+			}
+			return false
+		})
 		if o.ClassID == "sorcerer" {
 			row.MetamagicRequired = progression.MetamagicAdditions(r.Profile, o.ClassLevel)
 			for _, id := range progression.MetamagicOptions(r.Profile) {

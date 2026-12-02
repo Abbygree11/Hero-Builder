@@ -61,6 +61,11 @@ func previewProgression(in Input, d OriginDraft, selection progression.Selection
 	if err != nil {
 		return ProgressionPreview{}, err
 	}
+	for _, e := range currentOrigin.Entitlements {
+		if e.Grant.Kind == origin.Feat && slices.Contains(p.Feats, e.Grant.Target) {
+			return ProgressionPreview{}, fmt.Errorf("nonrepeatable feat already acquired through origin")
+		}
+	}
 	originPools, err := starterOriginPools(currentOrigin, len(selection.Steps))
 	if err != nil {
 		return ProgressionPreview{}, err

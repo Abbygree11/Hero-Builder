@@ -79,6 +79,7 @@ type Result struct {
 	FightingStyles   FightingStyleState
 	WeaponMastery    WeaponMasteryState
 	Metamagic        MetamagicState
+	Feats            []string
 }
 
 func StarterClasses(profile ruleset.Ref, id, version string) ([]Definition, error) {
@@ -252,10 +253,13 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 				out.Sources = append(out.Sources, src)
 			case s.Profile.Edition == ruleset.DnD2024 && step.FeatID == "tough" && len(step.ASI) == 0 && !tough:
 				tough = true
+				out.Feats = append(out.Feats, step.FeatID)
 				out.Sources = append(out.Sources, effect.Source{
 					ID: "progression:feat:tough", Name: "Tough", Kind: effect.Feat,
 					Bonuses: []effect.NumericEffect{{ID: "hp", Target: effect.Target{Kind: effect.MaximumHP}, PerLevel: 2}},
 				})
+			case s.Profile.Edition == ruleset.DnD2024 && step.FeatID == "alert" && len(step.ASI) == 0 && !slices.Contains(out.Feats, step.FeatID):
+				out.Feats = append(out.Feats, step.FeatID)
 			default:
 				return Result{}, fmt.Errorf("required or unsupported advancement choice")
 			}

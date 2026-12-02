@@ -41,7 +41,6 @@ func NextOptions(start ability.Scores, actual Selection) ([]NextOption, error) {
 	for _, c := range r.Classes {
 		levels[c.ClassID] = c.Level
 	}
-	tough := slices.ContainsFunc(actual.Steps, func(s Step) bool { return s.FeatID == "tough" })
 	stats := []effect.Stat{effect.STR, effect.DEX, effect.CON, effect.INT, effect.WIS, effect.CHA}
 	out := make([]NextOption, 0, len(defs))
 	for _, d := range defs {
@@ -91,8 +90,12 @@ func NextOptions(start ability.Scores, actual Selection) ([]NextOption, error) {
 					}
 				}
 			}
-			if actual.Profile.Edition == ruleset.DnD2024 && !tough {
-				o.Feats = []string{"tough"}
+			if actual.Profile.Edition == ruleset.DnD2024 {
+				for _, id := range []string{"tough", "alert"} {
+					if !slices.Contains(r.Feats, id) {
+						o.Feats = append(o.Feats, id)
+					}
+				}
 			}
 			if o.Blocked == "" && len(o.Improvements) == 0 && len(o.Feats) == 0 {
 				o.Blocked = "no_supported_advancement_choice"
