@@ -93,3 +93,12 @@ func TestSkilledRepeatableTraining(t *testing.T) {
 		t.Fatal("unknown tool accepted")
 	}
 }
+
+func TestOriginSkilledTraining(t *testing.T) {
+	profile := ruleset.Ref{System: ruleset.DnD5e, Edition: ruleset.DnD2024, Version: ruleset.InitialVersion}
+	o := origin.Result{Profile: profile}
+	s := progression.Selection{Profile: profile, Steps: []progression.Step{{ClassID: "fighter"}}}
+	if _, err := resolveStarterSkillFeatures(o, s, nil, "skill:arcana"); err == nil {
+		t.Fatal("origin feat not owned")
+	}
+}

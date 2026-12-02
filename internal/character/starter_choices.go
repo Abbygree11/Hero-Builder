@@ -14,6 +14,7 @@ import (
 
 type StarterChoices struct {
 	Skills               []check.Skill               `json:"skills"`
+	OriginSkilled        []string                    `json:"originSkilled,omitempty"`
 	Wizard               *magic.WizardChoices        `json:"wizard"`
 	ClassSpells          []magic.ClassSpellChoices   `json:"classSpells,omitempty"`
 	Languages            []string                    `json:"languages,omitempty"`
@@ -66,7 +67,7 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 	if err != nil {
 		return StarterChoicePreview{}, err
 	}
-	features, err := resolveStarterSkillFeatures(o, s, skills)
+	features, err := resolveStarterSkillFeatures(o, s, skills, choices.OriginSkilled...)
 	if err != nil {
 		return StarterChoicePreview{}, err
 	}

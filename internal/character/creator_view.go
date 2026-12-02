@@ -25,6 +25,7 @@ type CreatorCatalog struct {
 	Origins            []CreatorOrigin `json:"origins"`
 	Classes            []CreatorClass  `json:"classes"`
 	Skills             []CreatorSkill  `json:"skills"`
+	SkilledTraining    []string        `json:"skilledTraining,omitempty"`
 	Languages          []string        `json:"languages"`
 	Spells             []CreatorSpell  `json:"spells"`
 	OriginSpells       []CreatorSpell  `json:"originSpells"`
@@ -159,6 +160,7 @@ func coreCreatorSource(profile ruleset.Ref, c origin.Catalog) CreatorSource {
 
 func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 	out := CreatorCatalog{Version: 1, Profile: profile, Coverage: "starter_partial", OriginVersion: "v1", WizardSpellVersion: "v4"}
+	out.SkilledTraining = starterSkilledOptions(origin.Result{Profile: profile}, nil, nil, false)
 	if profile.Edition == ruleset.DnD2024 {
 		out.OriginVersion = "v2"
 	}

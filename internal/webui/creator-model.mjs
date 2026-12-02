@@ -7,7 +7,7 @@ const invalid=()=>new APIError("invalid_request",400);
 const list=v=>Array.isArray(v)?v:[];
 export const blankCreator=()=>({
   edition:"",name:"",species:"",variant:"",background:"",originChoices:{},asi:{},
-  classID:"",subclassID:"",method:"",scores:Object.fromEntries(STATS.map(k=>[k,""])),skills:[],expertise:[],languages:[],
+  classID:"",subclassID:"",method:"",scores:Object.fromEntries(STATS.map(k=>[k,""])),skills:[],expertise:[],languages:[],originSkilled:[],
   style:"",mastery:[],cantrips:[],book:[],prepared:[],initiateAbility:"",initiateCantrips:[],initiateSpell:"",
   equipment:"",goldFaces:"",gearChoice:"",legacyPicks:{},legacyPrayer:"",personal:{biography:"",appearance:"",notes:""}
 });
@@ -47,7 +47,17 @@ export function pruneOriginLanguages(catalog,d){
     });
   }
 }
-export const fixedSkills=(catalog,d)=>[...new Set(originGrants(catalog,d).filter(x=>x.grant.kind==="skill").map(x=>x.grant.target))];
+export const originSkilledCount=(catalog,d)=>d.edition==="2024"?3*originGrants(catalog,d).filter(x=>x.grant.kind==="feat"&&x.grant.target==="skilled").length:0;
+const originSkillIDs=(catalog,d)=>originGrants(catalog,d).filter(x=>x.grant.kind==="skill").map(x=>x.grant.target);
+export const fixedSkills=(catalog,d)=>[...new Set([...originSkillIDs(catalog,d),...(originSkilledCount(catalog,d)?list(d.originSkilled).filter(x=>x.startsWith("skill:")).map(x=>x.slice(6)):[])])];
+export function originSkilledOptions(catalog,d){
+  if(!originSkilledCount(catalog,d))return [];
+  const alias={"smith-tools":"smiths-tools","brewer-supplies":"brewers-supplies","mason-tools":"masons-tools","calligrapher-supplies":"calligraphers-supplies","tinker-tools":"tinkers-tools"};
+  const owned=new Set([...originSkillIDs(catalog,d),...list(d.skills)].map(id=>"skill:"+id));
+  for(const {grant:g} of originGrants(catalog,d))if(g.kind==="tool")owned.add("tool:"+(alias[g.target]||g.target));
+  if(d.classID==="rogue")owned.add("tool:thieves-tools");
+  return list(catalog?.skilledTraining).filter(id=>!owned.has(id));
+}
 export function abilitySources(catalog,d,stat){
   return selectedOrigins(catalog,d).flatMap(o=>{
     const fixed=list(o.fixedAsi).filter(x=>x.stat===stat).map(x=>({origin:o,amount:x.amount}));
@@ -143,6 +153,9 @@ export function creatorPayload(c,d,id){
   const expertise=list(d.expertise),trained=[...fixedSkills(c,d),...d.skills];
   if(expertise.length>(klass.expertiseCount||0)||new Set(expertise).size!==expertise.length||expertise.some(id=>!trained.includes(id)))throw invalid();
   const choices={skills:d.skills.length?d.skills.slice():null,wizard:null};
+  const skilled=list(d.originSkilled),limit=originSkilledCount(c,d),options=originSkilledOptions(c,d);
+  if(skilled.length>limit||new Set(skilled).size!==skilled.length||skilled.some(id=>!options.includes(id)))throw invalid();
+  if(skilled.length)choices.originSkilled=skilled.slice();
   if(d.languages.length)choices.languages=d.languages.slice();
   if(klass.classMagic)choices.classSpells=[{classId:klass.id,cantrips:d.cantrips.slice(),spells:d.prepared.slice()}];
   if(d.classID==="wizard")choices.wizard={catalogId:"srd-spells",version:c.wizardSpellVersion,cantrips:d.cantrips.length?d.cantrips.slice():null,

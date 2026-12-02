@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
-
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
@@ -33,10 +32,54 @@ type starterSkillFeatures struct {
 }
 
 // Replay choices in acquisition order, without retroactive or duplicate grants.
-func resolveStarterSkillFeatures(o origin.Result, s progression.Selection, initial []check.Skill) (starterSkillFeatures, error) {
+func resolveStarterSkillFeatures(o origin.Result, s progression.Selection, initial []check.Skill, originTraining ...string) (starterSkillFeatures, error) {
 	out := starterSkillFeatures{ClassSkills: slices.Clone(initial)}
 	trained := starterTrainedSkills(o, initial)
 	tools := starterOriginToolIDs(o)
+	applyTraining := func(picks []string) error {
+	for _, id := range picks {
+		kind, target, ok := strings.Cut(id, ":")
+		if !ok {
+			return fmt.Errorf("invalid feat proficiency")
+		}
+		switch kind {
+		case "skill":
+			skill := check.Skill(target)
+			if _, err := check.DefaultStat(skill); err != nil || slices.Contains(trained, skill) {
+				return fmt.Errorf("invalid or duplicate feat skill")
+			}
+			trained = append(trained, skill)
+			out.ClassSkills = append(out.ClassSkills, skill)
+		case "tool":
+			if !starterSkilledTool(target) || slices.Contains(tools, target) {
+				return fmt.Errorf("invalid or duplicate feat tool")
+			}
+			tools = append(tools, target)
+			out.FeatTools = append(out.FeatTools, target)
+		default:
+			return fmt.Errorf("unsupported feat proficiency")
+		}
+	}
+		return nil
+	}
+	originCount := 0
+	if s.Profile.Edition == ruleset.DnD2024 {
+		for _, e := range o.Entitlements {
+			if e.Grant.Kind == origin.Feat && e.Grant.Target == "skilled" {
+				originCount += 3
+			}
+		}
+	}
+	if len(originTraining) > originCount {
+		return starterSkillFeatures{}, fmt.Errorf("invalid origin feat training")
+	}
+	if len(s.Steps) != 0 && s.Steps[0].ClassID == "rogue" && !slices.Contains(tools, "thieves-tools") {
+		tools = append(tools, "thieves-tools")
+	}
+	if err := applyTraining(originTraining); err != nil {
+		return starterSkillFeatures{}, err
+	}
+	out.MissingSkills += originCount - len(originTraining)
 	levels := map[string]int{}
 	subclasses := map[string]string{}
 	for i, step := range s.Steps {
@@ -67,28 +110,8 @@ func resolveStarterSkillFeatures(o origin.Result, s progression.Selection, initi
 			if s.Profile.Edition != ruleset.DnD2024 || len(step.FeatTraining) != 3 {
 				return starterSkillFeatures{}, fmt.Errorf("Skilled requires three proficiencies")
 			}
-			for _, id := range step.FeatTraining {
-				kind, target, ok := strings.Cut(id, ":")
-				if !ok {
-					return starterSkillFeatures{}, fmt.Errorf("invalid feat proficiency")
-				}
-				switch kind {
-				case "skill":
-					skill := check.Skill(target)
-					if _, err := check.DefaultStat(skill); err != nil || slices.Contains(trained, skill) {
-						return starterSkillFeatures{}, fmt.Errorf("invalid or duplicate feat skill")
-					}
-					trained = append(trained, skill)
-					out.ClassSkills = append(out.ClassSkills, skill)
-				case "tool":
-					if !starterSkilledTool(target) || slices.Contains(tools, target) {
-						return starterSkillFeatures{}, fmt.Errorf("invalid or duplicate feat tool")
-					}
-					tools = append(tools, target)
-					out.FeatTools = append(out.FeatTools, target)
-				default:
-					return starterSkillFeatures{}, fmt.Errorf("unsupported feat proficiency")
-				}
+			if err := applyTraining(step.FeatTraining); err != nil {
+				return starterSkillFeatures{}, err
 			}
 		} else if len(step.FeatTraining) != 0 {
 			return starterSkillFeatures{}, fmt.Errorf("unexpected feat training")
