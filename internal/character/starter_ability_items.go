@@ -18,6 +18,7 @@ type starterItemEffectDefinition struct {
 }
 
 var starterItemEffectDefinitions = map[string]starterItemEffectDefinition{
+	"amulet-of-health":        {Abilities: []effect.AbilityEffect{{ID: "ability-minimum", Stat: effect.CON, Operation: effect.Minimum, Amount: 19}}},
 	"gauntlets-of-ogre-power": {Abilities: []effect.AbilityEffect{{ID: "ability-minimum", Stat: effect.STR, Operation: effect.Minimum, Amount: 19}}},
 	"headband-of-intellect":   {Abilities: []effect.AbilityEffect{{ID: "ability-minimum", Stat: effect.INT, Operation: effect.Minimum, Amount: 19}}},
 	"ring-of-protection":      {Bonuses: []effect.NumericEffect{{ID: "ac", Target: effect.Target{Kind: effect.ArmorClass}, Fixed: 1}}},

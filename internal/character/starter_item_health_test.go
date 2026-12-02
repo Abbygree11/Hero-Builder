@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
@@ -93,6 +94,26 @@ func TestStarterItemConstitutionAndHealth(t *testing.T) {
 			apply(StarterInventoryChange{Remove: &StarterItemRemoval{InstanceID: id, Quantity: 1}}, "")
 			if got := project().Session.HP; got.Maximum != want || got.Current != want {
 				t.Fatal("removal left runtime health changes", got)
+			}
+			amulet := fmt.Sprintf("acquired:%064x", 2)
+			apply(StarterInventoryChange{Acquire: &StarterItemAcquisition{CatalogID: "srd-magic-items", ItemID: "amulet-of-health", Quantity: 1}}, amulet)
+			if _, err := ApplyStarterInventory(d, StarterInventoryChange{ActivateMagic: &amulet}, ""); err == nil {
+				t.Fatal("amulet activated before attunement")
+			}
+			apply(StarterInventoryChange{Attune: &amulet}, "")
+			apply(StarterInventoryChange{ActivateMagic: &amulet}, "")
+			amuletCon := max(19, permanent.Starter.Preview.Snapshot.Abilities.Scores.CON)
+			modifier, err := ability.Modifier(amuletCon)
+			if err != nil {
+				t.Fatal(err)
+			}
+			bonus := int64(modifier) - permanent.Starter.Session.ConstitutionModifier
+			if got := project(); got.Preview.Snapshot.Abilities.Scores.CON != amuletCon || got.Session.HP.Maximum != want+2*bonus || got.Session.HP.Current != want {
+				t.Fatal("amulet did not use shared health calculation", got.Session.HP)
+			}
+			apply(StarterInventoryChange{Unattune: &amulet}, "")
+			if got := project().Session.HP; got.Maximum != want || got.Current != want {
+				t.Fatal("amulet effect survived release", got)
 			}
 		})
 	}

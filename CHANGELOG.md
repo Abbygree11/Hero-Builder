@@ -336,3 +336,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-EFFECTS: independent numeric property rows can share a target; each contributes separately through the common effect resolver. CI pending.
 
 - HB-EFFECTS: custom Constitution and maximum HP properties recalculate from immutable level history; equipment changes clamp current HP without healing, and runtime health metadata is used by rest and advancement. CI pending.
+
+- HB-EFFECTS: Amulet of Health uses the same runtime Constitution/HP source in both editions. CI pending.

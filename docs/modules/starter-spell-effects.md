@@ -75,3 +75,6 @@ False Life выдает временные хиты при подтвержде�
 [D&D 2014 Conditions](https://www.dndbeyond.com/sources/dnd/basic-rules-2014/appendix-a-conditions),
 [D&D 2024 Rules Glossary](https://www.dndbeyond.com/sources/dnd/br-2024/rules-glossary),
 [D&D 2024 Spell Descriptions](https://www.dndbeyond.com/sources/dnd/br-2024/spell-descriptions).
+
+Amulet of Health (2014/2024) использует общий механизм CON/HP, минимум 19
+при настройке и активации. Источник: SRD 5.1/5.2.1, CC BY 4.0.
