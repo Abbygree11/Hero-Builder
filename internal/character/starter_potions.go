@@ -71,6 +71,9 @@ func drinkStarterHealingPotion(next Document, use StarterPotionUse, rng roll.RNG
 		return Document{}, fmt.Errorf("potion not owned")
 	}
 	item := s.Items[at]
+	if kind, ok := starterResistancePotion(next.Profile, item); ok {
+		return drinkStarterResistancePotion(next, at, kind, use)
+	}
 	f, ok := starterPotionFormula(next.Profile, item)
 	if !ok {
 		return Document{}, fmt.Errorf("unsupported healing potion")

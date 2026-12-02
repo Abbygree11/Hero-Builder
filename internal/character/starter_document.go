@@ -205,7 +205,10 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	}
 	for _, e := range s.Lifecycle.Active {
 		if e.ID != StonecunningEffectID {
-			return StarterDocumentView{}, fmt.Errorf("unsupported persisted starter effect")
+			if _, ok := starterResistanceEffect(d.Profile, e); !ok {
+				return StarterDocumentView{}, fmt.Errorf("unsupported persisted starter effect")
+			}
+			continue
 		}
 		if _, err := StonecunningRange(d.savedStarter(), s.Lifecycle, false); err != nil {
 			return StarterDocumentView{}, err

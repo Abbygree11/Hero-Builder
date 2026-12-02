@@ -13,12 +13,18 @@ import (
 // Explicitly supported SRD passive items. Attunement is not equivalent to
 // wearing an item. Every ID is checked against its own profile template.
 func starterPassiveMagicID(p ruleset.Ref, item inventory.Instance) string {
-	if item.Origin == nil || !item.Details.RequiresAttunement || item.Quantity != 1 {
+	if item.Origin == nil || item.Quantity != 1 {
 		return ""
 	}
 	id := item.Origin.ID
 	switch id {
-	case "cloak-of-protection", "ring-of-protection", "bracers-of-defense", "stone-of-good-luck-luckstone":
+	case "cloak-of-protection", "ring-of-protection", "bracers-of-defense", "stone-of-good-luck-luckstone", "brooch-of-shielding":
+		t, err := starterAcquisitionTemplate(p, "srd-magic-items", id)
+		if err == nil && matchStarterItem(item, t) {
+			return id
+		}
+	}
+	if _, ok := resistanceVariant(id, "ring-of-resistance-"); ok {
 		t, err := starterAcquisitionTemplate(p, "srd-magic-items", id)
 		if err == nil && matchStarterItem(item, t) {
 			return id
@@ -31,7 +37,7 @@ func validateActiveStarterMagic(p ruleset.Ref, s *StarterState) error {
 	seen := map[string]bool{}
 	for _, id := range s.ActiveMagicItemIDs {
 		at := slices.IndexFunc(s.Items, func(item inventory.Instance) bool { return item.ID == id })
-		if at < 0 || seen[id] || !slices.Contains(s.AttunedItemIDs, id) || starterPassiveMagicID(p, s.Items[at]) == "" {
+		if at < 0 || seen[id] || (s.Items[at].Details.RequiresAttunement && !slices.Contains(s.AttunedItemIDs, id)) || starterPassiveMagicID(p, s.Items[at]) == "" {
 			return fmt.Errorf("invalid active magic item")
 		}
 		seen[id] = true

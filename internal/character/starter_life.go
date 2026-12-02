@@ -3,14 +3,16 @@ package character
 import (
 	"fmt"
 	"reflect"
+	"slices"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 )
 
 // StarterLifeChange is a trusted confirmed outcome or roll, not a public
-// DTO. Damage is already mitigated; this operation does not infer defenses.
+// DTO. Empty damage type means already mitigated; typed input applies supported defenses.
 // Exactly one payload is accepted. Temporary points never add together.
 type StarterLifeChange struct {
 	Damage    *StarterDamage
@@ -24,6 +26,9 @@ type StarterDamage struct {
 	Amount                 int64
 	Critical               bool
 	UseRelentlessEndurance bool `json:"UseRelentlessEndurance,omitempty"`
+
+	Type         damage.Type `json:"Type,omitempty"`
+	MagicMissile bool        `json:"MagicMissile,omitempty"`
 }
 
 type StarterTemporary struct {
@@ -95,7 +100,11 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 	life := s.Conditions.Life(v.Build.Preview.Starter.Session.HP)
 	switch {
 	case c.Damage != nil:
-		r, e := life.DamageLife(c.Damage.Amount, c.Damage.Critical, health.DeathSavesAtZero)
+		amount, e := starterDamageAfterDefenses(next.Profile, s, v.Build.Preview.Starter.Preview, *c.Damage)
+		if e != nil {
+			return Document{}, e
+		}
+		r, e := life.DamageLife(amount, c.Damage.Critical, health.DeathSavesAtZero)
 		if e != nil {
 			return Document{}, e
 		}
@@ -135,6 +144,16 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 			s.DeathSaveTurn = s.Turn.Sequence
 		}
 		input := *c.DeathSave
+		input.Request.Terms = slices.Clone(input.Request.Terms)
+		for _, item := range s.Items {
+			if !slices.Contains(s.ActiveMagicItemIDs, item.ID) {
+				continue
+			}
+			switch starterPassiveMagicID(next.Profile, item) {
+			case "cloak-of-protection", "ring-of-protection", "stone-of-good-luck-luckstone":
+				input.Request.Terms = append(input.Request.Terms, roll.Term{ID: "magic-item:" + item.ID, Name: item.Details.Name, Flat: 1})
+			}
+		}
 		var r roll.Result
 		var e error
 		if rng != nil {

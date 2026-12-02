@@ -9,6 +9,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
@@ -72,6 +73,10 @@ type StarterSheet struct {
 	Containers     []SheetContainer  `json:"containers"`
 
 	HealingPotions []SheetHealingPotion `json:"healingPotions"`
+
+	ResistancePotions  []SheetResistancePotion `json:"resistancePotions"`
+	DamageResistances  []damage.Type           `json:"damageResistances"`
+	MagicMissileImmune bool                    `json:"magicMissileImmune"`
 
 	Scrolls    []SheetScroll      `json:"scrolls"`
 	LastScroll *SheetScrollResult `json:"lastScroll,omitempty"`
@@ -387,6 +392,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	}
 	out.AttunedItemIDs = append([]string(nil), s.AttunedItemIDs...)
 	out.AttunementLimit = starterAttunementLimit
+	out.DamageResistances, out.MagicMissileImmune = starterDamageResistances(next.Profile, s, calc)
 	out.ItemDawnSequence = wireDecimal(s.ItemDawnSequence)
 	out.ActiveMagicItemIDs = append([]string(nil), s.ActiveMagicItemIDs...)
 	if s.LastScroll != nil {
@@ -403,6 +409,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		}
 		if rule, ok := starterChargeRule(next.Profile, item); ok {
 			out.ItemCharges = append(out.ItemCharges, SheetItemCharge{ItemID: item.ID, Remaining: wireInt(s.ItemCharges[item.ID]), Capacity: wireInt(rule.capacity), MaxSpend: wireInt(rule.maxSpend), RecoverySides: wireInt(rule.recoverySides), RecoveryFlat: wireInt(rule.recoveryFlat), DestroyOnEmpty: rule.destroyOnEmpty})
+		}
+		if kind, ok := starterResistancePotion(next.Profile, item); ok {
+			out.ResistancePotions = append(out.ResistancePotions, SheetResistancePotion{ItemID: item.ID, Type: kind, Cost: starterPotionCost(next.Profile)})
 		}
 		if formula, ok := starterPotionFormula(next.Profile, item); ok {
 			out.HealingPotions = append(out.HealingPotions, SheetHealingPotion{ItemID: item.ID, Count: wireInt(formula.count), Flat: wireInt(formula.flat), Cost: formula.cost})

@@ -9,6 +9,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/character"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/dice"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
@@ -321,13 +322,19 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		session.Cast = &StarterCastCommand{AccessID: p.str("accessId"), PoolID: p.str("poolId"), Gate: action.Gate{Eligible: true, ReactionConfirmed: p.boolean("reactionConfirmed")}}
 	case "damage":
-		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance")
+		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance", "damageType", "magicMissile")
 		p.confirm()
-		damage := &character.StarterDamage{Amount: p.decimal("amount"), Critical: p.boolean("critical")}
+		input := &character.StarterDamage{Amount: p.decimal("amount"), Critical: p.boolean("critical")}
 		if p.has("useRelentlessEndurance") {
-			damage.UseRelentlessEndurance = p.boolean("useRelentlessEndurance")
+			input.UseRelentlessEndurance = p.boolean("useRelentlessEndurance")
 		}
-		combat.Life = &character.StarterLifeChange{Damage: damage}
+		if p.has("damageType") {
+			input.Type = damage.Type(p.str("damageType"))
+		}
+		if p.has("magicMissile") {
+			input.MagicMissile = p.boolean("magicMissile")
+		}
+		combat.Life = &character.StarterLifeChange{Damage: input}
 	case "heal":
 		p = previewPayload(c.Payload, "confirmed", "amount")
 		p.confirm()

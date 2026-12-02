@@ -680,3 +680,5 @@ HB starter equipment and packs: runs 312, 313, 314 and 315 passed (pack recipes,
 #123 final #317 green and merged. HB-MAGIC-ITEMS: scroll catalog validation, actual scroll action/no slot/check and failure transitions, persisted outcome. New head CI pending.
 
 Scroll integration regressions cover a complete Wizard in both editions: actual stack decrement, normal spell and required high-level check, failed check consuming action and item but no cast record, digital roll, no slot spend, noncaster rejection and persisted result. Final CI pending.
+
+CI #319 (46855967151) green on initial scroll code, including Compose and Chromium. Typed resistance and potion lifecycle group adds regression tests in same PR; final CI pending.
