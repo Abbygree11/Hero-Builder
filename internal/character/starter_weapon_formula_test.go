@@ -123,3 +123,70 @@ func TestStarterCustomWeaponFormulaAndAttacks(t *testing.T) {
 		})
 	}
 }
+
+// Unknown AC never requires an invented target or a repeated roll.
+func TestStarterWeaponConfirmationWithoutAC(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		for _, mode := range []action.Mode{action.Untracked, action.Tracked} {
+			d, err := InitializeStarterDocument(completeStarterDocument(t, edition))
+			if err != nil {
+				t.Fatal(err)
+			}
+			id := fmt.Sprintf("acquired:%064x", 1)
+			d, err = ApplyStarterInventory(d, StarterInventoryChange{Acquire: &StarterItemAcquisition{CatalogID: "srd-weapons", ItemID: "dagger", Quantity: 1}}, id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if mode == action.Tracked {
+				d, err = ApplyStarterTracking(d, mode)
+				if err != nil {
+					t.Fatal(err)
+				}
+				d, err = StartStarterTurn(d, 1, d.ID, 30)
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			c := StarterWeaponChange{ItemID: id, Mode: weapon.Melee, Hands: 1, Distance: 5, Eligible: true, Attack: roll.Faces{D20: []int{12}}, Damage: &WeaponDamageFaces{Initial: []int{3}}}
+			rolled, err := ApplyStarterWeaponAttack(d, c)
+			if err != nil {
+				t.Fatal(err)
+			}
+			seq := pendingStarterWeaponSequence(rolled.Starter)
+			if seq < 1 || rolled.Starter.LastWeaponAttack.Outcome.Kind != inventory.AttackUnresolved {
+				t.Fatal("pending result missing")
+			}
+			for _, hit := range []bool{false, true} {
+				resolved, err := ApplyStarterWeaponConfirmation(rolled, StarterWeaponConfirmation{Sequence: seq, Hit: hit})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if pendingStarterWeaponSequence(resolved.Starter) != 0 || resolved.Starter.Turn.MainAvailable != rolled.Starter.Turn.MainAvailable || resolved.Starter.Turn.AttacksRemaining != rolled.Starter.Turn.AttacksRemaining || resolved.Starter.LastWeaponAttack.Outcome.Roll.Natural != 12 {
+					t.Fatal("confirmation repeated attack or changed dice")
+				}
+				view, err := ProjectStarterSheet(resolved, 1)
+				if err != nil {
+					t.Fatal(err)
+				}
+				row := view.RollHistory[len(view.RollHistory)-1]
+				want := "miss"
+				if hit {
+					want = "hit"
+				}
+				if row.Outcome != want || (row.Damage != nil) != hit {
+					t.Fatal("confirmed outcome projection", row)
+				}
+				if _, err := ApplyStarterWeaponConfirmation(resolved, StarterWeaponConfirmation{Sequence: seq, Hit: !hit}); err == nil {
+					t.Fatal("duplicate confirmation")
+				}
+				b, err := EncodeDocument(resolved)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := DecodeDocument(b); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+	}
+}

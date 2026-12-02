@@ -705,7 +705,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		session.Condition = &character.StarterPersonalConditionChange{ID: p.str("id"), Enabled: p.boolean("enabled")}
 	case "damage":
-		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance", "damageType", "magicMissile", "concentrationFaces", "concentrationAdvantage", "concentrationDisadvantage")
+		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance", "damageType", "magicMissile", "concentrationFaces", "concentrationAdvantage", "concentrationDisadvantage", "uncannyDodge", "dexSaveHalf")
 		p.confirm()
 		input := &character.StarterDamage{Amount: p.decimal("amount"), Critical: p.boolean("critical")}
 		if p.has("useRelentlessEndurance") {
@@ -713,6 +713,15 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		if p.has("damageType") {
 			input.Type = damage.Type(p.str("damageType"))
+		}
+		if p.has("uncannyDodge") {
+			input.UseUncannyDodge = p.boolean("uncannyDodge")
+		}
+		if p.has("dexSaveHalf") {
+			input.DexSaveHalf = p.str("dexSaveHalf")
+			if input.DexSaveHalf != "success" && input.DexSaveHalf != "failure" {
+				p.err = ErrInvalid
+			}
 		}
 		if p.has("magicMissile") {
 			input.MagicMissile = p.boolean("magicMissile")
@@ -725,6 +734,9 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		if p.has("concentrationAdvantage") {
 			input.ConcentrationAdvantage = p.boolean("concentrationAdvantage")
+		}
+		if p.has("concentrationDisadvantage") {
+			input.ConcentrationDisadvantage = p.boolean("concentrationDisadvantage")
 		}
 		if p.has("concentrationDisadvantage") {
 			input.ConcentrationDisadvantage = p.boolean("concentrationDisadvantage")

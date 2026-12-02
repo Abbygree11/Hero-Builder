@@ -202,6 +202,11 @@ function healthPanel(s){
   const meter=node("progress","","bar");meter.max=Number(h.maximum);meter.value=Number(h.current);meter.setAttribute("aria-label",t("sheet.hit_points"));
   const endurance=list(s.session.resources).find(x=>x.pool.definition.id.endsWith(":relentless-endurance"));
   const damageFields=[checkField("ui.critical_damage","critical"),inputField("inventory.damage_type","damageType","",{choices:[{value:"",label:t("inventory.damage_final")},...["acid","bludgeoning","cold","fire","force","lightning","necrotic","piercing","poison","psychic","radiant","slashing","thunder"].map(id=>({value:id,label:term(s,"damage",id,id)}))]}),checkField("inventory.magic_missile","magicMissile")];
+  const rogueLevel=Number(list(s.classes).find(x=>x.id==="rogue")?.level||0),monkLevel=Number(list(s.classes).find(x=>x.id==="monk")?.level||0);
+  const canDodge=rogueLevel>=5&&!s.cannotAct&&!list(s.personalConditions).includes("blinded")&&(s.turn.mode==="untracked"||s.turn.reactionAvailable);
+  if(canDodge)damageFields.push(checkField("catalog.uncanny_dodge","uncannyDodge"),node("small",t("catalog.uncanny_dodge_hint"),"muted"));
+  damageFields.push(inputField("catalog.dex_save_half","dexSaveHalf","",{choices:[{value:"",label:t("app.none")},{value:"success",label:t("inventory.action_outcome_success")},{value:"failure",label:t("inventory.action_outcome_failure")}]}));
+  if(rogueLevel>=7||monkLevel>=7)damageFields.push(node("small",t("catalog.evasion_hint"),"muted"));
   const canEndure=endurance&&BigInt(endurance.pool.state.remaining)>0n&&c.status==="active";
   if(canEndure)damageFields.push(checkField("ui.use_relentless_endurance","endure"));
   const spellEffects=list(s.spellEffects);
@@ -217,6 +222,8 @@ function healthPanel(s){
       const faces=concentrating?parseFaces(String(formValue(f,"concentrationFaces")),20):null;
       return {
         critical:checked(f,"critical"),
+        ...(canDodge&&checked(f,"uncannyDodge")?{uncannyDodge:true}:{}),
+        ...(formValue(f,"dexSaveHalf")?{dexSaveHalf:formValue(f,"dexSaveHalf")}:{}),
         ...(formValue(f,"damageType")?{damageType:formValue(f,"damageType")}:{}),
         ...(checked(f,"magicMissile")?{magicMissile:true}:{}),
         ...(canEndure?{useRelentlessEndurance:checked(f,"endure")}:{}),
