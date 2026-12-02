@@ -756,3 +756,5 @@ CI №377 (46920634114): форматирование, Vet, Go Tests и Race Det
 Дополнены регрессии всех историй классов до 20 уровня с приобретением спасбросков, Jack of All Trades и Remarkable Athlete, отсутствие двойного мастерства, пассивные проверки и различия редакций. CI ожидается.
 
 PR #141 merged after full green CI #379 (46922941482), head 0ecee3f7a741c9909e6920b822c49017fb291fdb; merge 01dc4ebc554db9e3db975c121c7e7a9424ce3785. Both test and local-compose jobs succeeded including localization, gofmt, vet, race and desktop/mobile Chromium. Follow-up fixes Rage termination when HP is set to zero manually or a life transition makes the character unconscious. Added class creation regression. New CI pending.
+
+HB-FEATURES skill slice: хронологическая валидация новых владений и Expertise, Creator и level-up UI, HTTP decoder, общая проекция check.Rank. CI ожидается.

@@ -683,6 +683,9 @@ function advancementOptions(s,option,back){
   select("ui.fighting_style","fightingStyle",option.styleOptions,"style",!option.styleRequired);
   select("ui.replace_style","replaceFightingStyle",option.replaceStyleOptions,"style",true);
   if(option.scholarRequired&&list(option.scholarOptions).length)fields.push(advanceCards(t("ui.scholar"),"scholar",option.scholarOptions.map(id=>({value:id,label:term(s,"skill",id,id)})),"__unselected__"));
+  let skillGrantGroup=null;
+  if(option.skillGrantCount){skillGrantGroup=advanceChecks(t("ui.additional_skills"),list(option.skillGrantOptions).map(id=>({id})),"skill-grant-",option.skillGrantCount,x=>term(s,"skill",x.id));fields.push(skillGrantGroup.group);}
+  if(option.expertiseCount){const group=advanceChecks(t("ui.expertise"),list(option.expertiseOptions).map(id=>({id})),"expertise-",option.expertiseCount,x=>term(s,"skill",x.id),x=>list(option.expertiseTrained).includes(x.id)||skillGrantGroup?.chosen().includes(x.id));fields.push(group.group);skillGrantGroup?.group.addEventListener("change",group.refresh);}
   if(option.requiresAsi){
     const choices=list(option.improvements).map((changes,i)=>({value:String(i),label:changes.map(a=>term(s,"ability",a.stat)+" +"+number(a.amount)).join(", ")}));
     for(const id of list(option.feats))choices.push({value:"feat:"+id,label:content(s,"srd-progression","v1","feat",id,id)});

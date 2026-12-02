@@ -60,7 +60,7 @@ function sourcePicker(parent,key,items,selectedID){
 function sourceName(item){return list(c()?.sources).find(s=>s.id===item.sourceId)?.name||"";}
 function cards(title,items,value,fn){const g=n("div","","creator-options");for(const [id,text,desc] of items){const button=b("",()=>fn(id),blocked(),value===id);button.dataset.choice=id;button.append(n("strong",text));if(desc)button.append(n("small",desc));g.append(button);}return a(n("div","","stack"),n("h3",title),g);}
 function checks(title,items,selected,limit,fn){const g=n("div","","creator-choice-list");g.append(n("h3",title+" · "+selected.length+"/"+limit));for(const [id,text] of items){const box=n("input");box.type="checkbox";box.value=id;box.checked=selected.includes(id);box.disabled=blocked()||(!box.checked&&selected.length>=limit);box.onchange=()=>run(()=>edit(x=>fn(x,box.checked?[...selected,id]:selected.filter(v=>v!==id))));g.append(a(n("label"),box,n("span",text)));}return g;}
-function resetClass(x){Object.assign(x,{subclassID:"",skills:[],style:"",mastery:[],cantrips:[],book:[],prepared:[],equipment:"",goldFaces:"",gearChoice:"",legacyPicks:{},legacyPrayer:""});wizard=null;}
+function resetClass(x){Object.assign(x,{subclassID:"",skills:[],expertise:[],style:"",mastery:[],cantrips:[],book:[],prepared:[],equipment:"",goldFaces:"",gearChoice:"",legacyPicks:{},legacyPrayer:""});wizard=null;}
 function selectOrigin(key,id){edit(x=>{
   if(x[key]===id)return;
   delete x.originChoices[x[key]];
@@ -68,7 +68,7 @@ function selectOrigin(key,id){edit(x=>{
   if(key==="species"){delete x.originChoices[x.variant];x.variant="";}
   if(key==="background"){x.asi={};x.initiateAbility="";x.initiateCantrips=[];x.initiateSpell="";}
   pruneOriginLanguages(c(),x);
-  x.skills=x.skills.filter(skill=>!fixedSkills(c(),x).includes(skill));
+  x.skills=x.skills.filter(skill=>!fixedSkills(c(),x).includes(skill));x.expertise=list(x.expertise).filter(id=>fixedSkills(c(),x).includes(id)||x.skills.includes(id));
   x.prepared=[];wizard=null;
 });}
 function stageValid(i){return i===0?!!c():!!c();}
@@ -115,7 +115,7 @@ function originStage(kind){
     for(const group of list(o.choices)){
       const names=originChoiceOptions(c(),d(),o,group).map(g=>[g.id,g.kind==="feature"&&group.id==="equipment"?t("creator.origin_equipment_"+g.id):grantTitle(g)]);
       p.append(checks(originName(o)+" · "+t("creator.group_"+group.id),names,list(d().originChoices[o.id]?.[group.id]),group.count,(x,v)=>{
-        x.originChoices[o.id]??={};x.originChoices[o.id][group.id]=v;pruneOriginLanguages(c(),x);x.skills=x.skills.filter(skill=>!fixedSkills(c(),x).includes(skill));x.prepared=[];
+        x.originChoices[o.id]??={};x.originChoices[o.id][group.id]=v;pruneOriginLanguages(c(),x);x.skills=x.skills.filter(skill=>!fixedSkills(c(),x).includes(skill));x.expertise=list(x.expertise).filter(id=>fixedSkills(c(),x).includes(id)||x.skills.includes(id));x.prepared=[];
       }));
       for(const g of list(group.options).filter(g=>list(d().originChoices[o.id]?.[group.id]).includes(g.id)))p.append(gainCard(grantTitle(g),grantDetail(g)));
     }
@@ -140,7 +140,7 @@ function updateStats(){
     card.querySelector(".creator-stat-mod").textContent=mod===null?"—":signed(mod);
     for(const line of card.querySelectorAll("[data-creator-skill]")){
       const id=line.dataset.creatorSkill,trained=fixedSkills(c(),d()).includes(id)||d().skills.includes(id),eligible=list(selectedClass(c(),d())?.skills).includes(id);
-      line.querySelector(".creator-skill-value").textContent=mod===null?"—":trained?signed(mod+2):eligible&&d().skills.length<(selectedClass(c(),d())?.skillCount??0)?signed(mod)+" → "+signed(mod+2):signed(mod);
+      line.querySelector(".creator-skill-value").textContent=mod===null?"—":trained?signed(mod+(list(d().expertise).includes(id)?4:2)):eligible&&d().skills.length<(selectedClass(c(),d())?.skillCount??0)?signed(mod)+" → "+signed(mod+2):signed(mod);
     }
   }
 }
@@ -164,7 +164,7 @@ function stats(){
       for(const skill of c().skills.filter(s=>s.stat===k)){
         const check=n("input"),given=fixed.includes(skill.id),eligible=list(klass?.skills).includes(skill.id),chosen=d().skills.includes(skill.id);
         check.type="checkbox";check.value=skill.id;check.checked=given||chosen;check.disabled=blocked()||given||!eligible||(!chosen&&d().skills.length>=klass.skillCount);
-        check.onchange=()=>run(()=>edit(x=>{if(check.checked&&x.skills.length>=klass.skillCount)return;x.skills=check.checked?[...x.skills,skill.id]:x.skills.filter(v=>v!==skill.id);}));
+        check.onchange=()=>run(()=>edit(x=>{if(check.checked&&x.skills.length>=klass.skillCount)return;x.skills=check.checked?[...x.skills,skill.id]:x.skills.filter(v=>v!==skill.id);x.expertise=list(x.expertise).filter(id=>fixedSkills(c(),x).includes(id)||x.skills.includes(id));}));
         const sources=originGrants(c(),d()).filter(x=>x.grant.kind==="skill"&&x.grant.target===skill.id).map(x=>originName(x.origin));
         const text=given?sources.join(", "):chosen?className(d().classID):!eligible?t("creator.skill_unavailable"):d().skills.length>=klass.skillCount?t("creator.skill_limit"):t("creator.skill_available");
         const line=a(n("label","","creator-skill-line"),check,a(n("span"),n("strong",term("skill",skill.id)),n("small",text)),n("strong","—","creator-skill-value"));
@@ -173,6 +173,7 @@ function stats(){
       card.append(skills);grid.append(card);
     }
     p.append(n("h3",t("sheet.skills")+" · "+d().skills.length+"/"+(klass?.skillCount??0)),grid);
+    if(klass?.expertiseCount)p.append(checks(t("ui.expertise"),[...new Set([...fixed,...d().skills])].map(id=>[id,term("skill",id)]),list(d().expertise),klass.expertiseCount,(x,v)=>x.expertise=v));
   }
   if(d().edition==="2014"&&(d().classID==="wizard"||selectedClass(c(),d())?.classMagic&&!selectedClass(c(),d()).classMagic.known))p.append(n("p",t("creator.preparation_hint"),"muted"));
   return p;

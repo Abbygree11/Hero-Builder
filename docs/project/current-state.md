@@ -386,3 +386,5 @@ HB-FEATURES: классовые бонусы ходьбы монаха, варв
 HB-FEATURES: подключены поздние владения спасбросками монаха/плута, половина мастерства барда и чемпиона 2014, расчеты и RU/EN. Текущий PR #141 расширен независимыми расчетными подэтапами, итоговый CI обязателен. Следующее: закончить проверку, затем новые классовые действия и черты, выборы Expertise и каталог.
 
 PR #141 merged after green CI #379 (46922941482), 01dc4ebc554db9e3db975c121c7e7a9424ce3785. HB-FEATURES next: class skill choices/Expertise and follow-up health-transition cleanup. CI pending. No manual local acceptance.
+
+HB-FEATURES next: в шагах уровня сохраняются новые навыки и Expertise (Rogue/Bard/Ranger, Lore, multiclass), Scholar использует тот же запрет повторов. RU/EN, конструктор, повышение. Инструменты вора 2014 и языки Deft Explorer остаются отдельными задачами. CI ожидается.
