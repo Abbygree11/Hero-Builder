@@ -340,3 +340,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-EFFECTS: Amulet of Health uses the same runtime Constitution/HP source in both editions. CI pending.
 
 - HB-EFFECTS: custom armor, shields, tools, consumables, containers and miscellaneous items; conditional properties follow current armor and shield selection. CI pending.
+
+- HB-EFFECTS: custom weapons inherit a profile-specific base weapon, apply weapon-local attack/damage properties and preserve custom names in roll history. CI pending.
