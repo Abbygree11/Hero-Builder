@@ -187,13 +187,14 @@ type WeaponMasteryReplacement struct {
 // ConfirmedStarterRest allows at most one mastery replacement per confirmed
 // rest. Eligibility, drills and protection against replay belong to the caller.
 type ConfirmedStarterRest struct {
-	Event            resource.Event
-	Rolls            []rest.HitDieRoll
-	Inputs           map[string]resource.RecoveryInput
-	Allocation       map[string]int64
-	Preparation      *magic.WizardPreparation
-	ClassPreparation []magic.ClassPreparation
-	Mastery          *WeaponMasteryReplacement
+	Event                resource.Event
+	Rolls                []rest.HitDieRoll
+	Inputs               map[string]resource.RecoveryInput
+	Allocation           map[string]int64
+	Preparation          *magic.WizardPreparation
+	ClassPreparation     []magic.ClassPreparation
+	Mastery              *WeaponMasteryReplacement
+	SorcerousRestoration bool
 }
 
 type SavedStarterRestResult struct {
@@ -258,6 +259,11 @@ func CompleteSavedStarterRest(saved SavedStarterBuild, completed ConfirmedStarte
 	next, err := plan.ConfirmWithPolicy(current, policy)
 	if err != nil {
 		return SavedStarterRestResult{}, err
+	}
+	if completed.SorcerousRestoration {
+		if err := applyStarterSorcerousRestoration(view.Preview.Starter.Preview, completed.Event, &next, &plan.View); err != nil {
+			return SavedStarterRestResult{}, err
+		}
 	}
 	conditions := view.Conditions
 	if next.HP.Current > 0 {

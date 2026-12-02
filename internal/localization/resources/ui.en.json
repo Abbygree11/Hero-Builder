@@ -2,6 +2,8 @@
   "version": 1,
   "locale": "en",
   "entries": {
+    "catalog.sorcerous_restoration": "Sorcerous Restoration",
+    "catalog.sorcerous_restoration_choice": "Sorcerous Restoration: regain {count} Sorcery Points (once per long rest)",
     "catalog.ability.bard-slot-to-inspiration": "Font of Inspiration",
     "catalog.hint.bard-slot-to-inspiration": "Expend an available spell slot to restore one expended use of Bardic Inspiration. No action is required.",
     "catalog.ability.druid-slot-to-shape": "Wild Resurgence: Wild Shape",

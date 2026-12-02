@@ -23,6 +23,15 @@ export function equipmentPayload(s,armorId,shieldId) {
   if(shieldId&&!list(s.items).some(i=>i.id===shieldId&&i.details.kind==="shield"))invalid();
   return {confirmed:true,armorId,shieldId};
 }
+export function sorcerousRestorationAmount(s,event){
+  if(event!=="short_rest"||s.profile.editionId!=="2024")return 0;
+  const pools=list(s.session.resources);
+  const daily=pools.find(x=>x.pool.definition.id==="class:sorcerer:sorcerous-restoration")?.pool.state;
+  const points=pools.find(x=>x.pool.definition.id==="class:sorcerer:sorcery-points")?.pool.state;
+  const level=Number(list(s.classes).find(c=>c.id==="sorcerer")?.level||0);
+  if(level<5||!daily||nat(daily.remaining)===0n||!points)return 0;
+  return Math.min(Math.floor(level/2),Number(nat(points.capacity)-nat(points.remaining)));
+}
 export function restFields(s,event) {
   if(!["short_rest","long_rest"].includes(event)||!canBookkeep(s))invalid();
   const dice=list(s.session.hitDice), result={dice:[],recovery:[],allocation:[]};
@@ -66,6 +75,10 @@ export function restPayload(s,event,form) {
     if(n>0n)allocation.push({poolId:entry.pool.definition.id,value:String(n)});
   });
   const choices=restChoicePayload(s,event,form);
+  if(form.has("sorcerous-restoration")){
+    if(!sorcerousRestorationAmount(s,event))invalid();
+    choices.sorcerousRestoration=true;
+  }
   // The actual recovery budget and final balances are server decisions.
   return {confirmed:true,event,sequence:nextSequence(s.lifecycle.sequence),seconds:String(seconds),...choices,
     ...(hitDice.length?{hitDice}:{}),...(recoveryInputs.length?{recoveryInputs}:{}),...(allocation.length?{allocation}:{})};
