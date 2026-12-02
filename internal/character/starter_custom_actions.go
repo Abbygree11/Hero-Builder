@@ -15,13 +15,13 @@ import (
 // StarterCustomAction is a reusable item ability, separate from a normal
 // weapon attack. External effects are confirmed at the table.
 type StarterCustomAction struct {
-	ID              string                `json:"id"`
-	Name            string                `json:"name"`
-	Cost            action.Cost           `json:"cost"`
-	Charges         int                   `json:"charges"`
-	Consume         bool                  `json:"consume"`
-	DurationSeconds int64                 `json:"durationSeconds"`
-	Modifiers       []StarterItemModifier `json:"modifiers,omitempty"`
+	ID              string                   `json:"id"`
+	Name            string                   `json:"name"`
+	Cost            action.Cost              `json:"cost"`
+	Charges         int                      `json:"charges"`
+	Consume         bool                     `json:"consume"`
+	DurationSeconds int64                    `json:"durationSeconds"`
+	Modifiers       []StarterItemModifier    `json:"modifiers,omitempty"`
 	Resolution      *StarterActionResolution `json:"resolution,omitempty"`
 }
 

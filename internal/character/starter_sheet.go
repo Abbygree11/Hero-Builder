@@ -261,24 +261,24 @@ type SheetSpellFormula struct {
 }
 
 type SheetRoll struct {
-	Sequence     wireDecimal      `json:"sequence"`
-	Kind         string           `json:"kind"`
-	Source       roll.Source      `json:"source"`
-	WeaponID     string           `json:"weaponId,omitempty"`
-	WeaponName   string           `json:"weaponName,omitempty"`
-	AttackName   string           `json:"attackName,omitempty"`
-	ActionName   string           `json:"actionName,omitempty"`
-	ActionPhase  string           `json:"actionPhase,omitempty"`
-	ActionOutcome string          `json:"actionOutcome,omitempty"`
-	Outcome      string           `json:"outcome,omitempty"`
-	D20          []int            `json:"d20"`
-	Selected     wireInt          `json:"selected"`
-	Natural      wireInt          `json:"natural"`
-	Total        wireDecimal      `json:"total"`
-	Advantage    bool             `json:"advantage"`
-	Disadvantage bool             `json:"disadvantage"`
-	Terms        []SheetRollTerm  `json:"terms"`
-	Damage       *SheetRollDamage `json:"damage,omitempty"`
+	Sequence      wireDecimal      `json:"sequence"`
+	Kind          string           `json:"kind"`
+	Source        roll.Source      `json:"source"`
+	WeaponID      string           `json:"weaponId,omitempty"`
+	WeaponName    string           `json:"weaponName,omitempty"`
+	AttackName    string           `json:"attackName,omitempty"`
+	ActionName    string           `json:"actionName,omitempty"`
+	ActionPhase   string           `json:"actionPhase,omitempty"`
+	ActionOutcome string           `json:"actionOutcome,omitempty"`
+	Outcome       string           `json:"outcome,omitempty"`
+	D20           []int            `json:"d20"`
+	Selected      wireInt          `json:"selected"`
+	Natural       wireInt          `json:"natural"`
+	Total         wireDecimal      `json:"total"`
+	Advantage     bool             `json:"advantage"`
+	Disadvantage  bool             `json:"disadvantage"`
+	Terms         []SheetRollTerm  `json:"terms"`
+	Damage        *SheetRollDamage `json:"damage,omitempty"`
 
 	CheckKind       check.Kind  `json:"checkKind,omitempty"`
 	CheckID         string      `json:"checkId,omitempty"`

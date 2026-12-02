@@ -764,7 +764,7 @@ function customWeaponFormulaEditor(s,prefix,formula,allowAttackAbility=false,def
     const stats=[{value:"",label:t("app.none")},...(first&&allowAttackAbility?[{value:"attack",label:t("inventory.custom_damage_attack_ability")}]:[]),...customAbilityTargets.map(value=>({value,label:term(s,"ability",value,value)}))];
     const entry=append(node("div","","stack"),
       inputField("inventory.property_damage_type",id+"type",c.type||"slashing",{choices:types}),
-      numField("inventory.property_dice_count",id+"count",String(c.dice?.count??(first?1:0))),
+      numField("inventory.property_dice_count",id+"count",String(c.dice?.count??(first&&requirePrimaryDice?1:0))),
       inputField("inventory.property_die",id+"sides",String(c.dice?.sides||6),{choices:[4,6,8,10,12,20,100].map(n=>({value:String(n),label:"d"+n}))}),
       numField("inventory.custom_amount",id+"flat",String(c.flat??0)),
       inputField("inventory.damage_ability",id+"stat",first&&defaultAttackAbility?"attack":c.ability?.stat||"",{choices:stats}));
@@ -902,7 +902,7 @@ function customModifierEditor(s,definitions,prefix=""){
 function actionAmountEditor(s,prefix,amount,key){
   const enabled=checkField(key,prefix+"enabled",Boolean(amount));
   const fields=node("fieldset","","stack");
-  fields.append(numField("inventory.property_dice_count",prefix+"count",String(amount?.dice?.count??1)),
+  fields.append(numField("inventory.property_dice_count",prefix+"count",String(amount?amount.dice?.count??0:1)),
     inputField("inventory.property_die",prefix+"sides",String(amount?.dice?.sides??8),{choices:[4,6,8,10,12,20,100].map(n=>({value:String(n),label:"d"+n}))}),
     numField("inventory.custom_amount",prefix+"flat",String(amount?.flat??0)),
     inputField("inventory.damage_ability",prefix+"stat",amount?.ability?.stat||"",{choices:[{value:"",label:t("app.none")},...customAbilityTargets.map(value=>({value,label:term(s,"ability",value,value)}))]}));
@@ -967,8 +967,8 @@ function customActionEditor(s,item){
   for(const a of list(s.customItemActions?.[item?.id]))addRow(a);
   root.append(node("h3",t("inventory.custom_abilities")),rows,add);
   return {root,read:f=>[...rows.children].map(entry=>{
-    const id=entry.dataset.customActionId,prefix="ability-"+id+"-";
-    return {id,name:String(formValue(f,prefix+"name")).trim(),cost:formValue(f,prefix+"cost"),charges:small(f,prefix+"charges",0,100),consume:checked(f,prefix+"consume"),durationSeconds:small(f,prefix+"seconds",0,31536000),modifiers:editors.get(id).modifiers.read(f),...(editors.get(id).resolution.read(f)?{resolution:editors.get(id).resolution.read(f)}:{})};
+    const id=entry.dataset.customActionId,prefix="ability-"+id+"-",editor=editors.get(id),resolution=editor.resolution.read(f);
+    return {id,name:String(formValue(f,prefix+"name")).trim(),cost:formValue(f,prefix+"cost"),charges:small(f,prefix+"charges",0,100),consume:checked(f,prefix+"consume"),durationSeconds:small(f,prefix+"seconds",0,31536000),modifiers:editor.modifiers.read(f),...(resolution?{resolution}:{})};
   })};
 }
 function customItemDialog(s,item){

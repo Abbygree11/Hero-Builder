@@ -346,7 +346,7 @@ func resolveStarterCustomAction(d Document, def StarterCustomAction, input *Star
 	}
 	for _, entry := range []struct {
 		phase string
-		def *StarterActionAmount
+		def   *StarterActionAmount
 		faces []int
 	}{{"healing", a.Healing, input.HealingFaces}, {"temporary", a.Temporary, input.TemporaryFaces}} {
 		if entry.def == nil {
