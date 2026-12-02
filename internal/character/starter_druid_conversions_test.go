@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
@@ -96,5 +98,126 @@ func TestWildResurgenceTurnGate(t *testing.T) {
 	untracked.WildResurgenceUsed = true
 	if untracked.Validate() == nil {
 		t.Fatal("untracked state cannot store turn use")
+	}
+}
+
+// Exercise actual creator, advancement, canonical document, casting-resource
+// transitions and rest, in addition to the synthetic projection checks.
+func testStarterDruidResurgence(t *testing.T, d Document) {
+	t.Helper()
+	const ordinary = "magic:slot:1"
+	forward := StarterCatalogAbilityUse{ID: "druid-slot-to-shape", SlotPoolID: ordinary}
+	reverse := StarterCatalogAbilityUse{ID: "druid-shape-to-slot"}
+	var err error
+	for level := 2; level <= 5; level++ {
+		step := BuilderLevel{ClassID: "druid", HPMode: health.Fixed}
+		if level == 3 {
+			step.SubclassID = "circle-of-the-land"
+		}
+		if level == 4 {
+			step.ASI = []BuilderIncrease{{Stat: effect.CON, Amount: 2}}
+		}
+		plan, err := ProjectStarterAdvancementPlan(d, step)
+		if err != nil {
+			t.Fatal("druid level plan", level, err)
+		}
+		mode := health.ClampCurrent
+		policies := StarterAdvancementPolicies{Resize: ResizePolicies{HP: &mode, Resources: map[string]resource.ResizeMode{}}, NewRemaining: map[string]int64{}}
+		for _, pool := range plan.Pools {
+			if pool.Before == nil {
+				policies.NewRemaining[pool.ID] = int64(pool.After)
+			} else {
+				policies.Resize.Resources[pool.ID] = resource.PreserveSpent
+			}
+		}
+		var picks *magic.ClassSpellChoices
+		if plan.ClassMagic != nil {
+			picks = &magic.ClassSpellChoices{ClassID: "druid"}
+			for _, c := range plan.ClassMagic.CantripOptions[:int(plan.ClassMagic.CantripCount)] {
+				picks.Cantrips = append(picks.Cantrips, c.ID)
+			}
+			for _, s := range plan.ClassMagic.SpellOptions[:int(plan.ClassMagic.SpellCount)] {
+				picks.Spells = append(picks.Spells, s.ID)
+			}
+		}
+		d, err = ApplyStarterAdvancement(d, StarterLevelChange{Level: step, Policies: policies, ClassMagic: picks})
+		if err != nil {
+			t.Fatal("druid advancement", level, err)
+		}
+		if level < 5 {
+			if _, err := ApplyStarterCatalogAbility(d, forward, nil); err == nil {
+				t.Fatal("resurgence before acquisition", level)
+			}
+		}
+	}
+	d, err = ApplyStarterResourceCorrection(d, starterWildShapePool, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err = ApplyStarterTracking(d, action.Tracked)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err = StartStarterTurn(d, 1, d.ID, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ApplyStarterCatalogAbility(d, StarterCatalogAbilityUse{ID: forward.ID, SlotPoolID: "unknown"}, nil); err == nil {
+		t.Fatal("unknown slot source")
+	}
+	before := d.Starter.Remaining[ordinary]
+	out, err := ApplyStarterCatalogAbility(d, forward, nil)
+	if err != nil || out.Starter.Remaining[ordinary] != before-1 || out.Starter.Remaining[starterWildShapePool] != 1 ||
+		!out.Starter.Turn.MainAvailable || !out.Starter.Turn.BonusAvailable || !out.Starter.Turn.WildResurgenceUsed {
+		t.Fatal("wild shape conversion", err)
+	}
+	if d.Starter.Remaining[ordinary] != before || d.Starter.Remaining[starterWildShapePool] != 0 {
+		t.Fatal("conversion mutated source document")
+	}
+	b, err := EncodeDocument(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err = DecodeDocument(b)
+	if err != nil || !out.Starter.Turn.WildResurgenceUsed {
+		t.Fatal("lost once-per-turn boundary after reload", err)
+	}
+	out, err = ApplyStarterCatalogAbility(out, reverse, nil)
+	if err != nil || out.Starter.Remaining[ordinary] != before || out.Starter.Remaining[starterWildShapePool] != 0 ||
+		out.Starter.Remaining[starterWildResurgencePool] != 0 || !out.Starter.Turn.MainAvailable || !out.Starter.Turn.BonusAvailable {
+		t.Fatal("reverse conversion", err)
+	}
+	if _, err := ApplyStarterCatalogAbility(out, forward, nil); err == nil {
+		t.Fatal("repeat in same tracked turn after reverse exchange")
+	}
+	out, err = EndStarterOwnTurn(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ApplyStarterCatalogAbility(out, forward, nil); err == nil {
+		t.Fatal("conversion outside own turn")
+	}
+	out, err = StartStarterTurn(out, 2, out.ID, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err = ApplyStarterCatalogAbility(out, forward, nil)
+	if err != nil {
+		t.Fatal("next turn conversion", err)
+	}
+	if _, err := ApplyStarterCatalogAbility(out, reverse, nil); err == nil {
+		t.Fatal("reverse conversion before long rest")
+	}
+	out, err = ApplyStarterTracking(out, action.Untracked)
+	if err != nil {
+		t.Fatal(err)
+	}
+	short, err := ApplyStarterRest(out, ConfirmedStarterRest{Event: resource.ShortRest}, out.Starter.Lifecycle.Sequence+1, 3600)
+	if err != nil || short.Starter.Remaining[starterWildResurgencePool] != 0 {
+		t.Fatal("short rest restored daily conversion", err)
+	}
+	long, err := ApplyStarterRest(short, ConfirmedStarterRest{Event: resource.LongRest}, short.Starter.Lifecycle.Sequence+1, 28800)
+	if err != nil || long.Starter.Remaining[starterWildResurgencePool] != 1 {
+		t.Fatal("long rest did not restore daily conversion", err)
 	}
 }
