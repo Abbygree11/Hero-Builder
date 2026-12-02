@@ -43,6 +43,9 @@ func TestNewCoreClassCreators(t *testing.T) {
 						break
 					}
 				}
+				if klass.ExpertiseCount > 0 {
+					d.Draft.Progression.Steps[0].Expertise = slices.Clone(d.Draft.Choices.Skills[:klass.ExpertiseCount])
+				}
 				wealth := klass.GoldGP + 50
 				if edition == ruleset.DnD2014 {
 					faces := make([]int, klass.GoldDice)

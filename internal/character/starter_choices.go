@@ -26,6 +26,8 @@ type StarterChoices struct {
 type StarterChoicePreview struct {
 	Starter              StarterSession
 	MissingSkills        int
+	MissingExpertise     int
+	Expertise            []check.Skill
 	SkillOverlaps        []check.Skill
 	ClassSkills          []check.Skill
 	Languages            []string
@@ -62,11 +64,20 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 	if err != nil {
 		return StarterChoicePreview{}, err
 	}
+	features, err := resolveStarterSkillFeatures(o, s, skills)
+	if err != nil {
+		return StarterChoicePreview{}, err
+	}
 	next := in
 	next.Checks = slices.Clone(in.Checks)
 	for i := range next.Checks {
 		q := &next.Checks[i]
-		if q.Kind == check.SkillCheck && slices.Contains(skills, q.Skill) && (q.Rank == check.None || q.Rank == check.Half) {
+		if q.Kind != check.SkillCheck {
+			continue
+		}
+		if slices.Contains(features.Expertise, q.Skill) {
+			q.Rank = check.Expertise
+		} else if slices.Contains(features.ClassSkills, q.Skill) && (q.Rank == check.None || q.Rank == check.Half) {
 			q.Rank = check.Proficient
 		}
 	}
@@ -74,31 +85,7 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 	if err != nil {
 		return StarterChoicePreview{}, err
 	}
-	// Scholar must be based on an actual class or origin proficiency,
-	// not on a rank asserted by a calculation request. Recalculate rather
-	// than adding another proficiency bonus to the existing result.
-	scholar := initial.Preview.Progression.Scholar
-	if scholar != "" {
-		trained := slices.Contains(skills, scholar)
-		for _, e := range initial.Preview.Origin.Entitlements {
-			if e.Grant.Kind == origin.Skill && e.Grant.Target == string(scholar) {
-				trained = true
-			}
-		}
-		if !trained {
-			return StarterChoicePreview{}, fmt.Errorf("scholar requires an acquired skill proficiency")
-		}
-		for i := range next.Checks {
-			if next.Checks[i].Kind == check.SkillCheck && next.Checks[i].Skill == scholar {
-				next.Checks[i].Rank = check.Expertise
-			}
-		}
-		initial, err = InitialStarterSession(next, d, s)
-		if err != nil {
-			return StarterChoicePreview{}, err
-		}
-	}
-	out := StarterChoicePreview{Starter: initial, MissingSkills: missing, SkillOverlaps: overlaps, ClassSkills: skills, Languages: languages, MissingLanguages: missingLanguages}
+	out := StarterChoicePreview{Starter: initial, MissingSkills: missing + features.MissingSkills, MissingExpertise: features.MissingExpertise, Expertise: features.Expertise, SkillOverlaps: overlaps, ClassSkills: features.ClassSkills, Languages: languages, MissingLanguages: missingLanguages}
 	out.CreationEquipment, err = previewStarterEquipment(d, s.Steps[0].ClassID, s.Steps[0].SubclassID, choices.Equipment)
 	if err != nil {
 		return StarterChoicePreview{}, err

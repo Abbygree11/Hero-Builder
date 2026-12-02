@@ -76,6 +76,7 @@ type CreatorClass struct {
 	HitDie                int                      `json:"hitDie"`
 	Skills                []check.Skill            `json:"skills"`
 	SkillCount            int                      `json:"skillCount"`
+	ExpertiseCount        int                      `json:"expertiseCount"`
 	Styles                []string                 `json:"styles"`
 	MasteryCount          int                      `json:"masteryCount"`
 	Features              []string                 `json:"features"`
@@ -217,6 +218,7 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 		if err != nil {
 			return CreatorCatalog{}, err
 		}
+		row.ExpertiseCount = progression.ExpertiseCount(profile, def.ID, 1)
 		row.SkillCount, err = progression.ValidateStarterSkills(profile, def.ID, nil)
 		if err != nil {
 			return CreatorCatalog{}, err
