@@ -566,6 +566,8 @@
     "roll.dice": "Кубики",
     "roll.digital": "Бросить кубики",
     "roll.disadvantage": "Помеха",
+    "roll.reliable_talent_minimum": "Надёжный талант: минимум на к20 — {value}",
+    "roll.reliable_talent_applied": "Надёжный талант: {from} → {to}",
     "roll.free": "Свободный бросок",
     "roll.hit": "Попадание",
     "roll.manual": "Ввести значения кубиков",

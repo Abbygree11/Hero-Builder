@@ -126,3 +126,27 @@ func starterCatalogPartialProficiency(p ProgressionPreview, q check.Request, r c
 	}
 	return r
 }
+
+// Reliable Talent is a property of the selected d20, not the modifier,
+// passive score, number of dice, or an extra proficiency contribution.
+func starterCatalogCheckMinimum(p ProgressionPreview, q check.Request, r check.Result, initiative bool) int {
+	if initiative || q.Kind != check.SkillCheck && q.Kind != check.AbilityCheck {
+		return 0
+	}
+	level := 11
+	if p.Progression.Profile.Edition == ruleset.DnD2024 {
+		level = 7
+		if q.Kind != check.SkillCheck && !q.ToolTrained {
+			return 0
+		}
+	}
+	if starterClassLevels(p)["rogue"] < level {
+		return 0
+	}
+	for _, c := range r.Contributions {
+		if c.ID == "proficiency" && c.Value >= int64(p.Snapshot.Proficiency) && p.Snapshot.Proficiency > 0 {
+			return 10
+		}
+	}
+	return 0
+}

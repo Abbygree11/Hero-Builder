@@ -77,3 +77,14 @@ test("unlimited resource transition sends no balance policy",()=>{
   const plan={hpBefore:"100",hpAfter:"100",pools:[{id:"class:barbarian:rage",before:"6",after:"0",removed:true}]};
   assert.deepEqual(advancementPayload(step,plan,form({confirmed:"on"})),step);
 });
+
+test("expertise may use only acquired or newly selected skills",()=>{
+  const s=fixture("2024"),o={classId:"rogue",classLevel:1,hitDie:8,weaponMasteryRequired:0,skillGrantCount:1,skillGrantOptions:["stealth","acrobatics"],expertiseCount:2,expertiseTrained:["perception"],expertiseOptions:["perception","stealth","acrobatics"]};
+  s.development={nextClasses:[o]};
+  const f=form({hpMode:"fixed","skill-grant-0":"on","expertise-0":"on","expertise-1":"on"});
+  assert.deepEqual(advancementLevel(s,o,f),{confirmed:true,level:{classId:"rogue",hpMode:"fixed",hpRaw:0,skillGrants:["stealth"],expertise:["perception","stealth"]}});
+  f.delete("expertise-1");f.set("expertise-2","on");
+  assert.throws(()=>advancementLevel(s,o,f));
+  f.delete("expertise-2");
+  assert.throws(()=>advancementLevel(s,o,f));
+});

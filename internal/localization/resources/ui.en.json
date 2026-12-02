@@ -566,6 +566,8 @@
     "roll.dice": "Dice",
     "roll.digital": "Roll dice",
     "roll.disadvantage": "Disadvantage",
+    "roll.reliable_talent_minimum": "Reliable Talent: minimum d20 result {value}",
+    "roll.reliable_talent_applied": "Reliable Talent: {from} → {to}",
     "roll.free": "Free roll",
     "roll.hit": "Hit",
     "roll.manual": "Enter dice results",

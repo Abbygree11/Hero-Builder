@@ -78,6 +78,9 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 			if f.ConcentrationDC != 0 && (f.ConcentrationDC < 10 || f.CheckKind != check.SavingThrow || f.CheckID != string(check.CON) || profile.Edition == ruleset.DnD2024 && f.ConcentrationDC > 30) {
 				return fmt.Errorf("invalid concentration save history")
 			}
+			if f.Request.MinimumD20 != 0 && (f.Request.MinimumD20 != 10 || f.CheckKind != check.SkillCheck && f.CheckKind != check.AbilityCheck) {
+				return fmt.Errorf("invalid historical check minimum")
+			}
 			if f.CheckKind != "" || f.CheckID != "" {
 				if !f.Request.D20 || !validSheetCheckIdentity(f.CheckKind, f.CheckID) {
 					return fmt.Errorf("invalid historical check identity")
@@ -137,6 +140,9 @@ func appendStarterRoll(s *StarterState, e StarterRollEntry) error {
 // actions, spell slots, inventory, or the authoritative build. A nil faces
 // pointer means digital input; otherwise RNG must be absent.
 func ApplyStarterFreeRoll(d Document, q roll.Request, faces *roll.Faces, rng roll.RNG) (Document, error) {
+	if q.MinimumD20 != 0 {
+		return Document{}, fmt.Errorf("free rolls cannot assert a class minimum")
+	}
 	return applyStarterRecordedRoll(d, q, faces, rng, "", "")
 }
 
