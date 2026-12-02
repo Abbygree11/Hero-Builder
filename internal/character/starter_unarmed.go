@@ -1,0 +1,81 @@
+package character
+
+import (
+	"strings"
+
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/dice"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+func starterMartialArtsDie(modern bool, level int) int {
+	die := 4
+	if modern {
+		die = 6
+	}
+	for _, threshold := range []int{5, 11, 17} {
+		if level >= threshold {
+			die += 2
+		}
+	}
+	return die
+}
+
+func starterUnarmedResolution(stat damage.Stat, die int) *StarterActionResolution {
+	row := damage.Component{Type: damage.Bludgeoning, Flat: 1, Ability: &damage.AbilityTerm{Stat: stat, Coefficient: 1}}
+	if die > 0 {
+		row.Flat = 0
+		row.Dice = &dice.Pool{Count: 1, Sides: die}
+	}
+	return &StarterActionResolution{Mode: "attack", Ability: stat, Proficiency: true, Damage: damage.Formula{row}}
+}
+
+func starterFlurryCount(modern bool, level int) int {
+	if modern && level >= 10 {
+		return 3
+	}
+	return 2
+}
+
+func starterFlurryStrike(id string) bool {
+	return id == "monk-flurry-str" || id == "monk-flurry-dex"
+}
+
+func starterUnarmedAction(id string) bool {
+	return id == "unarmed-str" || strings.HasPrefix(id, "monk-unarmed-") || strings.HasPrefix(id, "monk-bonus-") || starterFlurryStrike(id)
+}
+
+func starterMonkActionBlocked(p ProgressionPreview, s *StarterState, id string) bool {
+	modern := p.Progression.Profile.Edition == ruleset.DnD2024
+	martial := s.ArmorID == "" && s.ShieldID == ""
+	own := s.Turn.Mode == action.Tracked && s.Turn.TurnOwner == s.Turn.Actor
+	afterAttack := s.Turn.AttackActionsStarted > 0 && s.Turn.AttacksRemaining == 0
+	switch {
+	case id == "monk-flurry":
+		return !own || !modern && !afterAttack
+	case starterFlurryStrike(id):
+		return !own || s.Turn.FlurryRemaining == 0 || id == "monk-flurry-dex" && !martial
+	case strings.HasPrefix(id, "monk-unarmed-"):
+		return !martial
+	case strings.HasPrefix(id, "monk-bonus-"):
+		return !martial || !modern && s.Turn.Mode == action.Tracked && !afterAttack
+	}
+	return false
+}
+
+// Both the projected formula and actual roll use current armor/shield facts
+// and the same active Strength-based Rage damage rule.
+func starterAdjustUnarmed(p ProgressionPreview, s *StarterState, a *SheetCatalogAbility) {
+	if !starterUnarmedAction(a.ID) {
+		return
+	}
+	res := cloneStarterActionResolution(a.Action.Resolution)
+	if a.ID == "monk-flurry-str" && (s.ArmorID != "" || s.ShieldID != "") {
+		res = starterUnarmedResolution(damage.STR, 0)
+	}
+	if res.Ability == damage.STR && starterRageBenefits(s) {
+		res.Damage[0].Flat += starterRageDamage(starterClassLevels(p)["barbarian"])
+	}
+	a.Action.Resolution = res
+}

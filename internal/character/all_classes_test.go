@@ -189,6 +189,32 @@ func TestNewCoreClassCreators(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
+					if klass.ID == "monk" {
+						before := turn
+						if edition == ruleset.DnD2014 {
+							if _, err := ApplyStarterCatalogAbility(turn, StarterCatalogAbilityUse{ID: "monk-flurry"}, nil); err == nil {
+								t.Fatal("2014 flurry before Attack action")
+							}
+							before, err = ApplyStarterManualSpend(before, StarterManualSpend{Cost: action.AttackPart, Confirmed: true})
+							if err != nil {
+								t.Fatal(err)
+							}
+						}
+						flurry, err := ApplyStarterCatalogAbility(before, StarterCatalogAbilityUse{ID: "monk-flurry"}, nil)
+						if err != nil || flurry.Starter.Turn.FlurryRemaining != 2 || flurry.Starter.Turn.BonusAvailable || flurry.Starter.Remaining[entry.PoolID] != before.Starter.Remaining[entry.PoolID]-1 {
+							t.Fatal("flurry grant", err)
+						}
+						use := StarterCatalogAbilityUse{ID: "monk-flurry-dex", Roll: &StarterActionRollInput{AttackFaces: []int{15}, DamageFaces: []int{3}}}
+						for i := 1; i >= 0; i-- {
+							flurry, err = ApplyStarterCatalogAbility(flurry, use, nil)
+							if err != nil || flurry.Starter.Turn.FlurryRemaining != i || flurry.Starter.Remaining[entry.PoolID] != before.Starter.Remaining[entry.PoolID]-1 {
+								t.Fatal("flurry strike", err)
+							}
+						}
+						if _, err := ApplyStarterCatalogAbility(flurry, use, nil); err == nil {
+							t.Fatal("extra flurry strike")
+						}
+					}
 					turn, err = ApplyStarterManualSpend(turn, StarterManualSpend{Cost: action.Move, Distance: 5, Confirmed: true})
 					if err != nil {
 						t.Fatal(err)

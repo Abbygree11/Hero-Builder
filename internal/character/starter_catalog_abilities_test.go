@@ -120,3 +120,18 @@ func TestCatalogPaladinAura(t *testing.T) {
 		}
 	}
 }
+
+func TestMartialArtsScaling(t *testing.T) {
+	for _, tc := range []struct {
+		level int
+		old   int
+		new   int
+	}{{1, 4, 6}, {5, 6, 8}, {11, 8, 10}, {17, 10, 12}} {
+		if starterMartialArtsDie(false, tc.level) != tc.old || starterMartialArtsDie(true, tc.level) != tc.new {
+			t.Fatal("martial arts die", tc)
+		}
+	}
+	if starterFlurryCount(false, 20) != 2 || starterFlurryCount(true, 9) != 2 || starterFlurryCount(true, 10) != 3 {
+		t.Fatal("flurry count")
+	}
+}

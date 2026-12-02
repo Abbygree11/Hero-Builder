@@ -295,6 +295,7 @@ function turnPanel(s){
     b.type="button"; b.disabled=blocked()||!available;b.addEventListener("click",()=>perform(()=>openDialog("ui.manual_confirm",[checkField("ui.confirm_external","confirmed")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("spend_action",{cost,distance:0});})));counts.append(b);
   }
   if(q.surgeAvailable)p.append(node("p",t("catalog.surge_available"),"muted"));
+  if(q.flurryRemaining)p.append(node("p",t("catalog.flurry_remaining",{amount:number(q.flurryRemaining)}),"muted"));
   p.append(counts,row(node("span",t("ui.remaining_attacks")+": "+number(q.attacksRemaining)+" / "+number(q.attacksPerAction)),button("roll.weapon",()=>confirmed("spend_action",{cost:"attack_part",distance:0}),blocked()||!own||(!q.mainAvailable&&!q.surgeAvailable&&q.attacksRemaining===0))),
     row(node("span",term(s,"action","movement")+": "+number(q.movementRemaining)),button("ui.distance",()=>openDialog("ui.distance",[numField("ui.distance","distance")],f=>confirmed("spend_action",{cost:"movement",distance:small(f,"distance",1,q.movementRemaining)})),blocked()||!own||q.movementRemaining===0)));
   return p;

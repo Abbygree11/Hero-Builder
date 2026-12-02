@@ -12,14 +12,14 @@ import (
 // Light and Loading are derived by the character layer from pinned items.
 // OtherItemID records a different weapon held in the other hand.
 type WeaponAttackRecord struct {
-	ItemID      string
-	OtherItemID string
-	Light       bool
-	MeleeWeapon bool
-	Loading     bool
-	Thrown      bool
-	Extra       bool
-	Nick        bool
+	ItemID       string
+	OtherItemID  string
+	Light        bool
+	MeleeWeapon  bool
+	Loading      bool
+	Thrown       bool
+	Extra        bool
+	Nick         bool
 	AttackAction int
 }
 

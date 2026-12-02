@@ -58,6 +58,7 @@ type State struct {
 	SurgeGranted         bool `json:"SurgeGranted,omitempty"`
 	SurgeAvailable       bool `json:"SurgeAvailable,omitempty"`
 	AttackActionsStarted int  `json:"AttackActionsStarted,omitempty"`
+	FlurryRemaining      int  `json:"FlurryRemaining,omitempty"`
 }
 
 func validID(s string) bool {
@@ -106,6 +107,9 @@ func (s State) Validate() error {
 		s.SurgeGranted && !s.SurgeAvailable && s.MainAvailable || s.AttackActionsStarted < 0 || s.AttackActionsStarted > spentMain ||
 		s.AttackActionsStarted == 0 && s.AttacksRemaining != 0 {
 		return fmt.Errorf("invalid additional action or attack budget")
+	}
+	if s.FlurryRemaining < 0 || s.FlurryRemaining > 3 || s.FlurryRemaining > 0 && (s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor || s.BonusAvailable) {
+		return fmt.Errorf("invalid flurry budget")
 	}
 	if s.BetweenTurns && (s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != "") {
 		return fmt.Errorf("invalid personal between-turn state")
@@ -232,6 +236,30 @@ func GrantActionSurge(s State) (State, error) {
 	}
 	s.SurgeGranted, s.SurgeAvailable = true, true
 	return s, s.Validate()
+}
+
+// Flurry's bonus action and class resource are paid once by the caller.
+// The independent strikes never grant an ordinary action or Light extra.
+func GrantFlurry(s State, count int) (State, error) {
+	if err := s.Validate(); err != nil {
+		return State{}, err
+	}
+	if s.Mode != Tracked || s.TurnOwner != s.Actor || s.BonusAvailable || s.FlurryRemaining != 0 || count < 2 || count > 3 {
+		return State{}, BlockIneligible
+	}
+	s.FlurryRemaining = count
+	return s, s.Validate()
+}
+
+func SpendFlurryStrike(s State) (State, error) {
+	if err := s.Validate(); err != nil {
+		return State{}, err
+	}
+	if s.FlurryRemaining == 0 {
+		return State{}, BlockAttack
+	}
+	s.FlurryRemaining--
+	return s, nil
 }
 
 type ResourceCost struct {

@@ -101,12 +101,24 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		add("rogue-disengage", "Cunning Action: Disengage", "", action.Bonus, 0, nil, false, 0)
 		add("rogue-hide", "Cunning Action: Hide", "", action.Bonus, 0, nil, false, 0)
 	}
+	add("unarmed-str", "Unarmed Strike", "", action.AttackPart, 0, starterUnarmedResolution(damage.STR, 0), false, 0)
+	if level := levels["monk"]; level > 0 {
+		die := starterMartialArtsDie(modern, level)
+		for _, stat := range []damage.Stat{damage.STR, damage.DEX} {
+			add("monk-unarmed-"+string(stat), "Martial Arts: Unarmed Strike", "", action.AttackPart, 0, starterUnarmedResolution(stat, die), false, 0)
+			add("monk-bonus-"+string(stat), "Martial Arts: Bonus Strike", "", action.Bonus, 0, starterUnarmedResolution(stat, die), false, 0)
+		}
+	}
 	if level := levels["monk"]; level >= 2 {
 		pool := "class:monk:ki"
 		if modern {
 			pool = "class:monk:focus"
 			add("monk-disengage", "Patient Defense: Disengage", "", action.Bonus, 0, nil, false, 0)
 			add("monk-dash", "Step of the Wind: Dash", "", action.Bonus, 0, nil, true, 0)
+		}
+		add("monk-flurry", "Flurry of Blows", pool, action.Bonus, 1, nil, false, 0)
+		for _, stat := range []damage.Stat{damage.STR, damage.DEX} {
+			add("monk-flurry-"+string(stat), "Flurry of Blows: Strike", "", action.Free, 0, starterUnarmedResolution(stat, starterMartialArtsDie(modern, level)), false, 0)
 		}
 		var defense *StarterActionResolution
 		if modern && level >= 10 {
@@ -215,7 +227,11 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	}
 	def := defs[i]
 	s := next.Starter
-	if def.Action.Cost == action.AttackPart && s.Movement != nil && s.Movement.AttackReplacementUsed {
+	if starterMonkActionBlocked(p.Preview, s, def.ID) {
+		return Document{}, fmt.Errorf("monk action unavailable")
+	}
+	starterAdjustUnarmed(p.Preview, s, &def)
+	if def.ID == "dragonborn-breath" && def.Action.Cost == action.AttackPart && s.Movement != nil && s.Movement.AttackReplacementUsed {
 		return Document{}, fmt.Errorf("attack replacement already used this turn")
 	}
 	if def.Variable {
@@ -260,6 +276,18 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, use.Roll, rng); err != nil {
 		return Document{}, err
 	}
+	if def.ID == "monk-flurry" {
+		s.Turn, err = action.GrantFlurry(s.Turn, starterFlurryCount(d.Profile.Edition == ruleset.DnD2024, starterClassLevels(p.Preview)["monk"]))
+		if err != nil {
+			return Document{}, err
+		}
+	}
+	if starterFlurryStrike(def.ID) {
+		s.Turn, err = action.SpendFlurryStrike(s.Turn)
+		if err != nil {
+			return Document{}, err
+		}
+	}
 	if def.ID == "fighter-action-surge" {
 		s.Turn, err = action.GrantActionSurge(s.Turn)
 		if err != nil {
@@ -299,7 +327,7 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 			}
 		}
 	}
-	if def.Action.Cost == action.AttackPart && s.Movement != nil {
+	if def.ID == "dragonborn-breath" && def.Action.Cost == action.AttackPart && s.Movement != nil {
 		s.Movement.AttackReplacementUsed = true
 	}
 	if def.Dash && s.Movement != nil && !starterSpeedBlocked(s) {
@@ -347,7 +375,8 @@ func validateStarterLayOnHands(def SheetCatalogAbility, use StarterCatalogAbilit
 
 func validStarterCatalogAbilityID(id string) bool {
 	switch id {
-	case "fighter-action-surge", "barbarian-rage", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
+	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-str", "monk-flurry-dex",
+		"fighter-action-surge", "barbarian-rage", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
 		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush":
 		return true

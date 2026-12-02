@@ -200,6 +200,7 @@ type SheetTurn struct {
 	Sequence          wireDecimal `json:"sequence"`
 	MainAvailable     bool        `json:"mainAvailable"`
 	SurgeAvailable    bool        `json:"surgeAvailable,omitempty"`
+	FlurryRemaining   wireInt     `json:"flurryRemaining,omitempty"`
 	BonusAvailable    bool        `json:"bonusAvailable"`
 	ReactionAvailable bool        `json:"reactionAvailable"`
 	MovementRemaining wireInt     `json:"movementRemaining"`
@@ -340,7 +341,7 @@ func sheetTurn(s action.State) SheetTurn {
 	}
 	return SheetTurn{
 		Mode: s.Mode, Phase: phase, Sequence: wireDecimal(s.Sequence),
-		MainAvailable: s.MainAvailable, SurgeAvailable: s.SurgeAvailable, BonusAvailable: s.BonusAvailable,
+		MainAvailable: s.MainAvailable, SurgeAvailable: s.SurgeAvailable, FlurryRemaining: wireInt(s.FlurryRemaining), BonusAvailable: s.BonusAvailable,
 		ReactionAvailable: s.ReactionAvailable, MovementRemaining: wireInt(s.MovementRemaining),
 		AttacksPerAction: wireInt(s.AttacksPerAction), AttacksRemaining: wireInt(s.AttacksRemaining),
 	}
@@ -504,7 +505,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	out.CatalogAbilities = starterCatalogAbilities(calc, p.Starter.Session.Resources)
 	for i := range out.CatalogAbilities {
 		a := &out.CatalogAbilities[i]
-		if s.Movement != nil && s.Movement.AttackReplacementUsed && a.Action.Cost == action.AttackPart {
+		starterAdjustUnarmed(calc, s, a)
+		a.UsedThisTurn = starterMonkActionBlocked(calc, s, a.ID)
+		if s.Movement != nil && s.Movement.AttackReplacementUsed && a.ID == "dragonborn-breath" && a.Action.Cost == action.AttackPart {
 			a.UsedThisTurn = true
 		}
 		switch a.ID {

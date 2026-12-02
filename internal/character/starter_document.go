@@ -211,6 +211,10 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, err
 	}
 	p := v.Preview.Starter.Preview
+	monkLevel := starterClassLevels(p)["monk"]
+	if s.Turn.FlurryRemaining > 0 && (monkLevel < 2 || s.Turn.FlurryRemaining > starterFlurryCount(d.Profile.Edition == ruleset.DnD2024, monkLevel)) {
+		return StarterDocumentView{}, fmt.Errorf("flurry not acquired")
+	}
 	if s.Turn.SurgeGranted && starterClassLevels(p)["fighter"] < 2 {
 		return StarterDocumentView{}, fmt.Errorf("action surge not acquired")
 	}
