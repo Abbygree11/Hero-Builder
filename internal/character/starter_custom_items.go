@@ -164,10 +164,10 @@ func applyStarterCustomItem(s *StarterState, c StarterCustomItemChange, newID st
 	return nil
 }
 
-func starterCustomItemSource(item inventory.Instance, rows []StarterItemModifier) effect.Source {
+func starterCustomItemSource(s *StarterState, item inventory.Instance, rows []StarterItemModifier) effect.Source {
 	source := effect.Source{ID: "magic-item:" + item.ID, Name: item.Details.Name, Kind: effect.Item}
 	for i, row := range rows {
-		if row.Component != nil {
+		if row.Component != nil || !starterItemConditionApplies(s, row.Condition) {
 			continue
 		}
 		// Rows are independent even when they modify the same target.
@@ -193,8 +193,8 @@ func activeStarterItemDamage(s *StarterState) starterItemDamage {
 		if !starterCustomItemActive(s, item) {
 			continue
 		}
-		for _, row := range applicableStarterItemModifiers(s, s.CustomItemModifiers[item.ID]) {
-			if row.Component == nil {
+		for _, row := range s.CustomItemModifiers[item.ID] {
+			if row.Component == nil || !starterItemConditionApplies(s, row.Condition) {
 				continue
 			}
 			if row.Target == string(effect.WeaponDamage) {
@@ -276,21 +276,19 @@ func starterCustomItemActive(s *StarterState, item inventory.Instance) bool {
 }
 
 // These are stable inventory facts, not guessed target conditions.
-func applicableStarterItemModifiers(s *StarterState, rows []StarterItemModifier) []StarterItemModifier {
-	return slices.DeleteFunc(slices.Clone(rows), func(row StarterItemModifier) bool {
-		switch row.Condition {
-		case "":
-			return false
-		case "unarmored":
-			return s.ArmorID != ""
-		case "armored":
-			return s.ArmorID == ""
-		case "shield":
-			return s.ShieldID == ""
-		case "no_shield":
-			return s.ShieldID != ""
-		default:
-			return true
-		}
-	})
+func starterItemConditionApplies(s *StarterState, condition string) bool {
+	switch condition {
+	case "":
+		return true
+	case "unarmored":
+		return s.ArmorID == ""
+	case "armored":
+		return s.ArmorID != ""
+	case "shield":
+		return s.ShieldID != ""
+	case "no_shield":
+		return s.ShieldID == ""
+	default:
+		return false
+	}
 }
