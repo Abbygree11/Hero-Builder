@@ -133,11 +133,11 @@ func validateStarterCustomEffects(s *StarterState) error {
 		count++
 		raw, prefix := strings.CutPrefix(e.ID, starterCustomEffectPrefix)
 		itemID, actionID, split := strings.Cut(raw, ":")
-		if split && (itemID == "acquired" || itemID == "personal") {
+		if split && (itemID == "acquired" || itemID == "personal" || itemID == "catalog") {
 			hexID, rest, ok := strings.Cut(actionID, ":")
 			itemID, actionID, split = itemID+":"+hexID, rest, ok
 		}
-		if !prefix || !split || !validStarterActionSource(itemID) || !lifecycleID(actionID) || len(actionID) > 48 || strings.Contains(actionID, ":") || e.SourceID != e.ID ||
+		if !prefix || !split || !(validStarterActionSource(itemID) || validStarterCatalogSource(itemID)) || !lifecycleID(actionID) || len(actionID) > 48 || strings.Contains(actionID, ":") || e.SourceID != e.ID ||
 			def.Name == "" || strings.TrimSpace(def.Name) != def.Name || len(def.Name) > 128 ||
 			len(def.Modifiers) == 0 || validateStarterEffectDefinition(def.DurationSeconds, def.Expiration, def.Group, def.Modifiers) != nil ||
 			!validStarterEffectTriggers(s, e, def) || def.Group != "" && groups[def.Group] ||
@@ -227,7 +227,20 @@ func executeStarterActionCore(d Document, source string, def StarterCustomAction
 	if !starterCanAct(s) {
 		return action.BlockIneligible
 	}
-	turn, _, err := action.Apply(s.Turn, nil, action.Use{Cost: def.Cost, Eligible: true, ReactionConfirmed: def.Cost == action.Reaction})
+	turn := s.Turn
+	cost := def.Cost
+	var err error
+	if cost == action.AttackPart {
+		if turn.Mode == action.Untracked {
+			cost = action.Free
+		} else if turn.MainAvailable {
+			turn, _, err = action.Apply(turn, nil, action.Use{Cost: action.BeginAttack, Eligible: true})
+			if err != nil {
+				return err
+			}
+		}
+	}
+	turn, _, err = action.Apply(turn, nil, action.Use{Cost: cost, Eligible: true, ReactionConfirmed: cost == action.Reaction})
 	if err != nil {
 		return err
 	}

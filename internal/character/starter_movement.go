@@ -8,8 +8,9 @@ import (
 )
 
 type StarterMovement struct {
-	Base  int `json:"base"`
-	Spent int `json:"spent"`
+	Base     int `json:"base"`
+	Spent    int `json:"spent"`
+	DashFeet int `json:"dashFeet,omitempty"`
 }
 
 func starterWalkingSpeed(p ProgressionPreview) (int, bool) {
@@ -51,7 +52,7 @@ func starterRemainingMovement(s *StarterState) int {
 	if s.Movement == nil {
 		return s.Turn.MovementRemaining
 	}
-	return max(0, min(1000000, s.Movement.Base+starterMovementBonus(s))-s.Movement.Spent)
+	return max(0, min(1000000, s.Movement.Base+starterMovementBonus(s)+s.Movement.DashFeet)-s.Movement.Spent)
 }
 
 func reconcileStarterMovement(s *StarterState) {
@@ -63,7 +64,7 @@ func reconcileStarterMovement(s *StarterState) {
 func validateStarterMovement(d Document) error {
 	s := d.Starter
 	if m := s.Movement; m != nil {
-		if s.Turn.TurnOwner != d.ID || m.Base < -1000000 || m.Base > 1000000 || m.Spent < 0 || m.Spent > 1000000 ||
+		if s.Turn.TurnOwner != d.ID || m.Base < -1000000 || m.Base > 1000000 || m.Spent < 0 || m.Spent > 1000000 || m.DashFeet < 0 || m.DashFeet > 1000000 ||
 			s.Turn.MovementRemaining != starterRemainingMovement(s) {
 			return fmt.Errorf("invalid personal movement ledger")
 		}
