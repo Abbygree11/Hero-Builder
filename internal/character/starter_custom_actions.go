@@ -75,7 +75,11 @@ func setStarterCustomActions(s *StarterState, id string, defs []StarterCustomAct
 	if s.CustomItemActions == nil {
 		s.CustomItemActions = make(map[string][]StarterCustomAction)
 	}
-	s.CustomItemActions[id] = slices.Clone(defs)
+	copy := slices.Clone(defs)
+	for i := range copy {
+		copy[i].Modifiers = cloneStarterItemModifiers(copy[i].Modifiers)
+	}
+	s.CustomItemActions[id] = copy
 }
 
 func validateStarterCustomActions(s *StarterState) error {
@@ -110,7 +114,13 @@ func validateStarterCustomEffects(s *StarterState) error {
 			continue
 		}
 		count++
-		if !strings.HasPrefix(e.ID, starterCustomEffectPrefix) || e.SourceID != e.ID ||
+		raw, prefix := strings.CutPrefix(e.ID, starterCustomEffectPrefix)
+		itemID, actionID, split := strings.Cut(raw, ":")
+		if split && itemID == "acquired" {
+			hexID, rest, ok := strings.Cut(actionID, ":")
+			itemID, actionID, split = itemID+":"+hexID, rest, ok
+		}
+		if !prefix || !split || !acquiredStarterID(itemID) || !lifecycleID(actionID) || len(actionID) > 48 || strings.Contains(actionID, ":") || e.SourceID != e.ID ||
 			def.Name == "" || strings.TrimSpace(def.Name) != def.Name || len(def.Name) > 128 ||
 			def.DurationSeconds < 1 || def.DurationSeconds > 86400*365 || len(def.Modifiers) == 0 ||
 			len(e.Triggers) != 1 || e.Triggers[0].Kind != lifecycle.GameSeconds || e.Triggers[0].Remaining > def.DurationSeconds ||
@@ -161,7 +171,7 @@ func useStarterCustomAction(next Document, use StarterCustomActionUse) (Document
 		if s.CustomEffects == nil {
 			s.CustomEffects = make(map[string]StarterCustomEffect)
 		}
-		s.CustomEffects[id] = StarterCustomEffect{Name: def.Name, DurationSeconds: def.DurationSeconds, Modifiers: slices.Clone(def.Modifiers)}
+		s.CustomEffects[id] = StarterCustomEffect{Name: def.Name, DurationSeconds: def.DurationSeconds, Modifiers: cloneStarterItemModifiers(def.Modifiers)}
 	}
 	if def.Consume {
 		s.Items = slices.Delete(s.Items, at, at+1)

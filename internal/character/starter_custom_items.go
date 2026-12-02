@@ -168,17 +168,21 @@ func applyStarterCustomItem(profile ruleset.Ref, s *StarterState, c StarterCusto
 	if s.CustomItemModifiers == nil {
 		s.CustomItemModifiers = make(map[string][]StarterItemModifier)
 	}
-	rows := slices.Clone(c.Modifiers)
-	for i := range rows {
-		if rows[i].Component != nil {
-			copy := (damage.Formula{*rows[i].Component}).Clone()
-			rows[i].Component = &copy[0]
-		}
-	}
-	s.CustomItemModifiers[id] = rows
+	s.CustomItemModifiers[id] = cloneStarterItemModifiers(c.Modifiers)
 	setStarterCustomCharges(s, id, c.Charges)
 	setStarterCustomActions(s, id, c.Actions)
 	return nil
+}
+
+func cloneStarterItemModifiers(rows []StarterItemModifier) []StarterItemModifier {
+	out := slices.Clone(rows)
+	for i := range out {
+		if out[i].Component != nil {
+			copy := (damage.Formula{*out[i].Component}).Clone()
+			out[i].Component = &copy[0]
+		}
+	}
+	return out
 }
 
 func starterCustomItemSource(s *StarterState, item inventory.Instance, rows []StarterItemModifier, weaponOnly bool) effect.Source {
