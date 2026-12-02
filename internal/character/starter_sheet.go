@@ -568,7 +568,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		}
 		out.SpellEffects = append(out.SpellEffects, row)
 	}
-	out.Turn.MovementRemaining = wireInt(starterRemainingMovement(s))
+	out.Turn.MovementRemaining = wireInt(starterRemainingMovement(next))
 	out.Containers, err = projectStarterContainers(next.Profile, s)
 	if err != nil {
 		return StarterSheet{}, err
@@ -645,7 +645,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	if walking, ok := starterWalkingSpeed(calc); ok {
 		base := wireInt(walking)
 		out.BaseSpeed = &base
-		speed := max(0, max(0, walking-v.Armor.SpeedPenalty)+starterMovementBonus(s))
+		speed := max(0, max(0, walking-v.Armor.SpeedPenalty)+starterMovementBonus(next))
 		if starterSpeedBlocked(s) {
 			speed = 0
 		}

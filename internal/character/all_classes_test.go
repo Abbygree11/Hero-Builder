@@ -196,6 +196,9 @@ func TestNewCoreClassCreators(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
+					if klass.ID == "monk" && int(*newSheet.EffectiveSpeed) != int(*sheet.EffectiveSpeed)+10 {
+						t.Fatal("monk movement not acquired at level two")
+					}
 					id := "rogue-dash"
 					if klass.ID == "monk" {
 						id = "monk-wind-dash"

@@ -49,7 +49,7 @@ func ApplyStarterManualHP(d Document, value int64) (Document, error) {
 	if err := clampStarterItemHealth(next); err != nil {
 		return Document{}, err
 	}
-	reconcileStarterMovement(next.Starter)
+	reconcileStarterMovement(next)
 	if err := next.Validate(); err != nil {
 		return Document{}, err
 	}
@@ -99,7 +99,7 @@ func validatedStarterCandidate(d Document) (Document, error) {
 	if err := reconcileStarterRage(d); err != nil {
 		return Document{}, err
 	}
-	reconcileStarterMovement(d.Starter)
+	reconcileStarterMovement(d)
 	if err := d.Validate(); err != nil {
 		return Document{}, err
 	}
@@ -128,7 +128,7 @@ func StartStarterTurn(d Document, sequence int64, owner string, movement int) (D
 			return Document{}, fmt.Errorf("inactive character cannot move")
 		}
 		allowance = action.Allowance{AttacksPerAction: v.Build.Preview.Starter.Preview.Progression.AttacksPerAction, Movement: movement}
-		base := movement - starterMovementBonus(next.Starter)
+		base := movement - starterMovementBonus(next)
 		if starterSpeedBlocked(next.Starter) {
 			walking, _ := starterWalkingSpeed(v.Build.Preview.Starter.Preview)
 			base, allowance.Movement = max(0, walking-v.Armor.SpeedPenalty), 0
