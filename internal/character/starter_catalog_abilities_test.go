@@ -212,3 +212,38 @@ func TestFiendBlessingAndLegacyStillness(t *testing.T) {
 		}
 	}
 }
+
+func TestAdditionalCatalogClassActions(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		d := completeStarterDocument(t, edition)
+		p := ProgressionPreview{Progression: progression.Result{Profile: d.Profile, Classes: []magic.ClassLevel{
+			{ClassID: "paladin", Level: 3},
+			{ClassID: "ranger", Level: 10},
+			{ClassID: "rogue", Level: 3, SubclassID: "thief"},
+		}}}
+		var pools []resource.Recoverable
+		for _, id := range []string{"class:paladin:divine-sense", "class:paladin:channel-divinity", "class:ranger:tireless"} {
+			pools = append(pools, resource.Recoverable{Pool: resource.Pool{Definition: resource.Definition{ID: id}, State: resource.State{Capacity: 3, Remaining: 2}}})
+		}
+		s := StarterSheet{CatalogAbilities: starterCatalogAbilities(p, pools)}
+		if a := findTestCatalogAbility(t, s, "rogue-fast-hands"); a.Action.Cost != action.Bonus {
+			t.Fatal("fast hands cost", a)
+		}
+		if edition == ruleset.DnD2014 {
+			if a := findTestCatalogAbility(t, s, "paladin-divine-sense-2014"); a.Action.Cost != action.Main || a.PoolID != "class:paladin:divine-sense" {
+				t.Fatal("legacy sense", a)
+			}
+		} else {
+			if a := findTestCatalogAbility(t, s, "paladin-divine-sense-2024"); a.Action.Cost != action.Bonus || a.PoolID != "class:paladin:channel-divinity" {
+				t.Fatal("modern sense", a)
+			}
+			a := findTestCatalogAbility(t, s, "ranger-tireless")
+			if a.Action.Resolution.Temporary.Dice.Sides != 8 || a.Action.Cost != action.Main {
+				t.Fatal("tireless", a)
+			}
+			if starterInitiativeMinimum(d.Profile, "druid", 20, 0, false) != 1 {
+				t.Fatal("archdruid initiative")
+			}
+		}
+	}
+}

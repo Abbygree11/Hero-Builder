@@ -31,6 +31,8 @@ func TestExpandedClassResourceRecovery(t *testing.T) {
 		{ruleset.DnD2014, "cleric", 6, "channel-divinity", 2, resource.FullRecovery},
 		{ruleset.DnD2024, "cleric", 6, "channel-divinity", 3, resource.FixedRecovery},
 		{ruleset.DnD2014, "paladin", 5, "lay-on-hands", 25, ""},
+		{ruleset.DnD2014, "paladin", 1, "divine-sense", 4, ""},
+		{ruleset.DnD2024, "ranger", 10, "tireless", 3, ""},
 		{ruleset.DnD2024, "sorcerer", 4, "sorcery-points", 4, ""},
 		{ruleset.DnD2024, "sorcerer", 5, "sorcerous-restoration", 1, ""},
 		{ruleset.DnD2014, "sorcerer", 19, "sorcery-points", 19, ""},
@@ -39,7 +41,7 @@ func TestExpandedClassResourceRecovery(t *testing.T) {
 		{ruleset.DnD2014, "warlock", 20, "pact-recovery", 1, ""},
 		{ruleset.DnD2024, "bard", 5, "bardic-inspiration", 3, resource.FullRecovery},
 	} {
-		r := Result{Profile: starter(tc.edition).Profile, Scores: ability.Scores{CHA: 16}}
+		r := Result{Profile: starter(tc.edition).Profile, Scores: ability.Scores{CHA: 16, WIS: 16}}
 		pools := expandedClassPools(r, magic.ClassLevel{ClassID: tc.class, Level: tc.level})
 		found := false
 		for _, p := range pools {

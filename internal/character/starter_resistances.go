@@ -136,6 +136,15 @@ func starterDamageResistances(p ruleset.Ref, s *StarterState, calc ProgressionPr
 	return out, immune
 }
 
+func starterDamageImmunities(s *StarterState, calc ProgressionPreview) []damage.Type {
+	out := starterCustomDefenseTypes(s, damage.Immunity)
+	if calc.Progression.Profile.Edition == ruleset.DnD2014 && (starterClassLevels(calc)["monk"] >= 10 || starterCatalogSubclass(calc, "druid", "land", 10)) && !slices.Contains(out, damage.Poison) {
+		out = append(out, damage.Poison)
+	}
+	slices.Sort(out)
+	return out
+}
+
 func starterDamageAfterDefenses(p ruleset.Ref, s *StarterState, calc ProgressionPreview, input StarterDamage) (int64, error) {
 	if input.Type == "" {
 		if input.MagicMissile {
@@ -152,7 +161,11 @@ func starterDamageAfterDefenses(p ruleset.Ref, s *StarterState, calc Progression
 		defenses = append(defenses, damage.Defense{Type: kind, Kind: damage.Resistance})
 	}
 	for _, kind := range []damage.DefenseKind{damage.Immunity, damage.Vulnerability} {
-		for _, typ := range starterCustomDefenseTypes(s, kind) {
+		types := starterCustomDefenseTypes(s, kind)
+		if kind == damage.Immunity {
+			types = starterDamageImmunities(s, calc)
+		}
+		for _, typ := range types {
 			defenses = append(defenses, damage.Defense{Type: typ, Kind: kind})
 		}
 	}

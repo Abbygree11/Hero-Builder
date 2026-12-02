@@ -526,7 +526,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		}
 	}
 	out.ConditionImmunities = starterConditionProtections(s, "condition_immunity")
-	for _, id := range []string{"charmed", "frightened"} {
+	for _, id := range []string{"charmed", "frightened", "poisoned"} {
 		if starterCatalogConditionImmune(calc, s, id) && !slices.Contains(out.ConditionImmunities, id) {
 			out.ConditionImmunities = append(out.ConditionImmunities, id)
 		}
@@ -622,7 +622,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	out.AttunedItemIDs = append([]string(nil), s.AttunedItemIDs...)
 	out.AttunementLimit = starterAttunementLimit
 	out.DamageResistances, out.MagicMissileImmune = starterDamageResistances(next.Profile, s, calc)
-	out.DamageImmunities = starterCustomDefenseTypes(s, damage.Immunity)
+	out.DamageImmunities = starterDamageImmunities(s, calc)
 	out.DamageVulnerabilities = starterCustomDefenseTypes(s, damage.Vulnerability)
 	out.ItemDawnSequence = wireDecimal(s.ItemDawnSequence)
 	out.ActiveMagicItemIDs = append([]string(nil), s.ActiveMagicItemIDs...)

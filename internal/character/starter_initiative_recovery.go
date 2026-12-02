@@ -20,6 +20,10 @@ func starterInitiativeMinimum(profile ruleset.Ref, classID string, level int, re
 		if !modern && level >= 20 && remaining == 0 {
 			return 1
 		}
+	case "druid":
+		if modern && level >= 20 && remaining == 0 {
+			return 1
+		}
 	case "monk":
 		if modern && level >= 15 && !metabolism || !modern && level >= 20 && remaining == 0 {
 			return 4
@@ -45,7 +49,7 @@ func applyStarterInitiativeRecovery(d Document, c StarterCheckRoll, rng roll.RNG
 	for _, row := range p.Session.Resources {
 		capacity[row.Pool.Definition.ID] = row.Pool.State.Capacity
 	}
-	for classID, pool := range map[string]string{"bard": "class:bard:bardic-inspiration", "monk": monkPool} {
+	for classID, pool := range map[string]string{"bard": "class:bard:bardic-inspiration", "monk": monkPool, "druid": starterWildShapePool} {
 		if cap, ok := capacity[pool]; ok {
 			s.Remaining[pool] = min(cap, max(s.Remaining[pool], starterInitiativeMinimum(d.Profile, classID, levels[classID], s.Remaining[pool], c.UseUncannyMetabolism)))
 		}

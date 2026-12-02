@@ -119,6 +119,13 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		add("rogue-disengage", "Cunning Action: Disengage", "", action.Bonus, 0, nil, false, 0)
 		add("rogue-hide", "Cunning Action: Hide", "", action.Bonus, 0, nil, false, 0)
 	}
+	if levels["rogue"] >= 3 && subclasses["rogue"] == "thief" {
+		add("rogue-fast-hands", "Fast Hands", "", action.Bonus, 0, nil, false, 0)
+	}
+	if modern && levels["ranger"] >= 10 {
+		add("ranger-tireless", "Tireless", "class:ranger:tireless", action.Main, 1,
+			&StarterActionResolution{Mode: "automatic", Temporary: &StarterActionAmount{Dice: &dice.Pool{Count: 1, Sides: 8}, Ability: &damage.AbilityTerm{Stat: damage.WIS, Coefficient: 1}, Minimum: 1}}, false, 0)
+	}
 	add("unarmed-str", "Unarmed Strike", "", action.AttackPart, 0, starterUnarmedResolution(damage.STR, 0), false, 0)
 	if level := levels["monk"]; level > 0 {
 		die := starterMartialArtsDie(modern, level)
@@ -255,6 +262,11 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		}
 	}
 	if level := levels["paladin"]; level > 0 {
+		if !modern {
+			add("paladin-divine-sense-2014", "Divine Sense", "class:paladin:divine-sense", action.Main, 1, nil, false, 0)
+		} else if level >= 3 {
+			add("paladin-divine-sense-2024", "Divine Sense", "class:paladin:channel-divinity", action.Bonus, 1, nil, false, 0)
+		}
 		cost := action.Main
 		if modern {
 			cost = action.Bonus
@@ -556,7 +568,7 @@ func validStarterCatalogAbilityID(id string) bool {
 	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-str", "monk-flurry-dex",
 		"fighter-action-surge", "barbarian-rage", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
-		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead", "sorcerer-innate", "sorcerer-incarnate", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master", "warlock-dark-blessing", "monk-stillness-charmed", "monk-stillness-frightened":
+		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead", "sorcerer-innate", "sorcerer-incarnate", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master", "warlock-dark-blessing", "monk-stillness-charmed", "monk-stillness-frightened", "rogue-fast-hands", "ranger-tireless", "paladin-divine-sense-2014", "paladin-divine-sense-2024":
 		return true
 	}
 	return false
