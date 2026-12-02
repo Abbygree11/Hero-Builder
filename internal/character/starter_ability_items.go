@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
@@ -43,6 +44,12 @@ func starterItemSources(p ruleset.Ref, s *StarterState) []effect.Source {
 			continue
 		}
 		sources = append(sources, effect.Source{ID: "magic-item:" + item.ID, Name: item.Details.Name, Kind: effect.Item, Effects: def.Abilities, Bonuses: def.Bonuses})
+	}
+	for _, e := range s.Lifecycle.Active {
+		if def, ok := s.CustomEffects[e.ID]; ok {
+			item := inventory.Instance{ID: e.ID, Details: inventory.Details{Name: def.Name, Kind: inventory.Accessory}}
+			sources = append(sources, starterCustomItemSource(s, item, def.Modifiers, false))
+		}
 	}
 	return sources
 }

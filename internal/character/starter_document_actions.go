@@ -218,6 +218,9 @@ func AdvanceStarterTime(d Document, sequence, seconds int64) (Document, error) {
 		return Document{}, err
 	}
 	applyStarterLifecycleResult(next.Starter, r)
+	if err := clampStarterItemHealth(next); err != nil {
+		return Document{}, err
+	}
 	return validatedStarterCandidate(next)
 }
 
@@ -268,6 +271,10 @@ func ApplyStarterRest(d Document, completed ConfirmedStarterRest, sequence, seco
 	replaceStarterBuild(&next, r.Build)
 	applyStarterLifecycleResult(next.Starter, elapsed)
 	applyStarterLifecycleResult(next.Starter, ended)
+	recoverStarterCustomRestCharges(next.Starter, completed.Event == resource.LongRest)
+	if err := clampStarterItemHealth(next); err != nil {
+		return Document{}, err
+	}
 	return validatedStarterCandidate(next)
 }
 

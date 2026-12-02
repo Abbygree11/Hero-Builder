@@ -32,6 +32,9 @@ type SheetItemCharge struct {
 	RecoveryFlat   wireInt `json:"recoveryFlat"`
 	DestroyOnEmpty bool    `json:"destroyOnEmpty"`
 
+	Cost          action.Cost `json:"cost"`
+	RecoveryEvent string      `json:"recoveryEvent"`
+
 	SlotRestorer bool               `json:"slotRestorer"`
 	RestoreSlots []SheetRestoreSlot `json:"restoreSlots,omitempty"`
 }
@@ -73,7 +76,7 @@ func starterChargeRule(p ruleset.Ref, item inventory.Instance) (itemChargeRule, 
 }
 
 func initializeStarterItemCharges(p ruleset.Ref, s *StarterState, item inventory.Instance) {
-	if r, ok := starterChargeRule(p, item); ok {
+	if r, ok := ownedStarterChargeRule(p, s, item); ok {
 		if s.ItemCharges == nil {
 			s.ItemCharges = map[string]int{}
 		}
@@ -82,6 +85,10 @@ func initializeStarterItemCharges(p ruleset.Ref, s *StarterState, item inventory
 }
 
 func deleteStarterItemCharges(s *StarterState, id string) {
+	delete(s.CustomItemCharges, id)
+	if len(s.CustomItemCharges) == 0 {
+		s.CustomItemCharges = nil
+	}
 	delete(s.ItemCharges, id)
 	if len(s.ItemCharges) == 0 {
 		s.ItemCharges = nil
@@ -92,9 +99,15 @@ func validateStarterItemCharges(p ruleset.Ref, s *StarterState) error {
 	if s.ItemDawnSequence < 0 {
 		return fmt.Errorf("invalid item dawn sequence")
 	}
-	count := 0
+	count, customCount := 0, 0
 	for _, item := range s.Items {
-		if r, ok := starterChargeRule(p, item); ok {
+		if c, ok := s.CustomItemCharges[item.ID]; ok {
+			if item.Origin != nil || c.Validate() != nil {
+				return fmt.Errorf("invalid custom item charge rule")
+			}
+			customCount++
+		}
+		if r, ok := ownedStarterChargeRule(p, s, item); ok {
 			count++
 			n, exists := s.ItemCharges[item.ID]
 			if !exists || n < 0 || n > r.capacity {
@@ -102,7 +115,7 @@ func validateStarterItemCharges(p ruleset.Ref, s *StarterState) error {
 			}
 		}
 	}
-	if len(s.ItemCharges) != count {
+	if len(s.ItemCharges) != count || len(s.CustomItemCharges) != customCount {
 		return fmt.Errorf("unexpected item charge state")
 	}
 	return nil
@@ -136,12 +149,13 @@ func spendStarterItemCharges(next Document, spend StarterChargeSpend, rng roll.R
 		return Document{}, fmt.Errorf("item not owned")
 	}
 	item := s.Items[at]
-	r, ok := starterChargeRule(next.Profile, item)
+	r, ok := ownedStarterChargeRule(next.Profile, s, item)
 	remaining := s.ItemCharges[item.ID]
-	if !ok || item.Origin.ID == "pearl-of-power" || spend.Amount <= 0 || spend.Amount > remaining || spend.Amount > r.maxSpend || (item.Details.RequiresAttunement && !slices.Contains(s.AttunedItemIDs, item.ID)) {
+	if !ok || item.Origin != nil && item.Origin.ID == "pearl-of-power" || spend.Amount <= 0 || spend.Amount > remaining || spend.Amount > r.maxSpend || (item.Details.RequiresAttunement && !slices.Contains(s.AttunedItemIDs, item.ID)) {
 		return Document{}, fmt.Errorf("invalid item charge spend")
 	}
-	turn, _, err := action.Apply(s.Turn, nil, action.Use{Cost: action.Main, Eligible: true})
+	cost := starterChargeCost(s, item)
+	turn, _, err := action.Apply(s.Turn, nil, action.Use{Cost: cost, Eligible: true, ReactionConfirmed: cost == action.Reaction})
 	if err != nil {
 		return Document{}, err
 	}
@@ -185,8 +199,8 @@ func recoverStarterItemCharges(next Document, dawn StarterItemDawn, rng roll.RNG
 	}
 	used, recovered := 0, 0
 	for _, item := range s.Items {
-		r, ok := starterChargeRule(next.Profile, item)
-		if !ok || s.ItemCharges[item.ID] == r.capacity {
+		r, ok := ownedStarterChargeRule(next.Profile, s, item)
+		if !ok || starterChargeRecovery(s, item) != "dawn" || s.ItemCharges[item.ID] == r.capacity {
 			continue
 		}
 		var face *int
@@ -212,4 +226,88 @@ func recoverStarterItemCharges(next Document, dawn StarterItemDawn, rng roll.RNG
 	}
 	s.ItemDawnSequence = dawn.Sequence
 	return validatedStarterCandidate(next)
+}
+
+// StarterCustomChargeRule is an owned definition, not an editable balance.
+// A reaction requires the owner's confirmation of the external trigger.
+type StarterCustomChargeRule struct {
+	Capacity      int         `json:"capacity"`
+	MaxSpend      int         `json:"maxSpend"`
+	Cost          action.Cost `json:"cost"`
+	RecoveryEvent string      `json:"recoveryEvent"`
+	RecoverySides int         `json:"recoverySides"`
+	RecoveryFlat  int         `json:"recoveryFlat"`
+}
+
+func (c StarterCustomChargeRule) Validate() error {
+	if c.Capacity < 1 || c.Capacity > 100 || c.MaxSpend < 1 || c.MaxSpend > c.Capacity {
+		return fmt.Errorf("invalid custom item charge capacity")
+	}
+	switch c.Cost {
+	case action.Main, action.Bonus, action.Reaction, action.Free:
+	default:
+		return fmt.Errorf("invalid custom item action cost")
+	}
+	switch c.RecoveryEvent {
+	case "dawn":
+		if c.RecoveryFlat < 0 || c.RecoveryFlat > 100 || c.RecoverySides == 0 && c.RecoveryFlat == 0 ||
+			c.RecoverySides != 0 && !slices.Contains([]int{4, 6, 8, 10, 12, 20, 100}, c.RecoverySides) {
+			return fmt.Errorf("invalid custom dawn recovery")
+		}
+	case "short_rest", "long_rest", "none":
+		if c.RecoveryFlat != 0 || c.RecoverySides != 0 {
+			return fmt.Errorf("unexpected custom recovery dice")
+		}
+	default:
+		return fmt.Errorf("invalid custom recovery event")
+	}
+	return nil
+}
+
+func setStarterCustomCharges(s *StarterState, id string, c *StarterCustomChargeRule) {
+	if c == nil {
+		deleteStarterItemCharges(s, id)
+		return
+	}
+	remaining := c.Capacity
+	if old, ok := s.CustomItemCharges[id]; ok {
+		// Preserve spent uses, even if capacity increases.
+		remaining = max(0, c.Capacity-(old.Capacity-s.ItemCharges[id]))
+	}
+	if s.CustomItemCharges == nil {
+		s.CustomItemCharges = make(map[string]StarterCustomChargeRule)
+	}
+	if s.ItemCharges == nil {
+		s.ItemCharges = make(map[string]int)
+	}
+	s.CustomItemCharges[id], s.ItemCharges[id] = *c, remaining
+}
+
+func ownedStarterChargeRule(p ruleset.Ref, s *StarterState, item inventory.Instance) (itemChargeRule, bool) {
+	if c, ok := s.CustomItemCharges[item.ID]; ok && item.Origin == nil && item.Quantity == 1 {
+		return itemChargeRule{c.Capacity, c.MaxSpend, c.RecoverySides, c.RecoveryFlat, false}, true
+	}
+	return starterChargeRule(p, item)
+}
+
+func starterChargeCost(s *StarterState, item inventory.Instance) action.Cost {
+	if c, ok := s.CustomItemCharges[item.ID]; ok {
+		return c.Cost
+	}
+	return action.Main
+}
+
+func starterChargeRecovery(s *StarterState, item inventory.Instance) string {
+	if c, ok := s.CustomItemCharges[item.ID]; ok {
+		return c.RecoveryEvent
+	}
+	return "dawn"
+}
+
+func recoverStarterCustomRestCharges(s *StarterState, long bool) {
+	for id, c := range s.CustomItemCharges {
+		if c.RecoveryEvent == "short_rest" || long && c.RecoveryEvent == "long_rest" {
+			s.ItemCharges[id] = c.Capacity
+		}
+	}
 }

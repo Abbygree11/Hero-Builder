@@ -83,6 +83,10 @@ func finishStarterSpellCast(d Document, spell magic.SpellDefinition, level int, 
 func applyStarterLifecycleResult(s *StarterState, r lifecycle.Result) {
 	s.Lifecycle = r.State
 	for _, ended := range r.Ended {
+		delete(s.CustomEffects, ended.ID)
+		if len(s.CustomEffects) == 0 {
+			s.CustomEffects = nil
+		}
 		if ended.ID == starterFalseLifeID {
 			s.TemporaryHP = 0
 		}

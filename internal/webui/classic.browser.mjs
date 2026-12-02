@@ -395,6 +395,23 @@ try{
       const armed=await api(id), dagger=armed.items.find(i=>i.details.name==="Ember dagger");
       assert.ok(armed.weapons.some(w=>w.itemId===dagger.id&&w.weaponId==="dagger"&&w.name==="Ember dagger"&&w.baseDice.count===3&&w.baseDice.sides===8&&w.damageType==="fire"));
       assert.equal(dagger.details.attacks[0].name,"Flame sweep");assert.equal(dagger.details.damage[0].flat,2);
+      await click("Create custom item");await fill("name","Test charge charm");
+      await js("document.querySelector('[name=chargeEnabled]').click()");
+      await fill("chargeCapacity","5");await fill("chargeMax","2");await fill("chargeCost","bonus");
+      await js("(()=>{const e=document.querySelector('[name=chargeEvent]');e.value='short_rest';e.dispatchEvent(new Event('change',{bubbles:true}));})()");
+      await submit();await closed();
+      const charged=await api(id), charmCharge=charged.items.find(i=>i.details.name==="Test charge charm");
+      assert.equal(charged.customItemCharges[charmCharge.id].cost,"bonus");assert.ok(charged.itemCharges.some(c=>c.itemId===charmCharge.id&&c.remaining===5&&c.recoveryEvent==="short_rest"));
+      await click("Create custom item");await fill("name","Test tonic");
+      await js("(()=>{const e=document.querySelector('[name=kind]');e.value='consumable';e.dispatchEvent(new Event('change',{bubbles:true}));})()");
+      await click("Add ability");await fill("ability-ability-1-name","Vigor");await fill("ability-ability-1-seconds","60");await fill("ability-ability-1-consume",true);
+      await js("[...document.querySelector('[data-custom-action-id=ability-1]').querySelectorAll('button')].find(b=>b.textContent==='Add modifier').click()");
+      await submit();await closed();
+      const tonicBefore=await api(id), tonic=tonicBefore.items.find(i=>i.details.name==="Test tonic");
+      assert.equal(tonicBefore.customItemActions[tonic.id][0].name,"Vigor");
+      await click("Use ability");await submit();await closed();
+      const tonicAfter=await api(id);assert.ok(!tonicAfter.items.some(i=>i.id===tonic.id));
+      assert.equal(tonicAfter.abilities.str,tonicBefore.abilities.str+2);assert.equal(tonicAfter.customEffects[0].seconds,"60");
     }
     console.log("New creator browser flow "+edition+" passed");
   }

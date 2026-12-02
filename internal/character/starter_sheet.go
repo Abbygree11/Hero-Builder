@@ -99,8 +99,19 @@ type StarterSheet struct {
 	Scrolls    []SheetScroll      `json:"scrolls"`
 	LastScroll *SheetScrollResult `json:"lastScroll,omitempty"`
 
+	CustomItemCharges map[string]StarterCustomChargeRule `json:"customItemCharges,omitempty"`
+	CustomItemActions map[string][]StarterCustomAction   `json:"customItemActions,omitempty"`
+	CustomEffects     []SheetCustomEffect                `json:"customEffects,omitempty"`
+
 	ItemCharges      []SheetItemCharge `json:"itemCharges"`
 	ItemDawnSequence wireDecimal       `json:"itemDawnSequence"`
+}
+
+type SheetCustomEffect struct {
+	ID        string                `json:"id"`
+	Name      string                `json:"name"`
+	Seconds   wireDecimal           `json:"seconds"`
+	Modifiers []StarterItemModifier `json:"modifiers"`
 }
 
 // SheetWeight is a known subtotal, not a claim that all items have a known mass.
@@ -443,6 +454,13 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	}
 	out.ItemContainers = s.ItemContainers
 	out.CustomItemModifiers = s.CustomItemModifiers
+	out.CustomItemCharges = s.CustomItemCharges
+	out.CustomItemActions = s.CustomItemActions
+	for _, e := range s.Lifecycle.Active {
+		if def, ok := s.CustomEffects[e.ID]; ok {
+			out.CustomEffects = append(out.CustomEffects, SheetCustomEffect{ID: e.ID, Name: def.Name, Seconds: wireDecimal(e.Triggers[0].Remaining), Modifiers: def.Modifiers})
+		}
+	}
 	for _, change := range snap.Abilities.Changes {
 		if strings.HasPrefix(change.SourceID, "magic-item:") {
 			out.AbilityItemChanges = append(out.AbilityItemChanges, change)
@@ -486,9 +504,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 			}
 			out.Scrolls = append(out.Scrolls, row)
 		}
-		if rule, ok := starterChargeRule(next.Profile, item); ok {
-			row := SheetItemCharge{ItemID: item.ID, Remaining: wireInt(s.ItemCharges[item.ID]), Capacity: wireInt(rule.capacity), MaxSpend: wireInt(rule.maxSpend), RecoverySides: wireInt(rule.recoverySides), RecoveryFlat: wireInt(rule.recoveryFlat), DestroyOnEmpty: rule.destroyOnEmpty}
-			if item.Origin.ID == "pearl-of-power" {
+		if rule, ok := ownedStarterChargeRule(next.Profile, s, item); ok {
+			row := SheetItemCharge{ItemID: item.ID, Remaining: wireInt(s.ItemCharges[item.ID]), Capacity: wireInt(rule.capacity), MaxSpend: wireInt(rule.maxSpend), RecoverySides: wireInt(rule.recoverySides), RecoveryFlat: wireInt(rule.recoveryFlat), DestroyOnEmpty: rule.destroyOnEmpty, Cost: starterChargeCost(s, item), RecoveryEvent: starterChargeRecovery(s, item)}
+			if item.Origin != nil && item.Origin.ID == "pearl-of-power" {
 				row.SlotRestorer = true
 				row.RestoreSlots = starterPearlSlots(s, calc)
 			}

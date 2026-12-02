@@ -72,6 +72,8 @@ type StarterCustomItemChange struct {
 	WeaponDamage       damage.Formula
 	UseAttackAbility   bool
 	WeaponAttacks      []inventory.Attack
+	Charges            *StarterCustomChargeRule
+	Actions            []StarterCustomAction
 }
 
 func validateStarterItemModifiers(rows []StarterItemModifier) error {
@@ -117,6 +119,14 @@ func applyStarterCustomItem(profile ruleset.Ref, s *StarterState, c StarterCusto
 	if strings.TrimSpace(c.Name) != c.Name || len(c.Name) > 128 || len(c.Description) > 4000 {
 		return fmt.Errorf("invalid custom item text")
 	}
+	if c.Charges != nil {
+		if err := c.Charges.Validate(); err != nil {
+			return err
+		}
+	}
+	if err := validateStarterCustomActionDefinitions(c.Kind, c.Charges, c.Actions); err != nil {
+		return err
+	}
 	if err := validateStarterItemModifiers(c.Modifiers); err != nil {
 		return err
 	}
@@ -158,15 +168,21 @@ func applyStarterCustomItem(profile ruleset.Ref, s *StarterState, c StarterCusto
 	if s.CustomItemModifiers == nil {
 		s.CustomItemModifiers = make(map[string][]StarterItemModifier)
 	}
-	rows := slices.Clone(c.Modifiers)
-	for i := range rows {
-		if rows[i].Component != nil {
-			copy := (damage.Formula{*rows[i].Component}).Clone()
-			rows[i].Component = &copy[0]
+	s.CustomItemModifiers[id] = cloneStarterItemModifiers(c.Modifiers)
+	setStarterCustomCharges(s, id, c.Charges)
+	setStarterCustomActions(s, id, c.Actions)
+	return nil
+}
+
+func cloneStarterItemModifiers(rows []StarterItemModifier) []StarterItemModifier {
+	out := slices.Clone(rows)
+	for i := range out {
+		if out[i].Component != nil {
+			copy := (damage.Formula{*out[i].Component}).Clone()
+			out[i].Component = &copy[0]
 		}
 	}
-	s.CustomItemModifiers[id] = rows
-	return nil
+	return out
 }
 
 func starterCustomItemSource(s *StarterState, item inventory.Instance, rows []StarterItemModifier, weaponOnly bool) effect.Source {
@@ -206,6 +222,20 @@ func activeStarterItemDamage(s *StarterState) starterItemDamage {
 				out.Weapon = append(out.Weapon, *row.Component)
 			} else if row.Target == string(effect.SpellDamage) {
 				out.Spell = append(out.Spell, *row.Component)
+			}
+		}
+	}
+	for _, e := range s.Lifecycle.Active {
+		if def, ok := s.CustomEffects[e.ID]; ok {
+			for _, row := range def.Modifiers {
+				if row.Component == nil || !starterItemConditionApplies(s, row.Condition) {
+					continue
+				}
+				if row.Target == string(effect.WeaponDamage) {
+					out.Weapon = append(out.Weapon, *row.Component)
+				} else if row.Target == string(effect.SpellDamage) {
+					out.Spell = append(out.Spell, *row.Component)
+				}
 			}
 		}
 	}

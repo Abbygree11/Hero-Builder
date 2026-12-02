@@ -196,6 +196,37 @@ func previewItemDamageFormula(p *previewFields, raw json.RawMessage) damage.Form
 	return out
 }
 
+func previewCustomModifiers(p *previewFields, raw json.RawMessage) []character.StarterItemModifier {
+	var out []character.StarterItemModifier
+	var rows []json.RawMessage
+	if len(raw) == 0 || raw[0] != '[' || json.Unmarshal(raw, &rows) != nil || len(rows) > 16 {
+		p.err = ErrInvalid
+		return nil
+	}
+	for _, row := range rows {
+		f := previewPayload(row, "target", "amount", "perLevel", "component", "condition")
+		modifier := character.StarterItemModifier{Target: f.str("target")}
+		if f.has("condition") {
+			modifier.Condition = f.str("condition")
+		}
+		if !f.has("component") || f.has("amount") {
+			modifier.Amount = f.integer("amount")
+		}
+		if f.has("component") {
+			c := previewItemDamageComponent(f, f.f["component"])
+			modifier.Component = &c
+		}
+		if f.has("perLevel") {
+			modifier.PerLevel = f.integer("perLevel")
+		}
+		if f.err != nil {
+			p.err = ErrInvalid
+		}
+		out = append(out, modifier)
+	}
+	return out
+}
+
 func previewCustomItem(p *previewFields) character.StarterCustomItemChange {
 	c := character.StarterCustomItemChange{Name: p.str("name"), Description: p.str("description"), RequiresAttunement: p.boolean("requiresAttunement")}
 	if p.has("instanceId") {
@@ -206,6 +237,13 @@ func previewCustomItem(p *previewFields) character.StarterCustomItemChange {
 	}
 	if p.has("kind") {
 		c.Kind = inventory.Kind(p.str("kind"))
+	}
+	if p.has("charges") {
+		f := previewPayload(p.f["charges"], "capacity", "maxSpend", "cost", "recoveryEvent", "recoverySides", "recoveryFlat")
+		c.Charges = &character.StarterCustomChargeRule{Capacity: f.integer("capacity"), MaxSpend: f.integer("maxSpend"), Cost: action.Cost(f.str("cost")), RecoveryEvent: f.str("recoveryEvent"), RecoverySides: f.integer("recoverySides"), RecoveryFlat: f.integer("recoveryFlat")}
+		if f.err != nil {
+			p.err = ErrInvalid
+		}
 	}
 	if p.has("weaponBase") {
 		c.WeaponBase = p.str("weaponBase")
@@ -246,32 +284,23 @@ func previewCustomItem(p *previewFields) character.StarterCustomItemChange {
 		value := p.integer("shieldAC")
 		c.ShieldAC = &value
 	}
-	raw := p.f["modifiers"]
-	var rows []json.RawMessage
-	if len(raw) == 0 || raw[0] != '[' || json.Unmarshal(raw, &rows) != nil || len(rows) > 16 {
-		p.err = ErrInvalid
-		return c
-	}
-	for _, row := range rows {
-		f := previewPayload(row, "target", "amount", "perLevel", "component", "condition")
-		modifier := character.StarterItemModifier{Target: f.str("target")}
-		if f.has("condition") {
-			modifier.Condition = f.str("condition")
-		}
-		if !f.has("component") || f.has("amount") {
-			modifier.Amount = f.integer("amount")
-		}
-		if f.has("component") {
-			c := previewItemDamageComponent(f, f.f["component"])
-			modifier.Component = &c
-		}
-		if f.has("perLevel") {
-			modifier.PerLevel = f.integer("perLevel")
-		}
-		if f.err != nil {
+	c.Modifiers = previewCustomModifiers(p, p.f["modifiers"])
+	if p.has("actions") {
+		raw := p.f["actions"]
+		var actions []json.RawMessage
+		if len(raw) == 0 || raw[0] != '[' || json.Unmarshal(raw, &actions) != nil || len(actions) > 8 {
 			p.err = ErrInvalid
+			return c
 		}
-		c.Modifiers = append(c.Modifiers, modifier)
+		for _, row := range actions {
+			f := previewPayload(row, "id", "name", "cost", "charges", "consume", "durationSeconds", "modifiers")
+			def := character.StarterCustomAction{ID: f.str("id"), Name: f.str("name"), Cost: action.Cost(f.str("cost")), Charges: f.integer("charges"), Consume: f.boolean("consume"), DurationSeconds: int64(f.integer("durationSeconds"))}
+			def.Modifiers = previewCustomModifiers(f, f.f["modifiers"])
+			if f.err != nil {
+				p.err = ErrInvalid
+			}
+			c.Actions = append(c.Actions, def)
+		}
 	}
 	return c
 }
@@ -547,10 +576,19 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		inv.Change.Acquire = &character.StarterItemAcquisition{CatalogID: p.str("catalogId"), ItemID: p.str("itemId"), Quantity: p.decimal("quantity"), TotalCP: p.decimal("totalCp")}
 	case "save_custom_item":
-		p = previewPayload(c.Payload, "confirmed", "instanceId", "name", "description", "requiresAttunement", "modifiers", "kind", "armorCategory", "armorBase", "shieldAC", "weaponBase", "weaponDamage", "useAttackAbility", "weaponAttacks")
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "name", "description", "requiresAttunement", "modifiers", "kind", "armorCategory", "armorBase", "shieldAC", "weaponBase", "weaponDamage", "useAttackAbility", "weaponAttacks", "charges", "actions")
 		p.confirm()
 		item := previewCustomItem(p)
 		inv.Change.Custom = &item
+	case "use_custom_item_action":
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "actionId")
+		p.confirm()
+		inv.Change.UseCustom = &character.StarterCustomActionUse{InstanceID: p.str("instanceId"), ActionID: p.str("actionId")}
+	case "end_custom_item_effect":
+		p = previewPayload(c.Payload, "confirmed", "effectId")
+		p.confirm()
+		id := p.str("effectId")
+		inv.Change.EndCustomEffect = &id
 	case "remove_item":
 		p = previewPayload(c.Payload, "confirmed", "instanceId", "quantity")
 		p.confirm()
@@ -652,7 +690,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		return s.ExecuteStarterForVerification(ctx, owner, id, v)
 	case combat.Life != nil:
 		return s.ExecuteStarterCombatForVerification(ctx, owner, id, combat)
-	case inv.Change.Acquire != nil || inv.Change.Remove != nil || inv.Change.Equip != nil || inv.Change.Attune != nil || inv.Change.Unattune != nil || inv.Change.ActivateMagic != nil || inv.Change.DeactivateMagic != nil || inv.Change.DrinkPotion != nil || inv.Change.SpendCharges != nil || inv.Change.ItemDawn != nil || inv.Change.Move != nil || inv.Change.CastScroll != nil || inv.Change.RestoreSlot != nil || inv.Change.Custom != nil:
+	case inv.Change.Acquire != nil || inv.Change.Remove != nil || inv.Change.Equip != nil || inv.Change.Attune != nil || inv.Change.Unattune != nil || inv.Change.ActivateMagic != nil || inv.Change.DeactivateMagic != nil || inv.Change.DrinkPotion != nil || inv.Change.SpendCharges != nil || inv.Change.ItemDawn != nil || inv.Change.Move != nil || inv.Change.CastScroll != nil || inv.Change.RestoreSlot != nil || inv.Change.Custom != nil || inv.Change.UseCustom != nil || inv.Change.EndCustomEffect != nil:
 		return s.ExecuteStarterInventoryForVerification(ctx, owner, id, inv)
 	default:
 		return s.ExecuteStarterSessionForVerification(ctx, owner, id, session)

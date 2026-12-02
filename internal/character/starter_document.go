@@ -44,6 +44,10 @@ type StarterState struct {
 	ActiveMagicItemIDs  []string                         `json:"activeMagicItemIds,omitempty"`
 	CustomItemModifiers map[string][]StarterItemModifier `json:"customItemModifiers,omitempty"`
 
+	CustomItemCharges map[string]StarterCustomChargeRule `json:"customItemCharges,omitempty"`
+	CustomItemActions map[string][]StarterCustomAction   `json:"customItemActions,omitempty"`
+	CustomEffects     map[string]StarterCustomEffect     `json:"customEffects,omitempty"`
+
 	ItemCharges      map[string]int `json:"itemCharges,omitempty"`
 	ItemDawnSequence int64          `json:"itemDawnSequence,omitempty"`
 
@@ -218,6 +222,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if err := validateStarterMovement(d); err != nil {
 		return StarterDocumentView{}, err
 	}
+	if err := validateStarterCustomEffects(s); err != nil {
+		return StarterDocumentView{}, err
+	}
 	concentrating := 0
 	for _, e := range s.Lifecycle.Active {
 		if e.ID == starterFalseLifeID && s.TemporaryHP <= 0 || e.ID == starterMageArmorID && s.ArmorID != "" {
@@ -232,6 +239,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 					concentrating++
 				}
 			}
+			continue
+		}
+		if _, ok := s.CustomEffects[e.ID]; ok {
 			continue
 		}
 		if e.ID != StonecunningEffectID {
@@ -286,6 +296,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, err
 	}
 	if err := validateStarterScrollRecord(d.Profile, s.LastScroll); err != nil {
+		return StarterDocumentView{}, err
+	}
+	if err := validateStarterCustomActions(s); err != nil {
 		return StarterDocumentView{}, err
 	}
 	if err := validateStarterItemCharges(d.Profile, s); err != nil {
