@@ -644,3 +644,5 @@ Same magic batch: ordinary class spell additions are integrated in actual level-
 
 
 2026-12-02 — #121 final CI #296 green (run 46774215469), merged. #122 regression matrix covers concrete acquisition counts, canonical templates, ownership validation, armor formula/cap, magic metadata, family rejection and immutable snapshots. Source snapshots pinned and selected discrepancies corrected against official rules. Full local checkout unavailable; remote CI pending.
+
+#122 CI #299 (46847190509): Docker build, offline compendium and JS checks passed; Go test job stopped at gofmt in item_catalog_test.go before vet/race/browser. Fixed spacing; rerun pending.

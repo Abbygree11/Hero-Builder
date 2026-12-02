@@ -20,7 +20,7 @@ func TestExpandedEquipmentCatalog(t *testing.T) {
 		}
 		seen := map[string]bool{}
 		for _, row := range rows {
-			k := row.CatalogID+"/"+row.ID
+			k := row.CatalogID + "/" + row.ID
 			if seen[k] {
 				t.Fatal("duplicate", k)
 			}
