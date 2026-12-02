@@ -438,6 +438,16 @@ try{
       const paralyzed=await api(id);assert.equal(paralyzed.cannotAct,true);assert.equal(paralyzed.effectiveSpeed,0);assert.equal(paralyzed.checks.find(c=>c.kind==="save"&&c.id==="str").forcedFailure,"paralyzed");
       await click("Change condition");await fill("id","paralyzed");await submit();await closed();
       const unbound=await api(id);assert.equal(unbound.cannotAct,false);assert.ok(!unbound.checks.find(c=>c.kind==="save"&&c.id==="str").forcedFailure);
+      await click("Create custom item");await fill("name","Test save charm");await click("Add ability");
+      await fill("ability-ability-1-name","Saving guard");await fill("ability-ability-1-cost","free");
+      await js("document.querySelector('[name=ability-ability-1-end-saveEnabled]').click()");await fill("ability-ability-1-end-saveDC","10");
+      await js("[...document.querySelector('[data-custom-action-id=ability-1]').querySelectorAll('button')].find(b=>b.textContent==='Add modifier').click()");
+      await submit();await closed();
+      await js("[...document.querySelectorAll('button')].find(b=>b.textContent==='Use ability'&&b.parentElement.textContent.includes('Saving guard')).click()");await submit();await closed();
+      await click("Repeat saving throw");await fill("faces","1");await submit();await closed();
+      const saveFailed=await api(id);assert.ok(saveFailed.customEffects.some(e=>e.name==="Saving guard"));assert.equal(saveFailed.rollHistory.at(-1).effectSave.success,false);
+      await click("Repeat saving throw");await fill("faces","20");await submit();await closed();
+      const savePassed=await api(id);assert.ok(!savePassed.customEffects.some(e=>e.name==="Saving guard"));assert.equal(savePassed.rollHistory.at(-1).effectSave.success,true);
     }
     console.log("New creator browser flow "+edition+" passed");
   }

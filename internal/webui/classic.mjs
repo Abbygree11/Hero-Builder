@@ -263,7 +263,15 @@ function healthPanel(s){
   }
   for(const effect of list(s.customEffects)){
     const end=button("ui.end_spell_effect",()=>openDialog("ui.end_spell_effect",[node("p",effect.name)],()=>confirmed("end_custom_item_effect",{effectId:effect.id})),blocked());
-    status.append(row(append(node("div"),node("strong",effect.name),node("p",list(effect.triggers).length?list(effect.triggers).map(tr=>t("inventory.expiration_trigger_"+tr.kind,{count:number(tr.remaining),condition:tr.kind==="condition_ended"?customConditionLabel(tr.key):""})).join(" · "):t("inventory.expiration_manual"),"muted")),end));
+    const details=list(effect.triggers).map(tr=>t("inventory.expiration_trigger_"+tr.kind,{count:number(tr.remaining),condition:tr.kind==="condition_ended"?customConditionLabel(tr.key):""}));
+    const controls=row(end);
+    if(effect.save){
+      const label=term(s,"ability",effect.save.stat,effect.save.stat)+" · "+t("inventory.action_dc")+": "+effect.save.dc;
+      details.push(t("inventory.expiration_save")+" · "+label);
+      const check=list(s.checks).find(c=>c.kind==="save"&&c.id===effect.save.stat);
+      controls.append(button("inventory.effect_save",()=>openDialog("inventory.effect_save",[node("strong",effect.name),node("p",label),node("p",t("inventory.effect_save_confirm")), ...(check?.forcedFailure?[node("p",t("ui.automatic_failure_reason",{condition:t("condition."+check.forcedFailure)}))]:rollFields())],f=>confirmed("effect_save",{effectId:effect.id,...(check?.forcedFailure?{advantage:false,disadvantage:false,flat:"0"}:rollPayload(f))})),blocked()||c.status==="terminal"));
+    }
+    status.append(row(append(node("div"),node("strong",effect.name),node("p",details.join(" · ")||t("inventory.expiration_manual"),"muted")),controls));
   }
   if(c.status==="unstable"){
     status.append(row(node("span",t("ui.successes")+": "+number(c.successes)),node("span",t("ui.failures")+": "+number(c.failures))),
@@ -730,11 +738,11 @@ function restPanel(s){
 function historyPanel(s){
   const p=panel("nav.history");
   for(const e of [...list(s.rollHistory)].reverse()){
-    const label=e.actionName?e.actionName+" · "+t("inventory.action_phase_"+e.actionPhase):e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?((e.weaponName||weaponName(s,e.weaponId))+(e.attackName?" · "+e.attackName:"")):t("roll."+e.kind);
+    const label=e.effectSave?e.effectSave.name+" · "+t("inventory.effect_save"):e.actionName?e.actionName+" · "+t("inventory.action_phase_"+e.actionPhase):e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?((e.weaponName||weaponName(s,e.weaponId))+(e.attackName?" · "+e.attackName:"")):t("roll."+e.kind);
     const desc=[list(e.d20).join(", "),e.concentrationDc?t("roll.concentration_dc",{dc:number(e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
     const damage=e.damage?.byType?Object.entries(e.damage.byType).map(([type,value])=>number(value)+" "+term(s,"damage",type,type)).join(" · "):
       e.damage?number(e.damage.total)+" "+term(s,"damage",e.damage.type,e.damage.type):"";
-    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[])));
+    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[])));
   }
   if(!list(s.rollHistory).length)p.append(node("p",t("ui.no_history"),"muted"));
   return p;
@@ -995,18 +1003,23 @@ function actionResolutionEditor(s,prefix,a){
     return {mode,flat:gate?small(f,prefix+"flat",-100,100):0,proficiency:gate&&checked(f,prefix+"pb"),halfOnSave:mode==="save"&&checked(f,prefix+"half"),...(ability?{ability}:{}),...(mode==="save"?{saveStat:formValue(f,prefix+"save")}:{}),...(checked(f,prefix+"damage")?{damage:damage.read(f).damage}:{}),...(heal?{healing:heal}:{}),...(temp?{temporary:temp}:{})};
   }};
 }
-function customExpirationEditor(prefix,a){
+function customExpirationEditor(s,prefix,a){
   const root=node("details","","stack"),e=a?.expiration;
   root.append(node("summary",t("inventory.expiration_options")));
   for(const key of ["rounds","turnStarts","turnEnds"])root.append(numField("inventory.expiration_"+key,prefix+key,String(e?.[key]??0)));
   for(const key of ["shortRest","longRest","concentration","manual"])root.append(checkField("inventory.expiration_"+key,prefix+key,Boolean(e?.[key])));
   root.append(inputField("inventory.expiration_conditionEnded",prefix+"conditionEnded",e?.conditionEnded||"",{choices:[{value:"",label:t("app.none")},...personalConditionIDs.map(value=>({value,label:customConditionLabel(value)}))]}),
     inputField("inventory.expiration_group",prefix+"group",a?.effectGroup||""));
+  const saveEnabled=checkField("inventory.expiration_save",prefix+"saveEnabled",Boolean(e?.save));
+  const saveFields=append(node("fieldset","","stack"),inputField("inventory.action_save_stat",prefix+"saveStat",e?.save?.stat||"wis",{choices:customAbilityTargets.map(value=>({value,label:term(s,"ability",value,value)}))}),numField("inventory.action_dc",prefix+"saveDC",String(e?.save?.dc??15)),inputField("ui.save_against_condition",prefix+"saveCondition",e?.save?.againstCondition||"",{choices:[{value:"",label:t("app.none")},...["incapacitated",...personalConditionIDs].map(value=>({value,label:t("condition."+value)}))]}));
+  const sync=()=>{saveFields.hidden=!saveEnabled.querySelector("input").checked;saveFields.disabled=saveFields.hidden;};
+  saveEnabled.addEventListener("change",sync);sync();root.append(saveEnabled,saveFields);
   if(e||a?.effectGroup)root.open=true;
   return {root,read:f=>{
     const expiration={};for(const key of ["rounds","turnStarts","turnEnds"])expiration[key]=small(f,prefix+key,0,10000);
     for(const key of ["shortRest","longRest","concentration","manual"])expiration[key]=checked(f,prefix+key);
     const condition=formValue(f,prefix+"conditionEnded");if(condition)expiration.conditionEnded=condition;
+    if(checked(f,prefix+"saveEnabled")){const againstCondition=formValue(f,prefix+"saveCondition");expiration.save={stat:formValue(f,prefix+"saveStat"),dc:small(f,prefix+"saveDC",1,100),...(againstCondition?{againstCondition}:{})};}
     const effectGroup=String(formValue(f,prefix+"group")).trim();
     return {...(Object.values(expiration).some(Boolean)?{expiration}:{}),...(effectGroup?{effectGroup}:{})};
   }};
@@ -1023,7 +1036,7 @@ function customActionEditor(s,item){
     const prefix="ability-"+id+"-";
     const modifiers=customModifierEditor(s,a?.modifiers,prefix);
     const resolution=actionResolutionEditor(s,prefix+"roll-",a?.resolution);
-    const expiration=customExpirationEditor(prefix+"end-",a);
+    const expiration=customExpirationEditor(s,prefix+"end-",a);
     const entry=append(node("div","","stack"),
       inputField("inventory.custom_ability_name",prefix+"name",a?.name||""),
       inputField("inventory.custom_charge_cost",prefix+"cost",a?.cost||"action",{choices:["action","bonus","reaction","free"].map(value=>({value,label:t("inventory.custom_charge_cost_"+value)}))}),
