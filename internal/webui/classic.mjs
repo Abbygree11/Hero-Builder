@@ -250,7 +250,7 @@ function healthPanel(s){
   const concentrationRerolls=concentrating?saveRerollOptions(s):[];
   if(concentrating)damageFields.push(
     inputField("ui.concentration_faces","concentrationFaces"),
-    checkField("roll.advantage","concentrationAdvantage"),
+    checkField("roll.advantage","concentrationAdvantage",s.profile.editionId==="2024"&&list(s.spellEffects).some(e=>e.concentration&&e.extended)),
     checkField("roll.disadvantage","concentrationDisadvantage")
   );
   if(concentrationRerolls.length)damageFields.push(

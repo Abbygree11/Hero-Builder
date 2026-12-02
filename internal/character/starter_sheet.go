@@ -30,6 +30,7 @@ type SheetSpellEffect struct {
 	Concentration  bool        `json:"concentration,omitempty"`
 	Self           bool        `json:"self,omitempty"`
 	UntilDispelled bool        `json:"untilDispelled,omitempty"`
+	Extended       bool        `json:"extended,omitempty"`
 }
 
 // StarterSheet is a read-only, bounded presentation contract. It is not a
@@ -602,7 +603,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		if id == "" {
 			continue
 		}
-		row := SheetSpellEffect{ID: e.ID, SpellID: id, Self: self, UntilDispelled: len(e.Triggers) == 0}
+		row := SheetSpellEffect{ID: e.ID, SpellID: id, Self: self, UntilDispelled: len(e.Triggers) == 0, Extended: strings.HasSuffix(e.SourceID, ":extended")}
 		for _, t := range e.Triggers {
 			switch t.Kind {
 			case lifecycle.GameSeconds:
