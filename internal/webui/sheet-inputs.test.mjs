@@ -143,3 +143,11 @@ test("Skilled requires three distinct feat proficiencies",()=>{
   assert.deepEqual(advancementLevel(s,o,f).level.featTraining,["skill:arcana","tool:smiths-tools","tool:herbalism-kit"]);
   f.delete("feat-training-3");assert.throws(()=>advancementLevel(s,o,f));
 });
+
+ test("Magic Initiate level-up requires ability and spells from its chosen list",()=>{
+  const s=fixture("2024"),id="magic-initiate-druid",o={classId:"fighter",requiresAsi:true,feats:[id],weaponMasteryRequired:0};
+  s.development={nextClasses:[o],featMagicOptions:{[id]:[{id:"guidance",level:0},{id:"produce-flame",level:0},{id:"cure-wounds",level:1}]}};
+  const p="feat-magic-"+id+"-",f=form({hpMode:"fixed",improvement:"feat:"+id,[p+"ability"]:"wis",[p+"cantrip-0"]:"on",[p+"cantrip-1"]:"on",[p+"spell"]:"cure-wounds"});
+  assert.deepEqual(advancementLevel(s,o,f).level.featMagic,{ability:"wis",cantrips:["guidance","produce-flame"],spell:"cure-wounds"});
+  f.set(p+"spell","shield");assert.throws(()=>advancementLevel(s,o,f));
+});
