@@ -12,6 +12,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/shape"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -57,6 +58,7 @@ type StarterState struct {
 	LastScroll *StarterScrollRecord `json:"lastScroll,omitempty"`
 
 	LastMetamagic *StarterMetamagicRecord `json:"lastMetamagic,omitempty"`
+	WildShape     shape.State             `json:"wildShape,omitzero"`
 
 	CreatedSpellSlots map[int]int64      `json:"createdSpellSlots,omitempty"`
 	RollHistory       []StarterRollEntry `json:"rollHistory,omitempty"`
@@ -226,6 +228,12 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, fmt.Errorf("incomplete skill features")
 	}
 	p := v.Preview.Starter.Preview
+	if err := s.WildShape.Validate(d.Profile, starterClassLevels(p)["druid"]); err != nil {
+		return StarterDocumentView{}, err
+	}
+	if s.WildShape.Active != "" && starterWildShapeForcedEnd(s) {
+		return StarterDocumentView{}, fmt.Errorf("wild shape must end")
+	}
 	monkLevel := starterClassLevels(p)["monk"]
 	if s.Turn.FlurryRemaining > 0 && (monkLevel < 2 || s.Turn.FlurryRemaining > starterFlurryCount(d.Profile.Edition == ruleset.DnD2024, monkLevel)) {
 		return StarterDocumentView{}, fmt.Errorf("flurry not acquired")

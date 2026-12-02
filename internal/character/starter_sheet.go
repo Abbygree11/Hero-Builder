@@ -37,6 +37,8 @@ type SheetSpellEffect struct {
 // storage document, an editable builder draft, or proof of ruleset readiness.
 // All int64 values use decimal strings on the wire, including revision.
 type StarterSheet struct {
+	WildShape *SheetWildShape `json:"wildShape,omitempty"`
+
 	LastMetamagic *StarterMetamagicRecord `json:"lastMetamagic,omitempty"`
 
 	Version                   wireInt             `json:"version"`
@@ -706,6 +708,27 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	if err != nil {
 		return StarterSheet{}, err
 	}
+	out.WildShape, err = projectStarterWildShape(next.Profile, s, starterClassLevels(calc)["druid"])
+	if err != nil {
+		return StarterSheet{}, err
+	}
+	if out.WildShape != nil && out.WildShape.Active != nil {
+		b := out.WildShape.Active
+		scores := snap.Abilities.Scores
+		scores.STR, scores.DEX, scores.CON = b.Scores[0], b.Scores[1], b.Scores[2]
+		out.Abilities = toWireScores(scores)
+		out.Modifiers, err = scores.Modifiers(ability.Standard)
+		if err != nil {
+			return StarterSheet{}, err
+		}
+		out.ArmorClass = wireDecimal(b.AC)
+		out.ACDetails = []SheetContribution{{ID: "class:druid:wild-shape", Value: wireDecimal(b.AC)}}
+		base, speed := wireInt(b.Speeds["walk"]), wireInt(b.Speeds["walk"])
+		if starterSpeedBlocked(s) {
+			speed = 0
+		}
+		out.BaseSpeed, out.EffectiveSpeed = &base, &speed
+	}
 	out.Classes = wireSlice(calc.Progression.Classes, func(c magic.ClassLevel) SheetClass {
 		return SheetClass{ID: c.ClassID, Level: wireInt(c.Level), SubclassID: c.SubclassID}
 	})
@@ -718,6 +741,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	}
 	for i, q := range requests {
 		result := applyStarterMagicCheck(next.Profile, s, q, snap.Checks[i], snap.Numeric)
+		result = starterWildShapeCheck(next.Profile, s, q, result)
 		result = starterCatalogCheck(calc, s, q, result)
 		stat := q.Stat
 		if q.Skill != "" {

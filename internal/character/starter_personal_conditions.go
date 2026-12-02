@@ -62,6 +62,7 @@ func SetStarterPersonalCondition(d Document, c StarterPersonalConditionChange) (
 			}
 		}
 	}
+	reconcileStarterWildShape(s)
 	if err := reconcileStarterConcentration(s); err != nil {
 		return Document{}, err
 	}

@@ -16,6 +16,8 @@ import (
 // one payload is accepted. A separate hash domain preserves the existing
 // initialization/HP/Second Wind receipt semantics.
 type StarterSessionCommand struct {
+	WildShape *character.StarterWildShapeUse `json:",omitempty"`
+
 	OperationID      string
 	ExpectedRevision int64
 	Profile          ruleset.Ref
@@ -70,7 +72,7 @@ func (c StarterSessionCommand) validate() error {
 		return ErrInvalid
 	}
 	count := 0
-	for _, present := range []bool{c.Tracking != nil, c.Turn != nil, c.Time != nil, c.Rest != nil, c.Stonecunning != nil, c.Cast != nil, c.EndTurn != nil, c.ManualSpend != nil, c.EndEffect != nil, c.Incapacitated != nil, c.Condition != nil, c.EffectSave != nil, c.PersonalAbility != nil, c.CatalogAbility != nil} {
+	for _, present := range []bool{c.Tracking != nil, c.Turn != nil, c.Time != nil, c.Rest != nil, c.Stonecunning != nil, c.Cast != nil, c.EndTurn != nil, c.ManualSpend != nil, c.EndEffect != nil, c.Incapacitated != nil, c.Condition != nil, c.EffectSave != nil, c.PersonalAbility != nil, c.CatalogAbility != nil, c.WildShape != nil} {
 		if present {
 			count++
 		}
@@ -152,6 +154,8 @@ func (s *Service) ExecuteStarterSessionForVerification(ctx context.Context, owne
 			next, err = character.ApplyStarterEffectSave(d, *command.EffectSave, roll.RandomFace)
 		case command.PersonalAbility != nil:
 			next, err = character.ApplyStarterPersonalAbility(d, *command.PersonalAbility, roll.RandomFace)
+		case command.WildShape != nil:
+			next, err = character.ApplyStarterWildShape(d, *command.WildShape, roll.RandomFace)
 		case command.CatalogAbility != nil:
 			next, err = character.ApplyStarterCatalogAbility(d, *command.CatalogAbility, roll.RandomFace)
 		}

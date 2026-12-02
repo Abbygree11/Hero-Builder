@@ -667,6 +667,23 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p = previewPayload(c.Payload, "confirmed", "groupId")
 		p.confirm()
 		session.PersonalAbility = &character.StarterPersonalAbilityChange{ID: p.str("groupId"), Remove: true}
+	case "wild_shape":
+		p = previewPayload(c.Payload, "confirmed", "operation", "formId", "replaceId", "attackId", "roll")
+		p.confirm()
+		use := &character.StarterWildShapeUse{Operation: p.str("operation")}
+		if p.has("formId") {
+			use.FormID = p.str("formId")
+		}
+		if p.has("replaceId") {
+			use.ReplaceID = p.str("replaceId")
+		}
+		if p.has("attackId") {
+			use.AttackID = p.str("attackId")
+		}
+		if p.has("roll") {
+			use.Roll = previewActionRoll(p, p.f["roll"])
+		}
+		session.WildShape = use
 	case "use_catalog_ability":
 		p = previewPayload(c.Payload, "confirmed", "abilityId", "roll", "amount", "otherAmount", "featureFaces", "cleanse", "slotPoolId", "slotLevel")
 		p.confirm()

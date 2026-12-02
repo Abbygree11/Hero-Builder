@@ -116,6 +116,7 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 			terms = []roll.Term{{ID: "situational-modifier", Name: "Situational modifier", Flat: c.Flat}}
 		}
 		result := applyStarterMagicCheck(d.Profile, d.Starter, request, results[i], v.Build.Preview.Starter.Preview.Snapshot.Numeric)
+		result = starterWildShapeCheck(d.Profile, d.Starter, request, result)
 		result = starterCatalogCheck(v.Build.Preview.Starter.Preview, d.Starter, request, result)
 		if initiative {
 			result = starterInitiativeResult(v.Build.Preview.Starter.Preview, result)

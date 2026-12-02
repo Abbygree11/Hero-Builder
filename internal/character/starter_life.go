@@ -143,6 +143,16 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 		if e != nil {
 			return Document{}, e
 		}
+		concentrationDamage := amount
+		if next.Profile.Edition == ruleset.DnD2014 && s.WildShape.Active != "" {
+			absorbed := min(amount, life.HP.Temporary)
+			life.HP.Temporary -= absorbed
+			amount -= absorbed
+			s.WildShape, amount, e = s.WildShape.LegacyDamage(amount)
+			if e != nil {
+				return Document{}, e
+			}
+		}
 		r, e := life.DamageLife(amount, c.Damage.Critical, health.DeathSavesAtZero)
 		if e != nil {
 			return Document{}, e
@@ -163,8 +173,8 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 			s.Remaining[poolID] = 0
 		}
 		life = r.Life
-		if amount > 0 && life.Status == health.ActiveLife && starterConcentration(s) >= 0 {
-			dc := max(10, amount/2)
+		if concentrationDamage > 0 && life.Status == health.ActiveLife && starterConcentration(s) >= 0 {
+			dc := max(10, concentrationDamage/2)
 			if next.Profile.Edition == ruleset.DnD2024 {
 				dc = min(30, dc)
 			}
@@ -194,7 +204,18 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 			}
 		}
 	case c.Healing != nil:
-		life, err = life.HealLife(*c.Healing)
+		if next.Profile.Edition == ruleset.DnD2014 && s.WildShape.Active != "" {
+			if *c.Healing < 0 {
+				return Document{}, fmt.Errorf("negative healing")
+			}
+			b, e := starterActiveBeast(next.Profile, s)
+			if e != nil {
+				return Document{}, e
+			}
+			s.WildShape.LegacyHP = int(min(int64(b.HP), int64(s.WildShape.LegacyHP)+min(*c.Healing, int64(b.HP))))
+		} else {
+			life, err = life.HealLife(*c.Healing)
+		}
 	case c.Temporary != nil:
 		if life.Status == health.TerminalLife {
 			return Document{}, fmt.Errorf("temporary HP unavailable in terminal state")
@@ -254,6 +275,7 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 	}
 	s.CurrentHP, s.TemporaryHP = life.HP.Current, life.HP.Temporary
 	s.Conditions.Status, s.Conditions.Successes, s.Conditions.Failures = life.Status, life.Successes, life.Failures
+	reconcileStarterWildShape(s)
 	if err := reconcileStarterRage(next); err != nil {
 		return Document{}, err
 	}

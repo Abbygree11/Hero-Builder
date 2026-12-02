@@ -42,6 +42,9 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 	if err != nil {
 		return StarterWeaponView{}, err
 	}
+	if next.Starter.WildShape.Active != "" {
+		return StarterWeaponView{}, fmt.Errorf("use beast actions while transformed")
+	}
 	if pendingStarterWeaponSequence(next.Starter) != 0 && next.Starter.LastWeaponAttack.Input.SneakAttack {
 		return StarterWeaponView{}, fmt.Errorf("confirm previous sneak attack before another weapon attack")
 	}

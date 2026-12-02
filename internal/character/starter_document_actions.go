@@ -36,6 +36,12 @@ func ApplyStarterManualHP(d Document, value int64) (Document, error) {
 	if err != nil {
 		return Document{}, err
 	}
+	if next.Profile.Edition == ruleset.DnD2014 && next.Starter.WildShape.Active != "" {
+		if err := correctStarterBeastHP(next, value); err != nil {
+			return Document{}, err
+		}
+		return validatedStarterCandidate(next)
+	}
 	life, err := manualLifeHP(next.Starter.Conditions.Life(v.Build.Preview.Starter.Session.HP), value)
 	if err != nil {
 		return Document{}, err
@@ -44,6 +50,7 @@ func ApplyStarterManualHP(d Document, value int64) (Document, error) {
 	next.Starter.Conditions.Status = life.Status
 	next.Starter.Conditions.Successes = life.Successes
 	next.Starter.Conditions.Failures = life.Failures
+	reconcileStarterWildShape(next.Starter)
 	if err := reconcileStarterConcentration(next.Starter); err != nil {
 		return Document{}, err
 	}
@@ -248,6 +255,12 @@ func advanceStarterCounter(d Document, sequence int64, kind lifecycle.Kind, amou
 		return Document{}, err
 	}
 	applyStarterLifecycleResult(next.Starter, r)
+	if kind == lifecycle.GameSeconds {
+		next.Starter.WildShape, err = next.Starter.WildShape.Advance(amount)
+		if err != nil {
+			return Document{}, err
+		}
+	}
 	if err := clampStarterItemHealth(next); err != nil {
 		return Document{}, err
 	}
@@ -287,6 +300,9 @@ func ApplyStarterRest(d Document, completed ConfirmedStarterRest, sequence, seco
 	if seconds < minimum || sequence == math.MaxInt64 {
 		return Document{}, fmt.Errorf("invalid rest duration or sequence")
 	}
+	if next.Profile.Edition == ruleset.DnD2014 && next.Starter.WildShape.Active != "" {
+		return Document{}, fmt.Errorf("revert before spending or recovering original hit dice")
+	}
 	r, err := CompleteSavedStarterRest(next.savedStarter(), completed)
 	if err != nil {
 		return Document{}, err
@@ -302,6 +318,20 @@ func ApplyStarterRest(d Document, completed ConfirmedStarterRest, sequence, seco
 	replaceStarterBuild(&next, r.Build)
 	applyStarterLifecycleResult(next.Starter, elapsed)
 	applyStarterLifecycleResult(next.Starter, ended)
+	next.Starter.WildShape, err = next.Starter.WildShape.Advance(seconds)
+	if err != nil {
+		return Document{}, err
+	}
+	if completed.Event == resource.LongRest && next.Profile.Edition == ruleset.DnD2024 {
+		for _, step := range next.Draft.Progression.Steps {
+			if step.ClassID == "druid" {
+				next.Starter.WildShape.ReplaceAllowed = true
+			}
+		}
+		if len(next.Starter.WildShape.Known) == 0 {
+			next.Starter.WildShape.ReplaceAllowed = false
+		}
+	}
 	recoverStarterCustomRestCharges(next.Starter, completed.Event == resource.LongRest)
 	recoverStarterPersonalAbilities(next.Starter, completed.Event == resource.LongRest)
 	if err := clampStarterItemHealth(next); err != nil {
@@ -350,8 +380,8 @@ func ApplyStarterSpellCast(d Document, accessID, poolID string, gate action.Gate
 	if !starterCanAct(next.Starter) {
 		return Document{}, action.BlockIneligible
 	}
-	if v.Armor.SpellcastingBlocked {
-		return Document{}, fmt.Errorf("spellcasting blocked by armor or rage")
+	if v.Armor.SpellcastingBlocked || next.Starter.WildShape.Active != "" && starterClassLevels(v.Build.Preview.Starter.Preview)["druid"] < 18 {
+		return Document{}, fmt.Errorf("spellcasting blocked by armor, rage or wild shape")
 	}
 	spell, err := starterSpellDefinition(next, accessID, v)
 	if err != nil {

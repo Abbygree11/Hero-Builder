@@ -265,6 +265,7 @@ func SetStarterIncapacitated(d Document, enabled bool) (Document, error) {
 		return Document{}, fmt.Errorf("invalid incapacitation change")
 	}
 	next.Starter.Incapacitated = enabled
+	reconcileStarterWildShape(next.Starter)
 	if err := reconcileStarterConcentration(next.Starter); err != nil {
 		return Document{}, err
 	}
