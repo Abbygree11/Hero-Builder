@@ -49,7 +49,7 @@ func starterArmorConsequences(d Document, p ProgressionPreview) StarterArmorCons
 	if d.Starter.ShieldID != "" && d.Profile.Edition == ruleset.DnD2014 && !trainedArmor(p, "shield") {
 		out.Untrained = true
 	}
-	out.SpellcastingBlocked = out.Untrained
+	out.SpellcastingBlocked = out.Untrained || starterRageActive(d.Starter)
 	return out
 }
 

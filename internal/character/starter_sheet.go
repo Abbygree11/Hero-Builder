@@ -501,9 +501,27 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	out.CustomItemActions = s.CustomItemActions
 	out.PersonalAbilities = sheetPersonalAbilities(s, snap.Level, snap.Proficiency, starterClassLevels(calc))
 	out.CatalogAbilities = starterCatalogAbilities(calc, p.Starter.Session.Resources)
-	if s.Movement != nil && s.Movement.AttackReplacementUsed {
-		for i := range out.CatalogAbilities {
-			out.CatalogAbilities[i].UsedThisTurn = out.CatalogAbilities[i].Action.Cost == action.AttackPart
+	for i := range out.CatalogAbilities {
+		a := &out.CatalogAbilities[i]
+		if s.Movement != nil && s.Movement.AttackReplacementUsed && a.Action.Cost == action.AttackPart {
+			a.UsedThisTurn = true
+		}
+		switch a.ID {
+		case "barbarian-rage":
+			a.UsedThisTurn = starterRageActive(s) || next.Profile.Edition == ruleset.DnD2024 && starterHeavyArmor(s)
+		case "barbarian-rage-maintain", "barbarian-rage-confirm":
+			a.UsedThisTurn = true
+			if s.Turn.Mode == action.Tracked && s.Turn.TurnOwner == s.Turn.Actor {
+				for _, e := range s.Lifecycle.Active {
+					if e.ID == starterRageEffectID {
+						for _, tr := range e.Triggers {
+							if tr.Kind == lifecycle.TurnEnd && tr.Remaining == 1 {
+								a.UsedThisTurn = false
+							}
+						}
+					}
+				}
+			}
 		}
 	}
 	for _, e := range s.Lifecycle.Active {

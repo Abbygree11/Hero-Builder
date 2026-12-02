@@ -259,6 +259,7 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 			preview.Damage = append(resolved, preview.Damage[1:]...)
 		}
 	}
+	preview.Damage[0].Flat += starterRageWeaponBonus(p.Progression.Profile, s.raging, starterClassLevels(p)["barbarian"], preview.Stat, preview.Mode == weapon.Melee)
 	m, err := selectedMastery(preview, choice)
 	if err != nil {
 		return ownedWeaponPlan{}, err

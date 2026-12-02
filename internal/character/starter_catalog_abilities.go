@@ -63,6 +63,17 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		}
 		out = append(out, SheetCatalogAbility{ID: id, PoolID: pool, Remaining: wireDecimal(remaining), Action: StarterCustomAction{ID: id, Name: name, Cost: cost, Charges: charges, Resolution: resolution}, Dash: dash, DieSides: die})
 	}
+	if level := levels["barbarian"]; level > 0 {
+		pool, charges := "class:barbarian:rage", 1
+		if !modern && level >= 20 {
+			pool, charges = "", 0
+		}
+		add("barbarian-rage", "Rage", pool, action.Bonus, charges, nil, false, 0)
+		if modern && level < 15 {
+			add("barbarian-rage-maintain", "Extend Rage", "", action.Bonus, 0, nil, false, 0)
+			add("barbarian-rage-confirm", "Extend Rage: qualifying event", "", action.Free, 0, nil, false, 0)
+		}
+	}
 	if level := levels["bard"]; level > 0 {
 		die := 6
 		switch {
@@ -228,6 +239,21 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if len(s.RollHistory) > 0 {
 		beforeSequence = s.RollHistory[len(s.RollHistory)-1].Sequence
 	}
+	if def.ID == "barbarian-rage" {
+		modern := d.Profile.Edition == ruleset.DnD2024
+		if starterRageActive(s) || modern && starterHeavyArmor(s) {
+			return Document{}, fmt.Errorf("rage unavailable")
+		}
+		def.Action = starterRageAction(def.Action, modern, starterClassLevels(p.Preview)["barbarian"], s.Turn.Mode == action.Tracked)
+		if err := endStarterConcentration(s); err != nil {
+			return Document{}, err
+		}
+	}
+	if def.ID == "barbarian-rage-maintain" || def.ID == "barbarian-rage-confirm" {
+		if err := extendStarterRage(s); err != nil {
+			return Document{}, err
+		}
+	}
 	if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, use.Roll, rng); err != nil {
 		return Document{}, err
 	}
@@ -312,7 +338,7 @@ func validateStarterLayOnHands(def SheetCatalogAbility, use StarterCatalogAbilit
 
 func validStarterCatalogAbilityID(id string) bool {
 	switch id {
-	case "bard-inspiration", "bard-cutting-words", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
+	case "barbarian-rage", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
 		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush":
 		return true

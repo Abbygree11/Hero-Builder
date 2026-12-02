@@ -263,7 +263,8 @@ function healthPanel(s){
     status.append(row(append(node("div"),node("strong",name),node("p",details.join(" · "),"muted")),end));
   }
   for(const effect of list(s.customEffects)){
-    const end=button("ui.end_spell_effect",()=>openDialog("ui.end_spell_effect",[node("p",effect.name)],()=>confirmed("end_custom_item_effect",{effectId:effect.id})),blocked());
+    const effectName=effect.id==="custom-effect:catalog:barbarian-rage:barbarian-rage"?t("catalog.ability.barbarian-rage"):effect.name;
+    const end=button("ui.end_spell_effect",()=>openDialog("ui.end_spell_effect",[node("p",effectName)],()=>confirmed("end_custom_item_effect",{effectId:effect.id})),blocked());
     const details=list(effect.triggers).map(tr=>t("inventory.expiration_trigger_"+tr.kind,{count:number(tr.remaining),condition:tr.kind==="condition_ended"?customConditionLabel(tr.key):""}));
     const controls=row(end);
     if(effect.save){
@@ -272,7 +273,7 @@ function healthPanel(s){
       const check=list(s.checks).find(c=>c.kind==="save"&&c.id===effect.save.stat);
       controls.append(button("inventory.effect_save",()=>openDialog("inventory.effect_save",[node("strong",effect.name),node("p",label),node("p",t("inventory.effect_save_confirm")), ...(check?.forcedFailure?[node("p",t("ui.automatic_failure_reason",{condition:t("condition."+check.forcedFailure)}))]:rollFields())],f=>confirmed("effect_save",{effectId:effect.id,...(check?.forcedFailure?{advantage:false,disadvantage:false,flat:"0"}:rollPayload(f))})),blocked()||c.status==="terminal"));
     }
-    status.append(row(append(node("div"),node("strong",effect.name),node("p",details.join(" · ")||t("inventory.expiration_manual"),"muted")),controls));
+    status.append(row(append(node("div"),node("strong",effectName),node("p",details.join(" · ")||t("inventory.expiration_manual"),"muted")),controls));
   }
   if(c.status==="unstable"){
     status.append(row(node("span",t("ui.successes")+": "+number(c.successes)),node("span",t("ui.failures")+": "+number(c.failures))),

@@ -7,6 +7,7 @@ import (
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
@@ -92,6 +93,25 @@ func TestNewCoreClassCreators(t *testing.T) {
 				sheet, err := ProjectStarterSheet(reloaded, 1)
 				if err != nil || !reflect.DeepEqual(*preview.Candidate, sheet) || int64(sheet.CoinsCP) != wealth*100 || len(sheet.Classes) != 1 || sheet.Classes[0].ID != klass.ID {
 					t.Fatal("persisted class", err)
+				}
+				if klass.ID == "barbarian" {
+					entry := findTestCatalogAbility(t, sheet, "barbarian-rage")
+					after, err := ApplyStarterCatalogAbility(reloaded, StarterCatalogAbilityUse{ID: entry.ID}, nil)
+					if err != nil || after.Starter.Remaining[entry.PoolID] != int64(entry.Remaining)-1 || !starterRageActive(after.Starter) || starterRageActive(reloaded.Starter) {
+						t.Fatal("rage activation", err)
+					}
+					active, err := ProjectStarterSheet(after, 2)
+					if err != nil || !active.ArmorConsequences.SpellcastingBlocked || !slices.Contains(active.DamageResistances, damage.Slashing) {
+						t.Fatal("rage defenses", err)
+					}
+					adv, _ := starterCustomCheckModes(after.Starter, check.Request{Kind: check.SavingThrow, Stat: check.STR}, check.STR, false)
+					if !adv {
+						t.Fatal("rage save advantage missing")
+					}
+					ended, err := EndStarterCustomEffect(after, starterRageEffectID)
+					if err != nil || starterRageActive(ended.Starter) || ended.Starter.Remaining[entry.PoolID] != int64(entry.Remaining)-1 {
+						t.Fatal("rage removal", err)
+					}
 				}
 				if klass.ID == "bard" {
 					entry := findTestCatalogAbility(t, sheet, "bard-inspiration")

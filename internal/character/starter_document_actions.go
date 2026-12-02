@@ -96,6 +96,9 @@ func ApplyStarterTracking(d Document, mode action.Mode) (Document, error) {
 }
 
 func validatedStarterCandidate(d Document) (Document, error) {
+	if err := reconcileStarterRage(d); err != nil {
+		return Document{}, err
+	}
 	reconcileStarterMovement(d.Starter)
 	if err := d.Validate(); err != nil {
 		return Document{}, err
@@ -343,7 +346,7 @@ func ApplyStarterSpellCast(d Document, accessID, poolID string, gate action.Gate
 		return Document{}, action.BlockIneligible
 	}
 	if v.Armor.SpellcastingBlocked {
-		return Document{}, fmt.Errorf("spellcasting blocked by untrained armor")
+		return Document{}, fmt.Errorf("spellcasting blocked by armor or rage")
 	}
 	var r SavedStarterCastResult
 	switch {
