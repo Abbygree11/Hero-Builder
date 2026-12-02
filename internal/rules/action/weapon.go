@@ -20,6 +20,7 @@ type WeaponAttackRecord struct {
 	Thrown      bool
 	Extra       bool
 	Nick        bool
+	AttackAction int
 }
 
 type WeaponAttackUse struct {
@@ -51,16 +52,15 @@ func extraSource(profile ruleset.Ref, previous []WeaponAttackRecord, r WeaponAtt
 	return false
 }
 
-// A loading weapon can fire once per Attack action. This starter ledger
-// supports a single Attack action, and a separate Light bonus attack.
-// Action Surge, reaction weapon attacks and Loading overrides are not here.
+// A loading weapon can fire once per Attack action, and separately as a
+// Light bonus attack. Reaction attacks and Loading overrides remain manual.
 func loadingUsed(previous []WeaponAttackRecord, r WeaponAttackRecord) bool {
 	if !r.Loading {
 		return false
 	}
 	bonus := r.Extra && !r.Nick
 	for _, a := range previous {
-		if a.ItemID == r.ItemID && (a.Extra && !a.Nick) == bonus {
+		if a.ItemID == r.ItemID && (a.Extra && !a.Nick) == bonus && (bonus || a.AttackAction == r.AttackAction) {
 			return true
 		}
 	}
@@ -71,13 +71,16 @@ func validateWeaponHistory(s State) error {
 	if len(s.WeaponAttacks) == 0 {
 		return nil
 	}
-	if s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor || s.MainAvailable || len(s.WeaponAttacks) > s.AttacksPerAction+1 {
+	if s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor || s.MainAvailable || len(s.WeaponAttacks) > s.AttacksPerAction*s.AttackActionsStarted+1 {
 		return fmt.Errorf("weapon history outside an Attack action")
 	}
-	normal, extra := 0, false
+	normal, extra := map[int]int{}, false
 	for i, r := range s.WeaponAttacks {
 		if err := r.validate(s.Profile); err != nil {
 			return err
+		}
+		if r.AttackAction < 1 || r.AttackAction > s.AttackActionsStarted || i > 0 && r.AttackAction < s.WeaponAttacks[i-1].AttackAction {
+			return fmt.Errorf("invalid attack action identity")
 		}
 		if loadingUsed(s.WeaponAttacks[:i], r) {
 			return fmt.Errorf("loading weapon already fired in this action")
@@ -88,11 +91,17 @@ func validateWeaponHistory(s State) error {
 			}
 			extra = true
 		} else {
-			normal++
+			normal[r.AttackAction]++
 		}
 	}
-	if normal > s.AttacksPerAction-s.AttacksRemaining {
-		return fmt.Errorf("weapon history exceeds attack budget spent")
+	for index, count := range normal {
+		limit := s.AttacksPerAction
+		if index == s.AttackActionsStarted {
+			limit -= s.AttacksRemaining
+		}
+		if count > limit {
+			return fmt.Errorf("weapon history exceeds attack budget spent")
+		}
 	}
 	return nil
 }
@@ -115,6 +124,13 @@ func ApplyWeaponAttack(s State, pools []resource.Recoverable, u WeaponAttackUse)
 	if !u.Eligible || s.TurnOwner != s.Actor || s.Sequence == 0 {
 		return State{}, nil, BlockIneligible
 	}
+	if r.AttackAction != 0 {
+		return State{}, nil, fmt.Errorf("attack action identity is server derived")
+	}
+	r.AttackAction = s.AttackActionsStarted
+	if !r.Extra && s.CanBeginMain() {
+		r.AttackAction++
+	}
 	if loadingUsed(s.WeaponAttacks, r) {
 		return State{}, nil, BlockLoading
 	}
@@ -130,7 +146,7 @@ func ApplyWeaponAttack(s State, pools []resource.Recoverable, u WeaponAttackUse)
 		if r.Nick {
 			cost = Free
 		}
-	} else if s.MainAvailable {
+	} else if s.CanBeginMain() {
 		next, balances, err = Apply(next, pools, Use{Cost: BeginAttack, Eligible: true})
 		if err != nil {
 			return State{}, nil, err

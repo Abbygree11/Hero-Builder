@@ -279,7 +279,7 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 		if c.UseNick {
 			cost = action.Free
 		}
-	} else if turn.MainAvailable {
+	} else if turn.CanBeginMain() {
 		cost = action.BeginAttack
 	}
 	result := ownedWeaponPlan{view: OwnedWeaponView{Preview: preview, ItemID: c.ItemID, Cost: cost}}

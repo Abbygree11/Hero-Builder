@@ -54,7 +54,10 @@ type State struct {
 	Casts             []magic.TurnCast
 	WeaponAttacks     []WeaponAttackRecord
 
-	BetweenTurns bool `json:"BetweenTurns,omitempty"`
+	BetweenTurns         bool `json:"BetweenTurns,omitempty"`
+	SurgeGranted         bool `json:"SurgeGranted,omitempty"`
+	SurgeAvailable       bool `json:"SurgeAvailable,omitempty"`
+	AttackActionsStarted int  `json:"AttackActionsStarted,omitempty"`
 }
 
 func validID(s string) bool {
@@ -92,6 +95,18 @@ func (s State) Validate() error {
 		s.AttacksPerAction < 0 || s.AttacksPerAction > 100 || s.AttacksRemaining < 0 || s.AttacksRemaining > s.AttacksPerAction || len(s.Casts) > 100 {
 		return fmt.Errorf("invalid action state")
 	}
+	spentMain := 0
+	if s.Mode == Tracked && s.TurnOwner == s.Actor && !s.MainAvailable {
+		spentMain++
+	}
+	if s.SurgeGranted && !s.SurgeAvailable {
+		spentMain++
+	}
+	if s.SurgeAvailable && !s.SurgeGranted || s.SurgeGranted && (s.Mode != Tracked || s.TurnOwner != s.Actor || s.Sequence == 0) ||
+		s.SurgeGranted && !s.SurgeAvailable && s.MainAvailable || s.AttackActionsStarted < 0 || s.AttackActionsStarted > spentMain ||
+		s.AttackActionsStarted == 0 && s.AttacksRemaining != 0 {
+		return fmt.Errorf("invalid additional action or attack budget")
+	}
 	if s.BetweenTurns && (s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != "") {
 		return fmt.Errorf("invalid personal between-turn state")
 	}
@@ -121,15 +136,15 @@ func (s State) Validate() error {
 		} else if s.AttacksPerAction < 1 || s.MainAvailable && s.AttacksRemaining > 0 {
 			return fmt.Errorf("invalid attack action budget")
 		}
-		castCosts := map[magic.Timing]bool{}
+		castCosts := map[magic.Timing]int{}
 		for _, cast := range s.Casts {
-			if castCosts[cast.Timing] {
+			castCosts[cast.Timing]++
+			if cast.Timing != magic.Action && castCosts[cast.Timing] > 1 {
 				return fmt.Errorf("duplicate cast budget")
 			}
-			castCosts[cast.Timing] = true
 			switch cast.Timing {
 			case magic.Action:
-				if s.MainAvailable || s.AttacksRemaining != 0 {
+				if s.MainAvailable || castCosts[magic.Action]+s.AttackActionsStarted > spentMain || s.Profile.Edition == ruleset.DnD2024 && castCosts[magic.Action] > 1 {
 					return fmt.Errorf("cast history conflicts with main budget")
 				}
 			case magic.Bonus:
@@ -202,6 +217,23 @@ func EndOwnTurn(s State) (State, error) {
 	return next, nil
 }
 
+// MainAvailable describes the ordinary action. A granted extra action is
+// independent and may be spent after the current Attack action is resolved.
+func (s State) CanBeginMain() bool {
+	return s.MainAvailable || s.SurgeAvailable && s.AttacksRemaining == 0
+}
+
+func GrantActionSurge(s State) (State, error) {
+	if err := s.Validate(); err != nil {
+		return State{}, err
+	}
+	if s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor || s.SurgeGranted {
+		return State{}, BlockIneligible
+	}
+	s.SurgeGranted, s.SurgeAvailable = true, true
+	return s, s.Validate()
+}
+
 type ResourceCost struct {
 	PoolID string
 	Amount int64
@@ -253,12 +285,17 @@ func spendBudget(s State, u Use) (State, error) {
 	own := s.TurnOwner == s.Actor
 	switch u.Cost {
 	case Main, BeginAttack:
-		if !own || !s.MainAvailable {
+		if !own || !s.CanBeginMain() {
 			return State{}, BlockMain
 		}
-		next.MainAvailable = false
+		if s.MainAvailable {
+			next.MainAvailable = false
+		} else {
+			next.SurgeAvailable = false
+		}
 		if u.Cost == BeginAttack {
 			next.AttacksRemaining = s.AttacksPerAction
+			next.AttackActionsStarted++
 		}
 	case Bonus:
 		if !own || !s.BonusAvailable {

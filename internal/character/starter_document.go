@@ -211,6 +211,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, err
 	}
 	p := v.Preview.Starter.Preview
+	if s.Turn.SurgeGranted && starterClassLevels(p)["fighter"] < 2 {
+		return StarterDocumentView{}, fmt.Errorf("action surge not acquired")
+	}
 	if s.Turn.Mode == action.Tracked && s.Turn.TurnOwner == d.ID && s.Turn.AttacksPerAction != p.Progression.AttacksPerAction {
 		return StarterDocumentView{}, fmt.Errorf("turn allowance differs from progression")
 	}

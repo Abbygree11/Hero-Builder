@@ -205,7 +205,7 @@ func ApplyStarterManualSpend(d Document, c StarterManualSpend) (Document, error)
 	if c.Cost == action.Move && starterSpeedBlocked(s) {
 		return Document{}, action.BlockMovement
 	}
-	if c.Cost == action.AttackPart && s.Turn.MainAvailable {
+	if c.Cost == action.AttackPart && s.Turn.CanBeginMain() {
 		s.Turn, _, err = action.Apply(s.Turn, nil, action.Use{Cost: action.BeginAttack, Eligible: true})
 		if err != nil {
 			return Document{}, err

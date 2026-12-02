@@ -290,11 +290,12 @@ function turnPanel(s){
   p.append(row(button("sheet.start_turn",()=>openDialog("sheet.start_turn",[numField("ui.movement_allowance","movement",String(s.effectiveSpeed??s.baseSpeed??0))],f=>confirmed("start_turn",{sequence:nextSequence(q.sequence),movement:small(f,"movement",0,1000000)})),blocked()||own),
     button("sheet.end_turn",()=>confirmed("end_turn"),blocked()||!own)));
   const counts=node("div","","counts");
-  for(const [cost,available] of [["action",q.mainAvailable],["bonus",q.bonusAvailable],["reaction",q.reactionAvailable]]){
+  for(const [cost,available] of [["action",q.mainAvailable||q.surgeAvailable&&q.attacksRemaining===0],["bonus",q.bonusAvailable],["reaction",q.reactionAvailable]]){
     const b=node("button",term(s,"action",cost)+" · "+t(available?"sheet.available":"sheet.spent"));
     b.type="button"; b.disabled=blocked()||!available;b.addEventListener("click",()=>perform(()=>openDialog("ui.manual_confirm",[checkField("ui.confirm_external","confirmed")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("spend_action",{cost,distance:0});})));counts.append(b);
   }
-  p.append(counts,row(node("span",t("ui.remaining_attacks")+": "+number(q.attacksRemaining)+" / "+number(q.attacksPerAction)),button("roll.weapon",()=>confirmed("spend_action",{cost:"attack_part",distance:0}),blocked()||!own||(!q.mainAvailable&&q.attacksRemaining===0))),
+  if(q.surgeAvailable)p.append(node("p",t("catalog.surge_available"),"muted"));
+  p.append(counts,row(node("span",t("ui.remaining_attacks")+": "+number(q.attacksRemaining)+" / "+number(q.attacksPerAction)),button("roll.weapon",()=>confirmed("spend_action",{cost:"attack_part",distance:0}),blocked()||!own||(!q.mainAvailable&&!q.surgeAvailable&&q.attacksRemaining===0))),
     row(node("span",term(s,"action","movement")+": "+number(q.movementRemaining)),button("ui.distance",()=>openDialog("ui.distance",[numField("ui.distance","distance")],f=>confirmed("spend_action",{cost:"movement",distance:small(f,"distance",1,q.movementRemaining)})),blocked()||!own||q.movementRemaining===0)));
   return p;
 }
@@ -906,8 +907,8 @@ function customChargeAvailable(s,c){
   if(s.turn.mode!=="tracked")return true;
   if(c.cost==="reaction")return s.turn.reactionAvailable;
   if(c.cost==="free")return true;
-  if(c.cost==="attack_part")return s.turn.phase==="own_turn"&&(s.turn.mainAvailable||s.turn.attacksRemaining>0);
-  return s.turn.phase==="own_turn"&&(c.cost==="bonus"?s.turn.bonusAvailable:s.turn.mainAvailable);
+  if(c.cost==="attack_part")return s.turn.phase==="own_turn"&&(s.turn.mainAvailable||s.turn.surgeAvailable||s.turn.attacksRemaining>0);
+  return s.turn.phase==="own_turn"&&(c.cost==="bonus"?s.turn.bonusAvailable:s.turn.mainAvailable||s.turn.surgeAvailable&&s.turn.attacksRemaining===0);
 }
 function customPropertyTargetChoices(s,target){
   const values=target==="skill_bonus"?list(s.checks).filter(c=>c.kind==="skill").map(c=>c.id):target==="save_bonus"||target==="ability_check_bonus"?customAbilityTargets:customDefenseTargets.includes(target)?damageTypes:customConditionTargets.includes(target)?["incapacitated",...personalConditionIDs]:[];
@@ -1235,11 +1236,11 @@ function inventoryPanel(s){
       }
     }
     if(resistancePotion){
-      const available=s.turn.mode==="untracked"||s.turn.phase==="own_turn"&&(resistancePotion.cost==="bonus"?s.turn.bonusAvailable:s.turn.mainAvailable);
+      const available=s.turn.mode==="untracked"||s.turn.phase==="own_turn"&&(resistancePotion.cost==="bonus"?s.turn.bonusAvailable:s.turn.mainAvailable||s.turn.surgeAvailable&&s.turn.attacksRemaining===0);
       itemRow.append(button("inventory.drink_resistance",()=>openDialog("inventory.drink_resistance",[node("p",itemName(s,item)),node("p",t("inventory.resistance_confirm",{type:term(s,"damage",resistancePotion.type,resistancePotion.type)}))],()=>confirmed("drink_potion",{instanceId:item.id})),blocked()||s.conditions.status!=="active"||!available));
     }
     if(potion){
-      const available=s.turn.mode==="untracked"||s.turn.phase==="own_turn"&&(potion.cost==="bonus"?s.turn.bonusAvailable:s.turn.mainAvailable);
+      const available=s.turn.mode==="untracked"||s.turn.phase==="own_turn"&&(potion.cost==="bonus"?s.turn.bonusAvailable:s.turn.mainAvailable||s.turn.surgeAvailable&&s.turn.attacksRemaining===0);
       itemRow.append(button("inventory.drink_potion",()=>openDialog("inventory.drink_potion",[node("p",itemName(s,item)+" · "+potion.count+"d4 + "+potion.flat),node("p",t("inventory.potion_confirm")),inputField("inventory.potion_faces","faces")],f=>{const faces=parseFaces(String(formValue(f,"faces")),4);return confirmed("drink_potion",{instanceId:item.id,...(faces?{faces}:{})});}),blocked()||s.conditions.status!=="active"||!available));
     }
     for(const ability of list(s.customItemActions?.[item.id])){

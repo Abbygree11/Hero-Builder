@@ -74,6 +74,9 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 			add("barbarian-rage-confirm", "Extend Rage: qualifying event", "", action.Free, 0, nil, false, 0)
 		}
 	}
+	if levels["fighter"] >= 2 {
+		add("fighter-action-surge", "Action Surge", "class:fighter:action-surge", action.Free, 1, nil, false, 0)
+	}
 	if level := levels["bard"]; level > 0 {
 		die := 6
 		switch {
@@ -257,6 +260,12 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, use.Roll, rng); err != nil {
 		return Document{}, err
 	}
+	if def.ID == "fighter-action-surge" {
+		s.Turn, err = action.GrantActionSurge(s.Turn)
+		if err != nil {
+			return Document{}, err
+		}
+	}
 	if def.RollDie {
 		q := roll.Request{Terms: []roll.Term{{ID: "feature-die", Name: def.Action.Name, Dice: &dice.Pool{Count: 1, Sides: def.DieSides}}}}
 		if _, err := starterActionRoll(s, def.Action.Name, "feature_die", "", q, use.FeatureFaces, rng); err != nil {
@@ -338,7 +347,7 @@ func validateStarterLayOnHands(def SheetCatalogAbility, use StarterCatalogAbilit
 
 func validStarterCatalogAbilityID(id string) bool {
 	switch id {
-	case "barbarian-rage", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
+	case "fighter-action-surge", "barbarian-rage", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
 		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush":
 		return true

@@ -199,6 +199,7 @@ type SheetTurn struct {
 	Phase             string      `json:"phase"`
 	Sequence          wireDecimal `json:"sequence"`
 	MainAvailable     bool        `json:"mainAvailable"`
+	SurgeAvailable    bool        `json:"surgeAvailable,omitempty"`
 	BonusAvailable    bool        `json:"bonusAvailable"`
 	ReactionAvailable bool        `json:"reactionAvailable"`
 	MovementRemaining wireInt     `json:"movementRemaining"`
@@ -339,7 +340,7 @@ func sheetTurn(s action.State) SheetTurn {
 	}
 	return SheetTurn{
 		Mode: s.Mode, Phase: phase, Sequence: wireDecimal(s.Sequence),
-		MainAvailable: s.MainAvailable, BonusAvailable: s.BonusAvailable,
+		MainAvailable: s.MainAvailable, SurgeAvailable: s.SurgeAvailable, BonusAvailable: s.BonusAvailable,
 		ReactionAvailable: s.ReactionAvailable, MovementRemaining: wireInt(s.MovementRemaining),
 		AttacksPerAction: wireInt(s.AttacksPerAction), AttacksRemaining: wireInt(s.AttacksRemaining),
 	}
@@ -507,6 +508,8 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 			a.UsedThisTurn = true
 		}
 		switch a.ID {
+		case "fighter-action-surge":
+			a.UsedThisTurn = s.Turn.Mode != action.Tracked || s.Turn.TurnOwner != s.Turn.Actor || s.Turn.SurgeGranted
 		case "barbarian-rage":
 			a.UsedThisTurn = starterRageActive(s) || next.Profile.Edition == ruleset.DnD2024 && starterHeavyArmor(s)
 		case "barbarian-rage-maintain", "barbarian-rage-confirm":
