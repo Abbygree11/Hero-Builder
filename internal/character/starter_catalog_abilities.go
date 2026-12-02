@@ -8,6 +8,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/dice"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
@@ -27,12 +28,14 @@ type SheetCatalogAbility struct {
 	RollDie      bool                `json:"rollDie,omitempty"`
 	Variable     bool                `json:"variable,omitempty"`
 	UsedThisTurn bool                `json:"usedThisTurn,omitempty"`
+	Cleanse      []string            `json:"cleanse,omitempty"`
 }
 
 type StarterCatalogAbilityUse struct {
 	ID           string                  `json:"ID"`
 	Amount       int                     `json:",omitempty"`
 	FeatureFaces []int                   `json:",omitempty"`
+	Cleanse      []string                `json:",omitempty"`
 	Roll         *StarterActionRollInput `json:",omitempty"`
 }
 
@@ -60,6 +63,20 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		}
 		out = append(out, SheetCatalogAbility{ID: id, PoolID: pool, Remaining: wireDecimal(remaining), Action: StarterCustomAction{ID: id, Name: name, Cost: cost, Charges: charges, Resolution: resolution}, Dash: dash, DieSides: die})
 	}
+	if level := levels["barbarian"]; level > 0 {
+		pool, charges := "class:barbarian:rage", 1
+		if !modern && level >= 20 {
+			pool, charges = "", 0
+		}
+		add("barbarian-rage", "Rage", pool, action.Bonus, charges, nil, false, 0)
+		if modern && level < 15 {
+			add("barbarian-rage-maintain", "Extend Rage", "", action.Bonus, 0, nil, false, 0)
+			add("barbarian-rage-confirm", "Extend Rage: qualifying event", "", action.Free, 0, nil, false, 0)
+		}
+	}
+	if levels["fighter"] >= 2 {
+		add("fighter-action-surge", "Action Surge", "class:fighter:action-surge", action.Free, 1, nil, false, 0)
+	}
 	if level := levels["bard"]; level > 0 {
 		die := 6
 		switch {
@@ -84,12 +101,24 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		add("rogue-disengage", "Cunning Action: Disengage", "", action.Bonus, 0, nil, false, 0)
 		add("rogue-hide", "Cunning Action: Hide", "", action.Bonus, 0, nil, false, 0)
 	}
+	add("unarmed-str", "Unarmed Strike", "", action.AttackPart, 0, starterUnarmedResolution(damage.STR, 0), false, 0)
+	if level := levels["monk"]; level > 0 {
+		die := starterMartialArtsDie(modern, level)
+		for _, stat := range []damage.Stat{damage.STR, damage.DEX} {
+			add("monk-unarmed-"+string(stat), "Martial Arts: Unarmed Strike", "", action.AttackPart, 0, starterUnarmedResolution(stat, die), false, 0)
+			add("monk-bonus-"+string(stat), "Martial Arts: Bonus Strike", "", action.Bonus, 0, starterUnarmedResolution(stat, die), false, 0)
+		}
+	}
 	if level := levels["monk"]; level >= 2 {
 		pool := "class:monk:ki"
 		if modern {
 			pool = "class:monk:focus"
 			add("monk-disengage", "Patient Defense: Disengage", "", action.Bonus, 0, nil, false, 0)
 			add("monk-dash", "Step of the Wind: Dash", "", action.Bonus, 0, nil, true, 0)
+		}
+		add("monk-flurry", "Flurry of Blows", pool, action.Bonus, 1, nil, false, 0)
+		for _, stat := range []damage.Stat{damage.STR, damage.DEX} {
+			add("monk-flurry-"+string(stat), "Flurry of Blows: Strike", "", action.Free, 0, starterUnarmedResolution(stat, starterMartialArtsDie(modern, level)), false, 0)
 		}
 		var defense *StarterActionResolution
 		if modern && level >= 10 {
@@ -126,7 +155,7 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		}
 		add("monk-wholeness", "Wholeness of Body", "class:monk:wholeness-of-body", cost, 1, &StarterActionResolution{Mode: "automatic", Healing: healing}, false, 0)
 	}
-	if levels["paladin"] > 0 {
+	if level := levels["paladin"]; level > 0 {
 		cost := action.Main
 		if modern {
 			cost = action.Bonus
@@ -136,6 +165,7 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 			add("paladin-lay-on-hands-"+target, "Lay on Hands", "class:paladin:lay-on-hands", cost, 1, nil, false, 0)
 			if len(out) > before {
 				out[len(out)-1].Variable = true
+				out[len(out)-1].Cleanse = starterLayOnHandsOptions(modern, level)
 			}
 		}
 	}
@@ -197,19 +227,26 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	}
 	def := defs[i]
 	s := next.Starter
-	if def.Action.Cost == action.AttackPart && s.Movement != nil && s.Movement.AttackReplacementUsed {
+	if starterMonkActionBlocked(p.Preview, s, def.ID) {
+		return Document{}, fmt.Errorf("monk action unavailable")
+	}
+	starterAdjustUnarmed(p.Preview, s, &def)
+	if def.ID == "dragonborn-breath" && def.Action.Cost == action.AttackPart && s.Movement != nil && s.Movement.AttackReplacementUsed {
 		return Document{}, fmt.Errorf("attack replacement already used this turn")
 	}
 	if def.Variable {
-		if use.Amount < 1 || use.Amount > 100 {
+		if use.Amount < 0 || use.Amount > 100 || use.Amount == 0 && len(use.Cleanse) == 0 {
 			return Document{}, fmt.Errorf("invalid healing pool amount")
 		}
-		def.Action.Charges = use.Amount
-		if def.ID == "paladin-lay-on-hands-self" {
+		if err := validateStarterLayOnHands(def, use, d.Profile.Edition == ruleset.DnD2024, s.PersonalConditions); err != nil {
+			return Document{}, err
+		}
+		def.Action.Charges = use.Amount + 5*len(use.Cleanse)
+		if def.ID == "paladin-lay-on-hands-self" && use.Amount > 0 {
 			def.Action.Resolution = &StarterActionResolution{Mode: "automatic", Healing: &StarterActionAmount{Flat: use.Amount}}
 		}
-	} else if use.Amount != 0 {
-		return Document{}, fmt.Errorf("unexpected variable amount")
+	} else if use.Amount != 0 || len(use.Cleanse) != 0 {
+		return Document{}, fmt.Errorf("unexpected variable amount or condition")
 	}
 	if !def.RollDie && use.FeatureFaces != nil {
 		return Document{}, fmt.Errorf("unexpected feature dice")
@@ -221,8 +258,41 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if len(s.RollHistory) > 0 {
 		beforeSequence = s.RollHistory[len(s.RollHistory)-1].Sequence
 	}
+	if def.ID == "barbarian-rage" {
+		modern := d.Profile.Edition == ruleset.DnD2024
+		if starterRageActive(s) || modern && starterHeavyArmor(s) {
+			return Document{}, fmt.Errorf("rage unavailable")
+		}
+		def.Action = starterRageAction(def.Action, modern, starterClassLevels(p.Preview)["barbarian"], s.Turn.Mode == action.Tracked)
+		if err := endStarterConcentration(s); err != nil {
+			return Document{}, err
+		}
+	}
+	if def.ID == "barbarian-rage-maintain" || def.ID == "barbarian-rage-confirm" {
+		if err := extendStarterRage(s); err != nil {
+			return Document{}, err
+		}
+	}
 	if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, use.Roll, rng); err != nil {
 		return Document{}, err
+	}
+	if def.ID == "monk-flurry" {
+		s.Turn, err = action.GrantFlurry(s.Turn, starterFlurryCount(d.Profile.Edition == ruleset.DnD2024, starterClassLevels(p.Preview)["monk"]))
+		if err != nil {
+			return Document{}, err
+		}
+	}
+	if starterFlurryStrike(def.ID) {
+		s.Turn, err = action.SpendFlurryStrike(s.Turn)
+		if err != nil {
+			return Document{}, err
+		}
+	}
+	if def.ID == "fighter-action-surge" {
+		s.Turn, err = action.GrantActionSurge(s.Turn)
+		if err != nil {
+			return Document{}, err
+		}
 	}
 	if def.RollDie {
 		q := roll.Request{Terms: []roll.Term{{ID: "feature-die", Name: def.Action.Name, Dice: &dice.Pool{Count: 1, Sides: def.DieSides}}}}
@@ -230,7 +300,7 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 			return Document{}, err
 		}
 	}
-	if def.Variable && def.ID == "paladin-lay-on-hands-other" {
+	if def.Variable && def.ID == "paladin-lay-on-hands-other" && use.Amount > 0 {
 		q := roll.Request{Terms: []roll.Term{{ID: "feature-amount", Name: def.Action.Name, Flat: int64(use.Amount)}}}
 		if _, err := starterActionRoll(s, def.Action.Name, "feature_amount", "", q, []int{}, nil); err != nil {
 			return Document{}, err
@@ -244,7 +314,20 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if def.Action.Charges > 0 {
 		s.Remaining[def.PoolID] -= int64(def.Action.Charges)
 	}
-	if def.Action.Cost == action.AttackPart && s.Movement != nil {
+	if def.ID == "paladin-lay-on-hands-self" {
+		for _, id := range use.Cleanse {
+			if id == "disease" {
+				continue // 2014 disease is a confirmed external fact, not a stored condition.
+			}
+			s.PersonalConditions = slices.DeleteFunc(s.PersonalConditions, func(c string) bool { return c == id })
+			if starterHasLifecycleTrigger(s, lifecycle.ConditionEnded, id) {
+				if err := advanceStarterEffect(s, lifecycle.ConditionEnded, id, 0); err != nil {
+					return Document{}, err
+				}
+			}
+		}
+	}
+	if def.ID == "dragonborn-breath" && def.Action.Cost == action.AttackPart && s.Movement != nil {
 		s.Movement.AttackReplacementUsed = true
 	}
 	if def.Dash && s.Movement != nil && !starterSpeedBlocked(s) {
@@ -260,9 +343,40 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	return validatedStarterCandidate(next)
 }
 
+// The 2014 alternative cures a disease or neutralizes a poison rather than
+// simultaneously healing HP. In 2024 condition removal may accompany healing.
+func starterLayOnHandsOptions(modern bool, level int) []string {
+	out := []string{"poisoned"}
+	if !modern {
+		return append(out, "disease")
+	}
+	if level >= 14 {
+		out = append(out, "blinded", "charmed", "deafened", "frightened", "paralyzed", "stunned")
+	}
+	return out
+}
+
+func validateStarterLayOnHands(def SheetCatalogAbility, use StarterCatalogAbilityUse, modern bool, active []string) error {
+	if len(use.Cleanse) > len(def.Cleanse) || !modern && use.Amount > 0 && len(use.Cleanse) > 0 {
+		return fmt.Errorf("invalid lay on hands combination")
+	}
+	seen := map[string]bool{}
+	for _, id := range use.Cleanse {
+		if seen[id] || !slices.Contains(def.Cleanse, id) {
+			return fmt.Errorf("invalid lay on hands condition")
+		}
+		seen[id] = true
+		if def.ID == "paladin-lay-on-hands-self" && id != "disease" && !slices.Contains(active, id) {
+			return fmt.Errorf("condition is not active")
+		}
+	}
+	return nil
+}
+
 func validStarterCatalogAbilityID(id string) bool {
 	switch id {
-	case "bard-inspiration", "bard-cutting-words", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
+	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-str", "monk-flurry-dex",
+		"fighter-action-surge", "barbarian-rage", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
 		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush":
 		return true

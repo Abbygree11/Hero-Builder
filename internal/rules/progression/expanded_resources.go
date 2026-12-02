@@ -43,6 +43,19 @@ func expandedClassPools(r Result, c magic.ClassLevel) []resource.Recoverable {
 				n = 3
 			}
 			add("rage", "Rage", n, 1)
+		} else if c.Level < 20 {
+			n := int64(2)
+			switch {
+			case c.Level >= 17:
+				n = 6
+			case c.Level >= 12:
+				n = 5
+			case c.Level >= 6:
+				n = 4
+			case c.Level >= 3:
+				n = 3
+			}
+			add("rage", "Rage", n, 0)
 		}
 	case "bard":
 		mod, _ := ability.Modifier(r.Scores.CHA)

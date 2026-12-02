@@ -2,6 +2,7 @@ package character
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
@@ -116,6 +117,24 @@ func TestAllOpenSpeciesCreateAndRestore(t *testing.T) {
 					sheet, err := ProjectStarterSheet(restored, 1)
 					if err != nil || sheet.Origin.SpeciesID != species.ID || sheet.Origin.VariantID != variant.ID || sheet.BaseSpeed == nil || len(sheet.Origin.Grants) != len(r.Entitlements) {
 						t.Fatal("sheet", err)
+					}
+					condition := ""
+					switch species.ID {
+					case "elf", "half-elf":
+						condition = "charmed"
+					case "dwarf":
+						condition = "poisoned"
+					case "halfling":
+						condition = "frightened"
+					}
+					if condition != "" {
+						if !slices.Contains(sheet.ConditionSaveAdvantages, condition) {
+							t.Fatal("missing catalog condition protection", condition)
+						}
+						rolled, err := ApplyStarterCheckRoll(restored, StarterCheckRoll{Kind: check.SavingThrow, ID: "wis", AgainstCondition: condition, Faces: &roll.Faces{D20: []int{2, 15}}}, nil)
+						if err != nil || rolled.Starter.RollHistory[0].Free.Result.Natural != 15 {
+							t.Fatal("conditional origin save", err)
+						}
 					}
 					if species.ID == "dragonborn" {
 						entry := findTestCatalogAbility(t, sheet, "dragonborn-breath")

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
@@ -49,6 +50,143 @@ func TestCatalogSubclassProjectionUsesClassLevel(t *testing.T) {
 			if a.ID == "bard-cutting-words" || a.ID == "monk-wholeness" {
 				t.Fatal("subclass ability leaked", a)
 			}
+		}
+	}
+}
+
+func TestLayOnHandsConditionOptions(t *testing.T) {
+	for _, modern := range []bool{false, true} {
+		def := SheetCatalogAbility{ID: "paladin-lay-on-hands-self", Cleanse: starterLayOnHandsOptions(modern, 14)}
+		use := StarterCatalogAbilityUse{ID: def.ID, Amount: 2, Cleanse: []string{"poisoned"}}
+		if err := validateStarterLayOnHands(def, use, modern, []string{"poisoned"}); (err == nil) != modern {
+			t.Fatal("healing and cleansing edition policy", modern, err)
+		}
+		use.Amount = 0
+		use.Cleanse = []string{"blinded"}
+		if err := validateStarterLayOnHands(def, use, modern, []string{"blinded"}); (err == nil) != modern {
+			t.Fatal("restoring touch edition policy", modern, err)
+		}
+		def.Cleanse = starterLayOnHandsOptions(modern, 13)
+		if err := validateStarterLayOnHands(def, use, modern, []string{"blinded"}); err == nil {
+			t.Fatal("restoring touch before level 14")
+		}
+		use.Cleanse = []string{"poisoned", "poisoned"}
+		if err := validateStarterLayOnHands(def, use, modern, []string{"poisoned"}); err == nil {
+			t.Fatal("duplicate condition")
+		}
+		use.Cleanse = []string{"poisoned"}
+		if err := validateStarterLayOnHands(def, use, modern, nil); err == nil {
+			t.Fatal("inactive own condition")
+		}
+	}
+}
+
+func TestCatalogPaladinAura(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		d := completeStarterDocument(t, edition)
+		p := ProgressionPreview{Progression: progression.Result{Profile: d.Profile, Classes: []magic.ClassLevel{{ClassID: "paladin", Level: 6}}}}
+		p.Snapshot.Abilities.Scores.CHA = 16
+		s := &StarterState{}
+		q := check.Request{Kind: check.SavingThrow, Stat: check.WIS}
+		base := check.Result{Stat: check.WIS, Total: 2}
+		if got := starterCatalogCheck(p, s, q, base); got.Total != 5 || len(got.Contributions) != 1 {
+			t.Fatal("missing aura", got)
+		}
+		if got := starterCatalogCheck(p, s, check.Request{Kind: check.SkillCheck}, base); got.Total != 2 {
+			t.Fatal("aura leaked into skill", got)
+		}
+		p.Snapshot.Abilities.Scores.CHA = 8
+		if got := starterCatalogCheck(p, s, q, base); got.Total != 3 {
+			t.Fatal("minimum aura bonus", got)
+		}
+		if starterCatalogConditionImmune(p, s, "frightened") {
+			t.Fatal("early courage")
+		}
+		p.Progression.Classes[0].Level = 10
+		if !starterCatalogConditionImmune(p, s, "frightened") {
+			t.Fatal("missing courage")
+		}
+		s.Incapacitated = true
+		want := int64(3)
+		if edition == ruleset.DnD2024 {
+			want = 2
+		}
+		if got := starterCatalogCheck(p, s, q, base); got.Total != want {
+			t.Fatal("incapacitated aura edition", got)
+		}
+		s.PersonalConditions = []string{"unconscious"}
+		if got := starterCatalogCheck(p, s, q, base); got.Total != 2 || starterCatalogConditionImmune(p, s, "frightened") {
+			t.Fatal("unconscious aura", got)
+		}
+	}
+}
+
+func TestMartialArtsScaling(t *testing.T) {
+	for _, tc := range []struct {
+		level int
+		old   int
+		new   int
+	}{{1, 4, 6}, {5, 6, 8}, {11, 8, 10}, {17, 10, 12}} {
+		if starterMartialArtsDie(false, tc.level) != tc.old || starterMartialArtsDie(true, tc.level) != tc.new {
+			t.Fatal("martial arts die", tc)
+		}
+	}
+	if starterFlurryCount(false, 20) != 2 || starterFlurryCount(true, 9) != 2 || starterFlurryCount(true, 10) != 3 {
+		t.Fatal("flurry count")
+	}
+}
+
+func TestCatalogPassiveClassGates(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		d := completeStarterDocument(t, edition)
+		p := ProgressionPreview{Progression: progression.Result{Profile: d.Profile, Classes: []magic.ClassLevel{{ClassID: "barbarian", Level: 7, SubclassID: "berserker"}, {ClassID: "fighter", Level: 3, SubclassID: "champion"}, {ClassID: "paladin", Level: 7, SubclassID: "devotion"}}}}
+		s := &StarterState{}
+		if !starterCatalogCheckAdvantage(p, s, check.Request{}, true) || !starterCatalogConditionImmune(p, s, "charmed") {
+			t.Fatal("initiative or devotion")
+		}
+		modern := edition == ruleset.DnD2024
+		if starterCatalogCheckAdvantage(p, s, check.Request{Kind: check.SavingThrow, Stat: check.DEX}, false) != modern || starterCatalogCheckAdvantage(p, s, check.Request{Kind: check.SkillCheck, Skill: check.Athletics}, false) != modern {
+			t.Fatal("edition-specific danger sense or champion")
+		}
+		p.Progression.Classes[2].SubclassID = ""
+		if starterCatalogConditionImmune(p, s, "charmed") {
+			t.Fatal("subclass leaked")
+		}
+		s.CustomEffects = map[string]StarterCustomEffect{starterRageEffectID: {}}
+		if !starterCatalogConditionImmune(p, s, "charmed") || !starterCatalogConditionImmune(p, s, "frightened") {
+			t.Fatal("mindless rage")
+		}
+		s.Incapacitated = true
+		if starterCatalogCheckAdvantage(p, s, check.Request{Kind: check.SavingThrow, Stat: check.DEX}, false) {
+			t.Fatal("danger sense while incapacitated")
+		}
+	}
+}
+
+func TestCatalogPartialProficiency(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		p := ProgressionPreview{Progression: progression.Result{Profile: ruleset.Ref{Edition: edition}, Classes: []magic.ClassLevel{{ClassID: "bard", Level: 2}, {ClassID: "fighter", Level: 7, SubclassID: "champion"}}}, Snapshot: Snapshot{Proficiency: 3}}
+		passive := int64(11)
+		r := check.Result{Stat: check.DEX, Total: 1, Passive: &passive, Contributions: []check.Contribution{{ID: "proficiency"}}}
+		got := starterCatalogCheck(p, &StarterState{}, check.Request{Kind: check.SkillCheck, Skill: check.Stealth}, r)
+		want := int64(2)
+		if edition == ruleset.DnD2014 {
+			want = 3
+		}
+		if got.Total != want || *got.Passive != 10+want || len(got.Contributions) != 2 || r.Total != 1 || *r.Passive != 11 {
+			t.Fatal("partial proficiency", edition, got)
+		}
+		abilityCheck := starterCatalogCheck(p, &StarterState{}, check.Request{Kind: check.AbilityCheck, Stat: check.DEX}, r)
+		want = 1
+		if edition == ruleset.DnD2014 {
+			want = 3
+		}
+		if abilityCheck.Total != want {
+			t.Fatal("ability and initiative edition", edition, abilityCheck)
+		}
+		r.Contributions[0].Value = 3
+		if got := starterCatalogCheck(p, &StarterState{}, check.Request{Kind: check.SkillCheck, Skill: check.Stealth}, r); got.Total != r.Total {
+			t.Fatal("stacked proficiency", got)
 		}
 	}
 }

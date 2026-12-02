@@ -162,7 +162,7 @@ func TestStarterPreviewHTTP(t *testing.T) {
 		levelPlan := `{"version":1,"expectedRevision":"9","profile":` + string(profile) + `,"payload":` + levelPayload + `}`
 		check(call("POST", sheet+"/advancement-plan", levelPlan, origin, second), 404, "not_found")
 		check(call("POST", sheet+"/advancement-plan", levelPlan, origin, first), 200, `"id":"hit-dice:fighter"`)
-		advancePayload := `{"confirmed":true,"level":{"classId":"fighter","hpMode":"fixed","hpRaw":0},"hpResize":"preserve_missing","resourceResize":[{"poolId":"hit-dice:fighter","mode":"preserve_spent"}]}`
+		advancePayload := `{"confirmed":true,"level":{"classId":"fighter","hpMode":"fixed","hpRaw":0},"hpResize":"preserve_missing","resourceResize":[{"poolId":"hit-dice:fighter","mode":"preserve_spent"}],"newRemaining":[{"poolId":"class:fighter:action-surge","value":"1"}]}`
 		advancePreview := `{"version":1,"expectedRevision":"9","profile":` + string(profile) + `,"payload":` + advancePayload + `}`
 		check(call("POST", sheet+"/advancement-preview", advancePreview, origin, second), 404, "not_found")
 		check(call("POST", sheet+"/advancement-preview", advancePreview, origin, first), 200, `"level":2`)

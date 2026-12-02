@@ -370,3 +370,17 @@ PR #137 merged after green CI #360 (46894785755). HB-EFFECTS: полный на�
 PR #138 merged after green CI #363 (46898655963), 319f061674cbcdbe110b0ddaf12a1b86587b2d1b. HB-EFFECTS: повторные спасброски эффектов, личные группы способностей вне инвентаря, независимые масштабируемые пулы и отдых, общий резолвер действий, предпросмотр повышения уровня. Classic RU/EN; CI ожидается. Не является автоматическим подключением классовых/расовых каталогов.
 
 PR #139 merged after green CI #366 (46901558470), cf2392f9806a5e9ab330faa3d2ab114b6cff81d1. HB-FEATURES: масштабирование личных ресурсов по классу, серверная проекция первых каталоговых действий, существующие ресурсы барда/монаха/паладина/происхождения, подклассовые способности Lore/Open Hand, Рывок и замена атаки дыханием, Classic RU/EN. CI ожидается; неполное покрытие механик классов/видов.
+
+PR #140 merged after green CI #369 (46905287809), a10f8e4664a16afeecf87ccc26af9437d0cf390f. HB-FEATURES continuation in feat/catalog-abilities-extended: Lay on Hands condition removal (shared pool, 2014/2024 distinction, Restoring Touch at paladin 14); own Aura of Protection at 6 and Aura of Courage acquisition guard at 10. RU/EN. CI pending. This is a partial slice; Rage, Action Surge, Flurry, remaining passives, condition-source tracking and other class/subclass coverage remain open.
+
+HB-FEATURES PR #141 extended: previous paladin slice green #371 and Rage green #372. Added canonical Action Surge, separate action/attack budgets, spell restriction 2024, unarmed attacks, Martial Arts, Flurry and first passive origin/class/subclass gates. Intermediate CI #373/#374 formatting corrections published. Final integrated CI pending. Manual boundaries: external context, Rage extension facts, preexisting condition suppression, 2014 Monk weapon context, unarmed non-damage options, untracked turn-specific actions and further class/feat/species coverage. See modules/action-economy.md and item-effect-editor.md.
+
+HB-FEATURES PR #141: конечный пул Rage 2014 снимается при достижении 20 уровня; план повышения показывает безлимитное использование без политики изменения баланса. Для Action Surge на уровне 2 сохранено явное подтверждение начального баланса; исправлены старые тестовые команды. Повторная общая проверка обязательна.
+
+PR #141: CI №377 прошел серверные проверки и Docker Compose, но не Chromium (обязательное новое поле пула при повышении воина). Браузерная регрессия обновлена; до зеленого CI пакет не сливать.
+
+HB-FEATURES: дополнен независимый расчетный срез классовой КД (варвар/монах/драконий чародей, выбор максимальной доступной базы без сложения, щиты и 2014 multiclass) и HP Draconic Resilience. CI ожидается.
+
+HB-FEATURES: классовые бонусы ходьбы монаха, варвара и следопыта 2024 выведены из истории уровней и экипировки, применяются в личном бюджете движения и Dash. Не автоматизированы пока прочие скорости и полная динамика штрафа брони. CI ожидается.
+
+HB-FEATURES: подключены поздние владения спасбросками монаха/плута, половина мастерства барда и чемпиона 2014, расчеты и RU/EN. Текущий PR #141 расширен независимыми расчетными подэтапами, итоговый CI обязателен. Следующее: закончить проверку, затем новые классовые действия и черты, выборы Expertise и каталог.

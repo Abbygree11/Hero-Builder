@@ -49,7 +49,7 @@ func ApplyStarterManualHP(d Document, value int64) (Document, error) {
 	if err := clampStarterItemHealth(next); err != nil {
 		return Document{}, err
 	}
-	reconcileStarterMovement(next.Starter)
+	reconcileStarterMovement(next)
 	if err := next.Validate(); err != nil {
 		return Document{}, err
 	}
@@ -96,7 +96,10 @@ func ApplyStarterTracking(d Document, mode action.Mode) (Document, error) {
 }
 
 func validatedStarterCandidate(d Document) (Document, error) {
-	reconcileStarterMovement(d.Starter)
+	if err := reconcileStarterRage(d); err != nil {
+		return Document{}, err
+	}
+	reconcileStarterMovement(d)
 	if err := d.Validate(); err != nil {
 		return Document{}, err
 	}
@@ -125,7 +128,7 @@ func StartStarterTurn(d Document, sequence int64, owner string, movement int) (D
 			return Document{}, fmt.Errorf("inactive character cannot move")
 		}
 		allowance = action.Allowance{AttacksPerAction: v.Build.Preview.Starter.Preview.Progression.AttacksPerAction, Movement: movement}
-		base := movement - starterMovementBonus(next.Starter)
+		base := movement - starterMovementBonus(next)
 		if starterSpeedBlocked(next.Starter) {
 			walking, _ := starterWalkingSpeed(v.Build.Preview.Starter.Preview)
 			base, allowance.Movement = max(0, walking-v.Armor.SpeedPenalty), 0
@@ -202,7 +205,7 @@ func ApplyStarterManualSpend(d Document, c StarterManualSpend) (Document, error)
 	if c.Cost == action.Move && starterSpeedBlocked(s) {
 		return Document{}, action.BlockMovement
 	}
-	if c.Cost == action.AttackPart && s.Turn.MainAvailable {
+	if c.Cost == action.AttackPart && s.Turn.CanBeginMain() {
 		s.Turn, _, err = action.Apply(s.Turn, nil, action.Use{Cost: action.BeginAttack, Eligible: true})
 		if err != nil {
 			return Document{}, err
@@ -343,7 +346,7 @@ func ApplyStarterSpellCast(d Document, accessID, poolID string, gate action.Gate
 		return Document{}, action.BlockIneligible
 	}
 	if v.Armor.SpellcastingBlocked {
-		return Document{}, fmt.Errorf("spellcasting blocked by untrained armor")
+		return Document{}, fmt.Errorf("spellcasting blocked by armor or rage")
 	}
 	var r SavedStarterCastResult
 	switch {

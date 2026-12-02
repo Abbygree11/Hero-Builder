@@ -740,3 +740,17 @@ CI №365 остановился на gofmt starter_personal_abilities.go; по�
 PR #139 merged after green CI #366. Новый пакет: существующие сквозные тесты всех видов/родословных проверяют расход и формулу дыхания и Orc Adrenaline Rush; тесты создания классов проверяют Bardic Inspiration, Lay on Hands, уровень 2 монаха/плута, расход и Рывок после уже пройденного движения; отдельные регрессии классового масштабирования, выдачи подклассов, запрета до приобретения. Chromium дополнен выбором класса в личной группе. Ручная локальная приемка не проводилась; CI ожидается.
 
 CI №368 прошел форматирование, остановился на Vet из-за отсутствующего импорта action в расширенном тесте видов; импорт исправлен, повторный CI ожидается.
+
+PR #140 merged after green CI #369 (46905287809); test and local-compose jobs succeeded, including localization, syntax, dependencies, gofmt, vet, tests/race and desktop/mobile Chromium. Merge a10f8e4664a16afeecf87ccc26af9437d0cf390f. New HB-FEATURES slice: added both-edition class creation/poison removal tests, edition and level gates, duplicate/inactive condition rejection, current CHA and consciousness/incapacitation aura tests. These new tests and browser changes have not yet been executed; CI pending. No manual local acceptance.
+
+PR #141 intermediate CI #371 (46911412574) passed all checks for paladin slice e7be2aa. Rage slice 51386ed passed all CI #372 (46917935234). Action Surge CI #373 (46918408293) stopped at gofmt starter_item_slot.go and weapon.go; Flurry CI #374 (46918962185) stopped at gofmt starter_item_slot.go only. Fixed both in branch. Added regressions for canonical Rage uses, damage scaling, resistance/check modes, independent second Attack action and Loading, edition-specific Magic restriction, Flurry shared point and per-strike budget, Martial Arts die, conditional race saves and class/subclass gates. Final combined CI pending. No manual local acceptance.
+
+CI №375: Docker Compose, локализация, форматирование и Vet прошли; старые тесты повышения воина до уровня 2 не передавали начальное значение нового пула Action Surge (Memory, PostgreSQL, HTTP и character). Исправлены входы тестов с сохранением строгой проверки новых балансов. Добавлена обработка снятия конечного пула Rage на уровне 20 (2014), отображение в плане, регрессии Go/JS и исключение Persistent Rage 2024 от завершения при простой недееспособности с уровня 15. Повторный CI ожидается.
+
+CI №377 (46920634114): форматирование, Vet, Go Tests и Race Detector, Docker Compose прошли. Chromium остановился на подтверждении повышения воина: браузерный сценарий не заполнял обязательный начальный остаток нового пула Action Surge. Сценарий заполняет поле и проверяет сохраненный баланс. Повторный CI ожидается.
+
+Внутри HB-FEATURES добавлены регрессии классовых альтернатив КД, щита, порядка 2014, мультиклассового масштаба Draconic Resilience и создания персонажей. CI нового среза ожидается; ручная приемка не проводилась.
+
+Новый срез скорости: пороги уровней монаха, выключение щитом, комбинация классов, Roving только 2024, сохранение потраченного движения и Dash, повышение монаха до 2 уровня в тесте создания. CI ожидается.
+
+Дополнены регрессии всех историй классов до 20 уровня с приобретением спасбросков, Jack of All Trades и Remarkable Athlete, отсутствие двойного мастерства, пассивные проверки и различия редакций. CI ожидается.

@@ -5,6 +5,7 @@ import (
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 type StarterMovement struct {
@@ -27,10 +28,37 @@ func starterWalkingSpeed(p ProgressionPreview) (int, bool) {
 	return speed, found
 }
 
-func starterMovementBonus(s *StarterState) int {
+// Class speed bonuses are derived from the actual level history and current
+// equipment, rather than stored as editable copies of the grant.
+func starterClassMovementBonus(d Document) int {
+	if d.Draft == nil || d.Starter == nil {
+		return 0
+	}
+	levels := map[string]int{}
+	for _, step := range d.Draft.Progression.Steps {
+		levels[step.ClassID]++
+	}
+	s := d.Starter
 	bonus := 0
+	if !starterHeavyArmor(s) {
+		if levels["barbarian"] >= 5 {
+			bonus += 10
+		}
+		if d.Profile.Edition == ruleset.DnD2024 && levels["ranger"] >= 6 {
+			bonus += 10
+		}
+	}
+	if level := levels["monk"]; level >= 2 && s.ArmorID == "" && s.ShieldID == "" {
+		bonus += 10 + 5*((level-2)/4)
+	}
+	return bonus
+}
+
+func starterMovementBonus(d Document) int {
+	s := d.Starter
+	bonus := starterClassMovementBonus(d)
 	if starterSelfSpellActive(s, "longstrider") {
-		bonus = 10
+		bonus += 10
 	}
 	for _, row := range activeStarterProperties(s, "") {
 		if row.Target == "walking_speed" {
@@ -47,19 +75,21 @@ func starterSpeedBlocked(s *StarterState) bool {
 		s.Turn.Profile.Edition == "2014" && starterHasCondition(s, "stunned")
 }
 
-func starterRemainingMovement(s *StarterState) int {
+func starterRemainingMovement(d Document) int {
+	s := d.Starter
 	if starterSpeedBlocked(s) {
 		return 0
 	}
 	if s.Movement == nil {
 		return s.Turn.MovementRemaining
 	}
-	return max(0, min(1000000, s.Movement.Base+starterMovementBonus(s)+s.Movement.DashCount*max(0, s.Movement.DashBase+starterMovementBonus(s)))-s.Movement.Spent)
+	bonus := starterMovementBonus(d)
+	return max(0, min(1000000, s.Movement.Base+bonus+s.Movement.DashCount*max(0, s.Movement.DashBase+bonus))-s.Movement.Spent)
 }
 
-func reconcileStarterMovement(s *StarterState) {
-	if s != nil && s.Movement != nil {
-		s.Turn.MovementRemaining = starterRemainingMovement(s)
+func reconcileStarterMovement(d Document) {
+	if s := d.Starter; s != nil && s.Movement != nil {
+		s.Turn.MovementRemaining = starterRemainingMovement(d)
 	}
 }
 
@@ -67,7 +97,7 @@ func validateStarterMovement(d Document) error {
 	s := d.Starter
 	if m := s.Movement; m != nil {
 		if s.Turn.TurnOwner != d.ID || m.Base < -1000000 || m.Base > 1000000 || m.Spent < 0 || m.Spent > 1000000 || m.DashBase < 0 || m.DashBase > 1000000 || m.DashCount < 0 || m.DashCount > 1 || m.DashCount == 0 && m.DashBase != 0 ||
-			s.Turn.MovementRemaining != starterRemainingMovement(s) {
+			s.Turn.MovementRemaining != starterRemainingMovement(d) {
 			return fmt.Errorf("invalid personal movement ledger")
 		}
 	}

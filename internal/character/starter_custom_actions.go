@@ -233,7 +233,7 @@ func executeStarterActionCore(d Document, source string, def StarterCustomAction
 	if cost == action.AttackPart {
 		if turn.Mode == action.Untracked {
 			cost = action.Free
-		} else if turn.MainAvailable {
+		} else if turn.CanBeginMain() {
 			turn, _, err = action.Apply(turn, nil, action.Use{Cost: action.BeginAttack, Eligible: true})
 			if err != nil {
 				return err

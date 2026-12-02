@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
@@ -109,7 +110,7 @@ func TestStarterAdvancementRejectsInvalidInputsAtomically(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			current := copySession(initial.Session)
 			mode := health.ClampCurrent
-			p := StarterAdvancementPolicies{Resize: ResizePolicies{HP: &mode, Resources: map[string]resource.ResizeMode{"hit-dice:fighter": resource.PreserveSpent}}}
+			p := StarterAdvancementPolicies{Resize: ResizePolicies{HP: &mode, Resources: map[string]resource.ResizeMode{"hit-dice:fighter": resource.PreserveSpent}}, NewRemaining: map[string]int64{progression.ActionSurgePoolID: 1}}
 			c := Conditions{Status: health.ActiveLife}
 			st := step
 			switch name {
@@ -146,7 +147,7 @@ func TestStarterAdvancementRejectsInvalidInputsAtomically(t *testing.T) {
 	initial.Session.HP.Current = 0
 	c := Conditions{Status: health.UnstableLife, Failures: 2, Successes: 1}
 	mode := health.ClampCurrent
-	p := StarterAdvancementPolicies{Resize: ResizePolicies{HP: &mode, Resources: map[string]resource.ResizeMode{"hit-dice:fighter": resource.PreserveSpent}}}
+	p := StarterAdvancementPolicies{Resize: ResizePolicies{HP: &mode, Resources: map[string]resource.ResizeMode{"hit-dice:fighter": resource.PreserveSpent}}, NewRemaining: map[string]int64{progression.ActionSurgePoolID: 1}}
 	r, err := AdvanceStarterSession(in, d, s, step, initial.Session, c, p)
 	if err != nil || r.Session.HP.Current != 0 || r.Conditions != c {
 		t.Fatal(r, err)
@@ -165,6 +166,48 @@ func TestStarterAdvancementRequiresExactNewBalances(t *testing.T) {
 		r, err := AdvanceStarterSession(in, d, s, progression.Step{ClassID: "fighter", HPMode: health.Fixed}, initial.Session, Conditions{Status: health.ActiveLife}, StarterAdvancementPolicies{Resize: ResizePolicies{HP: &mode}, NewRemaining: balances})
 		if err == nil || !reflect.DeepEqual(r, StarterAdvancement{}) {
 			t.Fatal(r, err)
+		}
+	}
+}
+
+func TestStarterAdvancementUnlimitedRage2014(t *testing.T) {
+	in, d, s := starterSessionFixture(t, ruleset.DnD2014)
+	s.Steps = nil
+	in.Base.STR, in.Base.DEX, in.Base.CON, in.Base.INT, in.Base.WIS, in.Base.CHA = 14, 12, 14, 10, 10, 10
+	for level := 1; level <= 19; level++ {
+		step := progression.Step{ClassID: "barbarian", HPMode: health.Fixed}
+		switch level {
+		case 1:
+			step.HPMode = health.First
+		case 3:
+			step.SubclassID = "berserker"
+		case 4, 8:
+			step.ASI = []progression.Increase{{Stat: effect.INT, Amount: 2}}
+		case 12, 16, 19:
+			step.ASI = []progression.Increase{{Stat: effect.WIS, Amount: 2}}
+		}
+		s.Steps = append(s.Steps, step)
+	}
+	initial, err := InitialStarterSession(in, d, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const id = "class:barbarian:rage"
+	if initial.Preview.Snapshot.Capacities[id] != 6 {
+		t.Fatal("expected finite rage at level 19")
+	}
+	mode := health.ClampCurrent
+	p := StarterAdvancementPolicies{Resize: ResizePolicies{HP: &mode, Resources: map[string]resource.ResizeMode{"hit-dice:barbarian": resource.PreserveSpent}}}
+	r, err := AdvanceStarterSession(in, d, s, progression.Step{ClassID: "barbarian", HPMode: health.Fixed}, initial.Session, Conditions{Status: health.ActiveLife}, p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := r.Preview.Snapshot.Capacities[id]; ok {
+		t.Fatal("finite rage retained after level 20")
+	}
+	for _, pool := range r.Session.Resources {
+		if pool.Pool.Definition.ID == id {
+			t.Fatal("retired rage balance retained")
 		}
 	}
 }

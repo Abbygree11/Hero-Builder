@@ -220,3 +220,56 @@ func TestPersonalEndOwnTurn(t *testing.T) {
 		}
 	}
 }
+
+func TestActionSurgeBudgetsAndCasting(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		s := ownTurn(t, edition)
+		granted, err := GrantActionSurge(s)
+		if err != nil || !granted.MainAvailable || !granted.SurgeAvailable || s.SurgeGranted {
+			t.Fatal("surge grant", err)
+		}
+		if _, err := GrantActionSurge(granted); err == nil {
+			t.Fatal("duplicate surge")
+		}
+		crossbow := WeaponAttackUse{Eligible: true, Record: WeaponAttackRecord{ItemID: "crossbow", Loading: true}}
+		other := WeaponAttackUse{Eligible: true, Record: WeaponAttackRecord{ItemID: "sword"}}
+		for i := 1; i <= 2; i++ {
+			granted, _, err = ApplyWeaponAttack(granted, nil, crossbow)
+			if err != nil || granted.AttacksRemaining != 1 || granted.AttackActionsStarted != i {
+				t.Fatal("attack action", i, err)
+			}
+			if _, _, err := ApplyWeaponAttack(granted, nil, crossbow); err == nil {
+				t.Fatal("loading repeated within action")
+			}
+			granted, _, err = ApplyWeaponAttack(granted, nil, other)
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		if granted.SurgeAvailable || granted.MainAvailable || !granted.BonusAvailable || !granted.ReactionAvailable {
+			t.Fatal("incorrect remaining budgets")
+		}
+		if _, _, err := ApplyWeaponAttack(granted, nil, other); err == nil {
+			t.Fatal("third attack action")
+		}
+		reset, err := StartTurn(granted, 2, "hero", Allowance{AttacksPerAction: 2})
+		if err != nil || reset.SurgeGranted || reset.AttackActionsStarted != 0 {
+			t.Fatal("turn reset", err)
+		}
+		casting, err := GrantActionSurge(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		casting, err = CastItemSpell(casting, magic.Action, 0, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = CastItemSpell(casting, magic.Action, 0, false)
+		if (err == nil) != (edition == ruleset.DnD2014) {
+			t.Fatal("surge magic restriction", edition, err)
+		}
+		if _, _, err := ApplyWeaponAttack(casting, nil, other); err != nil {
+			t.Fatal("surge attack after spell", err)
+		}
+	}
+}

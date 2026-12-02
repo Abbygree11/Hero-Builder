@@ -199,6 +199,8 @@ type SheetTurn struct {
 	Phase             string      `json:"phase"`
 	Sequence          wireDecimal `json:"sequence"`
 	MainAvailable     bool        `json:"mainAvailable"`
+	SurgeAvailable    bool        `json:"surgeAvailable,omitempty"`
+	FlurryRemaining   wireInt     `json:"flurryRemaining,omitempty"`
 	BonusAvailable    bool        `json:"bonusAvailable"`
 	ReactionAvailable bool        `json:"reactionAvailable"`
 	MovementRemaining wireInt     `json:"movementRemaining"`
@@ -339,7 +341,7 @@ func sheetTurn(s action.State) SheetTurn {
 	}
 	return SheetTurn{
 		Mode: s.Mode, Phase: phase, Sequence: wireDecimal(s.Sequence),
-		MainAvailable: s.MainAvailable, BonusAvailable: s.BonusAvailable,
+		MainAvailable: s.MainAvailable, SurgeAvailable: s.SurgeAvailable, FlurryRemaining: wireInt(s.FlurryRemaining), BonusAvailable: s.BonusAvailable,
 		ReactionAvailable: s.ReactionAvailable, MovementRemaining: wireInt(s.MovementRemaining),
 		AttacksPerAction: wireInt(s.AttacksPerAction), AttacksRemaining: wireInt(s.AttacksRemaining),
 	}
@@ -490,16 +492,44 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		RollHistory: wireSlice(s.RollHistory, sheetRoll),
 	}
 	out.ConditionImmunities = starterConditionProtections(s, "condition_immunity")
-	out.ConditionSaveAdvantages = starterConditionProtections(s, "condition_save_advantage")
+	for _, id := range []string{"charmed", "frightened"} {
+		if starterCatalogConditionImmune(calc, s, id) && !slices.Contains(out.ConditionImmunities, id) {
+			out.ConditionImmunities = append(out.ConditionImmunities, id)
+		}
+	}
+	slices.Sort(out.ConditionImmunities)
+	out.ConditionSaveAdvantages = starterCatalogSaveAdvantages(calc, s)
 	out.ItemContainers = s.ItemContainers
 	out.CustomItemModifiers = s.CustomItemModifiers
 	out.CustomItemCharges = s.CustomItemCharges
 	out.CustomItemActions = s.CustomItemActions
 	out.PersonalAbilities = sheetPersonalAbilities(s, snap.Level, snap.Proficiency, starterClassLevels(calc))
 	out.CatalogAbilities = starterCatalogAbilities(calc, p.Starter.Session.Resources)
-	if s.Movement != nil && s.Movement.AttackReplacementUsed {
-		for i := range out.CatalogAbilities {
-			out.CatalogAbilities[i].UsedThisTurn = out.CatalogAbilities[i].Action.Cost == action.AttackPart
+	for i := range out.CatalogAbilities {
+		a := &out.CatalogAbilities[i]
+		starterAdjustUnarmed(calc, s, a)
+		a.UsedThisTurn = starterMonkActionBlocked(calc, s, a.ID)
+		if s.Movement != nil && s.Movement.AttackReplacementUsed && a.ID == "dragonborn-breath" && a.Action.Cost == action.AttackPart {
+			a.UsedThisTurn = true
+		}
+		switch a.ID {
+		case "fighter-action-surge":
+			a.UsedThisTurn = s.Turn.Mode != action.Tracked || s.Turn.TurnOwner != s.Turn.Actor || s.Turn.SurgeGranted
+		case "barbarian-rage":
+			a.UsedThisTurn = starterRageActive(s) || next.Profile.Edition == ruleset.DnD2024 && starterHeavyArmor(s)
+		case "barbarian-rage-maintain", "barbarian-rage-confirm":
+			a.UsedThisTurn = true
+			if s.Turn.Mode == action.Tracked && s.Turn.TurnOwner == s.Turn.Actor {
+				for _, e := range s.Lifecycle.Active {
+					if e.ID == starterRageEffectID {
+						for _, tr := range e.Triggers {
+							if tr.Kind == lifecycle.TurnEnd && tr.Remaining == 1 {
+								a.UsedThisTurn = false
+							}
+						}
+					}
+				}
+			}
 		}
 	}
 	for _, e := range s.Lifecycle.Active {
@@ -538,7 +568,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		}
 		out.SpellEffects = append(out.SpellEffects, row)
 	}
-	out.Turn.MovementRemaining = wireInt(starterRemainingMovement(s))
+	out.Turn.MovementRemaining = wireInt(starterRemainingMovement(next))
 	out.Containers, err = projectStarterContainers(next.Profile, s)
 	if err != nil {
 		return StarterSheet{}, err
@@ -615,7 +645,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	if walking, ok := starterWalkingSpeed(calc); ok {
 		base := wireInt(walking)
 		out.BaseSpeed = &base
-		speed := max(0, max(0, walking-v.Armor.SpeedPenalty)+starterMovementBonus(s))
+		speed := max(0, max(0, walking-v.Armor.SpeedPenalty)+starterMovementBonus(next))
 		if starterSpeedBlocked(s) {
 			speed = 0
 		}
@@ -642,6 +672,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	}
 	for i, q := range requests {
 		result := applyStarterMagicCheck(next.Profile, s, q, snap.Checks[i], snap.Numeric)
+		result = starterCatalogCheck(calc, s, q, result)
 		stat := q.Stat
 		if q.Skill != "" {
 			stat, err = check.DefaultStat(q.Skill)
@@ -654,12 +685,13 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		}
 		conditionDisadvantage := starterConditionCheckDisadvantage(s, q)
 		adv, dis := starterCustomCheckModes(s, q, result.Stat, false)
+		adv = adv || starterCatalogCheckAdvantage(calc, s, q, false)
 		row := sheetCheck(q, applyStarterArmorCheck(v.Armor, q, result, adv, conditionDisadvantage || dis))
 		row.ForcedFailure = starterConditionForcedFailure(s, q, "")
 		out.Checks = append(out.Checks, row)
 		if q.Kind == check.AbilityCheck && q.Stat == check.DEX {
 			adv, dis := starterCustomCheckModes(s, q, result.Stat, true)
-			adv = adv || next.Profile.Edition == ruleset.DnD2024 && starterHasCondition(s, "invisible")
+			adv = adv || starterCatalogCheckAdvantage(calc, s, q, true) || next.Profile.Edition == ruleset.DnD2024 && starterHasCondition(s, "invisible")
 			row = sheetCheck(q, applyStarterArmorCheck(v.Armor, q, starterInitiativeResult(calc, result), adv, dis || conditionDisadvantage || starterHasCondition(s, "incapacitated") && next.Profile.Edition == ruleset.DnD2024))
 			row.Kind, row.ID, row.Passive = starterInitiativeKind, "initiative", nil
 			out.Initiative = row

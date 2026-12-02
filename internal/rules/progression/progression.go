@@ -300,6 +300,18 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 	if tough {
 		adjustment = 2 * len(s.Steps)
 	}
+	// Draconic Resilience scales with sorcerer levels, not character level.
+	// Use the same numerical source for the ordinary snapshot and level plan.
+	for _, class := range out.Classes {
+		if class.ClassID != "sorcerer" || !(s.Profile.Edition == ruleset.DnD2014 && class.SubclassID == "draconic-bloodline" || s.Profile.Edition == ruleset.DnD2024 && class.Level >= 3 && class.SubclassID == "draconic-sorcery") {
+			continue
+		}
+		adjustment += class.Level
+		out.Sources = append(out.Sources, effect.Source{
+			ID: "progression:subclass:draconic-resilience", Name: "Draconic Resilience", Kind: effect.Subclass,
+			Bonuses: []effect.NumericEffect{{ID: "hp", Target: effect.Target{Kind: effect.MaximumHP}, Fixed: class.Level}},
+		})
+	}
 	out.HP, err = out.History.Maximum(out.Scores.CON, ability.Standard, adjustment)
 	if err != nil {
 		return Result{}, err

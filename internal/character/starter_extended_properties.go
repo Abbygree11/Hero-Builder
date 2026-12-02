@@ -114,6 +114,9 @@ func activeStarterProperties(s *StarterState, weaponID string) []StarterItemModi
 	}
 	for _, e := range s.Lifecycle.Active {
 		if def, ok := s.CustomEffects[e.ID]; ok {
+			if e.ID == starterRageEffectID && !starterRageBenefits(s) {
+				continue
+			}
 			for _, row := range def.Modifiers {
 				if starterModifierApplies(s, row) {
 					out = append(out, row)

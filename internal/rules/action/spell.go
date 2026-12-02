@@ -7,6 +7,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 // Cast uses timing from the pinned catalog, not a user-selected cheaper cost.
@@ -50,6 +51,9 @@ func castBudget(s State, event magic.TurnCast, eligible, reactionConfirmed bool)
 	cost, err := spellCost(event.Timing)
 	if err != nil {
 		return State{}, err
+	}
+	if cost == Main && s.Mode == Tracked && !s.MainAvailable && s.Profile.Edition == ruleset.DnD2024 {
+		return State{}, BlockMain // Action Surge cannot fund the Magic action in 2024.
 	}
 	next, err := spendBudget(s, Use{Cost: cost, Eligible: eligible, ReactionConfirmed: reactionConfirmed})
 	if err != nil {

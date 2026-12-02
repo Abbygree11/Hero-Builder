@@ -169,7 +169,7 @@ func (d Document) savedStarter() SavedStarterBuild {
 	s := d.Starter
 	return SavedStarterBuild{
 		Version: SavedStarterBuildVersion, Draft: *d.Draft, CurrentHP: s.CurrentHP, Temporary: s.TemporaryHP,
-		Remaining: s.Remaining, Conditions: s.Conditions, itemSources: starterItemSources(d.Profile, s), itemDamage: activeStarterItemDamage(s), weaponProperties: starterWeaponItemProperties(s),
+		Remaining: s.Remaining, Conditions: s.Conditions, itemSources: starterItemSources(d.Profile, s), itemDamage: activeStarterItemDamage(s), weaponProperties: starterWeaponItemProperties(s), raging: starterRageBenefits(s),
 	}
 }
 
@@ -211,6 +211,13 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, err
 	}
 	p := v.Preview.Starter.Preview
+	monkLevel := starterClassLevels(p)["monk"]
+	if s.Turn.FlurryRemaining > 0 && (monkLevel < 2 || s.Turn.FlurryRemaining > starterFlurryCount(d.Profile.Edition == ruleset.DnD2024, monkLevel)) {
+		return StarterDocumentView{}, fmt.Errorf("flurry not acquired")
+	}
+	if s.Turn.SurgeGranted && starterClassLevels(p)["fighter"] < 2 {
+		return StarterDocumentView{}, fmt.Errorf("action surge not acquired")
+	}
 	if s.Turn.Mode == action.Tracked && s.Turn.TurnOwner == d.ID && s.Turn.AttacksPerAction != p.Progression.AttacksPerAction {
 		return StarterDocumentView{}, fmt.Errorf("turn allowance differs from progression")
 	}
@@ -342,13 +349,16 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if p.Progression.FightingStyles.Has("defense") && defenseArmorEligible(in, d.Profile) {
 		bonuses = append(bonuses, armor.Bonus{ID: "progression:fighting-style:defense", Value: 1, Requirement: armor.WearingArmor})
 	}
-	selected := "equipment:unarmored"
-	var alternatives []armor.Base
-	if e.ArmorID != "" {
-		selected = "equipment:armor"
-	} else if starterSelfSpellActive(s, "mage-armor") {
-		selected = "spell:mage-armor"
-		alternatives = []armor.Base{{ID: selected, Formula: armor.Formula{Base: 13, Terms: []armor.Term{{Stat: armor.DEX}}}, Requirement: armor.NoArmor}}
+	selected := "equipment:armor"
+	alternatives := starterCatalogACBases(p.Progression)
+	if e.ArmorID == "" {
+		if starterSelfSpellActive(s, "mage-armor") {
+			alternatives = append(alternatives, armor.Base{ID: "spell:mage-armor", Formula: armor.Formula{Base: 13, Terms: []armor.Term{{Stat: armor.DEX}}}, Requirement: armor.NoArmor})
+		}
+		selected, err = starterBestUnarmoredBase(p.Snapshot.Abilities.Scores, e.ShieldID != "", alternatives)
+		if err != nil {
+			return StarterDocumentView{}, err
+		}
 	}
 	ac, err := starterACEquipment(d.Profile, e).CalculateAC(s.Items, p.Snapshot.Abilities.Scores, ability.Standard, alternatives, selected, bonuses)
 	if err != nil {

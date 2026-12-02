@@ -7,6 +7,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 type StarterSlotRestore struct {
@@ -55,6 +56,9 @@ func restoreStarterItemSlot(next Document, use StarterSlotRestore) (Document, er
 	}
 	if !slices.ContainsFunc(starterPearlSlots(s, v.Build.Preview.Starter.Preview), func(slot SheetRestoreSlot) bool { return slot.PoolID == use.PoolID }) {
 		return Document{}, fmt.Errorf("no expended eligible spell slot")
+	}
+	if next.Profile.Edition == ruleset.DnD2024 && s.Turn.Mode == action.Tracked && !s.Turn.MainAvailable {
+		return Document{}, action.BlockMain
 	}
 	turn, _, err := action.Apply(s.Turn, nil, action.Use{Cost: action.Main, Eligible: true})
 	if err != nil {

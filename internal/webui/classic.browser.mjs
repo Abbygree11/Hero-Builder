@@ -235,6 +235,9 @@ try{
     assert.equal(await js("document.querySelector('.advance-workspace').dataset.stage"),"0");
     await submit();await wait("document.querySelector('#fields [name=hpMode]')!==null","level selection again");
     await submit();await wait("document.querySelector('#fields [name=hpResize]')!==null","resize choices");
+    assert.equal(await js("document.querySelectorAll('#fields input[name^=new-]').length"),1,"Action Surge initial pool");
+    const newPoolField=await js("document.querySelector('#fields input[name^=new-]').name");
+    await fill(newPoolField,"1");
     await fill("confirmed",true);await submit();
     await wait("document.querySelector('#fields')?.textContent.includes('No level has been saved yet')","advancement candidate");
     assert.equal((await api(hero)).revision,old.revision);
@@ -251,6 +254,7 @@ try{
     await call("Emulation.setDeviceMetricsOverride",{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
     const advanced=await api(hero);
     assert.equal(advanced.level,2);
+    assert.equal(advanced.session.resources.find(p=>p.pool.definition.id==="class:fighter:action-surge").pool.state.remaining,"1");
     assert.deepEqual(advanced.items,old.items);
     assert.equal(advanced.coinsCp,old.coinsCp);
     assert.equal(advanced.rollHistory.length,old.rollHistory.length);

@@ -162,6 +162,7 @@ export function advancementPayload(step,plan,form){
     out.hpResize=hpResize;
   }
   list(plan.pools).forEach((pool,index)=>{
+    if(pool.removed)return;
     if(pool.before===undefined){
       const value=nat(get(form,"new-"+index));
       if(value>nat(pool.after))invalid();

@@ -216,7 +216,7 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 	if err := reconcileStarterConcentration(s); err != nil {
 		return Document{}, err
 	}
-	reconcileStarterMovement(s)
+	reconcileStarterMovement(next)
 	if life.Status == health.TerminalLife {
 		s.AttunedItemIDs = nil
 		s.ActiveMagicItemIDs = nil
@@ -233,7 +233,7 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 	if err := clampStarterItemHealth(next); err != nil {
 		return Document{}, err
 	}
-	reconcileStarterMovement(s)
+	reconcileStarterMovement(next)
 	if c.DeathSave != nil {
 		if err := appendStarterRoll(s, StarterRollEntry{DeathSave: s.LastDeathSave}); err != nil {
 			return Document{}, err

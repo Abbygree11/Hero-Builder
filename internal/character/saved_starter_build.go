@@ -33,6 +33,7 @@ type SavedStarterBuild struct {
 	itemSources      []effect.Source // derived from active items by the document
 	itemDamage       starterItemDamage
 	weaponProperties map[string]starterWeaponProperties
+	raging           bool
 }
 
 type SavedStarterView struct {
@@ -80,6 +81,7 @@ func (runtime SavedStarterBuild) capture(d BuilderDraft, current rest.State, con
 		itemSources:      runtime.itemSources,
 		itemDamage:       runtime.itemDamage,
 		weaponProperties: runtime.weaponProperties,
+		raging:           runtime.raging,
 	}
 	for _, p := range current.HitDice {
 		saved.Remaining[p.Pool.Definition.ID] = p.Pool.State.Remaining

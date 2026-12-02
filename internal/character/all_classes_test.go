@@ -5,8 +5,10 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
@@ -93,6 +95,47 @@ func TestNewCoreClassCreators(t *testing.T) {
 				if err != nil || !reflect.DeepEqual(*preview.Candidate, sheet) || int64(sheet.CoinsCP) != wealth*100 || len(sheet.Classes) != 1 || sheet.Classes[0].ID != klass.ID {
 					t.Fatal("persisted class", err)
 				}
+				if klass.ID == "barbarian" || klass.ID == "monk" || klass.ID == "sorcerer" && edition == ruleset.DnD2014 {
+					view, err := ProjectStarterDocument(reloaded)
+					if err != nil {
+						t.Fatal(err)
+					}
+					mods, err := view.Build.Preview.Starter.Preview.Snapshot.Abilities.Scores.Modifiers(ability.Standard)
+					if err != nil {
+						t.Fatal(err)
+					}
+					want := 10 + mods.DEX
+					switch klass.ID {
+					case "barbarian":
+						want += max(0, mods.CON)
+					case "monk":
+						want += max(0, mods.WIS)
+					case "sorcerer":
+						want += 3
+					}
+					if int(sheet.ArmorClass) != want {
+						t.Fatal("class base armor", sheet.ArmorClass, want)
+					}
+				}
+				if klass.ID == "barbarian" {
+					entry := findTestCatalogAbility(t, sheet, "barbarian-rage")
+					after, err := ApplyStarterCatalogAbility(reloaded, StarterCatalogAbilityUse{ID: entry.ID}, nil)
+					if err != nil || after.Starter.Remaining[entry.PoolID] != int64(entry.Remaining)-1 || !starterRageActive(after.Starter) || starterRageActive(reloaded.Starter) {
+						t.Fatal("rage activation", err)
+					}
+					active, err := ProjectStarterSheet(after, 2)
+					if err != nil || !active.ArmorConsequences.SpellcastingBlocked || !slices.Contains(active.DamageResistances, damage.Slashing) {
+						t.Fatal("rage defenses", err)
+					}
+					adv, _ := starterCustomCheckModes(after.Starter, check.Request{Kind: check.SavingThrow, Stat: check.STR}, check.STR, false)
+					if !adv {
+						t.Fatal("rage save advantage missing")
+					}
+					ended, err := EndStarterCustomEffect(after, starterRageEffectID)
+					if err != nil || starterRageActive(ended.Starter) || ended.Starter.Remaining[entry.PoolID] != int64(entry.Remaining)-1 {
+						t.Fatal("rage removal", err)
+					}
+				}
 				if klass.ID == "bard" {
 					entry := findTestCatalogAbility(t, sheet, "bard-inspiration")
 					after, err := ApplyStarterCatalogAbility(reloaded, StarterCatalogAbilityUse{ID: entry.ID}, nil)
@@ -109,6 +152,18 @@ func TestNewCoreClassCreators(t *testing.T) {
 					after, err := ApplyStarterCatalogAbility(wounded, StarterCatalogAbilityUse{ID: entry.ID, Amount: 2}, nil)
 					if err != nil || after.Starter.CurrentHP != reloaded.Starter.CurrentHP-1 || after.Starter.Remaining[entry.PoolID] != 3 {
 						t.Fatal("lay on hands", err)
+					}
+					poisoned, err := SetStarterPersonalCondition(reloaded, StarterPersonalConditionChange{ID: "poisoned", Enabled: true})
+					if err != nil {
+						t.Fatal(err)
+					}
+					clean, err := ApplyStarterCatalogAbility(poisoned, StarterCatalogAbilityUse{ID: entry.ID, Cleanse: []string{"poisoned"}}, nil)
+					if err != nil || clean.Starter.CurrentHP != poisoned.Starter.CurrentHP || clean.Starter.Remaining[entry.PoolID] != 0 ||
+						slices.Contains(clean.Starter.PersonalConditions, "poisoned") || !slices.Contains(poisoned.Starter.PersonalConditions, "poisoned") {
+						t.Fatal("condition removal", err)
+					}
+					if _, err := ApplyStarterCatalogAbility(clean, StarterCatalogAbilityUse{ID: entry.ID, Cleanse: []string{"poisoned"}}, nil); err == nil {
+						t.Fatal("invalid second cleanse accepted")
 					}
 					if _, err := ApplyStarterCatalogAbility(after, StarterCatalogAbilityUse{ID: entry.ID, Amount: 4}, nil); err == nil {
 						t.Fatal("overspent healing pool")
@@ -141,6 +196,9 @@ func TestNewCoreClassCreators(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
+					if klass.ID == "monk" && int(*newSheet.EffectiveSpeed) != int(*sheet.EffectiveSpeed)+10 {
+						t.Fatal("monk movement not acquired at level two")
+					}
 					id := "rogue-dash"
 					if klass.ID == "monk" {
 						id = "monk-wind-dash"
@@ -156,6 +214,32 @@ func TestNewCoreClassCreators(t *testing.T) {
 					turn, err = StartStarterTurn(turn, 1, turn.ID, int(*newSheet.EffectiveSpeed))
 					if err != nil {
 						t.Fatal(err)
+					}
+					if klass.ID == "monk" {
+						before := turn
+						if edition == ruleset.DnD2014 {
+							if _, err := ApplyStarterCatalogAbility(turn, StarterCatalogAbilityUse{ID: "monk-flurry"}, nil); err == nil {
+								t.Fatal("2014 flurry before Attack action")
+							}
+							before, err = ApplyStarterManualSpend(before, StarterManualSpend{Cost: action.AttackPart, Confirmed: true})
+							if err != nil {
+								t.Fatal(err)
+							}
+						}
+						flurry, err := ApplyStarterCatalogAbility(before, StarterCatalogAbilityUse{ID: "monk-flurry"}, nil)
+						if err != nil || flurry.Starter.Turn.FlurryRemaining != 2 || flurry.Starter.Turn.BonusAvailable || flurry.Starter.Remaining[entry.PoolID] != before.Starter.Remaining[entry.PoolID]-1 {
+							t.Fatal("flurry grant", err)
+						}
+						use := StarterCatalogAbilityUse{ID: "monk-flurry-dex", Roll: &StarterActionRollInput{AttackFaces: []int{15}, DamageFaces: []int{3}}}
+						for i := 1; i >= 0; i-- {
+							flurry, err = ApplyStarterCatalogAbility(flurry, use, nil)
+							if err != nil || flurry.Starter.Turn.FlurryRemaining != i || flurry.Starter.Remaining[entry.PoolID] != before.Starter.Remaining[entry.PoolID]-1 {
+								t.Fatal("flurry strike", err)
+							}
+						}
+						if _, err := ApplyStarterCatalogAbility(flurry, use, nil); err == nil {
+							t.Fatal("extra flurry strike")
+						}
 					}
 					turn, err = ApplyStarterManualSpend(turn, StarterManualSpend{Cost: action.Move, Distance: 5, Confirmed: true})
 					if err != nil {
