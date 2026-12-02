@@ -44,6 +44,7 @@ type StarterDocumentView struct {
 	Build     SavedStarterView
 	Equipment inventory.Equipment
 	AC        armor.Result
+	Armor     StarterArmorConsequences
 }
 
 // StarterCreationGaps covers the supported level-one constructor only.
@@ -237,5 +238,5 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if err != nil {
 		return StarterDocumentView{}, err
 	}
-	return StarterDocumentView{Build: v, Equipment: e, AC: ac}, nil
+	return StarterDocumentView{Build: v, Equipment: e, AC: ac, Armor: starterArmorConsequences(d, p)}, nil
 }

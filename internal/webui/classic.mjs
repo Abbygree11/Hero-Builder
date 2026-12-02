@@ -204,7 +204,7 @@ function turnPanel(s){
   const p=panel("ui.turn_counts",row(node("strong",term(s,"phase",q.phase,q.phase)),button(tracking?"sheet.untrack":"sheet.track",()=>confirmed("tracking",{mode:tracking?"untracked":"tracked"}),blocked())));
   if(!tracking)return p;
   const own=q.phase==="own_turn";
-  p.append(row(button("sheet.start_turn",()=>openDialog("sheet.start_turn",[numField("ui.movement_allowance","movement",String(s.baseSpeed??0))],f=>confirmed("start_turn",{sequence:nextSequence(q.sequence),movement:small(f,"movement",0,1000000)})),blocked()||own),
+  p.append(row(button("sheet.start_turn",()=>openDialog("sheet.start_turn",[numField("ui.movement_allowance","movement",String(s.effectiveSpeed??s.baseSpeed??0))],f=>confirmed("start_turn",{sequence:nextSequence(q.sequence),movement:small(f,"movement",0,1000000)})),blocked()||own),
     button("sheet.end_turn",()=>confirmed("end_turn"),blocked()||!own)));
   const counts=node("div","","counts");
   for(const [cost,available] of [["action",q.mainAvailable],["bonus",q.bonusAvailable],["reaction",q.reactionAvailable]]){
@@ -323,7 +323,7 @@ function spellPanel(s){
         for(const o of modes){
           const label=o.poolId?t("ui.cast_level",{level:number(o.level)})+" · "+number(o.remaining):t("ui.no_slot");
           const effects=list(o.effects).map(e=>(e.count?e.count+"d"+e.sides:"")+(e.flat?(e.flat>0?"+":"")+e.flat:"")+(e.type?" "+term(s,"damage",e.type,e.type):"")).filter(Boolean).join(" · ");
-          box.append(row(node("span",label+" "+effects),button("spell.cast",()=>openDialog("spell.cast",[node("p",name+" · "+label),node("p",t("ui.no_auto_effects")),checkField("ui.confirm_external","confirmed"),checkField("ui.reaction_confirmed","reaction")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("cast",{accessId:mode.accessId,poolId:o.poolId,reactionConfirmed:checked(f,"reaction")});}),blocked()||spell.timing==="other"&&s.turn.mode==="tracked"||Boolean(o.poolId)&&BigInt(o.remaining)<=0n)));
+          box.append(row(node("span",label+" "+effects),button("spell.cast",()=>openDialog("spell.cast",[node("p",name+" · "+label),node("p",t("ui.no_auto_effects")),checkField("ui.confirm_external","confirmed"),checkField("ui.reaction_confirmed","reaction")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("cast",{accessId:mode.accessId,poolId:o.poolId,reactionConfirmed:checked(f,"reaction")});}),blocked()||s.armorConsequences?.spellcastingBlocked||spell.timing==="other"&&s.turn.mode==="tracked"||Boolean(o.poolId)&&BigInt(o.remaining)<=0n)));
         }
       }
       results.append(box);
@@ -645,6 +645,9 @@ function inventoryPanel(s){
   const disabled=blocked()||!canBookkeep(s);
   const p=panel("nav.inventory",node("p",t("inventory.coins")+": "+number(s.coinsCp)+" CP"));
   const attuned=list(s.attunedItemIds);
+  if(s.armorConsequences?.untrained)p.append(node("p",t("inventory.armor_untrained"),"muted"));
+  if(s.armorConsequences?.stealthDisadvantage)p.append(node("p",t("inventory.armor_stealth"),"muted"));
+  if(s.armorConsequences?.speedPenalty)p.append(node("p",t("inventory.armor_speed",{amount:number(s.armorConsequences.speedPenalty)}),"muted"));
   p.append(node("p",t("inventory.attuned_count",{count:number(attuned.length),limit:number(s.attunementLimit)})));
   if(s.inventoryWeight){
     const weight=new Intl.NumberFormat(document.documentElement.lang||"en",{maximumFractionDigits:3}).format(Number(s.inventoryWeight.knownMilliLb)/1000);
@@ -828,7 +831,7 @@ function render(){
   initiative.setAttribute("aria-label",t("sheet.initiative")+" "+sign(s.initiative.total));
   const lastInitiative=[...list(s.rollHistory)].reverse().find(x=>x.checkKind==="initiative");
   if(lastInitiative)initiative.append(node("small",t("ui.last_roll",{value:number(lastInitiative.total)})));
-  const speed=append(node("div","","metric"),node("b",s.baseSpeed==null?"—":number(s.baseSpeed)),node("span",t("ui.base_speed")));
+  const speed=append(node("div","","metric"),node("b",s.baseSpeed==null?"—":number(s.effectiveSpeed??s.baseSpeed)),node("span",t(s.armorConsequences?.speedPenalty?"inventory.armor_adjusted_speed":"ui.base_speed")));
   metrics.append(initiative,speed);
   const ac=append(node("details","","calculation panel"),node("summary",t("ui.ac_details")));
   for(const detail of list(s.acDetails)){

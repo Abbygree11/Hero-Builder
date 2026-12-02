@@ -88,12 +88,11 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		if initiative {
 			result = starterInitiativeResult(v.Build.Preview.Starter.Preview, result)
 		}
+		result = applyStarterArmorCheck(v.Armor, request, result, c.Advantage, c.Disadvantage)
 		q, err := roll.FromCheck(result, terms)
 		if err != nil {
 			return Document{}, err
 		}
-		q.Advantage = q.Advantage || c.Advantage
-		q.Disadvantage = q.Disadvantage || c.Disadvantage
 		if c.Faces != nil {
 			rng = nil
 		}

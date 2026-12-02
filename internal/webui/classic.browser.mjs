@@ -148,6 +148,7 @@ try{
     await submit();await closed();
     assert.equal((await api(hero)).session.hp.current,start.session.hp.maximum);
     await click("Inventory");await click("Add item");
+    await wait("document.querySelector('#fields [name=itemSearch]')!==null","acquisition dialog");
     // Select by the stable server catalog identity, not localized display text.
     const options=(await api(hero)).acquisitions;
     const dagger=options.findIndex(i=>i.catalogId==="srd-weapons"&&i.id==="dagger");

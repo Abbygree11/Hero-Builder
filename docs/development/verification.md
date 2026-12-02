@@ -652,3 +652,5 @@ Same magic batch: ordinary class spell additions are integrated in actual level-
 #122 CI #301 (46847969914): Go/race and Compose passed; browser failed selecting exact Dagger label now augmented by price. Changed browser scenario to stable acquisition index plus search; same group added attunement validation/persistence and weight projection. Memory/Postgres tests cover cap, duplicates, release and removal; current head CI pending.
 
 HB-ITEMS browser regression now dispatches actual search input event and checks filtered choices; adds confirmed cloak attune/release and weight projection in both editions. Known subtotal checks overflow. New tests not yet verified by CI.
+
+#122 CI #303 (46848825552): Go/race and Compose passed; browser failed missing itemSearch. 2024 Luckstone ID contains parentheses rejected by localization contentKey; normalized ID and added key grammar regression, browser wait. Added actual armor check regression including cancellation and removal. Current head CI pending.

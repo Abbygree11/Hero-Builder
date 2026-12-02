@@ -1,6 +1,7 @@
 package character
 
 import (
+	"regexp"
 	"slices"
 	"testing"
 
@@ -18,9 +19,34 @@ func TestExpandedEquipmentCatalog(t *testing.T) {
 		if len(rows) != map[ruleset.EditionID]int{ruleset.DnD2014: 578, ruleset.DnD2024: 438}[edition] {
 			t.Fatal("incomplete acquisition view", len(rows))
 		}
+		validID := regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*package character
+
+import (
+	"regexp"
+	"slices"
+	"testing"
+
+	"github.com/Abbygree11/Hero-Builder/internal/inventory"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+func TestExpandedEquipmentCatalog(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		p := ruleset.Ref{System: ruleset.DnD5e, Edition: edition, Version: ruleset.InitialVersion}
+		rows, err := starterAcquisitionRows(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(rows) != map[ruleset.EditionID]int{ruleset.DnD2014: 578, ruleset.DnD2024: 438}[edition] {
+			t.Fatal("incomplete acquisition view", len(rows))
+		}
+)
 		seen := map[string]bool{}
 		for _, row := range rows {
 			k := row.CatalogID + "/" + row.ID
+			if !validID.MatchString(row.ID) || !validID.MatchString(row.CatalogID) {
+				t.Fatal("invalid localization key", k)
+			}
 			if seen[k] {
 				t.Fatal("duplicate", k)
 			}

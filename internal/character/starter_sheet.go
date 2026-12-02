@@ -61,6 +61,9 @@ type StarterSheet struct {
 	AttunedItemIDs  []string    `json:"attunedItemIds"`
 	AttunementLimit wireInt     `json:"attunementLimit"`
 	InventoryWeight SheetWeight `json:"inventoryWeight"`
+
+	ArmorConsequences StarterArmorConsequences `json:"armorConsequences"`
+	EffectiveSpeed    *wireInt                 `json:"effectiveSpeed,omitempty"`
 }
 
 // SheetWeight is a known subtotal, not a claim that all items have a known mass.
@@ -397,6 +400,11 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 			out.Training = append(out.Training, SheetTraining{Kind: string(g.Kind), Target: g.Target, Source: entitlement.SourceID})
 		}
 	}
+	out.ArmorConsequences = v.Armor
+	if out.BaseSpeed != nil {
+		speed := wireInt(max(0, int(*out.BaseSpeed)-v.Armor.SpeedPenalty))
+		out.EffectiveSpeed = &speed
+	}
 	out.Acquisitions, err = starterAcquisitionRows(next.Profile)
 	if err != nil {
 		return StarterSheet{}, err
@@ -427,10 +435,10 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		if result.Stat != stat {
 			return StarterSheet{}, fmt.Errorf("sheet check identity differs from calculated snapshot")
 		}
-		row := sheetCheck(q, result)
+		row := sheetCheck(q, applyStarterArmorCheck(v.Armor, q, result, false, false))
 		out.Checks = append(out.Checks, row)
 		if q.Kind == check.AbilityCheck && q.Stat == check.DEX {
-			row = sheetCheck(q, starterInitiativeResult(calc, result))
+			row = sheetCheck(q, applyStarterArmorCheck(v.Armor, q, starterInitiativeResult(calc, result), false, false))
 			row.Kind, row.ID, row.Passive = starterInitiativeKind, "initiative", nil
 			out.Initiative = row
 		}
