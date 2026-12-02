@@ -99,7 +99,7 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 		}
 	}
 	out := StarterChoicePreview{Starter: initial, MissingSkills: missing, SkillOverlaps: overlaps, ClassSkills: skills, Languages: languages, MissingLanguages: missingLanguages}
-	out.CreationEquipment, err = PreviewStarterEquipment(d, s.Steps[0].ClassID, choices.Equipment)
+	out.CreationEquipment, err = previewStarterEquipment(d, s.Steps[0].ClassID, s.Steps[0].SubclassID, choices.Equipment)
 	if err != nil {
 		return StarterChoicePreview{}, err
 	}

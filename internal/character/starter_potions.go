@@ -102,6 +102,7 @@ func drinkStarterHealingPotion(next Document, use StarterPotionUse, rng roll.RNG
 	s.Turn = turn
 	if item.Quantity == 1 {
 		s.Items = slices.Delete(s.Items, at, at+1)
+		removeStarterContainerLinks(s, item.ID)
 		if len(s.Items) == 0 {
 			s.Items = nil
 		}

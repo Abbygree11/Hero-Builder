@@ -22,6 +22,7 @@ type SheetAcquisition struct {
 	Rarity             string       `json:"rarity,omitempty"`
 	RequiresAttunement bool         `json:"requiresAttunement"`
 	Manual             bool         `json:"manual"`
+	Pack               bool         `json:"pack"`
 }
 
 func starterAcquisitionRows(p ruleset.Ref) ([]SheetAcquisition, error) {
@@ -35,13 +36,14 @@ func starterAcquisitionRows(p ruleset.Ref) ([]SheetAcquisition, error) {
 		if err != nil {
 			return err
 		}
+		_, pack := starterPackContents(p, id)
 		out = append(out, SheetAcquisition{
 			CatalogID: catalog, CatalogVersion: t.Ref.Version, ID: t.Ref.ID,
 			Name: t.Details.Name, Kind: string(t.Details.Kind), Stackable: t.Details.Kind == inventory.Consumable,
 			ValueCP:       wirePointer(t.Details.ValueCP, func(v int64) wireDecimal { return wireDecimal(v) }),
 			WeightMilliLB: wirePointer(t.Details.WeightMilliLB, func(v int64) wireDecimal { return wireDecimal(v) }),
 			Rarity:        t.Details.Rarity, RequiresAttunement: t.Details.RequiresAttunement,
-			Manual: slices.Contains(t.Details.Tags, "manual-effect"),
+			Manual: slices.Contains(t.Details.Tags, "manual-effect"), Pack: catalog == "srd-gear" && pack,
 		})
 		return nil
 	}

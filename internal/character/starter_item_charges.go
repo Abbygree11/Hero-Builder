@@ -153,6 +153,7 @@ func spendStarterItemCharges(next Document, spend StarterChargeSpend, rng roll.R
 		}
 		if face == 1 {
 			s.Items = slices.Delete(s.Items, at, at+1)
+			removeStarterContainerLinks(s, item.ID)
 			if len(s.Items) == 0 {
 				s.Items = nil
 			}

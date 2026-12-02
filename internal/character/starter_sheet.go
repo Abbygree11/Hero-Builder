@@ -68,6 +68,9 @@ type StarterSheet struct {
 	ActiveMagicItemIDs      []string `json:"activeMagicItemIds"`
 	ActivatableMagicItemIDs []string `json:"activatableMagicItemIds"`
 
+	ItemContainers map[string]string `json:"itemContainers"`
+	Containers     []SheetContainer  `json:"containers"`
+
 	HealingPotions []SheetHealingPotion `json:"healingPotions"`
 
 	ItemCharges      []SheetItemCharge `json:"itemCharges"`
@@ -78,6 +81,8 @@ type StarterSheet struct {
 type SheetWeight struct {
 	KnownMilliLB    wireDecimal `json:"knownMilliLb"`
 	UnknownQuantity wireDecimal `json:"unknownQuantity"`
+	CapacityMilliLB wireDecimal `json:"capacityMilliLb"`
+	KnownOverloaded bool        `json:"knownOverloaded"`
 }
 
 // SheetTraining is a resolved grant reference, not an extra numeric bonus.
@@ -372,6 +377,11 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
 		RollHistory: wireSlice(s.RollHistory, sheetRoll),
 	}
+	out.ItemContainers = s.ItemContainers
+	out.Containers, err = projectStarterContainers(next.Profile, s)
+	if err != nil {
+		return StarterSheet{}, err
+	}
 	out.AttunedItemIDs = append([]string(nil), s.AttunedItemIDs...)
 	out.AttunementLimit = starterAttunementLimit
 	out.ItemDawnSequence = wireDecimal(s.ItemDawnSequence)
@@ -398,6 +408,8 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 			out.InventoryWeight.KnownMilliLB += weight
 		}
 	}
+	out.InventoryWeight.CapacityMilliLB = wireDecimal(starterCarryCapacity(calc))
+	out.InventoryWeight.KnownOverloaded = out.InventoryWeight.KnownMilliLB > out.InventoryWeight.CapacityMilliLB
 	if s.Personal != nil {
 		out.Personal = *s.Personal
 	}

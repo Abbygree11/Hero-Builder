@@ -165,6 +165,9 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 		}
 	}
 	s.Turn, s.Items = plan.turn, plan.items
+	pruneStarterContainerLinks(s)
+	delete(s.ItemContainers, c.ItemID)
+	delete(s.ItemContainers, c.OtherItemID)
 	if len(s.Items) == 0 {
 		s.Items = nil
 	}

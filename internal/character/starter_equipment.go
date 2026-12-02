@@ -14,6 +14,9 @@ type StarterEquipmentChoices struct {
 	AcolytePrayer string                `json:"acolytePrayer,omitempty"`
 	Legacy        *LegacyClassEquipment `json:"legacy,omitempty"`
 	GoldRolls     []int                 `json:"goldRolls,omitempty"`
+	GearChoice    string                `json:"gearChoice,omitempty"`
+
+	LegacyPicks map[string]string `json:"legacyPicks,omitempty"`
 }
 
 type PendingEquipment struct {
@@ -63,6 +66,10 @@ func starterGear(profile ruleset.Ref, item startingItem) inventory.Template {
 }
 
 func PreviewStarterEquipment(d OriginDraft, firstClass string, c *StarterEquipmentChoices) (StarterEquipmentPreview, error) {
+	return previewStarterEquipment(d, firstClass, "", c)
+}
+
+func previewStarterEquipment(d OriginDraft, firstClass, firstSubclass string, c *StarterEquipmentChoices) (StarterEquipmentPreview, error) {
 	catalog, err := d.catalog()
 	if err != nil {
 		return StarterEquipmentPreview{}, err
@@ -97,11 +104,23 @@ func PreviewStarterEquipment(d OriginDraft, firstClass string, c *StarterEquipme
 	}
 	gear := func(source string, items ...startingItem) error {
 		for _, item := range items {
+			if parts, ok := starterPackContents(profile, item.id); ok {
+				if item.quantity != 1 {
+					return fmt.Errorf("starter pack must be singular")
+				}
+				for _, part := range parts {
+					t, err := equipmentCatalogTemplate(profile, "srd-gear", part.ID)
+					if err != nil {
+						return err
+					}
+					if err := add(source+":pack-"+item.id, t, part.Quantity, t.Details.Kind != inventory.Consumable); err != nil {
+						return err
+					}
+				}
+				continue
+			}
 			if err := add(source, starterGear(profile, item), item.quantity, false); err != nil {
 				return err
-			}
-			if item.id == "dungeoneer-pack" || item.id == "scholar-pack" || item.id == "explorer-pack" {
-				out.Pending = append(out.Pending, PendingEquipment{Source: source, ItemID: item.id + "-contents", Quantity: 1})
 			}
 		}
 		return nil
@@ -114,8 +133,11 @@ func PreviewStarterEquipment(d OriginDraft, firstClass string, c *StarterEquipme
 		return add(source, t, quantity, true)
 	}
 	if profile.Edition == ruleset.DnD2014 {
+		if choices.GearChoice != "" {
+			return StarterEquipmentPreview{}, fmt.Errorf("modern equipment choice in 2014")
+		}
 		if choices.ClassPackage == "gold" {
-			if choices.Legacy != nil || choices.AcolytePrayer != "" {
+			if choices.Legacy != nil || choices.AcolytePrayer != "" || len(choices.LegacyPicks) != 0 {
 				return StarterEquipmentPreview{}, fmt.Errorf("starting wealth replaces class and background equipment")
 			}
 			gold, err := legacyStartingGold(firstClass, choices.GoldRolls)
@@ -125,10 +147,10 @@ func PreviewStarterEquipment(d OriginDraft, firstClass string, c *StarterEquipme
 			out.GoldGP = gold
 			return out, nil
 		}
-		if len(choices.GoldRolls) != 0 || (choices.ClassPackage != "" && choices.ClassPackage != "standard") || choices.ClassPackage == "" && choices.Legacy != nil {
+		if len(choices.GoldRolls) != 0 || (choices.ClassPackage != "" && choices.ClassPackage != "standard") || choices.ClassPackage == "" && (choices.Legacy != nil || len(choices.LegacyPicks) != 0) || choices.Legacy != nil && len(choices.LegacyPicks) != 0 {
 			return StarterEquipmentPreview{}, fmt.Errorf("invalid 2014 equipment mode")
 		}
-		if choices.Legacy == nil {
+		if choices.Legacy == nil && choices.ClassPackage != "standard" {
 			out.Missing = append(out.Missing, "class-equipment-2014")
 		}
 		if d.Selection.BackgroundID != "acolyte" {
@@ -180,10 +202,38 @@ func PreviewStarterEquipment(d OriginDraft, firstClass string, c *StarterEquipme
 				return StarterEquipmentPreview{}, err
 			}
 			out.FocusItemID = plan.FocusItemID
+		} else if choices.ClassPackage == "standard" {
+			plan, err := legacyCreatorPackage(profile, firstClass)
+			if err != nil {
+				return StarterEquipmentPreview{}, err
+			}
+			parts, missing, focus, err := resolveLegacyPackage(plan, choices.LegacyPicks, d.Selection.SpeciesID, firstSubclass)
+			if err != nil {
+				return StarterEquipmentPreview{}, err
+			}
+			out.Missing = append(out.Missing, missing...)
+			for _, part := range parts {
+				if _, ok := starterPackContents(profile, part.ID); ok && part.CatalogID == "srd-gear" {
+					if err := gear("class", startingItem{part.ID, part.Name, inventory.Container, 1}); err != nil {
+						return StarterEquipmentPreview{}, err
+					}
+					continue
+				}
+				t, err := starterAcquisitionTemplate(profile, part.CatalogID, part.ID)
+				if err != nil {
+					return StarterEquipmentPreview{}, err
+				}
+				if err := add("class", t, part.Quantity, t.Details.Kind != inventory.Consumable); err != nil {
+					return StarterEquipmentPreview{}, err
+				}
+			}
+			if focus != "" {
+				out.FocusItemID = "starter:class:" + focus + ":1"
+			}
 		}
 		return out, nil
 	}
-	if profile.Edition != ruleset.DnD2024 || choices.AcolytePrayer != "" || choices.Legacy != nil || len(choices.GoldRolls) != 0 {
+	if profile.Edition != ruleset.DnD2024 || choices.AcolytePrayer != "" || choices.Legacy != nil || len(choices.LegacyPicks) != 0 || len(choices.GoldRolls) != 0 {
 		return StarterEquipmentPreview{}, fmt.Errorf("invalid equipment profile or choice")
 	}
 	pick := d.Selection.Choices[d.Selection.BackgroundID]["equipment"]
@@ -221,71 +271,96 @@ func PreviewStarterEquipment(d OriginDraft, firstClass string, c *StarterEquipme
 		return StarterEquipmentPreview{}, fmt.Errorf("invalid background equipment choice")
 	}
 	if choices.ClassPackage == "" {
+		if choices.GearChoice != "" {
+			return StarterEquipmentPreview{}, fmt.Errorf("equipment choice without a package")
+		}
 		out.Missing = append(out.Missing, "class-equipment-2024")
 		return out, nil
 	}
+	goldPackage := "b"
 	if firstClass == "fighter" {
-		switch choices.ClassPackage {
-		case "a":
-			out.GoldGP += 4
-			if err := weapons("class", "greatsword", 1); err != nil {
-				return StarterEquipmentPreview{}, err
-			}
-			if err := weapons("class", "flail", 1); err != nil {
-				return StarterEquipmentPreview{}, err
-			}
-			if err := weapons("class", "javelin", 8); err != nil {
-				return StarterEquipmentPreview{}, err
-			}
-			err = gear("class", startingItem{"chain-mail", "Chain Mail", inventory.Armor, 1}, startingItem{"dungeoneer-pack", "Dungeoneer's Pack", inventory.Container, 1})
-		case "b":
-			out.GoldGP += 11
-			for _, id := range []string{"scimitar", "shortsword", "longbow"} {
-				if err := weapons("class", id, 1); err != nil {
-					return StarterEquipmentPreview{}, err
-				}
-			}
-			t, err := StarterAmmunitionTemplate(profile, "arrow")
-			if err != nil {
-				return StarterEquipmentPreview{}, err
-			}
-			if err := add("class", t, 20, false); err != nil {
-				return StarterEquipmentPreview{}, err
-			}
-			err = gear("class", startingItem{"studded-leather", "Studded Leather Armor", inventory.Armor, 1}, startingItem{"quiver", "Quiver", inventory.Container, 1}, startingItem{"dungeoneer-pack", "Dungeoneer's Pack", inventory.Container, 1})
-			if err != nil {
-				return StarterEquipmentPreview{}, err
-			}
-		case "c":
-			out.GoldGP += 155
-		default:
-			return StarterEquipmentPreview{}, fmt.Errorf("invalid fighter package")
-		}
-	} else if firstClass == "wizard" {
-		switch choices.ClassPackage {
-		case "a":
-			out.GoldGP += 5
-			if err := weapons("class", "dagger", 2); err != nil {
-				return StarterEquipmentPreview{}, err
-			}
-			if err := weapons("class", "quarterstaff", 1); err != nil {
-				return StarterEquipmentPreview{}, err
-			}
-			out.FocusItemID = "starter:class:quarterstaff:1"
-			err = gear("class", startingItem{"robe", "Robe", inventory.Other, 1}, startingItem{"spellbook", "Spellbook", inventory.Other, 1}, startingItem{"scholar-pack", "Scholar's Pack", inventory.Container, 1})
-		case "b":
-			out.GoldGP += 55
-		default:
-			return StarterEquipmentPreview{}, fmt.Errorf("invalid wizard package")
-		}
-	} else {
-		if choices.ClassPackage != "b" {
-			return StarterEquipmentPreview{}, fmt.Errorf("unsupported class package; choose starting gold")
+		goldPackage = "c"
+	}
+	if choices.ClassPackage == goldPackage {
+		if choices.GearChoice != "" {
+			return StarterEquipmentPreview{}, fmt.Errorf("equipment choice with gold alternative")
 		}
 		out.GoldGP += modernGold
+		return out, nil
 	}
+	plan, ok := modernStarterPackage(firstClass, choices.ClassPackage)
+	if !ok {
+		return StarterEquipmentPreview{}, fmt.Errorf("invalid class equipment package")
+	}
+	options, err := modernEquipmentChoices(profile, plan.choice)
 	if err != nil {
 		return StarterEquipmentPreview{}, err
+	}
+	if len(options) == 0 && choices.GearChoice != "" {
+		return StarterEquipmentPreview{}, fmt.Errorf("unexpected equipment choice")
+	}
+	if len(options) != 0 && choices.GearChoice == "" {
+		out.Missing = append(out.Missing, "class-equipment-choice")
+	} else if len(options) != 0 {
+		found := false
+		for _, option := range options {
+			if option.ID == choices.GearChoice {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return StarterEquipmentPreview{}, fmt.Errorf("invalid equipment choice")
+		}
+	}
+	out.GoldGP += plan.gold
+	for _, part := range plan.weapons {
+		if err := weapons("class", part.ID, part.Quantity); err != nil {
+			return StarterEquipmentPreview{}, err
+		}
+	}
+	for _, part := range plan.ammo {
+		t, err := StarterAmmunitionTemplate(profile, part.ID)
+		if err != nil {
+			return StarterEquipmentPreview{}, err
+		}
+		if err := add("class", t, part.Quantity, false); err != nil {
+			return StarterEquipmentPreview{}, err
+		}
+	}
+	for _, id := range plan.gear {
+		if _, ok := starterPackContents(profile, id); ok {
+			if err := gear("class", startingItem{id, id, inventory.Container, 1}); err != nil {
+				return StarterEquipmentPreview{}, err
+			}
+			continue
+		}
+		catalog := "srd-gear"
+		if _, err := equipmentCatalogLookup(profile, "srd-starter-gear", id); err == nil {
+			catalog = "srd-starter-gear"
+		}
+		t, err := equipmentCatalogTemplate(profile, catalog, id)
+		if err != nil {
+			return StarterEquipmentPreview{}, err
+		}
+		if err := add("class", t, 1, false); err != nil {
+			return StarterEquipmentPreview{}, err
+		}
+	}
+	if choices.GearChoice != "" {
+		t, err := equipmentCatalogTemplate(profile, "srd-gear", choices.GearChoice)
+		if err != nil {
+			return StarterEquipmentPreview{}, err
+		}
+		if err := add("class", t, 1, false); err != nil {
+			return StarterEquipmentPreview{}, err
+		}
+		if plan.choice == "holy-symbol" {
+			out.FocusItemID = "starter:class:" + choices.GearChoice + ":1"
+		}
+	}
+	if plan.focus != "" {
+		out.FocusItemID = "starter:class:" + plan.focus + ":1"
 	}
 	return out, nil
 }

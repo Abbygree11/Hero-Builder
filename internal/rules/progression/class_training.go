@@ -57,6 +57,9 @@ func classTraining(r Result) []TrainingGrant {
 		default:
 			out = append(out, expandedTraining(r.Profile, class.ClassID, i == 0)...)
 		}
+		if r.Profile.Edition == ruleset.DnD2014 && class.ClassID == "cleric" && class.SubclassID == "life-domain" {
+			add("cleric", ArmorTraining, "heavy")
+		}
 	}
 	return out
 }

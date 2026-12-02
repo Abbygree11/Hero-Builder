@@ -89,6 +89,9 @@ type CreatorClass struct {
 	GoldMultiplier        int                      `json:"goldMultiplier"`
 	GoldPackage           string                   `json:"goldPackage"`
 	GoldGP                int64                    `json:"goldGp"`
+
+	EquipmentPackages []CreatorEquipmentPackage `json:"equipmentPackages,omitempty"`
+	LegacyPackage     *CreatorLegacyPackage     `json:"legacyPackage,omitempty"`
 }
 
 type CreatorClassMagicLimits struct {
@@ -192,6 +195,18 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 			if def.ID == "fighter" {
 				row.GoldPackage = "c"
 			}
+		}
+		if profile.Edition == ruleset.DnD2024 {
+			row.EquipmentPackages, err = modernCreatorPackages(profile, def.ID)
+			if err != nil {
+				return CreatorCatalog{}, err
+			}
+		} else {
+			plan, err := legacyCreatorPackage(profile, def.ID)
+			if err != nil {
+				return CreatorCatalog{}, err
+			}
+			row.LegacyPackage = &plan
 		}
 		firstStep := progression.Step{ClassID: def.ID, HPMode: "first"}
 		if def.SubclassLevel == 1 {

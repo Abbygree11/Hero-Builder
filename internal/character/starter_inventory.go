@@ -40,6 +40,8 @@ type StarterInventoryChange struct {
 	Attune   *string
 	Unattune *string
 
+	Move *StarterContainerMove
+
 	ActivateMagic   *string
 	DeactivateMagic *string
 
@@ -98,7 +100,7 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 	}
 	s := next.Starter
 	count := 0
-	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil, change.Attune != nil, change.Unattune != nil, change.ActivateMagic != nil, change.DeactivateMagic != nil, change.DrinkPotion != nil, change.SpendCharges != nil, change.ItemDawn != nil} {
+	for _, present := range []bool{change.Acquire != nil, change.Remove != nil, change.Equip != nil, change.Attune != nil, change.Unattune != nil, change.ActivateMagic != nil, change.DeactivateMagic != nil, change.DrinkPotion != nil, change.SpendCharges != nil, change.ItemDawn != nil, change.Move != nil} {
 		if present {
 			count++
 		}
@@ -129,6 +131,23 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 		if err != nil {
 			return Document{}, err
 		}
+		if parts, ok := starterPackContents(next.Profile, a.ItemID); ok && a.CatalogID == "srd-gear" {
+			if a.Quantity != 1 {
+				return Document{}, fmt.Errorf("acquire one equipment pack at a time")
+			}
+			items, err := acquiredStarterPack(next.Profile, acquisitionID, parts)
+			if err != nil {
+				return Document{}, err
+			}
+			for _, item := range items {
+				if slices.ContainsFunc(s.Items, func(i inventory.Instance) bool { return i.ID == item.ID }) {
+					return Document{}, fmt.Errorf("duplicate pack component")
+				}
+				s.Items = append(s.Items, item)
+			}
+			s.CoinsCP -= a.TotalCP
+			return validatedStarterCandidate(next)
+		}
 		item, err := inventory.FromTemplate(acquisitionID, t, a.Quantity)
 		if err != nil {
 			return Document{}, err
@@ -147,6 +166,7 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 		}
 		if r.Quantity == s.Items[at].Quantity {
 			s.Items = slices.Delete(s.Items, at, at+1)
+			removeStarterContainerLinks(s, r.InstanceID)
 			s.AttunedItemIDs = slices.DeleteFunc(s.AttunedItemIDs, func(id string) bool { return id == r.InstanceID })
 			removeActiveStarterMagic(s, r.InstanceID)
 			deleteStarterItemCharges(s, r.InstanceID)
@@ -171,9 +191,15 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 				return Document{}, err
 			}
 		}
+	case change.Move != nil:
+		if err := moveStarterItem(s, *change.Move); err != nil {
+			return Document{}, err
+		}
 	case change.Equip != nil:
 		s.ArmorID = change.Equip.ArmorID
 		s.ShieldID = change.Equip.ShieldID
+		delete(s.ItemContainers, s.ArmorID)
+		delete(s.ItemContainers, s.ShieldID)
 	case change.Attune != nil:
 		s.AttunedItemIDs = append(s.AttunedItemIDs, *change.Attune)
 	case change.Unattune != nil:
@@ -188,6 +214,7 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 		}
 	case change.ActivateMagic != nil:
 		s.ActiveMagicItemIDs = append(s.ActiveMagicItemIDs, *change.ActivateMagic)
+		delete(s.ItemContainers, *change.ActivateMagic)
 	case change.DeactivateMagic != nil:
 		if !slices.Contains(s.ActiveMagicItemIDs, *change.DeactivateMagic) {
 			return Document{}, fmt.Errorf("magic item is not active")

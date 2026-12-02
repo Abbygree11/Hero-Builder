@@ -279,11 +279,12 @@ try{
     }
     await next(edition==="2014"?4:3);await choice(edition==="2014"?"fighter":"wizard");
     if(edition==="2014"){
-      await choice("defense");await choice("gold");await setField("Enter 5 d4 faces separated by spaces","1 2 3 4 4");
+      await choice("defense");await choice("standard");await setField("Acolyte prayer item","book","select");
+      await setField("Armor","chain-mail","select");await setField("Primary weapon","longsword","select");await setField("Secondary weapon or shield","shield","select");await setField("Additional weapon","two-handaxes","select");await setField("Equipment pack","dungeoneers-pack","select");
     }else{
       for(const id of ["fire-bolt","acid-splash","ray-of-frost","burning-hands","shield","thunderwave","magic-missile","mage-armor","detect-magic"])await pick(id);
       for(const id of ["burning-hands","shield","thunderwave","magic-missile"])await js("(()=>{const g=[...document.querySelectorAll('.creator-choice-list')].find(x=>x.querySelector('h3')?.textContent.startsWith('Prepared spells'));const b=[...g.querySelectorAll('input')].find(x=>x.value==="+JSON.stringify(id)+");if(!b||b.disabled)throw Error('prepared option');b.click()})()");
-      await choice("b");
+      await choice("a");
     }
     await next(edition==="2014"?5:4);await choice("manual");
     for(const [k,v] of [["Strength","14"],["Dexterity","12"],["Constitution","14"],["Intelligence","14"],["Wisdom","10"],["Charisma","10"]])await setField(k,v);
@@ -300,6 +301,10 @@ try{
     const created=await api(id);
     assert.equal(created.revision,"1");assert.equal(created.level,1);assert.equal(created.profile.editionId,edition);assert.equal(created.personal.notes,"Creator note "+edition);
     assert.equal(created.classes[0].id,edition==="2014"?"fighter":"wizard");
+    assert.ok(created.items.some(i=>i.origin.id==="backpack"));
+    assert.equal(created.coinsCp,edition==="2014"?"1500":"5500");
+    assert.ok(created.items.some(i=>i.origin.id===(edition==="2014"?"rations-1-day":"spellbook")));
+    assert.ok(BigInt(created.inventoryWeight.knownMilliLb)>0n);
     await wait("document.querySelector('.portrait img')?.naturalWidth===8","creation portrait saved");
     const manifest=await js(`fetch("/api/v5/characters/"+${JSON.stringify(id)}+"/starter-preview/media").then(r=>r.json())`);
     assert.equal(manifest.assets.length,1);assert.equal(manifest.revision,"1");

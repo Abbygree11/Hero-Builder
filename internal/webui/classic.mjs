@@ -628,7 +628,7 @@ function historyPanel(s){
 }
 function acquisitionDialog(s){
   const items=list(s.acquisitions);
-  const choices=items.map((item,i)=>({value:String(i),label:[content(s,item.catalogId,item.catalogVersion,item.catalogId==="srd-weapons"?"weapon":"item",item.id,item.name),item.valueCp!=null?number(item.valueCp)+" CP":null,item.rarity||null,item.requiresAttunement?t("inventory.attunement_required"):null,item.manual?t("inventory.manual_effect"):null].filter(Boolean).join(" · ")}));
+  const choices=items.map((item,i)=>({value:String(i),label:[content(s,item.catalogId,item.catalogVersion,item.catalogId==="srd-weapons"?"weapon":"item",item.id,item.name),item.valueCp!=null?number(item.valueCp)+" CP":null,item.rarity||null,item.requiresAttunement?t("inventory.attunement_required"):null,item.pack?" · "+t("inventory.pack_expands"):item.manual?t("inventory.manual_effect"):null].filter(Boolean).join(" · ")}));
   const search=inputField("inventory.search","itemSearch","");
   const picker=inputField("inventory.acquire","item","0",{choices});
   const select=picker.querySelector("select");
@@ -651,7 +651,9 @@ function inventoryPanel(s){
   p.append(node("p",t("inventory.attuned_count",{count:number(attuned.length),limit:number(s.attunementLimit)})));
   if(s.inventoryWeight){
     const weight=new Intl.NumberFormat(document.documentElement.lang||"en",{maximumFractionDigits:3}).format(Number(s.inventoryWeight.knownMilliLb)/1000);
-    p.append(node("p",t("inventory.known_weight",{weight})+(BigInt(s.inventoryWeight.unknownQuantity)>0n?" · "+t("inventory.unknown_weight",{count:number(s.inventoryWeight.unknownQuantity)}):"")));
+    const capacity=new Intl.NumberFormat(document.documentElement.lang||"en",{maximumFractionDigits:3}).format(Number(s.inventoryWeight.capacityMilliLb)/1000);
+    p.append(node("p",t("inventory.weight_capacity",{weight,capacity})+(BigInt(s.inventoryWeight.unknownQuantity)>0n?" · "+t("inventory.unknown_weight",{count:number(s.inventoryWeight.unknownQuantity)}):"")));
+    p.append(node("p",t(s.inventoryWeight.knownOverloaded?"inventory.overloaded":"inventory.coin_weight_unknown"),"muted"));
   }
   if(!canBookkeep(s))p.append(node("p",t("ui.bookkeeping_blocked"),"muted"));
   p.append(row(button("inventory.acquire",()=>acquisitionDialog(s),disabled||!list(s.acquisitions).length),
@@ -666,6 +668,18 @@ function inventoryPanel(s){
     const bound=attuned.includes(item.id),active=list(s.activeMagicItemIds).includes(item.id),activatable=list(s.activatableMagicItemIds).includes(item.id),potion=list(s.healingPotions).find(p=>p.itemId===item.id),charges=list(s.itemCharges).find(c=>c.itemId===item.id);
     const itemRow=row(node("span",itemName(s,item)+(equipped?" · "+t("ui.equipped"):"")+(bound?" · "+t("inventory.attuned"):"")+(active?" · "+t("inventory.magic_active"):"")+(list(item.details.tags).includes("manual-effect")&&!activatable&&!potion?" · "+t("inventory.manual_effect"):"")),node("strong","× "+number(item.quantity)),
       button("inventory.remove",()=>openDialog("inventory.remove",[node("p",itemName(s,item)),numField("inventory.quantity","quantity","1")],f=>command("remove_item",removalPayload(s,item.id,formValue(f,"quantity")))),disabled));
+    itemRow.dataset.instanceId=item.id;
+    const container=list(s.containers).find(c=>c.itemId===item.id),parent=s.itemContainers?.[item.id];
+    const byId=id=>list(s.items).find(i=>i.id===id);
+    const weightFmt=v=>new Intl.NumberFormat(document.documentElement.lang||"en",{maximumFractionDigits:3}).format(Number(v)/1000);
+    if(parent&&byId(parent))itemRow.append(node("small",t("inventory.inside",{name:itemName(s,byId(parent))})));
+    if(container)itemRow.append(node("small",t("inventory.container_load",{weight:weightFmt(container.knownMilliLb),capacity:container.limitMilliLb==null?t("inventory.capacity_unknown"):weightFmt(container.limitMilliLb)})+(BigInt(container.unknownQuantity)>0n?" · "+t("inventory.unknown_weight",{count:number(container.unknownQuantity)}):"")));
+    const destinations=list(s.containers).filter(c=>{
+      let id=c.itemId;
+      while(id){if(id===item.id)return false;id=s.itemContainers?.[id];}
+      return true;
+    });
+    if(!equipped&&!active&&(parent||destinations.length))itemRow.append(button("inventory.move",()=>openDialog("inventory.move",[node("p",itemName(s,item)),node("p",t("inventory.container_note")),inputField("inventory.container","containerId",parent||"",{choices:[{value:"",label:t("inventory.carried_loose")},...destinations.map(c=>({value:c.itemId,label:itemName(s,byId(c.itemId))}))]})],f=>confirmed("move_item",{instanceId:item.id,containerId:formValue(f,"containerId")})),disabled));
     if(item.details.requiresAttunement){
       const key=bound?"inventory.unattune":"inventory.attune";
       itemRow.append(button(key,()=>openDialog(key,[node("p",itemName(s,item)),node("p",t("inventory.attune_confirm"))],()=>confirmed(bound?"unattune_item":"attune_item",{instanceId:item.id})),disabled||(!bound&&attuned.length>=Number(s.attunementLimit))));

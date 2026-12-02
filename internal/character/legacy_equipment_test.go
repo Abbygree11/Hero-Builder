@@ -13,7 +13,7 @@ func Test2014StarterClassPackagesAndGold(t *testing.T) {
 		Armor: "leather-armor", Martial: []string{"longbow", "longbow"}, Ranged: "handaxes", Pack: "explorer-pack",
 	}}
 	p, err := PreviewStarterEquipment(d, "fighter", &choices)
-	if err != nil || p.GoldGP != 15 || len(p.Missing) != 0 || len(p.Pending) != 1 {
+	if err != nil || p.GoldGP != 15 || len(p.Missing) != 0 || len(p.Pending) != 0 {
 		t.Fatal(p, err)
 	}
 	seen := map[string]bool{}
@@ -37,7 +37,7 @@ func Test2014StarterClassPackagesAndGold(t *testing.T) {
 	}
 	choices.Legacy = &LegacyClassEquipment{Armor: "chain-mail", Martial: []string{"longsword"}, Shield: true, Ranged: "light-crossbow", Pack: "dungeoneer-pack"}
 	p, err = PreviewStarterEquipment(d, "fighter", &choices)
-	if err != nil || len(p.Missing) != 0 || len(p.Pending) != 1 {
+	if err != nil || len(p.Missing) != 0 || len(p.Pending) != 0 {
 		t.Fatal(p, err)
 	}
 	choices.Legacy.Martial[0] = "dagger"
@@ -46,7 +46,7 @@ func Test2014StarterClassPackagesAndGold(t *testing.T) {
 	}
 	choices.Legacy = &LegacyClassEquipment{Weapon: "dagger", Focus: "wand", Pack: "scholar-pack"}
 	p, err = PreviewStarterEquipment(d, "wizard", &choices)
-	if err != nil || p.FocusItemID != "starter:class:arcane-focus-wand:1" || p.GoldGP != 15 || len(p.Pending) != 1 {
+	if err != nil || p.FocusItemID != "starter:class:arcane-focus-wand:1" || p.GoldGP != 15 || len(p.Pending) != 0 {
 		t.Fatal(p, err)
 	}
 	choices = StarterEquipmentChoices{ClassPackage: "gold", GoldRolls: []int{1, 2, 3, 4, 4}}
