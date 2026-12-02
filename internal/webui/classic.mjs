@@ -651,7 +651,9 @@ function inventoryPanel(s){
   p.append(node("p",t("inventory.attuned_count",{count:number(attuned.length),limit:number(s.attunementLimit)})));
   if(s.inventoryWeight){
     const weight=new Intl.NumberFormat(document.documentElement.lang||"en",{maximumFractionDigits:3}).format(Number(s.inventoryWeight.knownMilliLb)/1000);
-    p.append(node("p",t("inventory.known_weight",{weight})+(BigInt(s.inventoryWeight.unknownQuantity)>0n?" · "+t("inventory.unknown_weight",{count:number(s.inventoryWeight.unknownQuantity)}):"")));
+    const capacity=new Intl.NumberFormat(document.documentElement.lang||"en",{maximumFractionDigits:3}).format(Number(s.inventoryWeight.capacityMilliLb)/1000);
+    p.append(node("p",t("inventory.weight_capacity",{weight,capacity})+(BigInt(s.inventoryWeight.unknownQuantity)>0n?" · "+t("inventory.unknown_weight",{count:number(s.inventoryWeight.unknownQuantity)}):"")));
+    p.append(node("p",t(s.inventoryWeight.knownOverloaded?"inventory.overloaded":"inventory.coin_weight_unknown"),"muted"));
   }
   if(!canBookkeep(s))p.append(node("p",t("ui.bookkeeping_blocked"),"muted"));
   p.append(row(button("inventory.acquire",()=>acquisitionDialog(s),disabled||!list(s.acquisitions).length),

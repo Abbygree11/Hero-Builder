@@ -313,3 +313,5 @@ HB-012B завершен, PR #30 влит; HB-012C: PostgreSQL Store, мигра
 - HB-PACKS: actual contents for seven equipment bundles in both editions, starter grant and confirmed acquisition, individually addressable contents without duplicate pack weight. CI pending.
 
 - HB-PACKS: standard equipment packages for all 12 modern classes, explicit tool/instrument/holy symbol choices, actual catalog items and shared creator definitions. CI pending.
+
+- HB-PACKS: derived carrying capacity, size and Powerful Build, known-overload warning, explicit uncounted coin/unknown weight. CI pending.

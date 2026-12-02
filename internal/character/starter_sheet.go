@@ -78,6 +78,8 @@ type StarterSheet struct {
 type SheetWeight struct {
 	KnownMilliLB    wireDecimal `json:"knownMilliLb"`
 	UnknownQuantity wireDecimal `json:"unknownQuantity"`
+	CapacityMilliLB wireDecimal `json:"capacityMilliLb"`
+	KnownOverloaded bool        `json:"knownOverloaded"`
 }
 
 // SheetTraining is a resolved grant reference, not an extra numeric bonus.
@@ -398,6 +400,8 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 			out.InventoryWeight.KnownMilliLB += weight
 		}
 	}
+	out.InventoryWeight.CapacityMilliLB = wireDecimal(starterCarryCapacity(calc))
+	out.InventoryWeight.KnownOverloaded = out.InventoryWeight.KnownMilliLB > out.InventoryWeight.CapacityMilliLB
 	if s.Personal != nil {
 		out.Personal = *s.Personal
 	}

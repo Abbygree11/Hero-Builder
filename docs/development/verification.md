@@ -670,3 +670,5 @@ HB-ITEMS #122: runs #308 (46850707176) and #309 (46850933603) passed test and lo
 #122 final CI #310 (46851575079) green and merged. HB-PACKS tests verify every recipe's catalog references, quantities and unique owned IDs, one transaction debit, no duplicate acquisition, consumable decrement, document round-trip, updated starting equipment expectations. CI pending.
 
 Modern starter package matrix covers all 12 classes and 13 standard packages, exact gold, no pending contents, invalid/missing variable choices, unique item IDs and focus ownership. Creator receives actual package list, not duplicated JS class tables. CI pending.
+
+HB-PACKS #123 pack-only CI #312 (46852481764) green. Added standard carry limit/known-overload and size/Powerful Build tests. Current head CI pending.
