@@ -768,7 +768,7 @@ function restPanel(s){
 function historyPanel(s){
   const p=panel("nav.history");
   for(const e of [...list(s.rollHistory)].reverse()){
-    const label=e.effectSave?e.effectSave.name+" · "+t("inventory.effect_save"):e.actionName?e.actionName+" · "+t("inventory.action_phase_"+e.actionPhase):e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?((e.weaponName||weaponName(s,e.weaponId))+(e.attackName?" · "+e.attackName:"")):t("roll."+e.kind);
+    const label=e.effectSave?e.effectSave.name+" · "+t("inventory.effect_save"):e.actionName?(e.catalogAbilityId?t("catalog.ability."+e.catalogAbilityId):e.actionName)+" · "+t("inventory.action_phase_"+e.actionPhase):e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?((e.weaponName||weaponName(s,e.weaponId))+(e.attackName?" · "+e.attackName:"")):t("roll."+e.kind);
     const desc=[list(e.d20).join(", "),e.concentrationDc?t("roll.concentration_dc",{dc:number(e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
     const damage=e.damage?.byType?Object.entries(e.damage.byType).map(([type,value])=>number(value)+" "+term(s,"damage",type,type)).join(" · "):
       e.damage?number(e.damage.total)+" "+term(s,"damage",e.damage.type,e.damage.type):"";

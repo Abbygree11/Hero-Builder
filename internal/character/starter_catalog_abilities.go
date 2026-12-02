@@ -217,6 +217,10 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if def.Action.Charges > int(def.Remaining) {
 		return Document{}, fmt.Errorf("not enough catalog resource uses")
 	}
+	beforeSequence := int64(0)
+	if len(s.RollHistory) > 0 {
+		beforeSequence = s.RollHistory[len(s.RollHistory)-1].Sequence
+	}
 	if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, use.Roll, rng); err != nil {
 		return Document{}, err
 	}
@@ -230,6 +234,11 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 		q := roll.Request{Terms: []roll.Term{{ID: "feature-amount", Name: def.Action.Name, Flat: int64(use.Amount)}}}
 		if _, err := starterActionRoll(s, def.Action.Name, "feature_amount", "", q, []int{}, nil); err != nil {
 			return Document{}, err
+		}
+	}
+	for i := range s.RollHistory {
+		if s.RollHistory[i].Sequence > beforeSequence && s.RollHistory[i].Free != nil {
+			s.RollHistory[i].Free.CatalogAbilityID = def.ID
 		}
 	}
 	if def.Action.Charges > 0 {
@@ -249,4 +258,14 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 		return Document{}, err
 	}
 	return validatedStarterCandidate(next)
+}
+
+func validStarterCatalogAbilityID(id string) bool {
+	switch id {
+	case "bard-inspiration", "bard-cutting-words", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
+		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
+		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush":
+		return true
+	}
+	return false
 }

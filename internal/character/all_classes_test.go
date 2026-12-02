@@ -10,6 +10,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -91,6 +92,82 @@ func TestNewCoreClassCreators(t *testing.T) {
 				sheet, err := ProjectStarterSheet(reloaded, 1)
 				if err != nil || !reflect.DeepEqual(*preview.Candidate, sheet) || int64(sheet.CoinsCP) != wealth*100 || len(sheet.Classes) != 1 || sheet.Classes[0].ID != klass.ID {
 					t.Fatal("persisted class", err)
+				}
+				if klass.ID == "bard" {
+					entry := findTestCatalogAbility(t, sheet, "bard-inspiration")
+					after, err := ApplyStarterCatalogAbility(reloaded, StarterCatalogAbilityUse{ID: entry.ID}, nil)
+					if err != nil || after.Starter.Remaining[entry.PoolID] != int64(entry.Remaining)-1 || entry.DieSides != 6 {
+						t.Fatal("bardic inspiration", err)
+					}
+				}
+				if klass.ID == "paladin" {
+					entry := findTestCatalogAbility(t, sheet, "paladin-lay-on-hands-self")
+					wounded, err := ApplyStarterManualHP(reloaded, reloaded.Starter.CurrentHP-3)
+					if err != nil {
+						t.Fatal(err)
+					}
+					after, err := ApplyStarterCatalogAbility(wounded, StarterCatalogAbilityUse{ID: entry.ID, Amount: 2}, nil)
+					if err != nil || after.Starter.CurrentHP != reloaded.Starter.CurrentHP-1 || after.Starter.Remaining[entry.PoolID] != 3 {
+						t.Fatal("lay on hands", err)
+					}
+					if _, err := ApplyStarterCatalogAbility(after, StarterCatalogAbilityUse{ID: entry.ID, Amount: 4}, nil); err == nil {
+						t.Fatal("overspent healing pool")
+					}
+					other, err := ApplyStarterCatalogAbility(after, StarterCatalogAbilityUse{ID: "paladin-lay-on-hands-other", Amount: 1}, nil)
+					if err != nil || other.Starter.CurrentHP != after.Starter.CurrentHP || other.Starter.Remaining[entry.PoolID] != 2 {
+						t.Fatal("external healing mutated self", err)
+					}
+				}
+				if klass.ID == "monk" || klass.ID == "rogue" {
+					level := BuilderLevel{ClassID: klass.ID, HPMode: health.Fixed}
+					plan, err := ProjectStarterAdvancementPlan(reloaded, level)
+					if err != nil {
+						t.Fatal(err)
+					}
+					mode := health.ClampCurrent
+					policies := StarterAdvancementPolicies{Resize: ResizePolicies{HP: &mode, Resources: map[string]resource.ResizeMode{}}, NewRemaining: map[string]int64{}}
+					for _, pool := range plan.Pools {
+						if pool.Before == nil {
+							policies.NewRemaining[pool.ID] = int64(pool.After)
+						} else {
+							policies.Resize.Resources[pool.ID] = resource.PreserveSpent
+						}
+					}
+					advanced, err := ApplyStarterAdvancement(reloaded, StarterLevelChange{Level: level, Policies: policies})
+					if err != nil {
+						t.Fatal("level two", err)
+					}
+					newSheet, err := ProjectStarterSheet(advanced, 2)
+					if err != nil {
+						t.Fatal(err)
+					}
+					id := "rogue-dash"
+					if klass.ID == "monk" {
+						id = "monk-wind-dash"
+					}
+					entry := findTestCatalogAbility(t, newSheet, id)
+					if _, err := ApplyStarterCatalogAbility(reloaded, StarterCatalogAbilityUse{ID: id}, nil); err == nil {
+						t.Fatal("ability accepted before level gate")
+					}
+					turn, err := ApplyStarterTracking(advanced, action.Tracked)
+					if err != nil {
+						t.Fatal(err)
+					}
+					turn, err = StartStarterTurn(turn, 1, turn.ID, int(*newSheet.EffectiveSpeed))
+					if err != nil {
+						t.Fatal(err)
+					}
+					turn, err = ApplyStarterManualSpend(turn, StarterManualSpend{Cost: action.Move, Distance: 5, Confirmed: true})
+					if err != nil {
+						t.Fatal(err)
+					}
+					after, err := ApplyStarterCatalogAbility(turn, StarterCatalogAbilityUse{ID: id}, nil)
+					if err != nil || after.Starter.Turn.BonusAvailable || after.Starter.Turn.MovementRemaining != 2*int(*newSheet.EffectiveSpeed)-5 {
+						t.Fatal("catalog dash", err)
+					}
+					if entry.PoolID != "" && after.Starter.Remaining[entry.PoolID] != int64(entry.Remaining)-1 {
+						t.Fatal("monk pool not spent")
+					}
 				}
 				if !slices.ContainsFunc(sheet.Features, func(f SheetFeature) bool { return f.ID == "manual-class-mechanics" }) {
 					t.Fatal("manual boundary absent")

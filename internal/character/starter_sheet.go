@@ -278,24 +278,25 @@ type SheetSpellFormula struct {
 }
 
 type SheetRoll struct {
-	Sequence      wireDecimal      `json:"sequence"`
-	Kind          string           `json:"kind"`
-	Source        roll.Source      `json:"source"`
-	WeaponID      string           `json:"weaponId,omitempty"`
-	WeaponName    string           `json:"weaponName,omitempty"`
-	AttackName    string           `json:"attackName,omitempty"`
-	ActionName    string           `json:"actionName,omitempty"`
-	ActionPhase   string           `json:"actionPhase,omitempty"`
-	ActionOutcome string           `json:"actionOutcome,omitempty"`
-	Outcome       string           `json:"outcome,omitempty"`
-	D20           []int            `json:"d20"`
-	Selected      wireInt          `json:"selected"`
-	Natural       wireInt          `json:"natural"`
-	Total         wireDecimal      `json:"total"`
-	Advantage     bool             `json:"advantage"`
-	Disadvantage  bool             `json:"disadvantage"`
-	Terms         []SheetRollTerm  `json:"terms"`
-	Damage        *SheetRollDamage `json:"damage,omitempty"`
+	Sequence         wireDecimal      `json:"sequence"`
+	Kind             string           `json:"kind"`
+	Source           roll.Source      `json:"source"`
+	WeaponID         string           `json:"weaponId,omitempty"`
+	WeaponName       string           `json:"weaponName,omitempty"`
+	AttackName       string           `json:"attackName,omitempty"`
+	ActionName       string           `json:"actionName,omitempty"`
+	CatalogAbilityID string           `json:"catalogAbilityId,omitempty"`
+	ActionPhase      string           `json:"actionPhase,omitempty"`
+	ActionOutcome    string           `json:"actionOutcome,omitempty"`
+	Outcome          string           `json:"outcome,omitempty"`
+	D20              []int            `json:"d20"`
+	Selected         wireInt          `json:"selected"`
+	Natural          wireInt          `json:"natural"`
+	Total            wireDecimal      `json:"total"`
+	Advantage        bool             `json:"advantage"`
+	Disadvantage     bool             `json:"disadvantage"`
+	Terms            []SheetRollTerm  `json:"terms"`
+	Damage           *SheetRollDamage `json:"damage,omitempty"`
 
 	CheckKind       check.Kind                 `json:"checkKind,omitempty"`
 	CheckID         string                     `json:"checkId,omitempty"`
@@ -398,6 +399,7 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 	case e.Free != nil:
 		out.Kind, r = "free", e.Free.Result
 		out.ActionName, out.ActionPhase, out.ActionOutcome = e.Free.ActionName, e.Free.ActionPhase, e.Free.ActionOutcome
+		out.CatalogAbilityID = e.Free.CatalogAbilityID
 		if out.ActionPhase == "damage" {
 			out.Damage = &SheetRollDamage{ByType: make(map[damage.Type]wireDecimal)}
 			for kind, total := range starterActionDamageTotals(r, out.ActionOutcome == "half") {

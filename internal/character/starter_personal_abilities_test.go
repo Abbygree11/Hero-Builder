@@ -34,7 +34,7 @@ func TestStarterPersonalAbilitiesAndEffectSaves(t *testing.T) {
 				return s
 			}
 			base := sheet()
-			g := StarterPersonalAbilityGroup{Name: "Personal focus", Base: 1, PerLevel: 1, PerProficiency: 1, Recovery: "short_rest",
+			g := StarterPersonalAbilityGroup{Name: "Personal focus", Base: 1, PerLevel: 1, LevelClassID: "fighter", PerProficiency: 1, Recovery: "short_rest",
 				Actions: []StarterCustomAction{
 					{ID: "guard", Name: "Guard", Cost: action.Bonus, Charges: 1, Modifiers: []StarterItemModifier{{Target: "armor_class", Amount: 2}}, Expiration: &StarterEffectExpiration{Save: &StarterEffectSave{Stat: check.WIS, DC: 15}}},
 					{ID: "reaction", Name: "React", Cost: action.Reaction, Charges: 1},
@@ -155,5 +155,16 @@ func TestStarterEffectSaveForcedFailure(t *testing.T) {
 	e := d.Starter.RollHistory[len(d.Starter.RollHistory)-1]
 	if e.Forced == nil || e.EffectSave == nil || e.EffectSave.Success || len(d.Starter.CustomEffects) != 1 {
 		t.Fatal("automatic failure invented dice or ended effect")
+	}
+}
+
+func TestStarterPersonalCapacityUsesSelectedClass(t *testing.T) {
+	g := StarterPersonalAbilityGroup{Base: 1, PerLevel: 2, PerProficiency: 1, LevelClassID: "monk"}
+	if got := g.capacity(10, 4, map[string]int{"monk": 3, "fighter": 7}); got != 11 {
+		t.Fatal("class level mixed with character level", got)
+	}
+	g.LevelClassID = ""
+	if got := g.capacity(10, 4, map[string]int{"monk": 3, "fighter": 7}); got != 25 {
+		t.Fatal("wrong total level capacity", got)
 	}
 }
