@@ -19,6 +19,7 @@
     "inventory.custom_description": "Описание",
     "inventory.custom_name": "Название предмета",
     "inventory.custom_remove": "Убрать модификатор",
+    "inventory.custom_maximum_hp": "Максимум хитов",
     "inventory.custom_weapon_attack": "Бросок атаки оружием",
     "inventory.custom_weapon_damage": "Урон оружием",
     "inventory.custom_spell_attack": "Бросок атаки заклинанием",
