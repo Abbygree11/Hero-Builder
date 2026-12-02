@@ -27,6 +27,9 @@ type StarterFreeRoll struct {
 	CheckKind       check.Kind `json:"CheckKind,omitempty"`
 	CheckID         string     `json:"CheckID,omitempty"`
 	ConcentrationDC int64      `json:",omitempty"`
+	ActionName      string     `json:",omitempty"`
+	ActionPhase     string     `json:",omitempty"`
+	ActionOutcome   string     `json:",omitempty"`
 }
 
 type StarterRollEntry struct {
@@ -60,6 +63,9 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 		switch {
 		case e.Free != nil:
 			f := e.Free
+			if err := validateStarterActionRollHistory(f); err != nil {
+				return err
+			}
 			if f.ConcentrationDC != 0 && (f.ConcentrationDC < 10 || f.CheckKind != check.SavingThrow || f.CheckID != string(check.CON) || profile.Edition == ruleset.DnD2024 && f.ConcentrationDC > 30) {
 				return fmt.Errorf("invalid concentration save history")
 			}

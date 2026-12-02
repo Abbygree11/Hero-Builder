@@ -267,6 +267,9 @@ type SheetRoll struct {
 	WeaponID     string           `json:"weaponId,omitempty"`
 	WeaponName   string           `json:"weaponName,omitempty"`
 	AttackName   string           `json:"attackName,omitempty"`
+	ActionName   string           `json:"actionName,omitempty"`
+	ActionPhase  string           `json:"actionPhase,omitempty"`
+	ActionOutcome string          `json:"actionOutcome,omitempty"`
 	Outcome      string           `json:"outcome,omitempty"`
 	D20          []int            `json:"d20"`
 	Selected     wireInt          `json:"selected"`
@@ -375,6 +378,7 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 	switch {
 	case e.Free != nil:
 		out.Kind, r = "free", e.Free.Result
+		out.ActionName, out.ActionPhase, out.ActionOutcome = e.Free.ActionName, e.Free.ActionPhase, e.Free.ActionOutcome
 		if e.Free.CheckKind != "" {
 			out.Kind, out.CheckKind, out.CheckID = "check", e.Free.CheckKind, e.Free.CheckID
 		}
