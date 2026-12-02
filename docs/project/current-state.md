@@ -404,3 +404,6 @@ HB-FEATURES: initiative resources for bard/monk, Uncanny Metabolism with healing
 HB-FEATURES: Champion Survivor/Defy Death, Life Domain Preserve Life allocation, Turn Undead using Channel Divinity. Последний известный CI #387 остановился на форматировании starter_weapon_view.go, исправлено. Итоговый CI обязателен. Ручная приемка не проведена.
 
 HB-FEATURES PR #142: актуальный статус — CI №388 на `d5c60ba` прошел Compose, форматирование и Vet, но выявил устаревшее ожидание HTTP-теста об обычной атаке вне учета ходов. В `aa9b692` HTTP-тест сверяет доступность в обоих режимах и неизменность ревизии при предпросмотре. 38 локальных тестов JavaScript прошли. Слияние и следующий пакет (возврат отраженного снаряда, перебросы проверок концентрации, преобразование магических ресурсов, черты и Homebrew) ждут полного зеленого CI. Ручная приемка не проводилась.
+
+
+PR #142 влит в main (`87dfc4d`) после полного [CI №389](https://github.com/Abbygree11/Hero-Builder/actions/runs/46937230133), включая Chromium. Следующий срез HB-FEATURES подключает возврат снаряда D&D 2014 и перенаправление атаки D&D 2024 как часть защитной реакции монаха. Остаются перебросы спасбросков концентрации, преобразования магических ресурсов, черты и Homebrew.

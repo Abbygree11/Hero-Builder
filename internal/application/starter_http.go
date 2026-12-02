@@ -731,7 +731,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		session.Condition = &character.StarterPersonalConditionChange{ID: p.str("id"), Enabled: p.boolean("enabled")}
 	case "damage":
-		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance", "damageType", "magicMissile", "concentrationFaces", "concentrationAdvantage", "concentrationDisadvantage", "uncannyDodge", "dexSaveHalf", "monkDefense", "monkDefenseFaces")
+		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance", "damageType", "magicMissile", "concentrationFaces", "concentrationAdvantage", "concentrationDisadvantage", "uncannyDodge", "dexSaveHalf", "monkDefense", "monkDefenseFaces", "monkReturn", "monkReturnDistance", "monkReturnDie", "monkReturnAC", "monkReturnSave", "monkReturnAttackFaces", "monkReturnDamageFaces")
 		p.confirm()
 		input := &character.StarterDamage{Amount: p.decimal("amount"), Critical: p.boolean("critical")}
 		if p.has("useRelentlessEndurance") {
@@ -751,6 +751,29 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 			if len(input.MonkDefenseFaces) != 1 {
 				p.err = ErrInvalid
 			}
+		}
+		if p.has("monkReturn") {
+			redirect := &character.StarterMonkReturn{Trigger: p.str("monkReturn"), Distance: p.integer("monkReturnDistance")}
+			if p.has("monkReturnDie") {
+				redirect.ProjectileDie = p.integer("monkReturnDie")
+			}
+			if p.has("monkReturnAC") {
+				ac := p.integer("monkReturnAC")
+				redirect.Roll.TargetAC = &ac
+			}
+			if p.has("monkReturnSave") {
+				redirect.Roll.SaveResult = p.str("monkReturnSave")
+			}
+			if p.has("monkReturnAttackFaces") {
+				redirect.Roll.AttackFaces = p.faces("monkReturnAttackFaces")
+			}
+			if p.has("monkReturnDamageFaces") {
+				redirect.Roll.DamageFaces = p.faces("monkReturnDamageFaces")
+			}
+			input.MonkReturn = redirect
+		} else if p.has("monkReturnDistance") || p.has("monkReturnDie") || p.has("monkReturnAC") ||
+			p.has("monkReturnSave") || p.has("monkReturnAttackFaces") || p.has("monkReturnDamageFaces") {
+			p.err = ErrInvalid
 		}
 		if p.has("dexSaveHalf") {
 			input.DexSaveHalf = p.str("dexSaveHalf")
