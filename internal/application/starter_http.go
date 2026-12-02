@@ -612,9 +612,12 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		session.ManualSpend = &character.StarterManualSpend{Cost: action.Cost(p.str("cost")), Distance: p.integer("distance"), Confirmed: true}
 	case "save_personal_abilities":
-		p = previewPayload(c.Payload, "confirmed", "groupId", "name", "base", "perLevel", "perProficiency", "recovery", "actions")
+		p = previewPayload(c.Payload, "confirmed", "groupId", "name", "base", "perLevel", "levelClassId", "perProficiency", "recovery", "actions")
 		p.confirm()
 		def := &character.StarterPersonalAbilityGroup{Name: p.str("name"), Base: p.integer("base"), PerLevel: p.integer("perLevel"), PerProficiency: p.integer("perProficiency"), Recovery: p.str("recovery"), Actions: previewCustomActions(p, p.f["actions"])}
+		if p.has("levelClassId") {
+			def.LevelClassID = p.str("levelClassId")
+		}
 		session.PersonalAbility = &character.StarterPersonalAbilityChange{ID: p.str("groupId"), Save: def}
 	case "remove_personal_abilities":
 		p = previewPayload(c.Payload, "confirmed", "groupId")

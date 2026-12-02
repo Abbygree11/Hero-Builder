@@ -377,9 +377,10 @@ function personalAbilityDialog(s,group){
   openDialog(key,[inputField("inventory.personal_name","name",group?.name||""),
     numField("inventory.personal_base","base",String(group?.base??0)),
     numField("inventory.personal_level","perLevel",String(group?.perLevel??0)),
+    inputField("inventory.personal_level_source","levelClassId",group?.levelClassId||"",{choices:[{value:"",label:t("inventory.personal_character_level")},...list(s.classes).map(c=>({value:c.id,label:className(s,c.id)}))]}),
     numField("inventory.personal_proficiency","perProficiency",String(group?.perProficiency??1)),
     inputField("inventory.custom_charge_recovery","recovery",group?.recovery||"long_rest",{choices:["short_rest","long_rest","none"].map(value=>({value,label:t("inventory.custom_charge_event_"+value)}))}),
-    node("p",t("inventory.personal_capacity_hint"),"muted"),editor.root],f=>confirmed("save_personal_abilities",{groupId:id,name:String(formValue(f,"name")).trim(),base:small(f,"base",0,100),perLevel:small(f,"perLevel",0,5),perProficiency:small(f,"perProficiency",0,5),recovery:formValue(f,"recovery"),actions:editor.read(f)}));
+    node("p",t("inventory.personal_capacity_hint"),"muted"),editor.root],f=>confirmed("save_personal_abilities",{groupId:id,name:String(formValue(f,"name")).trim(),base:small(f,"base",0,100),perLevel:small(f,"perLevel",0,5),levelClassId:formValue(f,"levelClassId"),perProficiency:small(f,"perProficiency",0,5),recovery:formValue(f,"recovery"),actions:editor.read(f)}));
 }
 function personalAbilityPanel(s){
   const p=panel("inventory.personal_abilities",button("inventory.personal_create",()=>personalAbilityDialog(s),blocked()||!canBookkeep(s)));

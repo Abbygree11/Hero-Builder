@@ -304,7 +304,7 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if err := validateStarterScrollRecord(d.Profile, s.LastScroll); err != nil {
 		return StarterDocumentView{}, err
 	}
-	if err := validateStarterPersonalAbilities(s, p.Snapshot.Level, p.Snapshot.Proficiency); err != nil {
+	if err := validateStarterPersonalAbilities(s, p.Snapshot.Level, p.Snapshot.Proficiency, starterClassLevels(p)); err != nil {
 		return StarterDocumentView{}, err
 	}
 	if err := validateStarterCustomActions(s); err != nil {

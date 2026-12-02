@@ -276,8 +276,8 @@ func ProjectStarterAdvancementPlan(d Document, level BuilderLevel) (SheetAdvance
 	old, target := before.Preview.Starter.Session, after.Starter.Session
 	out := SheetAdvancementPlan{HPBefore: wireDecimal(old.HP.Maximum), HPAfter: wireDecimal(target.HP.Maximum)}
 	oldSnap, newSnap := before.Preview.Starter.Preview.Snapshot, after.Starter.Preview.Snapshot
-	for _, g := range sheetPersonalAbilities(next.Starter, oldSnap.Level, oldSnap.Proficiency) {
-		capacity := g.StarterPersonalAbilityGroup.capacity(newSnap.Level, newSnap.Proficiency)
+	for _, g := range sheetPersonalAbilities(next.Starter, oldSnap.Level, oldSnap.Proficiency, starterClassLevels(before.Preview.Starter.Preview)) {
+		capacity := g.StarterPersonalAbilityGroup.capacity(newSnap.Level, newSnap.Proficiency, starterClassLevels(after.Starter.Preview))
 		if capacity != g.Capacity {
 			out.PersonalPools = append(out.PersonalPools, SheetPersonalPoolChange{ID: g.ID, Name: g.Name, CapacityBefore: g.Capacity, CapacityAfter: capacity, RemainingBefore: g.Remaining, RemainingAfter: max(0, capacity-g.Spent)})
 		}
