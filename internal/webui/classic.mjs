@@ -3,7 +3,7 @@ import {paletteFor,readTheme,saveTheme,defaultCustom} from "./theme.mjs";
 import {createMediaController,MAX_IMAGE_BYTES} from "./media-controller.mjs";
 import {createMediaCache,createCachedImages} from "./media-cache.mjs";
 import {createController,request,APIError,decimal,integer,parseFaces,nextSequence,validID} from "./controller.mjs";
-import {canBookkeep,acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload,advancementLevel,advancementPayload} from "./sheet-inputs.mjs";
+import {canBookkeep,acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload,advancementLevel,advancementPayload,cunningStrikeOptions,cunningStrikePayload} from "./sheet-inputs.mjs";
 
 import {catalogSourceGroups,filterByCatalogSelection} from "./creator-model.mjs";
 
@@ -329,6 +329,12 @@ function ownedWeaponName(s,w){
   const item=list(s.items).find(i=>i.id===w.itemId);
   return item?itemName(s,item):content(s,w.catalogId,w.catalogVersion,"weapon",w.weaponId,w.name);
 }
+function cunningStrikeText(s,c){
+  const details=[t("catalog.cunning_"+c.id),t("catalog.cunning_cost",{dice:number(c.diceCost)})];
+  if(c.saveStat)details.push(term(s,"ability",c.saveStat)+" · "+t("inventory.action_dc")+": "+number(c.saveDc));
+  details.push(t("catalog.cunning_detail_"+c.id));
+  return details.join(" · ");
+}
 function weaponDialog(s,w){
   const ammo=list(s.items).filter(i=>i.origin?.id===w.ammunitionId);
   const properties=list(w.properties), has=x=>properties.includes(x);
@@ -345,7 +351,19 @@ function weaponDialog(s,w){
   const rogue=list(s.classes).find(c=>c.id==="rogue");
   if(rogue&&(has("finesse")||w.kind==="ranged")){
     if(s.turn.sneakAttackUsed)fields.push(node("p",t("catalog.sneak_attack_used"),"muted"));
-    else fields.push(checkField("catalog.sneak_attack","sneakAttack"),checkField("catalog.sneak_attack_ally","sneakAttackAlly"),node("p",t("catalog.sneak_attack_hint",{dice:Math.ceil(Number(rogue.level)/2)}),"muted"));
+    else{
+      fields.push(checkField("catalog.sneak_attack","sneakAttack"),checkField(s.profile.editionId==="2024"?"catalog.sneak_attack_ally_2024":"catalog.sneak_attack_ally","sneakAttackAlly"),node("p",t("catalog.sneak_attack_hint",{dice:Math.ceil(Number(rogue.level)/2)}),"muted"));
+      const options=cunningStrikeOptions(s.profile,Number(rogue.level));
+      if(options.length){
+        const section=node("fieldset","","advance-section");
+        section.append(node("legend",t("catalog.cunning_strike")),node("p",t("catalog.cunning_hint",{count:Number(rogue.level)>=11?2:1,dice:Math.ceil(Number(rogue.level)/2)}),"muted"));
+        for(const x of options){
+          section.append(checkField("catalog.cunning_"+x.id,"cunning-"+x.id),node("small",t("catalog.cunning_cost",{dice:number(x.cost)})+" · "+t("catalog.cunning_detail_"+x.id),"muted"));
+        }
+        section.append(checkField("catalog.cunning_kit","cunningPoisonKit"),checkField("catalog.cunning_size","cunningTripEligible"));
+        fields.push(section);
+      }
+    }
   }
   const variants=list(list(s.items).find(i=>i.id===w.itemId)?.details.attacks);
   if(variants.length)fields.unshift(inputField("inventory.custom_attack_select","attackId","",{choices:[{value:"",label:t("inventory.custom_attack_default")},...variants.map(a=>({value:a.id,label:a.name}))]}));
@@ -364,6 +382,7 @@ function weaponDialog(s,w){
       ...(target?{targetAc:decimal(target)}:{}),...(formValue(f,"ammo")?{ammunitionItemId:formValue(f,"ammo")}:{})};
     for(const key of ["stat","otherItemId","attackId"])if(formValue(f,key))payload[key]=formValue(f,key);
     for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly"])if(checked(f,key))payload[key]=true;
+    if(rogue)Object.assign(payload,cunningStrikePayload(s.profile,Number(rogue.level),f));
     const v=await controller.preview(payload);
     const notes=[...(v.attackName?[node("h3",v.attackName)]:[]),node("p",t("ui.attack_bonus")+": "+sign(v.attackBonus)),
       ...list(v.damage).slice(0,1).map(c=>node("p",damagePropertyText(s,c))),
@@ -374,6 +393,7 @@ function weaponDialog(s,w){
     if(v.available)notes.push(node("p",t("ui.manual_attack_help"),"muted"),inputField("ui.d20_faces","attackFaces"),inputField("ui.damage_faces","damageFaces"),inputField("ui.reroll_faces","rerolls"));
     const additional=list(v.damage).slice(1);
     for(const c of additional)notes.push(node("p",damagePropertyText(s,c)));
+    for(const c of list(v.cunningStrikes))notes.push(node("p",cunningStrikeText(s,c)));
     if(v.available&&additional.some(c=>c.dice))notes.push(inputField("inventory.extra_damage_faces","extraDamageFaces"));
     $("fields").replaceChildren(...notes);
     dialogAction=f=>command("weapon_attack",weaponDicePayload(payload,v,f));
@@ -788,7 +808,7 @@ function historyPanel(s){
     const desc=[list(e.d20).join(", "),e.effectiveD20?t("roll.reliable_talent_applied",{from:number(e.natural),to:number(e.effectiveD20)}):"",e.concentrationDc?t("roll.concentration_dc",{dc:number(e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
     const damage=e.damage?.byType?Object.entries(e.damage.byType).map(([type,value])=>number(value)+" "+term(s,"damage",type,type)).join(" · "):
       e.damage?number(e.damage.total)+" "+term(s,"damage",e.damage.type,e.damage.type):"";
-    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[])));
+    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[]),...list(e.cunningStrikes).map(c=>node("p",cunningStrikeText(s,c)))));
   }
   if(!list(s.rollHistory).length)p.append(node("p",t("ui.no_history"),"muted"));
   return p;

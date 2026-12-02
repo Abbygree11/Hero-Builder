@@ -197,3 +197,17 @@ export function advancementPayload(step,plan,form){
   if(!form.has("confirmed"))invalid();
   return out;
 }
+
+// Derive the available options from the sheet; authoritative validation and
+// damage dice calculation are still performed on the server.
+export function cunningStrikeOptions(profile,level){
+  if(profile?.editionId!=="2024"||!Number.isInteger(level)||level<5||level>20)return [];
+  return [{id:"poison",cost:1},{id:"trip",cost:1},{id:"withdraw",cost:1},...(level>=14?[{id:"daze",cost:2},{id:"knock-out",cost:6},{id:"obscure",cost:3}]:[])];
+}
+export function cunningStrikePayload(profile,level,form){
+  const options=cunningStrikeOptions(profile,level),ids=options.filter(x=>form.has("cunning-"+x.id)).map(x=>x.id);
+  if(ids.length>(level>=11?2:1)||options.filter(x=>ids.includes(x.id)).reduce((n,x)=>n+x.cost,0)>Math.ceil(level/2))invalid();
+  if(!ids.length)return {};
+  if(!form.has("sneakAttack")||ids.includes("poison")&&!form.has("cunningPoisonKit")||ids.includes("trip")&&!form.has("cunningTripEligible"))invalid();
+  return {cunningStrikes:ids,...(ids.includes("poison")?{cunningPoisonKit:true}:{}),...(ids.includes("trip")?{cunningTripEligible:true}:{})};
+}

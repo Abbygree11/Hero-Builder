@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload,restChoicePayload,advancementLevel,advancementPayload} from "./sheet-inputs.mjs";
+import {acquisitionPayload,removalPayload,equipmentPayload,restFields,restPayload,weaponDicePayload,restChoicePayload,advancementLevel,advancementPayload,cunningStrikeOptions,cunningStrikePayload} from "./sheet-inputs.mjs";
 const form=values=>new Map(Object.entries(values));
 const pool=(id,remaining,capacity)=>({definition:{id},state:{remaining,capacity}});
 const fixture=edition=>({profile:{editionId:edition},turn:{mode:"untracked"},conditions:{status:"active"},coinsCp:"500",lifecycle:{sequence:"9007199254740993"},
@@ -87,4 +87,16 @@ test("expertise may use only acquired or newly selected skills",()=>{
   assert.throws(()=>advancementLevel(s,o,f));
   f.delete("expertise-2");
   assert.throws(()=>advancementLevel(s,o,f));
+});
+
+test("cunning strike choices obey edition, count, dice and confirmations",()=>{
+  const modern={editionId:"2024"};
+  assert.deepEqual(cunningStrikeOptions({editionId:"2014"},20),[]);
+  assert.equal(cunningStrikeOptions(modern,5).length,3);
+  assert.equal(cunningStrikeOptions(modern,14).length,6);
+  assert.deepEqual(cunningStrikePayload(modern,5,form({sneakAttack:"on","cunning-trip":"on",cunningTripEligible:"on"})),{cunningStrikes:["trip"],cunningTripEligible:true});
+  assert.throws(()=>cunningStrikePayload(modern,5,form({sneakAttack:"on","cunning-poison":"on"})));
+  assert.throws(()=>cunningStrikePayload(modern,5,form({sneakAttack:"on","cunning-withdraw":"on","cunning-trip":"on",cunningTripEligible:"on"})));
+  assert.throws(()=>cunningStrikePayload(modern,14,form({sneakAttack:"on","cunning-daze":"on","cunning-knock-out":"on"})));
+  assert.deepEqual(cunningStrikePayload(modern,14,form({sneakAttack:"on","cunning-withdraw":"on","cunning-knock-out":"on"})),{cunningStrikes:["withdraw","knock-out"]});
 });

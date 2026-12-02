@@ -151,3 +151,5 @@ HB-FEATURES PR #141: после серверно-зеленого #377 испр�
 PR #141 merged after green CI #379. HB-FEATURES next group: class skill choices and Expertise, first follow-up: terminate Rage on unconsciousness in direct health transitions. CI pending.
 
 HB-FEATURES PR #142: Rage health transition, skill proficiency/Expertise progression, creator + level-up, Reliable Talent, Sneak Attack. CI pending. Следующие срезы: Cunning Strike, повторные спасброски, особые атаки и черты, затем расширение каталога/Homebrew.
+
+HB-FEATURES PR #142: CI #381 зеленый для промежуточного SHA 3114937; добавлены Cunning Strike/Improved/Devious Strikes (core 4320014, RU/EN/UI, tests) на основе Sneak Attack. Проверить итоговый SHA. Состояния внешних целей не мутируются.
