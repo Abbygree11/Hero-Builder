@@ -148,11 +148,12 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 		return Document{}, err
 	}
 	s := next.Starter
+	adv, dis := starterCustomWeaponModes(s, c.ItemID)
 	ctx := OwnedWeaponContext{
 		Items: s.Items, Equipment: v.Equipment,
 		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
 		Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
-		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage, Disadvantage: c.Disadvantage || starterConditionAttackDisadvantage(s),
+		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage || adv, Disadvantage: c.Disadvantage || dis || starterConditionAttackDisadvantage(s),
 		Eligible: c.Eligible, LightExtra: c.LightExtra, UseNick: c.UseNick,
 	}
 	plan, err := prepareOwnedWeapon(next.savedStarter(), s.Turn, ctx, c.Choice)

@@ -101,6 +101,11 @@ func validateActivation(group string, when *FactCondition) error {
 	return nil
 }
 
+// MatchesFacts evaluates a structured condition against caller-owned facts.
+func (when *FactCondition) MatchesFacts(facts map[string]bool) bool {
+	return activeCondition("", when, facts)
+}
+
 func activeCondition(condition string, when *FactCondition, facts map[string]bool) bool {
 	if condition != "" && !facts[condition] {
 		return false

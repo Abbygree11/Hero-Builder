@@ -45,11 +45,12 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 	if err != nil {
 		return StarterWeaponView{}, err
 	}
+	adv, dis := starterCustomWeaponModes(next.Starter, c.ItemID)
 	ctx := OwnedWeaponContext{
 		Items: next.Starter.Items, Equipment: v.Equipment,
 		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
 		Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
-		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage, Disadvantage: c.Disadvantage || starterConditionAttackDisadvantage(next.Starter),
+		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage || adv, Disadvantage: c.Disadvantage || dis || starterConditionAttackDisadvantage(next.Starter),
 		Eligible: c.Eligible && starterCanAct(next.Starter), LightExtra: c.LightExtra, UseNick: c.UseNick,
 	}
 	view, err := PreviewSavedOwnedWeaponAttack(next.savedStarter(), next.Starter.Turn, ctx, c.Choice)

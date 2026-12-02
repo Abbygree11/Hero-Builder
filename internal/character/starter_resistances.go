@@ -124,6 +124,9 @@ func starterDamageResistances(p ruleset.Ref, s *StarterState, calc ProgressionPr
 			add(kind)
 		}
 	}
+	for _, kind := range starterCustomDefenseTypes(s, damage.Resistance) {
+		add(kind)
+	}
 	slices.Sort(out)
 	return out, immune
 }
@@ -142,6 +145,11 @@ func starterDamageAfterDefenses(p ruleset.Ref, s *StarterState, calc Progression
 	var defenses []damage.Defense
 	for _, kind := range kinds {
 		defenses = append(defenses, damage.Defense{Type: kind, Kind: damage.Resistance})
+	}
+	for _, kind := range []damage.DefenseKind{damage.Immunity, damage.Vulnerability} {
+		for _, typ := range starterCustomDefenseTypes(s, kind) {
+			defenses = append(defenses, damage.Defense{Type: typ, Kind: kind})
+		}
 	}
 	if immune && input.MagicMissile {
 		defenses = append(defenses, damage.Defense{Type: damage.Force, Kind: damage.Immunity})

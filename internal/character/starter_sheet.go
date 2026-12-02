@@ -92,9 +92,11 @@ type StarterSheet struct {
 
 	HealingPotions []SheetHealingPotion `json:"healingPotions"`
 
-	ResistancePotions  []SheetResistancePotion `json:"resistancePotions"`
-	DamageResistances  []damage.Type           `json:"damageResistances"`
-	MagicMissileImmune bool                    `json:"magicMissileImmune"`
+	ResistancePotions     []SheetResistancePotion `json:"resistancePotions"`
+	DamageResistances     []damage.Type           `json:"damageResistances"`
+	DamageImmunities      []damage.Type           `json:"damageImmunities"`
+	DamageVulnerabilities []damage.Type           `json:"damageVulnerabilities"`
+	MagicMissileImmune    bool                    `json:"magicMissileImmune"`
 
 	Scrolls    []SheetScroll      `json:"scrolls"`
 	LastScroll *SheetScrollResult `json:"lastScroll,omitempty"`
@@ -501,6 +503,8 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	out.AttunedItemIDs = append([]string(nil), s.AttunedItemIDs...)
 	out.AttunementLimit = starterAttunementLimit
 	out.DamageResistances, out.MagicMissileImmune = starterDamageResistances(next.Profile, s, calc)
+	out.DamageImmunities = starterCustomDefenseTypes(s, damage.Immunity)
+	out.DamageVulnerabilities = starterCustomDefenseTypes(s, damage.Vulnerability)
 	out.ItemDawnSequence = wireDecimal(s.ItemDawnSequence)
 	out.ActiveMagicItemIDs = append([]string(nil), s.ActiveMagicItemIDs...)
 	if s.LastScroll != nil {
@@ -568,7 +572,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	if walking, ok := starterWalkingSpeed(calc); ok {
 		base := wireInt(walking)
 		out.BaseSpeed = &base
-		speed := max(0, walking-v.Armor.SpeedPenalty) + starterMovementBonus(s)
+		speed := max(0, max(0, walking-v.Armor.SpeedPenalty)+starterMovementBonus(s))
 		if starterSpeedBlocked(s) {
 			speed = 0
 		}
@@ -594,7 +598,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		return StarterSheet{}, fmt.Errorf("sheet check layout differs from calculated snapshot")
 	}
 	for i, q := range requests {
-		result := applyStarterMagicCheck(next.Profile, s, q, snap.Checks[i])
+		result := applyStarterMagicCheck(next.Profile, s, q, snap.Checks[i], snap.Numeric)
 		stat := q.Stat
 		if q.Skill != "" {
 			stat, err = check.DefaultStat(q.Skill)
@@ -606,10 +610,12 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 			return StarterSheet{}, fmt.Errorf("sheet check identity differs from calculated snapshot")
 		}
 		conditionDisadvantage := starterConditionCheckDisadvantage(s, q)
-		row := sheetCheck(q, applyStarterArmorCheck(v.Armor, q, result, false, conditionDisadvantage))
+		adv, dis := starterCustomCheckModes(s, q, result.Stat, false)
+		row := sheetCheck(q, applyStarterArmorCheck(v.Armor, q, result, adv, conditionDisadvantage || dis))
 		out.Checks = append(out.Checks, row)
 		if q.Kind == check.AbilityCheck && q.Stat == check.DEX {
-			row = sheetCheck(q, applyStarterArmorCheck(v.Armor, q, starterInitiativeResult(calc, result), false, conditionDisadvantage || s.Incapacitated && next.Profile.Edition == ruleset.DnD2024))
+			adv, dis := starterCustomCheckModes(s, q, result.Stat, true)
+			row = sheetCheck(q, applyStarterArmorCheck(v.Armor, q, starterInitiativeResult(calc, result), adv, dis || conditionDisadvantage || s.Incapacitated && next.Profile.Edition == ruleset.DnD2024))
 			row.Kind, row.ID, row.Passive = starterInitiativeKind, "initiative", nil
 			out.Initiative = row
 		}

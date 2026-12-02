@@ -234,6 +234,8 @@ function healthPanel(s){
       button(key,()=>openDialog(key,[node("p",t("ui.incapacitated_help"))],()=>confirmed("set_incapacitated",{enabled:!s.incapacitated})),blocked())));
   }
   if(list(s.damageResistances).length)status.append(node("p",t("inventory.resistances",{types:list(s.damageResistances).map(id=>term(s,"damage",id,id)).join(", ")})));
+  if(list(s.damageImmunities).length)status.append(node("p",t("inventory.immunities",{types:list(s.damageImmunities).map(id=>term(s,"damage",id,id)).join(", ")})));
+  if(list(s.damageVulnerabilities).length)status.append(node("p",t("inventory.vulnerabilities",{types:list(s.damageVulnerabilities).map(id=>term(s,"damage",id,id)).join(", ")})));
   if(s.magicMissileImmune)status.append(node("p",t("inventory.magic_missile_immune")));
   if(spellEffects.length)status.append(node("h3",t("ui.active_spells")));
   for(const effect of spellEffects){
@@ -739,7 +741,9 @@ function acquisitionDialog(s){
     f=>command("acquire_item",acquisitionPayload(s,formValue(f,"item"),formValue(f,"quantity"),formValue(f,"totalCp"))));
 }
 const customAbilityTargets=["str","dex","con","int","wis","cha"];
-const customNumericTargets=["maximum_hp","armor_class","weapon_attack","weapon_damage","spell_attack","spell_save_dc","spell_damage"];
+const customNumericTargets=["maximum_hp","armor_class","weapon_attack","weapon_damage","spell_attack","spell_save_dc","spell_damage","walking_speed","skill_bonus","save_bonus","ability_check_bonus","initiative"];
+const customDefenseTargets=["resistance","immunity","vulnerability"];
+const customRollTargets=["skill_bonus","save_bonus","ability_check_bonus","initiative","weapon_attack"];
 const customDamageTargets=["weapon_damage","spell_damage"];
 const damageTypes=["acid","bludgeoning","cold","fire","force","lightning","necrotic","piercing","poison","psychic","radiant","slashing","thunder"];
 function damagePropertyText(s,c){
@@ -751,7 +755,7 @@ function customTargetLabel(s,id){
   return t(id==="armor_class"?"sheet.armor_class":"inventory.custom_"+id);
 }
 const customItemKinds=["accessory","weapon","armor","shield","tool","consumable","container","other"];
-const customItemConditions=["","unarmored","armored","shield","no_shield"];
+const customItemConditions=["","unarmored","armored","shield","no_shield","poisoned","grappled","restrained"];
 function customConditionLabel(id){return t("inventory.custom_condition_"+(id||"always"));}
 // Independent typed damage rows, shared by the primary formula and named variants.
 function customWeaponFormulaEditor(s,prefix,formula,allowAttackAbility=false,defaultAttackAbility=false,requirePrimaryDice=true){
@@ -848,8 +852,28 @@ function customChargeAvailable(s,c){
   if(c.cost==="free")return true;
   return s.turn.phase==="own_turn"&&(c.cost==="bonus"?s.turn.bonusAvailable:s.turn.mainAvailable);
 }
+function customPropertyTargetChoices(s,target){
+  const values=target==="skill_bonus"?list(s.checks).filter(c=>c.kind==="skill").map(c=>c.id):target==="save_bonus"||target==="ability_check_bonus"?customAbilityTargets:customDefenseTargets.includes(target)?damageTypes:[];
+  return [...new Set(values)].map(value=>({value,label:term(s,target==="skill_bonus"?"skill":customDefenseTargets.includes(target)?"damage":"ability",value,value)}));
+}
+function customPropertyOperationChoices(target){
+  const values=customAbilityTargets.includes(target)?["","minimum","maximum"]:customRollTargets.includes(target)?["","advantage","disadvantage"]:[];
+  return values.map(value=>({value,label:t("inventory.custom_operation_"+(value||"add"))}));
+}
+function customPropertyWhenEditor(id,when){
+  const root=node("details","","stack");
+  root.append(node("summary",t("inventory.custom_when")));
+  for(const fact of customItemConditions.slice(1)){
+    const selected=["all","any","none"].find(key=>list(when?.[key]).includes(fact))||"";
+    const field=inputField("inventory.custom_fact","when"+id+"-"+fact,selected,{choices:["","all","any","none"].map(value=>({value,label:t("inventory.custom_when_"+(value||"ignore"))}))});
+    field.firstChild.textContent=customConditionLabel(fact);
+    root.append(field);
+  }
+  if(when)root.open=true;
+  return root;
+}
 function customModifierEditor(s,definitions,prefix=""){
-  const choices=[...customAbilityTargets,...customNumericTargets].map(value=>({value,label:customTargetLabel(s,value)}));
+  const choices=[...customAbilityTargets,...customNumericTargets,...customDefenseTargets].map(value=>({value,label:customTargetLabel(s,value)}));
   const rows=node("div","","stack");
   let next=0;
   const add=button("inventory.custom_add",()=>addRow({target:"str",amount:2}));
@@ -858,6 +882,10 @@ function customModifierEditor(s,definitions,prefix=""){
     const id=prefix+String(next++);
     const target=inputField("inventory.custom_effect","target"+id,modifier.target,{choices});
     const condition=inputField("inventory.custom_condition","condition"+id,modifier.condition||"",{choices:customItemConditions.map(value=>({value,label:customConditionLabel(value)}))});
+    const when=customPropertyWhenEditor(id,modifier.when);
+    const subtarget=inputField("inventory.custom_target_detail","targetId"+id,modifier.targetId||"",{choices:customPropertyTargetChoices(s,modifier.target)});
+    const operation=inputField("inventory.custom_operation","operation"+id,modifier.operation||"",{choices:customPropertyOperationChoices(modifier.target)});
+    const amount=numField("inventory.custom_amount","amount"+id,String(modifier.component?.flat??modifier.amount??0));
     const c=modifier.component;
     const type=inputField("inventory.property_damage_type","damageType"+id,c?.type||(customDamageTargets.includes(modifier.target)?"":"fire"),{choices:[
       {value:"",label:t("inventory.base_damage_type")},...damageTypes.map(value=>({value,label:term(s,"damage",value,value)}))
@@ -867,19 +895,24 @@ function customModifierEditor(s,definitions,prefix=""){
     const stat=inputField("inventory.damage_ability","damageStat"+id,c?.ability?.stat||"",{choices:[
       {value:"",label:t("app.none")},...["str","dex","con","int","wis","cha"].map(value=>({value,label:term(s,"ability",value,value)}))
     ]});
+    const selectChoices=(field,choices,desired)=>{const select=field.querySelector("select");select.replaceChildren(...choices.map(c=>{const o=node("option",c.label);o.value=c.value;return o;}));if(choices.some(c=>c.value===desired))select.value=desired;field.hidden=!choices.length;select.disabled=field.hidden;};
     const sync=()=>{
-      const isDamage=customDamageTargets.includes(target.querySelector("select").value);
+      const value=target.querySelector("select").value;
+      const op=operation.querySelector("select").value;
+      amount.hidden=customDefenseTargets.includes(value)||op==="advantage"||op==="disadvantage";amount.querySelector("input").disabled=amount.hidden;
+      const isDamage=customDamageTargets.includes(value);
       const typed=isDamage&&Boolean(type.querySelector("select").value);
       for(const field of [type,count,sides,stat]){
         field.hidden=field===type?!isDamage:!typed;
         field.querySelector("input,select").disabled=field.hidden;
       }
     };
-    target.addEventListener("change",sync);
-    type.addEventListener("change",sync);
-    sync();
+    const syncTarget=(initial=false)=>{const value=target.querySelector("select").value;selectChoices(subtarget,customPropertyTargetChoices(s,value),initial?modifier.targetId:undefined);selectChoices(operation,customPropertyOperationChoices(value),initial?modifier.operation:undefined);sync();};
+    target.addEventListener("change",()=>syncTarget());
+    operation.addEventListener("change",sync);type.addEventListener("change",sync);
+    syncTarget(true);
     const remove=button("inventory.custom_remove",()=>{entry.remove();add.disabled=false;});
-    const entry=append(node("div","","stack"),target,numField("inventory.custom_amount","amount"+id,String(c?.flat??modifier.amount??0)),condition,type,count,sides,stat,remove);
+    const entry=append(node("div","","stack"),target,subtarget,operation,amount,condition,when,type,count,sides,stat,remove);
     entry.dataset.modifierIndex=id;
     if(modifier.perLevel){
       entry.dataset.legacyTarget=modifier.target;
@@ -891,12 +924,16 @@ function customModifierEditor(s,definitions,prefix=""){
   }
   for(const modifier of list(definitions))addRow(modifier);
   return {root:append(node("div","","stack"),rows,add),read:f=>[...rows.children].map(entry=>{
-      const i=entry.dataset.modifierIndex,target=formValue(f,"target"+i),amount=small(f,"amount"+i,-20,20);
-      const condition=formValue(f,"condition"+i);
+      const i=entry.dataset.modifierIndex,target=formValue(f,"target"+i),operation=formValue(f,"operation"+i)||"",targetId=formValue(f,"targetId"+i)||"";
+      const noAmount=customDefenseTargets.includes(target)||["advantage","disadvantage"].includes(operation),bound=["minimum","maximum"].includes(operation);
+      const amount=noAmount?0:small(f,"amount"+i,bound?1:target==="walking_speed"?-100:-20,bound?30:target==="walking_speed"?100:20);
+      const condition=formValue(f,"condition"+i),when={};
+      for(const fact of customItemConditions.slice(1)){const key=formValue(f,"when"+i+"-"+fact);if(key)(when[key]??=[]).push(fact);}
+      const common={target,...(targetId?{targetId}:{}),...(operation?{operation}:{}),...(condition?{condition}:{}),...(Object.keys(when).length?{when}:{})};
       const type=customDamageTargets.includes(target)?formValue(f,"damageType"+i):"";
-      if(!type)return {target,amount,...(condition?{condition}:{}),...(target===entry.dataset.legacyTarget?{perLevel:Number(entry.dataset.legacyPerLevel)}:{})};
+      if(!type)return {...common,amount,...(!operation&&target===entry.dataset.legacyTarget?{perLevel:Number(entry.dataset.legacyPerLevel)}:{})};
       const count=small(f,"damageCount"+i,0,10),stat=formValue(f,"damageStat"+i);
-      return {target,...(condition?{condition}:{}),component:{type,flat:amount,...(count?{dice:{count,sides:small(f,"damageSides"+i,4,100)}}:{}),...(stat?{ability:{stat,coefficient:1}}:{})}};
+      return {...common,component:{type,flat:amount,...(count?{dice:{count,sides:small(f,"damageSides"+i,4,100)}}:{}),...(stat?{ability:{stat,coefficient:1}}:{})}};
     })};
 }
 function actionAmountEditor(s,prefix,amount,key){
@@ -1072,7 +1109,7 @@ function inventoryPanel(s){
     itemRow.dataset.instanceId=item.id;
     if(Object.hasOwn(s.customItemModifiers||{},item.id)){
       const modifiers=list(s.customItemModifiers[item.id]);
-      const summary=modifiers.map(m=>customTargetLabel(s,m.target)+" "+(m.component?damagePropertyText(s,m.component):sign(m.amount)+(m.perLevel?" "+sign(m.perLevel)+" × "+t("ui.level_unit"):""))+(m.condition?" ("+customConditionLabel(m.condition)+")":""));
+      const summary=modifiers.map(m=>customTargetLabel(s,m.target)+(m.targetId?" · "+(customPropertyTargetChoices(s,m.target).find(c=>c.value===m.targetId)?.label||m.targetId):"")+(m.operation?" · "+t("inventory.custom_operation_"+m.operation):"")+" "+(m.component?damagePropertyText(s,m.component):customDefenseTargets.includes(m.target)||["advantage","disadvantage"].includes(m.operation)?"":sign(m.amount)+(m.perLevel?" "+sign(m.perLevel)+" × "+t("ui.level_unit"):""))+(m.condition?" ("+customConditionLabel(m.condition)+")":"")+(m.when?" · "+t("inventory.custom_when"):""));
       if(summary.length)itemRow.append(node("small",summary.join(" · "),"muted"));
       itemRow.append(button("inventory.custom_edit",()=>customItemDialog(s,item),disabled));
     }

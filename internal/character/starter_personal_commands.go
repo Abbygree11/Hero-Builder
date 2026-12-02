@@ -5,6 +5,7 @@ import (
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
@@ -42,6 +43,12 @@ func validSheetCheckIdentity(kind check.Kind, id string) bool {
 // Initiative alone receives the 2024 Alert proficiency bonus; ordinary
 // Dexterity checks do not inherit it. Both sheet and roll use this result.
 func starterInitiativeResult(p ProgressionPreview, r check.Result) check.Result {
+	for _, c := range p.Snapshot.Numeric.Contributions {
+		if c.Target.Kind == effect.Initiative {
+			r.Contributions = append(append([]check.Contribution(nil), r.Contributions...), check.Contribution{ID: bonusID(c), Name: c.SourceName, Value: c.Value})
+			r.Total += c.Value
+		}
+	}
 	for _, e := range p.Origin.Entitlements {
 		if p.Progression.Profile.Edition == "2024" && e.Grant.Kind == origin.Feat && e.Grant.Target == "alert" {
 			r.Contributions = append(append([]check.Contribution(nil), r.Contributions...), check.Contribution{ID: "origin:alert", Name: "Alert", Value: int64(p.Snapshot.Proficiency)})
@@ -85,13 +92,14 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		if c.Flat != 0 {
 			terms = []roll.Term{{ID: "situational-modifier", Name: "Situational modifier", Flat: c.Flat}}
 		}
-		result := applyStarterMagicCheck(d.Profile, d.Starter, request, results[i])
+		result := applyStarterMagicCheck(d.Profile, d.Starter, request, results[i], v.Build.Preview.Starter.Preview.Snapshot.Numeric)
 		if initiative {
 			result = starterInitiativeResult(v.Build.Preview.Starter.Preview, result)
 		}
 		disadvantage := c.Disadvantage || starterConditionCheckDisadvantage(d.Starter, request) ||
 			initiative && d.Starter.Incapacitated && d.Profile.Edition == ruleset.DnD2024
-		result = applyStarterArmorCheck(v.Armor, request, result, c.Advantage, disadvantage)
+		adv, dis := starterCustomCheckModes(d.Starter, request, result.Stat, initiative)
+		result = applyStarterArmorCheck(v.Armor, request, result, c.Advantage || adv, disadvantage || dis)
 		q, err := roll.FromCheck(result, terms)
 		if err != nil {
 			return Document{}, err

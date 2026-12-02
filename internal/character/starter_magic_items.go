@@ -3,9 +3,11 @@ package character
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -50,7 +52,13 @@ func removeActiveStarterMagic(s *StarterState, id string) {
 	}
 }
 
-func applyStarterMagicCheck(p ruleset.Ref, s *StarterState, q check.Request, r check.Result) check.Result {
+func applyStarterMagicCheck(p ruleset.Ref, s *StarterState, q check.Request, r check.Result, numeric effect.NumericResult) check.Result {
+	for _, c := range numeric.Contributions {
+		if strings.HasPrefix(c.SourceID, "magic-item:") && matches(q, r.Stat, c.Target) {
+			r.Contributions = append(slices.Clone(r.Contributions), check.Contribution{ID: bonusID(c), Name: c.SourceName, Value: c.Value})
+			r.Total += c.Value
+		}
+	}
 	if q.Kind == check.SkillCheck && q.Skill == check.Stealth && starterSelfSpellActive(s, "pass-without-trace") {
 		r.Contributions = append(slices.Clone(r.Contributions), check.Contribution{ID: "spell:pass-without-trace", Name: "Pass without Trace", Value: 10})
 		r.Total += 10

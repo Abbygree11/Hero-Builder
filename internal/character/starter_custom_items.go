@@ -16,11 +16,14 @@ import (
 )
 
 type StarterItemModifier struct {
-	Target    string            `json:"target"`
-	Amount    int               `json:"amount"`
-	PerLevel  int               `json:"perLevel,omitempty"`
-	Component *damage.Component `json:"component,omitempty"`
-	Condition string            `json:"condition,omitempty"`
+	Target    string                `json:"target"`
+	Amount    int                   `json:"amount"`
+	PerLevel  int                   `json:"perLevel,omitempty"`
+	Component *damage.Component     `json:"component,omitempty"`
+	Condition string                `json:"condition,omitempty"`
+	TargetID  string                `json:"targetId,omitempty"`
+	Operation string                `json:"operation,omitempty"`
+	When      *effect.FactCondition `json:"when,omitempty"`
 }
 
 func applyStarterSpellItemEffects(views []magic.SpellView, bonuses effect.NumericResult, extra damage.Formula) {
@@ -82,9 +85,18 @@ func validateStarterItemModifiers(rows []StarterItemModifier) error {
 	}
 	for _, row := range rows {
 		switch row.Condition {
-		case "", "unarmored", "armored", "shield", "no_shield":
+		case "", "unarmored", "armored", "shield", "no_shield", "poisoned", "grappled", "restrained":
 		default:
 			return fmt.Errorf("unsupported item modifier condition: %q", row.Condition)
+		}
+		if err := validateStarterPropertyCondition(row.When); err != nil {
+			return err
+		}
+		if err := validateStarterExtendedProperty(row); err != nil {
+			return err
+		}
+		if starterExtendedProperty(row) {
+			continue
 		}
 		if c := row.Component; c != nil {
 			if row.Target != string(effect.WeaponDamage) && row.Target != string(effect.SpellDamage) ||
@@ -177,6 +189,9 @@ func applyStarterCustomItem(profile ruleset.Ref, s *StarterState, c StarterCusto
 func cloneStarterItemModifiers(rows []StarterItemModifier) []StarterItemModifier {
 	out := slices.Clone(rows)
 	for i := range out {
+		if w := out[i].When; w != nil {
+			out[i].When = &effect.FactCondition{All: slices.Clone(w.All), Any: slices.Clone(w.Any), None: slices.Clone(w.None)}
+		}
 		if out[i].Component != nil {
 			copy := (damage.Formula{*out[i].Component}).Clone()
 			out[i].Component = &copy[0]
@@ -188,16 +203,23 @@ func cloneStarterItemModifiers(rows []StarterItemModifier) []StarterItemModifier
 func starterCustomItemSource(s *StarterState, item inventory.Instance, rows []StarterItemModifier, weaponOnly bool) effect.Source {
 	source := effect.Source{ID: "magic-item:" + item.ID, Name: item.Details.Name, Kind: effect.Item}
 	for i, row := range rows {
-		if row.Component != nil || !starterItemConditionApplies(s, row.Condition) || item.Details.Kind == inventory.Weapon && weaponOnly != starterWeaponProperty(row) {
+		if row.Component != nil || starterNonnumericProperty(row) || !starterModifierApplies(s, row) || item.Details.Kind == inventory.Weapon && weaponOnly != starterWeaponProperty(row) {
 			continue
 		}
 		// Rows are independent even when they modify the same target.
 		id := fmt.Sprintf("%s:%02d", row.Target, i)
 		switch row.Target {
 		case "str", "dex", "con", "int", "wis", "cha":
-			source.Effects = append(source.Effects, effect.AbilityEffect{ID: id, Stat: effect.Stat(row.Target), Amount: row.Amount, Priority: -1})
+			priority := -1
+			switch row.Operation {
+			case "minimum":
+				priority = 0
+			case "maximum":
+				priority = 1
+			}
+			source.Effects = append(source.Effects, effect.AbilityEffect{ID: id, Stat: effect.Stat(row.Target), Amount: row.Amount, Priority: priority, Operation: effect.Operation(row.Operation)})
 		default:
-			source.Bonuses = append(source.Bonuses, effect.NumericEffect{ID: id, Target: effect.Target{Kind: effect.TargetKind(row.Target)}, Fixed: row.Amount, PerLevel: row.PerLevel})
+			source.Bonuses = append(source.Bonuses, effect.NumericEffect{ID: id, Target: effect.Target{Kind: effect.TargetKind(row.Target), ID: row.TargetID}, Fixed: row.Amount, PerLevel: row.PerLevel})
 		}
 	}
 	return source
@@ -215,7 +237,7 @@ func activeStarterItemDamage(s *StarterState) starterItemDamage {
 			continue
 		}
 		for _, row := range s.CustomItemModifiers[item.ID] {
-			if row.Component == nil || !starterItemConditionApplies(s, row.Condition) || item.Details.Kind == inventory.Weapon && starterWeaponProperty(row) {
+			if row.Component == nil || !starterModifierApplies(s, row) || item.Details.Kind == inventory.Weapon && starterWeaponProperty(row) {
 				continue
 			}
 			if row.Target == string(effect.WeaponDamage) {
@@ -228,7 +250,7 @@ func activeStarterItemDamage(s *StarterState) starterItemDamage {
 	for _, e := range s.Lifecycle.Active {
 		if def, ok := s.CustomEffects[e.ID]; ok {
 			for _, row := range def.Modifiers {
-				if row.Component == nil || !starterItemConditionApplies(s, row.Condition) {
+				if row.Component == nil || !starterModifierApplies(s, row) {
 					continue
 				}
 				if row.Target == string(effect.WeaponDamage) {
@@ -356,6 +378,8 @@ func starterItemConditionApplies(s *StarterState, condition string) bool {
 		return s.ShieldID != ""
 	case "no_shield":
 		return s.ShieldID == ""
+	case "poisoned", "grappled", "restrained":
+		return slices.Contains(s.PersonalConditions, condition)
 	default:
 		return false
 	}
@@ -400,7 +424,7 @@ func starterWeaponItemProperties(s *StarterState) map[string]starterWeaponProper
 		}
 		entry := starterWeaponProperties{source: starterCustomItemSource(s, item, rows, true)}
 		for _, row := range rows {
-			if row.Component != nil && row.Target == string(effect.WeaponDamage) && starterItemConditionApplies(s, row.Condition) {
+			if row.Component != nil && row.Target == string(effect.WeaponDamage) && starterModifierApplies(s, row) {
 				entry.damage = append(entry.damage, *row.Component)
 			}
 		}
