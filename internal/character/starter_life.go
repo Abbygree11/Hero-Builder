@@ -213,6 +213,9 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 	}
 	s.CurrentHP, s.TemporaryHP = life.HP.Current, life.HP.Temporary
 	s.Conditions.Status, s.Conditions.Successes, s.Conditions.Failures = life.Status, life.Successes, life.Failures
+	if err := reconcileStarterRage(next); err != nil {
+		return Document{}, err
+	}
 	if err := reconcileStarterConcentration(s); err != nil {
 		return Document{}, err
 	}

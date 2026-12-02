@@ -131,6 +131,10 @@ func TestNewCoreClassCreators(t *testing.T) {
 					if !adv {
 						t.Fatal("rage save advantage missing")
 					}
+					fallen, err := ApplyStarterManualHP(after, 0)
+					if err != nil || starterRageActive(fallen.Starter) || !starterRageActive(after.Starter) {
+						t.Fatal("rage must end at zero HP", err)
+					}
 					ended, err := EndStarterCustomEffect(after, starterRageEffectID)
 					if err != nil || starterRageActive(ended.Starter) || ended.Starter.Remaining[entry.PoolID] != int64(entry.Remaining)-1 {
 						t.Fatal("rage removal", err)

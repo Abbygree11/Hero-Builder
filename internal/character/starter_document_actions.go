@@ -49,11 +49,7 @@ func ApplyStarterManualHP(d Document, value int64) (Document, error) {
 	if err := clampStarterItemHealth(next); err != nil {
 		return Document{}, err
 	}
-	reconcileStarterMovement(next)
-	if err := next.Validate(); err != nil {
-		return Document{}, err
-	}
-	return next, nil
+	return validatedStarterCandidate(next)
 }
 
 func ApplyStarterSecondWind(d Document, face int, eligible bool) (Document, error) {
