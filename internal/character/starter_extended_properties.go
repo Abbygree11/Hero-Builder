@@ -216,4 +216,3 @@ func starterConditionProtections(s *StarterState, target string) []string {
 	slices.Sort(out)
 	return out
 }
-
