@@ -186,6 +186,8 @@
     "catalog.use": "Use feature",
     "catalog.remaining": "Remaining: {amount}",
     "catalog.healing_amount": "Healing points",
+    "catalog.cleanse_hint": "Each selected condition costs 5 points, in addition to healing. Set healing to 0 for removal only; in 2014 use healing or removal, not both. Confirm the underlying poison or disease at the table.",
+    "catalog.disease": "Disease (confirmed at the table)",
     "inventory.custom_charge_cost_attack_part": "One attack in the Attack action",
     "inventory.action_phase_feature_die": "Feature die",
     "inventory.action_phase_feature_amount": "Confirmed amount",

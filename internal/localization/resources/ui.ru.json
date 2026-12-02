@@ -186,6 +186,8 @@
     "catalog.use": "Применить особенность",
     "catalog.remaining": "Осталось: {amount}",
     "catalog.healing_amount": "Очки лечения",
+    "catalog.cleanse_hint": "Каждое выбранное состояние стоит 5 очков сверх лечения. Для снятия состояния без лечения укажите 0 HP; в редакции 2014 лечение и снятие нельзя совмещать. Подтвердите источник яда или болезнь за столом.",
+    "catalog.disease": "Болезнь (подтверждается за столом)",
     "inventory.custom_charge_cost_attack_part": "Одна атака в действии Атака",
     "inventory.action_phase_feature_die": "Кубик особенности",
     "inventory.action_phase_feature_amount": "Подтверждённое количество",

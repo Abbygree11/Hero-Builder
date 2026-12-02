@@ -110,6 +110,18 @@ func TestNewCoreClassCreators(t *testing.T) {
 					if err != nil || after.Starter.CurrentHP != reloaded.Starter.CurrentHP-1 || after.Starter.Remaining[entry.PoolID] != 3 {
 						t.Fatal("lay on hands", err)
 					}
+					poisoned, err := SetStarterPersonalCondition(reloaded, StarterPersonalConditionChange{ID: "poisoned", Enabled: true})
+					if err != nil {
+						t.Fatal(err)
+					}
+					clean, err := ApplyStarterCatalogAbility(poisoned, StarterCatalogAbilityUse{ID: entry.ID, Cleanse: []string{"poisoned"}}, nil)
+					if err != nil || clean.Starter.CurrentHP != poisoned.Starter.CurrentHP || clean.Starter.Remaining[entry.PoolID] != 0 ||
+						slices.Contains(clean.Starter.PersonalConditions, "poisoned") || !slices.Contains(poisoned.Starter.PersonalConditions, "poisoned") {
+						t.Fatal("condition removal", err)
+					}
+					if _, err := ApplyStarterCatalogAbility(clean, StarterCatalogAbilityUse{ID: entry.ID, Cleanse: []string{"poisoned"}}, nil); err == nil {
+						t.Fatal("invalid second cleanse accepted")
+					}
 					if _, err := ApplyStarterCatalogAbility(after, StarterCatalogAbilityUse{ID: entry.ID, Amount: 4}, nil); err == nil {
 						t.Fatal("overspent healing pool")
 					}

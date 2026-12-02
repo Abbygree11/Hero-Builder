@@ -52,3 +52,30 @@ func TestCatalogSubclassProjectionUsesClassLevel(t *testing.T) {
 		}
 	}
 }
+
+func TestLayOnHandsConditionOptions(t *testing.T) {
+	for _, modern := range []bool{false, true} {
+		def := SheetCatalogAbility{ID: "paladin-lay-on-hands-self", Cleanse: starterLayOnHandsOptions(modern, 14)}
+		use := StarterCatalogAbilityUse{ID: def.ID, Amount: 2, Cleanse: []string{"poisoned"}}
+		if err := validateStarterLayOnHands(def, use, modern, []string{"poisoned"}); (err == nil) != modern {
+			t.Fatal("healing and cleansing edition policy", modern, err)
+		}
+		use.Amount = 0
+		use.Cleanse = []string{"blinded"}
+		if err := validateStarterLayOnHands(def, use, modern, []string{"blinded"}); (err == nil) != modern {
+			t.Fatal("restoring touch edition policy", modern, err)
+		}
+		def.Cleanse = starterLayOnHandsOptions(modern, 13)
+		if err := validateStarterLayOnHands(def, use, modern, []string{"blinded"}); err == nil {
+			t.Fatal("restoring touch before level 14")
+		}
+		use.Cleanse = []string{"poisoned", "poisoned"}
+		if err := validateStarterLayOnHands(def, use, modern, []string{"poisoned"}); err == nil {
+			t.Fatal("duplicate condition")
+		}
+		use.Cleanse = []string{"poisoned"}
+		if err := validateStarterLayOnHands(def, use, modern, nil); err == nil {
+			t.Fatal("inactive own condition")
+		}
+	}
+}

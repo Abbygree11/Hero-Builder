@@ -1137,11 +1137,13 @@ function customItemDialog(s,item){
 function customActionUseDialog(s,item,ability,personal=false,catalog=null){
   const kind=catalog?"use_catalog_ability":personal?"use_personal_ability":"use_custom_item_action",identity=catalog?{abilityId:catalog.id}:personal?{groupId:item.id,actionId:ability.id}:{instanceId:item.id,actionId:ability.id};
   const a=ability.resolution,fields=[node("strong",catalog?t("catalog.ability."+catalog.id):ability.name),node("p",t("inventory.custom_charge_cost_"+ability.cost)),node("p",t("inventory.custom_ability_confirm")),...(ability.consume?[node("p",t("inventory.custom_ability_consume"))]:[])];
+  const cleanse=catalog?list(catalog.cleanse).filter(id=>catalog.id!=="paladin-lay-on-hands-self"||id==="disease"||list(s.personalConditions).includes(id)):[];
   if(catalog){
     fields.push(node("p",t("catalog.hint."+catalog.id),"muted"));
     if(catalog.dieSides)fields.push(node("p","d"+catalog.dieSides));
     if(catalog.rollDie)fields.push(inputField("ui.extra_dice_faces","featureFaces"));
     if(catalog.variable)fields.push(numField("catalog.healing_amount","amount","1"),node("p",t("catalog.remaining",{amount:number(catalog.remaining)})));
+    if(cleanse.length)fields.push(node("p",t("catalog.cleanse_hint"),"muted"),...cleanse.map(id=>checkField(id==="disease"?"catalog.disease":"condition."+id,"cleanse-"+id)));
   }
   if(a){
     const bonus=a.flat+(a.ability?Number(s.modifiers[a.ability.toUpperCase()]??s.modifiers[a.ability]??0):0)+(a.proficiency?Number(s.proficiency):0);
@@ -1154,7 +1156,8 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
   }
   openDialog("inventory.custom_ability_use",fields,f=>{
     const extra={};
-    if(catalog?.variable)extra.amount=small(f,"amount",1,Number(catalog.remaining));
+    if(catalog?.variable)extra.amount=small(f,"amount",cleanse.length?0:1,Number(catalog.remaining));
+    if(cleanse.length){const selected=cleanse.filter(id=>checked(f,"cleanse-"+id));if(selected.length)extra.cleanse=selected;}
     if(catalog?.rollDie){const faces=parseFaces(String(formValue(f,"featureFaces")),catalog.dieSides);if(faces)extra.featureFaces=faces;}
     if(!a)return confirmed(kind,{...identity,...extra});
     const roll={};

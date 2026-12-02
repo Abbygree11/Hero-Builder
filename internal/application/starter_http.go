@@ -624,7 +624,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		session.PersonalAbility = &character.StarterPersonalAbilityChange{ID: p.str("groupId"), Remove: true}
 	case "use_catalog_ability":
-		p = previewPayload(c.Payload, "confirmed", "abilityId", "roll", "amount", "featureFaces")
+		p = previewPayload(c.Payload, "confirmed", "abilityId", "roll", "amount", "featureFaces", "cleanse")
 		p.confirm()
 		use := &character.StarterCatalogAbilityUse{ID: p.str("abilityId")}
 		if p.has("amount") {
@@ -632,6 +632,20 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		if p.has("featureFaces") {
 			use.FeatureFaces = p.faces("featureFaces")
+		}
+		if p.has("cleanse") {
+			raw := p.f["cleanse"]
+			var values []json.RawMessage
+			if len(raw) == 0 || raw[0] != '[' || json.Unmarshal(raw, &values) != nil || len(values) > 7 {
+				p.err = ErrInvalid
+			}
+			for _, value := range values {
+				id, err := apiString(value)
+				if err != nil {
+					p.err = ErrInvalid
+				}
+				use.Cleanse = append(use.Cleanse, id)
+			}
 		}
 		if p.has("roll") {
 			use.Roll = previewActionRoll(p, p.f["roll"])
