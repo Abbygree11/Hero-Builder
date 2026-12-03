@@ -58,7 +58,7 @@ func applySTDSEffects(d *SpellDefinition) {
 		d.Effects = []Effect{{Kind: Damage, Type: "thunder", Sides: 8, Dice: Quantity{Base: 4, PerSlot: 1}, RuleRef: "half-on-success"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
 	case "stds-corrosive-burst":
 		d.Save = check.DEX
-		d.Effects = []Effect{{Kind: Damage, Type: "acid", Sides: 4, Dice: Quantity{Base: 8, PerSlot: 2}, RuleRef: "half-on-success"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+		d.Effects = []Effect{{Kind: Damage, Type: "acid", Sides: 4, Dice: Quantity{Base: 8, PerSlot: 2}, RuleRef: "stds-initial-half"}, {Kind: Damage, Type: "acid", Sides: 4, Dice: Quantity{Base: 4}, RuleRef: "stds-periodic"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
 	case "stds-rot":
 		d.Save = check.CON
 		d.Effects = []Effect{{Kind: Damage, Type: "necrotic", Sides: 8, Dice: Quantity{Base: 9, PerSlot: 1}, RuleRef: "half-on-success"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
@@ -67,10 +67,10 @@ func applySTDSEffects(d *SpellDefinition) {
 		d.Effects = []Effect{{Kind: Damage, Type: "psychic", Sides: 8, Dice: Quantity{Base: 6, PerSlot: 1}, RuleRef: "half-on-success"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
 	case "stds-drink-life":
 		d.Save = check.CON
-		d.Effects = []Effect{{Kind: Damage, Type: "necrotic", Sides: 8, Dice: Quantity{Base: 6, PerSlot: 1}, RuleRef: "half-on-success"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+		d.Effects = []Effect{{Kind: Damage, Type: "necrotic", Sides: 8, Dice: Quantity{Base: 6, PerSlot: 1}, RuleRef: "stds-periodic-half"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
 	case "stds-mass-freeze":
 		d.Save = check.CON
-		d.Effects = []Effect{{Kind: Damage, Type: "cold", Sides: 8, Dice: Quantity{Base: 4}, RuleRef: "half-on-success"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+		d.Effects = []Effect{{Kind: Damage, Type: "cold", Sides: 8, Dice: Quantity{Base: 4}, RuleRef: "stds-initial-half"}, {Kind: Damage, Type: "cold", Sides: 8, Dice: Quantity{Base: 1}, RuleRef: "stds-periodic"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
 	case "stds-necromantic-storm":
 		d.Save = check.CON
 		d.Effects = []Effect{{Kind: Damage, Type: "necrotic", Sides: 8, Dice: Quantity{Base: 6}, RuleRef: "half-on-success"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
@@ -85,7 +85,7 @@ func applySTDSEffects(d *SpellDefinition) {
 		d.Effects = []Effect{{Kind: Damage, Type: "necrotic", Sides: 10, Dice: Quantity{Base: 8, PerSlot: 2}, Flat: 30, RuleRef: "stds-half-on-miss"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
 	case "stds-rain-of-fire":
 		d.Save = check.DEX
-		d.Effects = []Effect{{Kind: Damage, Type: "fire", Sides: 6, Dice: Quantity{Base: 8}, RuleRef: "half-on-success"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+		d.Effects = []Effect{{Kind: Damage, Type: "fire", Sides: 6, Dice: Quantity{Base: 8}, RuleRef: "stds-periodic-half"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
 	case "stds-withering-field":
 		d.Save = check.CON
 		d.Effects = []Effect{{Kind: Damage, Type: "necrotic", Sides: 8, Dice: Quantity{Base: 12}, RuleRef: "half-on-success"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
@@ -138,6 +138,58 @@ func applySTDSEffects(d *SpellDefinition) {
 		d.Effects = []Effect{{Kind: Damage, Type: "bludgeoning", Sides: 4, Dice: scale, RuleRef: "stds-periodic-half"}, {Kind: Damage, Type: "cold", Sides: 4, Dice: scale, RuleRef: "stds-periodic-half"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
 	case "stds-wellspring":
 		d.Effects = []Effect{{Kind: Healing, Sides: 4, Dice: Quantity{Base: 2, PerSlot: 1}, RuleRef: "stds-pool-healing"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-phantasmal-nightmares":
+		d.Save = check.WIS
+		d.Effects = []Effect{{Kind: Damage, Type: "psychic", Sides: 10, Dice: Quantity{Base: 6}, RuleRef: "stds-periodic"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-glacial-orbs":
+		d.Save = check.DEX
+		d.Effects = []Effect{{Kind: Damage, Type: "cold", Sides: 8, Dice: Quantity{Base: 3}, RuleRef: "stds-use-half"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-whirlpool":
+		d.Save = check.STR
+		d.Effects = []Effect{{Kind: Damage, Type: "bludgeoning", Sides: 8, Dice: Quantity{Base: 5, PerSlot: 1}, RuleRef: "stds-periodic"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-form-of-fire":
+		d.Save = check.DEX
+		d.Effects = []Effect{{Kind: Damage, Type: "fire", Sides: 6, Dice: Quantity{Base: 6}, RuleRef: "stds-repeat-action-half"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-form-of-ice":
+		d.Save = check.CON
+		d.Effects = []Effect{{Kind: Damage, Type: "cold", Sides: 8, Dice: Quantity{Base: 4}, RuleRef: "stds-repeat-action-half"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-form-of-stone":
+		d.Save = check.DEX
+		d.Effects = []Effect{{Kind: Damage, Type: "piercing", Sides: 8, Dice: Quantity{Base: 4}, RuleRef: "stds-repeat-action-half"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-form-of-water":
+		d.Save = check.STR
+		d.Effects = []Effect{{Kind: Damage, Type: "bludgeoning", Sides: 6, Dice: Quantity{Base: 5}, RuleRef: "stds-repeat-action-half"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-form-of-wind":
+		d.Save = check.STR
+		d.Effects = []Effect{{Kind: Damage, Type: "bludgeoning", Sides: 8, Dice: Quantity{Base: 4}, RuleRef: "stds-repeat-action-half"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-animal-transformation":
+		d.Save = check.CHA
+	case "stds-command-beast":
+		d.Save = check.WIS
+	case "stds-false-foes":
+		d.Save = check.INT
+	case "stds-wall-of-dust":
+		d.Save = check.STR
+	case "stds-expose-weakness":
+		d.Save = check.CHA
+	case "stds-expulsion":
+		d.Save = check.CHA
+	case "stds-injunction":
+		d.Save = check.WIS
+	case "stds-psychokinesis":
+		d.Save = check.STR
+	case "stds-seal-away":
+		d.Save = check.WIS
+	case "stds-mind-link":
+		d.Save = check.WIS
+	case "stds-soul-transfer":
+		d.Save = check.CHA
+	case "stds-scintillant-blast":
+		d.Save = check.DEX
+	case "stds-divine-temple":
+		d.Save = check.CHA
+	case "stds-sky-omen":
+		d.Save = check.WIS
 	case "stds-aura-of-truth":
 		d.Save = check.CHA
 	case "stds-unbridled-fury":

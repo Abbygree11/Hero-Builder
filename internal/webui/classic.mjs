@@ -658,7 +658,7 @@ function spellPanel(s){
           }
           const effects=list(o.effects).filter(e=>e.kind!=="manual").map(e=>{
             const formula=(e.count?e.count+"d"+e.sides:"")+(e.flat?(e.flat>0?"+":"")+e.flat:"")+(e.type?" "+term(s,"damage",e.type,e.type):"");
-            const refs=["stds-periodic","stds-periodic-half","stds-initial-hit","stds-initial-half","stds-per-hit","stds-damage-unconditional","stds-pool-healing","stds-half-on-miss"];
+            const refs=["stds-periodic","stds-periodic-half","stds-initial-hit","stds-initial-half","stds-per-hit","stds-damage-unconditional","stds-pool-healing","stds-half-on-miss","stds-use-half","stds-repeat-action-half"];
             return formula+(refs.includes(e.ruleRef)?" ("+t("spell.rule."+e.ruleRef)+")":"");
           }).filter(Boolean).join(" · ");
           box.append(row(node("span",label+" "+effects),button("spell.cast",()=>openDialog("spell.cast",[node("p",name+" · "+label),node("p",t("ui.spell_cast_effects")),checkField("ui.confirm_external","confirmed"),checkField("ui.reaction_confirmed","reaction"),...(spell.selectSelf?[checkField("ui.spell_self","self")]:[]),...temporarySpellFields(o.temporaryHp),...spellMetamagicFields(s,o)],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("cast",{accessId:mode.accessId,poolId:o.poolId,reactionConfirmed:checked(f,"reaction"),...(spell.selectSelf?{self:checked(f,"self")}:{}),...temporarySpellPayload(f,o.temporaryHp),...spellMetamagicPayload(o,f)});}),blocked()||s.armorConsequences?.spellcastingBlocked||spell.timing==="other"&&s.turn.mode==="tracked"||Boolean(o.poolId)&&BigInt(o.remaining)<=0n)));

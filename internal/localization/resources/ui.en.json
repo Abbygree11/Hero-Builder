@@ -735,6 +735,8 @@
     "spell.rule.stds-per-hit": "per hit, manual",
     "spell.rule.stds-damage-unconditional": "damage regardless of save",
     "spell.rule.stds-pool-healing": "healing per pool use, manual",
+    "spell.rule.stds-use-half": "per use; half on success",
+    "spell.rule.stds-repeat-action-half": "separate action; half on success",
     "spell.rule.stds-half-on-miss": "half on miss",
     "ui.stds_rules_translated": "Spell rules (Hero Builder translation, manual resolution)",
     "ui.stds_higher_level": "At higher levels",

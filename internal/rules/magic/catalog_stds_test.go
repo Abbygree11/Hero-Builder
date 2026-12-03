@@ -107,6 +107,14 @@ func TestReviewedSTDSFormulaPreviews(t *testing.T) {
 		{"caustic-quarrel", 5, 9, 9, 4, 0, "", true},
 		{"lunar-beam", 4, 7, 4, 10, 0, check.CON, false},
 		{"impaling-spires", 8, 15, 5, 10, 0, check.DEX, false},
+		{"phantasmal-nightmares", 9, 17, 6, 10, 0, check.WIS, false},
+		{"whirlpool", 7, 13, 7, 8, 0, check.STR, false},
+		{"glacial-orbs", 8, 15, 3, 8, 0, check.DEX, false},
+		{"form-of-fire", 6, 11, 6, 6, 0, check.DEX, false},
+		{"form-of-ice", 6, 11, 4, 8, 0, check.CON, false},
+		{"form-of-stone", 6, 11, 4, 8, 0, check.DEX, false},
+		{"form-of-water", 6, 11, 5, 6, 0, check.STR, false},
+		{"form-of-wind", 6, 11, 4, 8, 0, check.STR, false},
 	}
 	for _, tc := range tests {
 		d, err := c.lookup("stds-" + tc.id)
@@ -142,6 +150,46 @@ func TestReviewedSTDSFormulaPreviews(t *testing.T) {
 	o = spellOption(d, 11, PoolSpec{Level: 6}, 1, 4)
 	if len(o.Effects) != 3 || o.Effects[0].Count != 7 || o.Effects[1].Count != 7 || o.Effects[0].RuleRef != "stds-periodic-half" || o.Effects[1].Type != "cold" {
 		t.Fatal(o)
+	}
+	for _, tc := range []struct {
+		id    string
+		count int
+	}{
+		{"corrosive-burst", 4},
+		{"mass-freeze", 1},
+	} {
+		d, err := c.lookup("stds-" + tc.id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		o := spellOption(d, 17, PoolSpec{Level: 9}, 1, 4)
+		if len(o.Effects) != 3 || o.Effects[0].RuleRef != "stds-initial-half" || o.Effects[1].Count != tc.count || o.Effects[1].RuleRef != "stds-periodic" {
+			t.Fatal(tc.id, o)
+		}
+	}
+	for _, tc := range []struct {
+		id   string
+		save check.Stat
+	}{
+		{"animal-transformation", check.CHA},
+		{"command-beast", check.WIS},
+		{"false-foes", check.INT},
+		{"wall-of-dust", check.STR},
+		{"expose-weakness", check.CHA},
+		{"expulsion", check.CHA},
+		{"injunction", check.WIS},
+		{"psychokinesis", check.STR},
+		{"seal-away", check.WIS},
+		{"mind-link", check.WIS},
+		{"soul-transfer", check.CHA},
+		{"scintillant-blast", check.DEX},
+		{"divine-temple", check.CHA},
+		{"sky-omen", check.WIS},
+	} {
+		d, err := c.lookup("stds-" + tc.id)
+		if err != nil || d.Save != tc.save || len(d.Effects) != 1 || d.Effects[0].Kind != ManualEffect {
+			t.Fatal(tc.id, d, err)
+		}
 	}
 	for _, id := range []string{"adaptation", "draining-bolt", "prismatic-bolt", "grave-call", "deflect"} {
 		d, err := c.lookup("stds-" + id)

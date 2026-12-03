@@ -735,6 +735,8 @@
     "spell.rule.stds-per-hit": "за попадание, вручную",
     "spell.rule.stds-damage-unconditional": "урон независимо от спасброска",
     "spell.rule.stds-pool-healing": "лечение за использование бассейна, вручную",
+    "spell.rule.stds-use-half": "за отдельное использование; половина при успехе",
+    "spell.rule.stds-repeat-action-half": "отдельным действием; половина при успехе",
     "spell.rule.stds-half-on-miss": "половина при промахе",
     "ui.stds_rules_translated": "Правила заклинания (перевод Hero Builder, ручное разрешение)",
     "ui.stds_higher_level": "На более высоких кругах",
