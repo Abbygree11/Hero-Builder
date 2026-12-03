@@ -7,7 +7,7 @@ const invalid=()=>new APIError("invalid_request",400);
 const list=v=>Array.isArray(v)?v:[];
 export const blankCreator=()=>({
   edition:"",name:"",species:"",variant:"",background:"",originChoices:{},asi:{},
-  classID:"",subclassID:"",method:"",scores:Object.fromEntries(STATS.map(k=>[k,""])),skills:[],expertise:[],languages:[],originSkilled:[],
+  classID:"",subclassID:"",method:"",scores:Object.fromEntries(STATS.map(k=>[k,""])),skills:[],expertise:[],toolGrants:[],languages:[],originSkilled:[],
   style:"",mastery:[],cantrips:[],book:[],prepared:[],initiateAbility:"",initiateCantrips:[],initiateSpell:"",humanInitiateAbility:"",humanInitiateCantrips:[],humanInitiateSpell:"",
   equipment:"",goldFaces:"",gearChoice:"",legacyPicks:{},legacyPrayer:"",personal:{biography:"",appearance:"",notes:""}
 });
@@ -55,7 +55,7 @@ export function originSkilledOptions(catalog,d){
   const alias={"smith-tools":"smiths-tools","brewer-supplies":"brewers-supplies","mason-tools":"masons-tools","calligrapher-supplies":"calligraphers-supplies","tinker-tools":"tinkers-tools"};
   const owned=new Set([...originSkillIDs(catalog,d),...list(d.skills)].map(id=>"skill:"+id));
   for(const {grant:g} of originGrants(catalog,d))if(g.kind==="tool")owned.add("tool:"+(alias[g.target]||g.target));
-  for(const id of list(selectedClass(catalog,d)?.fixedTools))owned.add("tool:"+id);
+  for(const id of [...list(selectedClass(catalog,d)?.fixedTools),...list(d.toolGrants)])owned.add("tool:"+id);
   return list(catalog?.skilledTraining).filter(id=>!owned.has(id));
 }
 export function abilitySources(catalog,d,stat){
@@ -154,6 +154,8 @@ export function creatorPayload(c,d,id){
   if(d.skills.length>klass.skillCount||new Set(d.skills).size!==d.skills.length||d.skills.some(x=>!klass.skills.includes(x)||fixedSkills(c,d).includes(x)))throw invalid();
   const expertise=list(d.expertise),trained=[...fixedSkills(c,d),...d.skills];
   if(expertise.length>(klass.expertiseCount||0)||new Set(expertise).size!==expertise.length||expertise.some(id=>!trained.includes(id)))throw invalid();
+  const toolGrants=list(d.toolGrants);
+  if(toolGrants.length>(klass.toolGrantCount||0)||new Set(toolGrants).size!==toolGrants.length||toolGrants.some(id=>!list(klass.toolGrantOptions).includes(id)))throw invalid();
   const choices={skills:d.skills.length?d.skills.slice():null,wizard:null};
   const skilled=list(d.originSkilled),limit=originSkilledCount(c,d),options=originSkilledOptions(c,d);
   if(skilled.length>limit||new Set(skilled).size!==skilled.length||skilled.some(id=>!options.includes(id)))throw invalid();
@@ -178,11 +180,12 @@ export function creatorPayload(c,d,id){
     choices.equipment={classPackage:"standard",acolytePrayer:d.legacyPrayer,legacyPicks:picks};
   }else if(d.edition==="2024"){
     const pkg=list(klass.equipmentPackages).find(p=>p.id===d.equipment);
-    if(pkg){if(d.gearChoice&&!list(pkg.options).some(o=>o.id===d.gearChoice))throw invalid();choices.equipment={classPackage:pkg.id,...(d.gearChoice?{gearChoice:d.gearChoice}:{})};}
+    if(pkg){const gearChoice=pkg.choiceKind==="monk-tool"?toolGrants[0]:d.gearChoice;if(gearChoice&&!list(pkg.options).some(o=>o.id===gearChoice))throw invalid();choices.equipment={classPackage:pkg.id,...(gearChoice?{gearChoice}:{})};}
     else if(d.equipment===(klass.goldPackage??(klass.id==="fighter"?"c":"b")))choices.equipment={classPackage:d.equipment};
   }
   const step={classId:d.classID,subclassId:d.subclassID||"",hpMode:"first",hpRaw:0,asi:null,featId:""};
   if(expertise.length)step.expertise=expertise.slice();
+  if(toolGrants.length)step.toolGrants=toolGrants.slice();
   if(d.style)step.fightingStyle=d.style;
   if(d.mastery.length)step.weaponMastery=d.mastery.slice();
   const originChoices={};

@@ -850,6 +850,7 @@ function advancementOptions(s,option,back){
   select("ui.fighting_style","fightingStyle",option.styleOptions,"style",!option.styleRequired);
   select("ui.replace_style","replaceFightingStyle",option.replaceStyleOptions,"style",true);
   if(option.scholarRequired&&list(option.scholarOptions).length)fields.push(advanceCards(t("ui.scholar"),"scholar",option.scholarOptions.map(id=>({value:id,label:term(s,"skill",id,id)})),"__unselected__"));
+  if(option.toolGrantCount)fields.push(advanceChecks(t("ui.class_tool_training"),list(option.toolGrantOptions).map(id=>({id})),"tool-grant-",option.toolGrantCount,x=>term(s,"tool",x.id,x.id)).group);
   let skillGrantGroup=null;
   if(option.skillGrantCount){skillGrantGroup=advanceChecks(t("ui.additional_skills"),list(option.skillGrantOptions).map(id=>({id})),"skill-grant-",option.skillGrantCount,x=>term(s,"skill",x.id));fields.push(skillGrantGroup.group);}
   if(option.expertiseCount){const group=advanceChecks(t("ui.expertise"),list(option.expertiseOptions).map(id=>({id})),"expertise-",option.expertiseCount,x=>term(s,"skill",x.id),x=>list(option.expertiseTrained).includes(x.id)||skillGrantGroup?.chosen().includes(x.id));fields.push(group.group);skillGrantGroup?.group.addEventListener("change",group.refresh);}

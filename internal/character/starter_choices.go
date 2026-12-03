@@ -10,6 +10,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 type StarterChoices struct {
@@ -93,6 +94,9 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 		return StarterChoicePreview{}, err
 	}
 	out := StarterChoicePreview{Starter: initial, MissingSkills: missing + features.MissingSkills, MissingExpertise: features.MissingExpertise, Expertise: features.Expertise, SkillOverlaps: overlaps, ClassSkills: features.ClassSkills, FeatTools: features.FeatTools, ClassTools: features.ClassTools, MissingTools: features.MissingTools, Languages: languages, MissingLanguages: missingLanguages}
+	if s.Profile.Edition == ruleset.DnD2024 && s.Steps[0].ClassID == "monk" && choices.Equipment != nil && choices.Equipment.ClassPackage == "a" && choices.Equipment.GearChoice != "" && len(s.Steps[0].ToolGrants) == 1 && choices.Equipment.GearChoice != s.Steps[0].ToolGrants[0] {
+		return StarterChoicePreview{}, fmt.Errorf("monk starting equipment must match chosen tool training")
+	}
 	out.CreationEquipment, err = previewStarterEquipment(d, s.Steps[0].ClassID, s.Steps[0].SubclassID, choices.Equipment)
 	if err != nil {
 		return StarterChoicePreview{}, err

@@ -149,6 +149,9 @@ export function advancementLevel(s,option,form){
   choose("fightingStyle",option.styleOptions,option.styleRequired);
   choose("replaceFightingStyle",option.replaceStyleOptions);
   choose("scholar",option.scholarOptions,option.scholarRequired);
+  const tools=selected(form,"tool-grant-",list(option.toolGrantOptions));
+  if(tools.length!==(option.toolGrantCount||0))invalid();
+  if(tools.length)level.toolGrants=tools;
   const skills=selected(form,"skill-grant-",list(option.skillGrantOptions));
   const expertise=selected(form,"expertise-",list(option.expertiseOptions));
   if(skills.length!==(option.skillGrantCount||0)||expertise.length!==(option.expertiseCount||0)||expertise.some(id=>!list(option.expertiseTrained).includes(id)&&!skills.includes(id)))invalid();

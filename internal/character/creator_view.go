@@ -77,6 +77,8 @@ type CreatorClass struct {
 	HitDie                int                      `json:"hitDie"`
 	Skills                []check.Skill            `json:"skills"`
 	FixedTools            []string                 `json:"fixedTools,omitempty"`
+	ToolGrantCount        int                      `json:"toolGrantCount,omitempty"`
+	ToolGrantOptions      []string                 `json:"toolGrantOptions,omitempty"`
 	SkillCount            int                      `json:"skillCount"`
 	ExpertiseCount        int                      `json:"expertiseCount"`
 	Styles                []string                 `json:"styles"`
@@ -222,6 +224,10 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 			return CreatorCatalog{}, err
 		}
 		row.FixedTools = progression.FixedClassTools(profile, def.ID, true)
+		row.ToolGrantOptions, row.ToolGrantCount, err = starterClassToolOptions(profile, def.ID, true, 1)
+		if err != nil {
+			return CreatorCatalog{}, err
+		}
 		row.ExpertiseCount = progression.ExpertiseCount(profile, def.ID, 1)
 		row.SkillCount, err = progression.ValidateStarterSkills(profile, def.ID, nil)
 		if err != nil {

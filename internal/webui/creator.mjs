@@ -60,7 +60,7 @@ function sourcePicker(parent,key,items,selectedID){
 function sourceName(item){return list(c()?.sources).find(s=>s.id===item.sourceId)?.name||"";}
 function cards(title,items,value,fn){const g=n("div","","creator-options");for(const [id,text,desc] of items){const button=b("",()=>fn(id),blocked(),value===id);button.dataset.choice=id;button.append(n("strong",text));if(desc)button.append(n("small",desc));g.append(button);}return a(n("div","","stack"),n("h3",title),g);}
 function checks(title,items,selected,limit,fn){const g=n("div","","creator-choice-list");g.append(n("h3",title+" · "+selected.length+"/"+limit));for(const [id,text] of items){const box=n("input");box.type="checkbox";box.value=id;box.checked=selected.includes(id);box.disabled=blocked()||(!box.checked&&selected.length>=limit);box.onchange=()=>run(()=>edit(x=>fn(x,box.checked?[...selected,id]:selected.filter(v=>v!==id))));g.append(a(n("label"),box,n("span",text)));}return g;}
-function resetClass(x){Object.assign(x,{subclassID:"",skills:[],expertise:[],originSkilled:[],style:"",mastery:[],cantrips:[],book:[],prepared:[],equipment:"",goldFaces:"",gearChoice:"",legacyPicks:{},legacyPrayer:""});wizard=null;}
+function resetClass(x){Object.assign(x,{subclassID:"",skills:[],expertise:[],toolGrants:[],originSkilled:[],style:"",mastery:[],cantrips:[],book:[],prepared:[],equipment:"",goldFaces:"",gearChoice:"",legacyPicks:{},legacyPrayer:""});wizard=null;}
 function selectOrigin(key,id){edit(x=>{
   if(x[key]===id)return;
   delete x.originChoices[x[key]];
@@ -190,6 +190,7 @@ function classOptions(){
   const visible=sourcePicker(p,"class",c().classes,d().classID);
   p.append(cards(t("builder.class"),visible.map(k=>[k.id,className(k.id),["d"+k.hitDie,sourceName(k)].filter(Boolean).join(" · ")]),d().classID,id=>edit(x=>{if(x.classID!==id){x.classID=id;resetClass(x);}})));
   if(!klass)return p;
+  if(klass.toolGrantCount)p.append(checks(t("ui.class_tool_training"),list(klass.toolGrantOptions).map(id=>[id,term("tool",id,id)]),list(d().toolGrants),klass.toolGrantCount,(x,v)=>{x.toolGrants=v;x.originSkilled=list(x.originSkilled).filter(id=>!v.some(tool=>id==="tool:"+tool));if(x.classID==="monk")x.gearChoice=v[0]||"";}));
   if(klass.manual)p.append(n("p",t("creator.manual_class"),"muted"));
   p.append(n("h3",t("creator.received")),gainCard(t("sheet.hit_points"),"d"+klass.hitDie),...list(klass.features).map(id=>gainCard(localized("srd-progression","v1","feature",id),t("creator.first_level"))));
   if(list(klass.styles).length)p.append(gainCard(t("creator.style"),t("creator.choose")),cards(t("creator.style"),klass.styles.map(id=>[id,localized("srd-progression","v1","style",id),""]),d().style,id=>edit(x=>x.style=id)));
@@ -211,7 +212,7 @@ function classOptions(){
   const packageLabel=item=>localized(item.catalogId,"v1",item.catalogId==="srd-weapons"?"weapon":"item",item.id,item.name)+(item.quantity>1?" × "+item.quantity:"");
   p.append(cards(t("creator.equipment"),[...(legacy&&d().background==="acolyte"?[["standard",t("creator.standard_equipment"),list(legacy.fixed).map(packageLabel).join(" · ")]]:[]),...packages.map(pkg=>[pkg.id,t("creator.equipment_package",{id:pkg.id.toUpperCase()}),[...list(pkg.items).map(packageLabel),pkg.options?.length?t("creator.equipment_choice"):"",String(pkg.goldGp)+" GP"].filter(Boolean).join(" · ")]),[goldID,t("creator.start_gold"),d().edition==="2024"?String(klass.goldGp??0)+" GP":t("creator.gold_note")]],d().equipment,id=>edit(x=>{x.equipment=id;x.gearChoice="";x.legacyPicks={};x.legacyPrayer="";})));
   const selectedPackage=packages.find(pkg=>pkg.id===d().equipment);
-  if(selectedPackage?.options?.length)p.append(select(t(selectedPackage.choiceKind==="monk-tool"?"creator.monk_tool_choice":"creator.equipment_choice"),d().gearChoice,selectedPackage.options.map(item=>[item.id,packageLabel(item)]),(x,v)=>x.gearChoice=v));
+  if(selectedPackage?.choiceKind==="monk-tool")p.append(gainCard(t("creator.monk_tool_choice"),list(d().toolGrants).map(id=>term("tool",id,id)).join(", ")||t("creator.choose")));else if(selectedPackage?.options?.length)p.append(select(t("creator.equipment_choice"),d().gearChoice,selectedPackage.options.map(item=>[item.id,packageLabel(item)]),(x,v)=>x.gearChoice=v));
   if(legacy&&d().equipment==="standard"){
     p.append(select(t("creator.prayer_choice"),d().legacyPrayer,[["book",t("creator.prayer_book")],["wheel",t("creator.prayer_wheel")]],(x,v)=>x.legacyPrayer=v));
     for(const group of list(legacy.groups)){

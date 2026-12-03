@@ -56,6 +56,8 @@ type SheetNextClass struct {
 	ExpertiseOptions      []check.Skill            `json:"expertiseOptions"`
 	ExpertiseTrained      []check.Skill            `json:"expertiseTrained"`
 	SkillGrantCount       int                      `json:"skillGrantCount"`
+	ToolGrantCount        int                      `json:"toolGrantCount,omitempty"`
+	ToolGrantOptions      []string                 `json:"toolGrantOptions,omitempty"`
 	SkillGrantOptions     []check.Skill            `json:"skillGrantOptions"`
 	MetamagicRequired     int                      `json:"metamagicRequired,omitempty"`
 	MetamagicOptions      []string                 `json:"metamagicOptions,omitempty"`
@@ -208,6 +210,9 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 		trained := starterTrainedSkills(p.Starter.Preview.Origin, p.ClassSkills)
 		if slices.Contains(row.Feats, "skilled") {
 			tools := slices.Clone(p.FeatTools)
+			for _, grant := range p.ClassTools {
+				tools = append(tools, grant.Target)
+			}
 			for _, grant := range progression.ClassToolTraining(r) {
 				tools = append(tools, grant.Target)
 			}
@@ -227,6 +232,10 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 			subclass = o.Subclasses[0]
 		}
 		skillOptions, count, err := progression.AdditionalSkillChoices(r.Profile, o.ClassID, subclass, o.ClassLevel, len(d.Progression.Steps)+1)
+		if err != nil {
+			return SheetDevelopment{}, err
+		}
+		row.ToolGrantOptions, row.ToolGrantCount, err = starterClassToolOptions(r.Profile, o.ClassID, false, o.ClassLevel)
 		if err != nil {
 			return SheetDevelopment{}, err
 		}
