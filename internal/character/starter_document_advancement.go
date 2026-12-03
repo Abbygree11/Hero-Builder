@@ -75,7 +75,7 @@ func ApplyStarterAdvancement(d Document, change StarterLevelChange) (Document, e
 		}
 	}
 	r := p.Starter.Preview.Progression
-	if p.MissingSkills != 0 || p.MissingExpertise != 0 || r.MissingScholar || r.Metamagic.Missing != 0 || len(r.FightingStyles.MissingLevels) != 0 || len(r.WeaponMastery.Missing) != 0 {
+	if p.MissingSkills != 0 || p.MissingTools != 0 || p.MissingExpertise != 0 || r.MissingScholar || r.Metamagic.Missing != 0 || len(r.FightingStyles.MissingLevels) != 0 || len(r.WeaponMastery.Missing) != 0 {
 		return Document{}, fmt.Errorf("incomplete class feature choices")
 	}
 	if p.Wizard != nil {

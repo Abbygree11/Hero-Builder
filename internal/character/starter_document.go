@@ -93,6 +93,9 @@ func StarterCreationGaps(d Document) ([]string, error) {
 	if p.MissingSkills != 0 {
 		gaps = append(gaps, "class-skills")
 	}
+	if p.MissingTools != 0 {
+		gaps = append(gaps, "class-tools")
+	}
 	if p.MissingExpertise != 0 {
 		gaps = append(gaps, "expertise")
 	}
@@ -224,7 +227,7 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if err := validateStarterRollHistory(d.Profile, d.ID, s.RollHistory); err != nil {
 		return StarterDocumentView{}, err
 	}
-	if v.Preview.MissingExpertise != 0 || v.Preview.MissingSkills != 0 {
+	if v.Preview.MissingExpertise != 0 || v.Preview.MissingSkills != 0 || v.Preview.MissingTools != 0 {
 		return StarterDocumentView{}, fmt.Errorf("incomplete skill features")
 	}
 	p := v.Preview.Starter.Preview

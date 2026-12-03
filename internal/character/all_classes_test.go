@@ -31,6 +31,9 @@ func TestNewCoreClassCreators(t *testing.T) {
 			t.Run(string(edition)+"/"+klass.ID, func(t *testing.T) {
 				d := completeStarterDocument(t, edition)
 				d.Draft.Progression.Steps[0] = BuilderLevel{ClassID: klass.ID, HPMode: health.First}
+				if klass.ToolGrantCount > 0 {
+					d.Draft.Progression.Steps[0].ToolGrants = slices.Clone(klass.ToolGrantOptions[:klass.ToolGrantCount])
+				}
 				if len(klass.FirstSubclasses) > 0 {
 					d.Draft.Progression.Steps[0].SubclassID = klass.FirstSubclasses[0]
 				}
@@ -98,6 +101,11 @@ func TestNewCoreClassCreators(t *testing.T) {
 				sheet, err := ProjectStarterSheet(reloaded, 1)
 				if err != nil || !reflect.DeepEqual(*preview.Candidate, sheet) || int64(sheet.CoinsCP) != wealth*100 || len(sheet.Classes) != 1 || sheet.Classes[0].ID != klass.ID {
 					t.Fatal("persisted class", err)
+				}
+				for _, id := range d.Draft.Progression.Steps[0].ToolGrants {
+					if !slices.ContainsFunc(sheet.TrainedTools, func(tool SheetToolTraining) bool { return tool.ID == id }) {
+						t.Fatal("chosen class tool missing after reload", id)
+					}
 				}
 				if klass.ExpertiseCount > 0 {
 					for _, skill := range d.Draft.Progression.Steps[0].Expertise {

@@ -394,7 +394,7 @@ func ProjectStarterAdvancementPlan(d Document, level BuilderLevel) (SheetAdvance
 		return SheetAdvancementPlan{}, err
 	}
 	r := after.Starter.Preview.Progression
-	if after.MissingSkills != 0 || after.MissingExpertise != 0 || r.MissingScholar || r.Metamagic.Missing != 0 || len(r.FightingStyles.MissingLevels) != 0 || len(r.WeaponMastery.Missing) != 0 {
+	if after.MissingSkills != 0 || after.MissingTools != 0 || after.MissingExpertise != 0 || r.MissingScholar || r.Metamagic.Missing != 0 || len(r.FightingStyles.MissingLevels) != 0 || len(r.WeaponMastery.Missing) != 0 {
 		return SheetAdvancementPlan{}, fmt.Errorf("incomplete class choices")
 	}
 	if err := applyStarterRuntimeItemEffects(&after.Starter, starterItemSources(next.Profile, next.Starter)); err != nil {

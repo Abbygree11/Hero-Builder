@@ -159,3 +159,12 @@ test("Magic Initiate exchange preserves source and spell level",()=>{
   assert.deepEqual(advancementLevel(s,o,f).level.magicExchanges,[{poolId:"feat:magic-initiate-druid",from:"guidance",to:"produce-flame"}]);
   f.set("magic-to-0","cure-wounds");assert.throws(()=>advancementLevel(s,o,f));
 });
+
+test("multiclass tool choices require the declared count",()=>{
+  const s=fixture("2024"),o={classId:"bard",classLevel:1,hitDie:8,weaponMasteryRequired:0,toolGrantCount:1,toolGrantOptions:["lute","flute"]};
+  s.development={nextClasses:[o]};
+  const f=form({hpMode:"fixed","tool-grant-0":"on"});
+  assert.deepEqual(advancementLevel(s,o,f),{confirmed:true,level:{classId:"bard",hpMode:"fixed",hpRaw:0,toolGrants:["lute"]}});
+  f.set("tool-grant-1","on");assert.throws(()=>advancementLevel(s,o,f));
+  f.clear();f.set("hpMode","fixed");assert.throws(()=>advancementLevel(s,o,f));
+});

@@ -16,7 +16,7 @@ func TestMonkReturnUsesOneReactionAndExistingPool(t *testing.T) {
 	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
 		t.Run(string(edition), func(t *testing.T) {
 			d := completeStarterDocument(t, edition)
-			d.Draft.Progression.Steps[0] = BuilderLevel{ClassID: "monk", HPMode: health.First}
+			d.Draft.Progression.Steps[0] = BuilderLevel{ClassID: "monk", HPMode: health.First, ToolGrants: []string{"lute"}}
 			d.Draft.Choices.Skills = []check.Skill{check.Acrobatics, check.Stealth}
 			catalog, err := ProjectCreatorCatalog(d.Profile)
 			if err != nil {

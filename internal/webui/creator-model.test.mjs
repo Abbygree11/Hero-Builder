@@ -139,3 +139,12 @@ test("creation Skilled excludes fixed tools from the class catalog",()=>{
   c.skilledTraining=["tool:herbalism-kit","tool:thieves-tools"];
   assert.deepEqual(originSkilledOptions(c,d),["tool:thieves-tools"]);
 });
+
+test("class tool choices persist separately from equipment",()=>{
+  const d=blankCreator();fill(d);d.edition="2014";
+  const c=structuredClone(catalog);c.classes[0].toolGrantCount=3;c.classes[0].toolGrantOptions=["lute","flute","drum","horn"];
+  d.toolGrants=["lute","flute","drum"];
+  assert.deepEqual(creatorPayload(c,d,"hero").draft.progression.steps[0].toolGrants,d.toolGrants);
+  d.toolGrants=["lute","lute"];assert.throws(()=>creatorPayload(c,d,"hero"));
+  d.toolGrants=["thieves-tools"];assert.throws(()=>creatorPayload(c,d,"hero"));
+});
