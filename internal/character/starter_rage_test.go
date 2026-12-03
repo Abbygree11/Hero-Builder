@@ -5,10 +5,10 @@ import (
 	"testing"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
-	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
