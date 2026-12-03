@@ -851,3 +851,5 @@ Magic Initiate: на каждом следующем уровне доступн
 
 
 Human 2024 (origin v2): вместо ручной Magic Initiate три явных варианта с выбором характеристики, двух заговоров и заклинания 1 круга на этапе вида; отдельный пул и доступ v4, замена при следующих уровнях. Совпадающий список с предысторией или чертой повышения запрещен, разные списки независимы. v1 не расширяется. RU/EN, регрессии Go/JS добавлены; итоговый CI ожидается. Ручная приемка не проводилась.
+
+CI #440 and #441 completed successfully. CI #442: JS passed, formatting and image build failed on duplicate/misordered strings imports; corrected in this commit. No manual acceptance.
