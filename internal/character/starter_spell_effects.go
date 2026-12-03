@@ -395,11 +395,11 @@ func starterExtendedConcentration(s *StarterState) bool {
 // calculation. Validation independently reconstructs the canonical instance.
 func starterDeflectBonus(s *StarterState) (bonus, maximum int64) {
 	for _, e := range s.Lifecycle.Active {
-		if e.ID != starterSelfSpellEffectPrefix + "stds-deflect" {
+		if e.ID != starterSelfSpellEffectPrefix+"stds-deflect" {
 			continue
 		}
 		level := 1
-		if raw, ok := strings.CutPrefix(e.SourceID, starterSpellSourceID("stds-deflect") + ":"); ok {
+		if raw, ok := strings.CutPrefix(e.SourceID, starterSpellSourceID("stds-deflect")+":"); ok {
 			n, err := strconv.Atoi(raw)
 			if err != nil || n < 2 || n > 9 {
 				return 0, 0

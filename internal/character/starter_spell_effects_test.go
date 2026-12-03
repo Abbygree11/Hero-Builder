@@ -370,12 +370,12 @@ func TestSupplementalDeflectPersonalEffect(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := d.Starter.Remaining[pool]
-	d, err = ApplyStarterCast(d, "wizard:" + id, pool, action.Gate{Eligible: true, ReactionConfirmed: true})
+	d, err = ApplyStarterCast(d, "wizard:"+id, pool, action.Gate{Eligible: true, ReactionConfirmed: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 	got, err := ProjectStarterSheet(d, 1)
-	if err != nil || got.ArmorClass != wireDecimal(int64(base.ArmorClass) + min(int64(5), max(int64(0), 21 - int64(base.ArmorClass)))) || !got.MagicMissileImmune || d.Starter.Remaining[pool] != before-1 || d.Starter.Turn.ReactionAvailable {
+	if err != nil || got.ArmorClass != wireDecimal(int64(base.ArmorClass)+min(int64(5), max(int64(0), 21-int64(base.ArmorClass)))) || !got.MagicMissileImmune || d.Starter.Remaining[pool] != before-1 || d.Starter.Turn.ReactionAvailable {
 		t.Fatal("deflect AC, immunity or resource consumption", err)
 	}
 	hp := d.Starter.CurrentHP
