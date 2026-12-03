@@ -99,7 +99,7 @@ func TestPinnedCatalogNameCoverage(t *testing.T) {
 				if spell.Description == "" {
 					t.Fatal("missing licensed source text", spell.ID)
 				}
-				if spell.Level <= 4 {
+				if spell.Level <= 5 {
 					for field, original := range map[string]string{"description": spell.Description, "higher-level": spell.HigherLevel} {
 						if original == "" {
 							continue
