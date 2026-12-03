@@ -634,9 +634,12 @@ function spellPanel(s){
       const box=append(node("div","","spell"),node("strong",name),node("p",term(s,"action",spell.timing,spell.timing)+" · "+term(s,"school",spell.school,spell.school),"muted"));
       if(spell.castingTime||spell.duration)box.append(node("p",[spell.castingTime,spell.range,spell.components,spell.duration,spell.concentration?t("ui.spell_concentration"):"",spell.ritual?t("ui.spell_ritual"):""].filter(Boolean).join(" · "),"muted"));
       if(spell.catalogId==="stds-spells"&&spell.description){
-        const body=node("p",spell.description);body.style.whiteSpace="pre-wrap";
-        const detail=append(node("details","","calculation"),node("summary",t("ui.stds_rules_text")),body);
-        if(spell.higherLevel){const higher=node("p",spell.higherLevel);higher.style.whiteSpace="pre-wrap";detail.append(node("strong",t("ui.stds_higher_level")),higher);}
+        const has=field=>loc.hasContent(s.profile,spell.catalogId,spell.catalogVersion,"spell",spell.id,field);
+        const rules=(field,original)=>has(field)?loc.content(s.profile,spell.catalogId,spell.catalogVersion,"spell",spell.id,field,original):original;
+        const translated=loc.locale==="ru"&&has("description")&&(!spell.higherLevel||has("higher-level"));
+        const body=node("p",rules("description",spell.description));body.style.whiteSpace="pre-wrap";
+        const detail=append(node("details","","calculation"),node("summary",t(translated?"ui.stds_rules_translated":"ui.stds_rules_text")),body);
+        if(spell.higherLevel){const higher=node("p",rules("higher-level",spell.higherLevel));higher.style.whiteSpace="pre-wrap";detail.append(node("strong",t("ui.stds_higher_level")),higher);}
         detail.append(node("small",t("ui.stds_attribution"),"muted"));box.append(detail);
       }
       for(const mode of list(spell.modes)){

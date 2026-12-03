@@ -72,3 +72,13 @@ test("bilingual catalog search keeps edition and version boundaries", () => {
   assert.deepEqual(search(profile,"v1","ОГНЕННЫЙ СНАРЯД"), [{id:"fire-bolt",label:"Fire Bolt"}]);
   assert.equal(loc.search(profile,"srd-weapons","v1","weapon","легкий молот")[0].id,"light-hammer");
 });
+
+test("optional spell rule translations are exact and do not masquerade as fallback",()=>{
+  const loc=createLocalizer(pair,{languages:["ru"]});
+  assert.equal(loc.hasContent(profile,"stds-spells","v1","spell","stds-arctic-breath","description"),true);
+  assert.match(loc.content(profile,"stds-spells","v1","spell","stds-arctic-breath","description"),/2d8/);
+  assert.equal(loc.hasContent(profile,"stds-spells","v1","spell","stds-adaptation","description"),false);
+  assert.equal(loc.hasContent({...profile,editionId:"2024"},"stds-spells","v1","spell","stds-arctic-breath","description"),false);
+  loc.setLocale("en");
+  assert.match(loc.content(profile,"stds-spells","v1","spell","stds-arctic-breath","description"),/arctic wind/);
+});
