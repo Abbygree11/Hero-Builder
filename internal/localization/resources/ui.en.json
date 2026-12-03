@@ -368,6 +368,8 @@
     "roll.automatic_failure": "Automatic failure",
     "ui.save_against_condition": "Save against condition (optional)",
     "ui.check_sense": "Required sense (optional)",
+    "ui.check_tool": "Applicable proficient tool",
+    "ui.check_tool_hint": "Choose a tool only if applicable. Proficiency does not stack; in 2024, applicable skill proficiency also grants advantage.",
     "ui.sense_none": "Not sense-dependent",
     "ui.sense_sight": "Sight required",
     "ui.sense_hearing": "Hearing required",

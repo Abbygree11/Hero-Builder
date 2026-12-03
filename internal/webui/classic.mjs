@@ -160,6 +160,7 @@ function checkLabel(s,c){
 function contributionName(s,c){
   if(c.id==="ability")return term(s,"ability",c.name,c.name);
   if(c.id==="proficiency")return t("sheet.proficiency");
+  if(c.id?.startsWith("tool:"))return term(s,"tool",c.id.slice(5),c.name||c.id);
   if(c.id==="origin:alert")return term(s,"feat","alert",c.name);
   if(c.id==="class:paladin:aura-of-protection")return t("catalog.aura_of_protection");
   if(c.id==="class:bard:jack-of-all-trades")return t("catalog.jack_of_all_trades");
@@ -185,11 +186,15 @@ function openCheck(c){
     return openDialog("ui.roll_mode",[explanation],()=>command("check_roll",{...identity,advantage:false,disadvantage:false,flat:"0"}));
   }
   const context=[];
+  if(c.kind==="ability"||c.kind==="skill"){
+    const tools=list(s.trainedTools);
+    if(tools.length)context.push(inputField("ui.check_tool","toolId","",{choices:[{value:"",label:t("app.none")},...tools.map(x=>({value:x.id,label:term(s,"tool",x.id,x.name)}))]}),node("small",t("ui.check_tool_hint"),"muted"));
+  }
   const metabolism=c.kind==="initiative"&&s.profile.editionId==="2024"&&BigInt(list(s.session.resources).find(x=>x.pool.definition.id==="class:monk:uncanny-metabolism")?.pool.state.remaining||0)>0n;
   if(metabolism)context.push(checkField("catalog.ability.monk-uncanny-metabolism","uncannyMetabolism"),node("small",t("catalog.metabolism_hint"),"muted"),inputField("catalog.metabolism_face","metabolismFaces"));
   if(c.kind==="save")context.push(inputField("ui.save_against_condition","againstCondition","",{choices:[{value:"",label:t("app.none")},...["incapacitated",...personalConditionIDs].map(value=>({value,label:t("condition."+value)}))]}));
   if(c.kind!=="save"&&c.kind!=="initiative")context.push(inputField("ui.check_sense","sense","",{choices:["","sight","hearing"].map(value=>({value,label:t("ui.sense_"+(value||"none"))}))}));
-  openDialog(c.kind==="initiative"?"sheet.initiative":"ui.roll_mode",[explanation,...context,...rollFields()],f=>{const sense=formValue(f,"sense"),againstCondition=formValue(f,"againstCondition");const useMetabolism=metabolism&&checked(f,"uncannyMetabolism"),metabolismFaces=metabolism?parseFaces(String(formValue(f,"metabolismFaces")),12):null;if(metabolismFaces&&!useMetabolism)throw new APIError("invalid_request",400);return command("check_roll",{...identity,...rollPayload(f),...(sense?{sense}:{}),...(againstCondition?{againstCondition}:{}),...(useMetabolism?{uncannyMetabolism:true}:{}),...(metabolismFaces?{metabolismFaces}:{})});});
+  openDialog(c.kind==="initiative"?"sheet.initiative":"ui.roll_mode",[explanation,...context,...rollFields()],f=>{const sense=formValue(f,"sense"),againstCondition=formValue(f,"againstCondition"),toolId=formValue(f,"toolId");const useMetabolism=metabolism&&checked(f,"uncannyMetabolism"),metabolismFaces=metabolism?parseFaces(String(formValue(f,"metabolismFaces")),12):null;if(metabolismFaces&&!useMetabolism)throw new APIError("invalid_request",400);return command("check_roll",{...identity,...rollPayload(f),...(sense?{sense}:{}),...(toolId?{toolId}:{}),...(againstCondition?{againstCondition}:{}),...(useMetabolism?{uncannyMetabolism:true}:{}),...(metabolismFaces?{metabolismFaces}:{})});});
 
 }
 function freeRoll(){

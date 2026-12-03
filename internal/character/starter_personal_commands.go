@@ -79,6 +79,7 @@ type StarterCheckRoll struct {
 	Faces                *roll.Faces
 	AgainstCondition     string `json:",omitempty"`
 	Sense                string `json:",omitempty"`
+	ToolID               string `json:",omitempty"`
 	UseUncannyMetabolism bool   `json:",omitempty"`
 	MetabolismFaces      []int  `json:",omitempty"`
 }
@@ -108,6 +109,12 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		if c.AgainstCondition != "" && (request.Kind != check.SavingThrow || !validStarterPersonalCondition(c.AgainstCondition) && c.AgainstCondition != "incapacitated") || c.Sense != "" && (initiative || request.Kind == check.SavingThrow || c.Sense != "sight" && c.Sense != "hearing") {
 			return Document{}, fmt.Errorf("invalid check context")
 		}
+		if c.ToolID != "" {
+			if initiative || request.Kind == check.SavingThrow || !slices.ContainsFunc(starterTrainedTools(v.Build.Preview), func(t SheetToolTraining) bool { return t.ID == c.ToolID }) {
+				return Document{}, fmt.Errorf("tool proficiency unavailable for check")
+			}
+			request.ToolTrained = true
+		}
 		if reason := starterConditionForcedFailure(d.Starter, request, c.Sense); !initiative && reason != "" {
 			return recordStarterForcedFailure(d, c, reason)
 		}
@@ -116,6 +123,9 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 			terms = []roll.Term{{ID: "situational-modifier", Name: "Situational modifier", Flat: c.Flat}}
 		}
 		result := applyStarterMagicCheck(d.Profile, d.Starter, request, results[i], v.Build.Preview.Starter.Preview.Snapshot.Numeric)
+		if request.ToolTrained {
+			result = starterApplyToolProficiency(result, v.Build.Preview.Starter.Preview.Snapshot.Proficiency, c.ToolID, request.Kind == check.SkillCheck && d.Profile.Edition == ruleset.DnD2024)
+		}
 		result = starterWildShapeCheck(d.Profile, d.Starter, request, result)
 		result = starterCatalogCheck(v.Build.Preview.Starter.Preview, d.Starter, request, result)
 		if initiative {

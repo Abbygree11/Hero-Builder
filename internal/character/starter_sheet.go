@@ -84,6 +84,7 @@ type StarterSheet struct {
 	BaseSpeed                 *wireInt            `json:"baseSpeed,omitempty"`
 	ACDetails                 []SheetContribution `json:"acDetails"`
 	Training                  []SheetTraining     `json:"training"`
+	TrainedTools              []SheetToolTraining `json:"trainedTools,omitempty"`
 	Personal                  PersonalDetails     `json:"personal"`
 
 	AttunedItemIDs  []string    `json:"attunedItemIds"`
@@ -693,6 +694,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 			out.Training = append(out.Training, SheetTraining{Kind: string(g.Kind), Target: g.Target, Source: entitlement.SourceID})
 		}
 	}
+	out.TrainedTools = starterTrainedTools(p)
 	out.ArmorConsequences = v.Armor
 	if walking, ok := starterWalkingSpeed(calc); ok {
 		base := wireInt(walking)
