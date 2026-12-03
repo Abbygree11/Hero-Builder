@@ -48,7 +48,12 @@ func TestNewCoreClassCreators(t *testing.T) {
 					}
 				}
 				if klass.ExpertiseCount > 0 {
-					d.Draft.Progression.Steps[0].Expertise = slices.Clone(d.Draft.Choices.Skills[:klass.ExpertiseCount])
+					count := klass.ExpertiseCount
+					if len(klass.ToolExpertiseOptions) > 0 {
+						d.Draft.Progression.Steps[0].ToolExpertise = slices.Clone(klass.ToolExpertiseOptions)
+						count--
+					}
+					d.Draft.Progression.Steps[0].Expertise = slices.Clone(d.Draft.Choices.Skills[:count])
 				}
 				wealth := klass.GoldGP + 50
 				if edition == ruleset.DnD2014 {
@@ -105,6 +110,20 @@ func TestNewCoreClassCreators(t *testing.T) {
 				for _, id := range d.Draft.Progression.Steps[0].ToolGrants {
 					if !slices.ContainsFunc(sheet.TrainedTools, func(tool SheetToolTraining) bool { return tool.ID == id }) {
 						t.Fatal("chosen class tool missing after reload", id)
+					}
+				}
+				if len(klass.ToolExpertiseOptions) > 0 {
+					if !slices.ContainsFunc(sheet.TrainedTools, func(tool SheetToolTraining) bool { return tool.ID == "thieves-tools" && tool.Expertise }) {
+						t.Fatal("tool expertise lost after reload")
+					}
+					for _, row := range sheet.Checks {
+						if row.Kind != check.AbilityCheck || row.ID != "dex" {
+							continue
+						}
+						rolled, err := ApplyStarterCheckRoll(reloaded, StarterCheckRoll{Kind: check.AbilityCheck, ID: "dex", ToolID: "thieves-tools", Faces: &roll.Faces{D20: []int{8}}}, nil)
+						if err != nil || rolled.Starter.RollHistory[0].Free.Result.Total != int64(row.Total)+8+2*int64(sheet.Proficiency) {
+							t.Fatal("tool expertise roll", err)
+						}
 					}
 				}
 				if klass.ExpertiseCount > 0 {

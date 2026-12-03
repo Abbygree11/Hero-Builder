@@ -148,3 +148,12 @@ test("class tool choices persist separately from equipment",()=>{
   d.toolGrants=["lute","lute"];assert.throws(()=>creatorPayload(c,d,"hero"));
   d.toolGrants=["thieves-tools"];assert.throws(()=>creatorPayload(c,d,"hero"));
 });
+
+test("legacy tool expertise shares the skill expertise limit",()=>{
+  const d=blankCreator();fill(d);d.edition="2014";
+  const c=structuredClone(catalog);c.classes[0].expertiseCount=2;c.classes[0].toolExpertiseOptions=["thieves-tools"];
+  d.expertise=["athletics"];d.toolExpertise=["thieves-tools"];
+  const step=creatorPayload(c,d,"hero").draft.progression.steps[0];
+  assert.deepEqual(step.expertise,["athletics"]);assert.deepEqual(step.toolExpertise,["thieves-tools"]);
+  d.expertise.push("perception");assert.throws(()=>creatorPayload(c,d,"hero"));
+});

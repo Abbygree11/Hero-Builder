@@ -189,7 +189,7 @@ function openCheck(c){
   const context=[];
   if(c.kind==="ability"||c.kind==="skill"){
     const tools=list(s.trainedTools);
-    if(tools.length)context.push(inputField("ui.check_tool","toolId","",{choices:[{value:"",label:t("app.none")},...tools.map(x=>({value:x.id,label:term(s,"tool",x.id,x.name)}))]}),node("small",t("ui.check_tool_hint"),"muted"));
+    if(tools.length)context.push(inputField("ui.check_tool","toolId","",{choices:[{value:"",label:t("app.none")},...tools.map(x=>({value:x.id,label:term(s,"tool",x.id,x.name)+(x.expertise?" · "+t("ui.expertise"):"")}))]}),node("small",t("ui.check_tool_hint"),"muted"));
   }
   const metabolism=c.kind==="initiative"&&s.profile.editionId==="2024"&&BigInt(list(s.session.resources).find(x=>x.pool.definition.id==="class:monk:uncanny-metabolism")?.pool.state.remaining||0)>0n;
   if(metabolism)context.push(checkField("catalog.ability.monk-uncanny-metabolism","uncannyMetabolism"),node("small",t("catalog.metabolism_hint"),"muted"),inputField("catalog.metabolism_face","metabolismFaces"));
@@ -853,7 +853,7 @@ function advancementOptions(s,option,back){
   if(option.toolGrantCount)fields.push(advanceChecks(t("ui.class_tool_training"),list(option.toolGrantOptions).map(id=>({id})),"tool-grant-",option.toolGrantCount,x=>term(s,"tool",x.id,x.id)).group);
   let skillGrantGroup=null;
   if(option.skillGrantCount){skillGrantGroup=advanceChecks(t("ui.additional_skills"),list(option.skillGrantOptions).map(id=>({id})),"skill-grant-",option.skillGrantCount,x=>term(s,"skill",x.id));fields.push(skillGrantGroup.group);}
-  if(option.expertiseCount){const group=advanceChecks(t("ui.expertise"),list(option.expertiseOptions).map(id=>({id})),"expertise-",option.expertiseCount,x=>term(s,"skill",x.id),x=>list(option.expertiseTrained).includes(x.id)||skillGrantGroup?.chosen().includes(x.id));fields.push(group.group);skillGrantGroup?.group.addEventListener("change",group.refresh);}
+  if(option.expertiseCount){const ids=[...list(option.expertiseOptions),...list(option.toolExpertiseOptions).map(id=>"tool:"+id)];const group=advanceChecks(t("ui.expertise"),ids.map(id=>({id})),"expertise-",option.expertiseCount,x=>x.id.startsWith("tool:")?term(s,"tool",x.id.slice(5),x.id.slice(5)):term(s,"skill",x.id),x=>x.id.startsWith("tool:")||list(option.expertiseTrained).includes(x.id)||skillGrantGroup?.chosen().includes(x.id));fields.push(group.group);skillGrantGroup?.group.addEventListener("change",group.refresh);}
   if(option.requiresAsi){
     const choices=list(option.improvements).map((changes,i)=>({value:String(i),label:changes.map(a=>term(s,"ability",a.stat)+" +"+number(a.amount)).join(", ")}));
     for(const id of list(option.feats)){

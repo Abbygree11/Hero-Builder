@@ -168,3 +168,11 @@ test("multiclass tool choices require the declared count",()=>{
   f.set("tool-grant-1","on");assert.throws(()=>advancementLevel(s,o,f));
   f.clear();f.set("hpMode","fixed");assert.throws(()=>advancementLevel(s,o,f));
 });
+
+test("legacy tool expertise occupies one advancement choice",()=>{
+  const s=fixture("2014"),o={classId:"rogue",classLevel:6,hitDie:8,weaponMasteryRequired:0,expertiseCount:2,expertiseTrained:["stealth","acrobatics"],expertiseOptions:["stealth","acrobatics"],toolExpertiseOptions:["thieves-tools"]};
+  s.development={nextClasses:[o]};
+  const f=form({hpMode:"fixed","expertise-0":"on","expertise-2":"on"});
+  assert.deepEqual(advancementLevel(s,o,f),{confirmed:true,level:{classId:"rogue",hpMode:"fixed",hpRaw:0,expertise:["stealth"],toolExpertise:["thieves-tools"]}});
+  f.set("expertise-1","on");assert.throws(()=>advancementLevel(s,o,f));
+});

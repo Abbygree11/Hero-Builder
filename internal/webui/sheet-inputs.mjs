@@ -153,10 +153,12 @@ export function advancementLevel(s,option,form){
   if(tools.length!==(option.toolGrantCount||0))invalid();
   if(tools.length)level.toolGrants=tools;
   const skills=selected(form,"skill-grant-",list(option.skillGrantOptions));
-  const expertise=selected(form,"expertise-",list(option.expertiseOptions));
-  if(skills.length!==(option.skillGrantCount||0)||expertise.length!==(option.expertiseCount||0)||expertise.some(id=>!list(option.expertiseTrained).includes(id)&&!skills.includes(id)))invalid();
+  const expertiseIDs=selected(form,"expertise-",[...list(option.expertiseOptions),...list(option.toolExpertiseOptions).map(id=>"tool:"+id)]);
+  const expertise=expertiseIDs.filter(id=>!id.startsWith("tool:")),toolExpertise=expertiseIDs.filter(id=>id.startsWith("tool:")).map(id=>id.slice(5));
+  if(skills.length!==(option.skillGrantCount||0)||expertiseIDs.length!==(option.expertiseCount||0)||expertise.some(id=>!list(option.expertiseTrained).includes(id)&&!skills.includes(id)))invalid();
   if(skills.length)level.skillGrants=skills;
   if(expertise.length)level.expertise=expertise;
+  if(toolExpertise.length)level.toolExpertise=toolExpertise;
   if(level.fightingStyle&&level.fightingStyle===level.replaceFightingStyle)invalid();
   if(option.requiresAsi){
     const value=get(form,"improvement");

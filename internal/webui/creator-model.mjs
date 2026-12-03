@@ -7,7 +7,7 @@ const invalid=()=>new APIError("invalid_request",400);
 const list=v=>Array.isArray(v)?v:[];
 export const blankCreator=()=>({
   edition:"",name:"",species:"",variant:"",background:"",originChoices:{},asi:{},
-  classID:"",subclassID:"",method:"",scores:Object.fromEntries(STATS.map(k=>[k,""])),skills:[],expertise:[],toolGrants:[],languages:[],originSkilled:[],
+  classID:"",subclassID:"",method:"",scores:Object.fromEntries(STATS.map(k=>[k,""])),skills:[],expertise:[],toolExpertise:[],toolGrants:[],languages:[],originSkilled:[],
   style:"",mastery:[],cantrips:[],book:[],prepared:[],initiateAbility:"",initiateCantrips:[],initiateSpell:"",humanInitiateAbility:"",humanInitiateCantrips:[],humanInitiateSpell:"",
   equipment:"",goldFaces:"",gearChoice:"",legacyPicks:{},legacyPrayer:"",personal:{biography:"",appearance:"",notes:""}
 });
@@ -152,8 +152,8 @@ export function creatorPayload(c,d,id){
   if(!validID(id)||!coreValid(c,d))throw invalid();
   const klass=selectedClass(c,d),profile=c.profile;
   if(d.skills.length>klass.skillCount||new Set(d.skills).size!==d.skills.length||d.skills.some(x=>!klass.skills.includes(x)||fixedSkills(c,d).includes(x)))throw invalid();
-  const expertise=list(d.expertise),trained=[...fixedSkills(c,d),...d.skills];
-  if(expertise.length>(klass.expertiseCount||0)||new Set(expertise).size!==expertise.length||expertise.some(id=>!trained.includes(id)))throw invalid();
+  const expertise=list(d.expertise),toolExpertise=list(d.toolExpertise),trained=[...fixedSkills(c,d),...d.skills];
+  if(expertise.length+toolExpertise.length>(klass.expertiseCount||0)||new Set(expertise).size!==expertise.length||expertise.some(id=>!trained.includes(id))||new Set(toolExpertise).size!==toolExpertise.length||toolExpertise.some(id=>!list(klass.toolExpertiseOptions).includes(id)))throw invalid();
   const toolGrants=list(d.toolGrants);
   if(toolGrants.length>(klass.toolGrantCount||0)||new Set(toolGrants).size!==toolGrants.length||toolGrants.some(id=>!list(klass.toolGrantOptions).includes(id)))throw invalid();
   const choices={skills:d.skills.length?d.skills.slice():null,wizard:null};
@@ -185,6 +185,7 @@ export function creatorPayload(c,d,id){
   }
   const step={classId:d.classID,subclassId:d.subclassID||"",hpMode:"first",hpRaw:0,asi:null,featId:""};
   if(expertise.length)step.expertise=expertise.slice();
+  if(toolExpertise.length)step.toolExpertise=toolExpertise.slice();
   if(toolGrants.length)step.toolGrants=toolGrants.slice();
   if(d.style)step.fightingStyle=d.style;
   if(d.mastery.length)step.weaponMastery=d.mastery.slice();

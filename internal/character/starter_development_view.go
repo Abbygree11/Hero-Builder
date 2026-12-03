@@ -53,6 +53,7 @@ type SheetNextClass struct {
 	ScholarRequired       bool                     `json:"scholarRequired"`
 	ScholarOptions        []check.Skill            `json:"scholarOptions"`
 	ExpertiseCount        int                      `json:"expertiseCount"`
+	ToolExpertiseOptions  []string                 `json:"toolExpertiseOptions,omitempty"`
 	ExpertiseOptions      []check.Skill            `json:"expertiseOptions"`
 	ExpertiseTrained      []check.Skill            `json:"expertiseTrained"`
 	SkillGrantCount       int                      `json:"skillGrantCount"`
@@ -247,6 +248,9 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 		}
 		row.ExpertiseCount = progression.ExpertiseCount(r.Profile, o.ClassID, o.ClassLevel)
 		if row.ExpertiseCount > 0 {
+			if r.Profile.Edition == ruleset.DnD2014 && o.ClassID == "rogue" && !slices.Contains(p.ExpertTools, "thieves-tools") {
+				row.ToolExpertiseOptions = []string{"thieves-tools"}
+			}
 			for _, skill := range trained {
 				if !slices.Contains(p.Expertise, skill) {
 					row.ExpertiseTrained = append(row.ExpertiseTrained, skill)
@@ -254,7 +258,7 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 			}
 			row.ExpertiseOptions = append(slices.Clone(row.ExpertiseTrained), row.SkillGrantOptions...)
 		}
-		if row.Blocked == "" && (len(row.SkillGrantOptions) < row.SkillGrantCount || len(row.ExpertiseTrained)+row.SkillGrantCount < row.ExpertiseCount) {
+		if row.Blocked == "" && (len(row.SkillGrantOptions) < row.SkillGrantCount || len(row.ExpertiseTrained)+row.SkillGrantCount+len(row.ToolExpertiseOptions) < row.ExpertiseCount) {
 			row.Blocked = "no_supported_advancement_choice"
 		}
 		if o.ClassID == "wizard" && o.ClassLevel == 2 && r.Profile.Edition == ruleset.DnD2024 {
