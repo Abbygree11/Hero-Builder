@@ -105,7 +105,7 @@ func starterDamageResistances(p ruleset.Ref, s *StarterState, calc ProgressionPr
 			add(damage.Type(e.Grant.Target))
 		}
 	}
-	immune := starterSelfSpellActive(s, "shield")
+	immune := starterSelfSpellActive(s, "shield") || starterSelfSpellActive(s, "stds-deflect")
 	for _, item := range s.Items {
 		if !slices.Contains(s.ActiveMagicItemIDs, item.ID) {
 			continue

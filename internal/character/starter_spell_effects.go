@@ -187,10 +187,15 @@ func starterSpellInstance(p ruleset.Ref, actor string, spell magic.SpellDefiniti
 		e.SourceID += ":" + strconv.Itoa(level)
 		e.ID += ":" + strconv.Itoa(level)
 	}
+	// Deflect scales its personal AC bonus, not its duration. Keep the
+	// instance ID stable so recasting at a different slot replaces it.
+	if spell.ID == "stds-deflect" && level > spell.Level {
+		e.SourceID += ":" + strconv.Itoa(level)
+	}
 	if seconds := starterSpellSeconds(duration); seconds > 0 {
 		e.Triggers = append(e.Triggers, lifecycle.Trigger{Kind: lifecycle.GameSeconds, Remaining: seconds})
 	}
-	if spell.ID == "shield" {
+	if spell.ID == "shield" || spell.ID == "stds-deflect" {
 		e.Triggers = append(e.Triggers, lifecycle.Trigger{Kind: lifecycle.TurnStart, Key: actor, Remaining: 1})
 	}
 	if concentration {
@@ -203,7 +208,7 @@ func starterSpellInstance(p ruleset.Ref, actor string, spell magic.SpellDefiniti
 // effects even when a client omits the optional self-target flag.
 func starterRequiredSelfSpell(id string) bool {
 	switch id {
-	case "shield", "stds-form-of-fire", "stds-form-of-ice":
+	case "shield", "stds-deflect", "stds-form-of-fire", "stds-form-of-ice":
 		return true
 	default:
 		return false
@@ -384,4 +389,25 @@ func extendStarterSpellInstance(e *lifecycle.Effect) bool {
 func starterExtendedConcentration(s *StarterState) bool {
 	i := starterConcentration(s)
 	return i >= 0 && strings.HasSuffix(s.Lifecycle.Active[i].SourceID, ":extended")
+}
+
+// starterDeflectBonus projects the saved casting level into the common AC
+// calculation. Validation independently reconstructs the canonical instance.
+func starterDeflectBonus(s *StarterState) (bonus, maximum int64) {
+	for _, e := range s.Lifecycle.Active {
+		if e.ID != starterSelfSpellEffectPrefix + "stds-deflect" {
+			continue
+		}
+		level := 1
+		if raw, ok := strings.CutPrefix(e.SourceID, starterSpellSourceID("stds-deflect") + ":"); ok {
+			n, err := strconv.Atoi(raw)
+			if err != nil || n < 2 || n > 9 {
+				return 0, 0
+			}
+			level = n
+		}
+		scale := int64((level - 1) / 2)
+		return 5 + scale, 21 + scale
+	}
+	return 0, 0
 }

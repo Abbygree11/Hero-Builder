@@ -422,5 +422,11 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		}
 		consequences = StarterArmorConsequences{SpellcastingBlocked: starterRageActive(s) || starterClassLevels(p)["druid"] < 18}
 	}
+	if bonus, maximum := starterDeflectBonus(s); bonus > 0 {
+		ac, err = ac.WithCappedBonus("spell:stds-deflect", bonus, maximum)
+		if err != nil {
+			return StarterDocumentView{}, err
+		}
+	}
 	return StarterDocumentView{Build: v, Equipment: e, AC: ac, Armor: consequences}, nil
 }

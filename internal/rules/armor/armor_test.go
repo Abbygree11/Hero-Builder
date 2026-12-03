@@ -62,3 +62,24 @@ func TestInvalid(t *testing.T) {
 		}
 	}
 }
+
+func TestCappedBonus(t *testing.T) {
+	for _, tc := range []struct {
+		base int64
+		want int64
+	}{
+		{12, 17},
+		{19, 21},
+		{21, 21},
+		{25, 25},
+	} {
+		before := Result{Base: Contribution{ID: "base", Value: tc.base}, AC: tc.base}
+		after, err := before.WithCappedBonus("test", 5, 21)
+		if err != nil || after.AC != tc.want || after.Bonuses[0].Value != tc.want-tc.base || before.AC != tc.base || len(before.Bonuses) != 0 {
+			t.Fatal(tc, after, err)
+		}
+		if _, err := after.WithCappedBonus("test", 5, 21); err == nil {
+			t.Fatal("duplicate capped bonus accepted")
+		}
+	}
+}

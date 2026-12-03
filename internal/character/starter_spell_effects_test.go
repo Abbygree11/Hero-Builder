@@ -351,3 +351,63 @@ func TestSupplementalElementalFormImmunity(t *testing.T) {
 		t.Fatal("expired form immunity remained", err)
 	}
 }
+
+func TestSupplementalDeflectPersonalEffect(t *testing.T) {
+	d := scrollWizard(t, ruleset.DnD2014)
+	const id = "stds-deflect"
+	const pool = "magic:slot:1"
+	d.Draft.Choices.SpellPackages = []string{magic.STDSCatalogID + "/" + magic.STDSCatalogVersion}
+	w := d.Draft.Choices.Wizard
+	w.CatalogID, w.Version = magic.STDSCombinedCatalogID, magic.STDSCombinedCatalogVersion
+	w.Book[0].SpellID = id
+	w.Prepared[0] = id
+	d, err := ApplyStarterTracking(d, action.Tracked)
+	if err != nil {
+		t.Fatal(err)
+	}
+	base, err := ProjectStarterSheet(d, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := d.Starter.Remaining[pool]
+	d, err = ApplyStarterCast(d, "wizard:" + id, pool, action.Gate{Eligible: true, ReactionConfirmed: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := ProjectStarterSheet(d, 1)
+	if err != nil || got.ArmorClass != wireDecimal(int64(base.ArmorClass) + min(int64(5), max(int64(0), 21 - int64(base.ArmorClass)))) || !got.MagicMissileImmune || d.Starter.Remaining[pool] != before-1 || d.Starter.Turn.ReactionAvailable {
+		t.Fatal("deflect AC, immunity or resource consumption", err)
+	}
+	hp := d.Starter.CurrentHP
+	d, err = ApplyStarterLife(d, StarterLifeChange{Damage: &StarterDamage{Amount: 5, Type: damage.Force, MagicMissile: true}})
+	if err != nil || d.Starter.CurrentHP != hp {
+		t.Fatal("magic missile damage was not blocked", err)
+	}
+	spell, err := starterCanonicalSpell(d, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := startStarterSpellEffect(d, spell, 5, false); err != nil {
+		t.Fatal(err)
+	}
+	b, err := EncodeDocument(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err = DecodeDocument(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bonus, maximum := starterDeflectBonus(d.Starter)
+	if bonus != 7 || maximum != 23 || len(d.Starter.Lifecycle.Active) != 1 {
+		t.Fatal("scaled deflect did not replace or persist", bonus, maximum)
+	}
+	d, err = StartStarterTurn(d, 1, d.ID, 25)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err = ProjectStarterSheet(d, 1)
+	if err != nil || got.ArmorClass != base.ArmorClass || got.MagicMissileImmune {
+		t.Fatal("deflect did not expire on turn start", err)
+	}
+}
