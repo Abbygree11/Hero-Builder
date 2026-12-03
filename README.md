@@ -4,7 +4,7 @@
 
 Приложение сопровождает настольную игру, проходящую вне него: игрок бросает кубики, видит расчеты, действия, атаки, ячейки и ведет собственное состояние. Это не VTT, сетевой бой или компьютерная RPG. Кампании — будущее расширение для правил и листов, не обязательная часть текущего режима.
 
-**Статус:** рабочая настольная preview с интерактивным листом Classic v4, конструктором, повышением уровня, Go-ядром, PostgreSQL и HTTP API. Каталог и автоматизация D&D 2014/2024 пока неполны; Homebrew общего назначения, кампании, оптимизатор, полноценный offline и ручная приемка еще предстоят. Актуальная сводка — [живой план](docs/project/delivery-plan.md).
+**Планирование и прогресс:** [проект в Notion](https://app.notion.com/p/42b3f911f5f381e59bf0c95d089c011d), [обязательная очередь P0/P1](https://app.notion.com/p/42b3f911f5f38022b1b8caee3e8b0d1f?v=42b3f911f5f3813d87e2000c06edbf6e). Фактические изменения подтверждаются GitHub PR и CI.
 
 Backend — Go; веб-клиент с адаптивным интерфейсом и PWA. Обязательной зависимости от ИИ нет.
 
@@ -12,10 +12,6 @@ Backend — Go; веб-клиент с адаптивным интерфейсо
 - [Инструкции агентам](AGENTS.md)
 - [Концепция](docs/project/vision.md)
 - [Требования](docs/project/requirements.md)
-- [Текущее состояние](docs/project/current-state.md)
-- [Актуальный план полной настольной версии](docs/project/delivery-plan.md)
-- [История roadmap](docs/project/roadmap.md)
-- [Открытые вопросы](docs/project/open-questions.md)
 - [Архитектура](docs/architecture/overview.md)
 - [ADR-001: хранение и команды](docs/architecture/adr/001-persistence.md)
 - [ADR-002: offline и общее ядро](docs/architecture/adr/002-offline.md)
@@ -34,11 +30,8 @@ Backend — Go; веб-клиент с адаптивным интерфейсо
 - [Прогрессия и рекомендации](docs/modules/progression.md)
 - [Сценарии и симуляции оптимизатора](docs/modules/scenarios-and-optimizer.md)
 - [Контент](docs/rules/content.md)
-- [Журнал изменений](CHANGELOG.md)
 
-- [Малые итерации](docs/project/iterations.md)
 - [Регламент](docs/development/workflow.md)
-- [Проверки](docs/development/verification.md)
 - [Характеристики](docs/rules/ability.md)
 - [Бонус мастерства](docs/rules/proficiency.md)
 - [Кости и урон](docs/rules/damage.md)
