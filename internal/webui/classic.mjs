@@ -88,6 +88,7 @@ function resourceName(s,pool){
   if(d.id==="class:fighter:indomitable")return t("catalog.reroll_fighter-indomitable");
   if(d.id==="class:monk:uncanny-metabolism")return t("catalog.ability.monk-uncanny-metabolism");
   if(d.id==="class:sorcerer:sorcerous-restoration")return t("catalog.sorcerous_restoration");
+  if(d.id==="class:barbarian:intimidating-presence")return t("catalog.ability.barbarian-intimidating-presence-2024");
   if(d.id==="class:ranger:tireless")return t("catalog.ability.ranger-tireless");
   if(d.id==="class:paladin:divine-sense")return t("catalog.ability.paladin-divine-sense-2014");
   if(d.id==="class:druid:wild-shape")return t("shape.title");

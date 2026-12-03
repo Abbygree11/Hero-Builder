@@ -347,3 +347,33 @@ func TestCatalogFearActionsByEdition(t *testing.T) {
 		}
 	}
 }
+
+func TestModernIntimidatingPresenceProjection(t *testing.T) {
+	p := ProgressionPreview{Progression: progression.Result{Profile: ruleset.Ref{Edition: ruleset.DnD2024}, Classes: []magic.ClassLevel{{ClassID: "barbarian", Level: 14, SubclassID: "berserker"}}}}
+	pools := []resource.Recoverable{
+		{Pool: resource.Pool{Definition: resource.Definition{ID: starterIntimidatingPresencePool}, State: resource.State{Capacity: 1, Remaining: 1}}},
+		{Pool: resource.Pool{Definition: resource.Definition{ID: "class:barbarian:rage"}, State: resource.State{Capacity: 5, Remaining: 2}}},
+	}
+	s := StarterSheet{CatalogAbilities: starterCatalogAbilities(p, pools)}
+	a := findTestCatalogAbility(t, s, "barbarian-intimidating-presence-2024")
+	if a.Action.Cost != action.Bonus || a.PoolID != starterIntimidatingPresencePool || a.Action.Charges != 1 || a.Action.Resolution.Ability != "str" || a.Action.Resolution.SaveStat != "wis" {
+		t.Fatal(a)
+	}
+	for _, a := range s.CatalogAbilities {
+		if a.ID == "barbarian-intimidating-restore" {
+			t.Fatal("cannot restore an unused feature")
+		}
+	}
+	pools[0].Pool.State.Remaining = 0
+	s.CatalogAbilities = starterCatalogAbilities(p, pools)
+	a = findTestCatalogAbility(t, s, "barbarian-intimidating-restore")
+	if a.Action.Cost != action.Free || a.PoolID != "class:barbarian:rage" || a.Action.Charges != 1 {
+		t.Fatal(a)
+	}
+	p.Progression.Classes[0].Level = 13
+	for _, a := range starterCatalogAbilities(p, pools) {
+		if a.ID == "barbarian-intimidating-presence-2024" || a.ID == "barbarian-intimidating-restore" {
+			t.Fatal("feature before level fourteen")
+		}
+	}
+}

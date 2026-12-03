@@ -56,6 +56,8 @@ func validStarterCatalogSource(id string) bool {
 	return ok && validStarterCatalogAbilityID(raw)
 }
 
+const starterIntimidatingPresencePool = "class:barbarian:intimidating-presence"
+
 func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable) []SheetCatalogAbility {
 	modern := p.Progression.Profile.Edition == ruleset.DnD2024
 	levels := starterClassLevels(p)
@@ -83,6 +85,13 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		add("barbarian-intimidating-presence", "Intimidating Presence", "", action.Main, 0,
 			&StarterActionResolution{Mode: "save", Ability: damage.CHA, Proficiency: true, SaveStat: damage.WIS}, false, 0)
 		add("barbarian-intimidating-extend", "Intimidating Presence: Extend", "", action.Main, 0, nil, false, 0)
+	}
+	if modern && starterCatalogSubclass(p, "barbarian", "berserker", 14) {
+		add("barbarian-intimidating-presence-2024", "Intimidating Presence", starterIntimidatingPresencePool, action.Bonus, 1,
+			&StarterActionResolution{Mode: "save", Ability: damage.STR, Proficiency: true, SaveStat: damage.WIS}, false, 0)
+		if state, ok := starterMagicPoolState(pools, starterIntimidatingPresencePool); ok && state.Remaining == 0 {
+			add("barbarian-intimidating-restore", "Restore Intimidating Presence", "class:barbarian:rage", action.Free, 1, nil, false, 0)
+		}
 	}
 	if starterCatalogSubclass(p, "barbarian", "berserker", retaliationLevel) {
 		add("barbarian-retaliation", "Retaliation", "", action.Reaction, 0, nil, false, 0)
@@ -541,6 +550,8 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 		}
 	}
 	switch def.ID {
+	case "barbarian-intimidating-restore":
+		s.Remaining[starterIntimidatingPresencePool] = 1
 	case "sorcerer-innate", "sorcerer-incarnate":
 		startStarterInnateSorcery(s)
 	case "sorcerer-slot-to-points":
@@ -678,7 +689,7 @@ func validStarterCatalogAbilityID(id string) bool {
 		"fighter-action-surge", "barbarian-rage", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
 		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead", "sorcerer-innate", "sorcerer-incarnate", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master", "warlock-dark-blessing", "monk-stillness-charmed", "monk-stillness-frightened", "rogue-fast-hands", "ranger-tireless", "paladin-divine-sense-2014", "paladin-divine-sense-2024", "feat-grappler-pin", "feat-boon-fate", "feat-boon-night", "feat-boon-travel",
-		"barbarian-intimidating-presence", "barbarian-intimidating-extend", "paladin-turn-unholy", "paladin-abjure-foes",
+		"barbarian-intimidating-presence", "barbarian-intimidating-extend", "barbarian-intimidating-presence-2024", "barbarian-intimidating-restore", "paladin-turn-unholy", "paladin-abjure-foes",
 		"monk-stunning-strike", "barbarian-retaliation", "bard-countercharm", "ranger-vanish", "warlock-dark-luck", "paladin-cleansing-touch", "goliath-cloud", "goliath-fire", "goliath-frost", "goliath-hill", "goliath-stone", "goliath-storm", "goliath-large", "dragonborn-flight":
 		return true
 	}

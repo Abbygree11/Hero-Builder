@@ -43,6 +43,9 @@ func expandedClassPools(r Result, c magic.ClassLevel) []resource.Recoverable {
 				n = 3
 			}
 			add("rage", "Rage", n, 1)
+			if c.Level >= 14 && c.SubclassID == "berserker" {
+				add("intimidating-presence", "Intimidating Presence", 1, 0)
+			}
 		} else if c.Level < 20 {
 			n := int64(2)
 			switch {
