@@ -261,12 +261,12 @@ func TestSupplementalSpellUpcastLifecycle(t *testing.T) {
 		{"sky-omen", 9, 0, false},
 	}
 	for _, tc := range tests {
-		t.Run(tc.id + "/" + fmt.Sprint(tc.slot), func(t *testing.T) {
+		t.Run(tc.id+"/"+fmt.Sprint(tc.slot), func(t *testing.T) {
 			d := scrollWizard(t, ruleset.DnD2014)
 			d.Draft.Choices.SpellPackages = []string{magic.STDSCatalogID + "/" + magic.STDSCatalogVersion}
 			d.Draft.Choices.Wizard.CatalogID = magic.STDSCombinedCatalogID
 			d.Draft.Choices.Wizard.Version = magic.STDSCombinedCatalogVersion
-			spell, err := starterCanonicalSpell(d, "stds-" + tc.id)
+			spell, err := starterCanonicalSpell(d, "stds-"+tc.id)
 			if err != nil {
 				t.Fatal(err)
 			}
