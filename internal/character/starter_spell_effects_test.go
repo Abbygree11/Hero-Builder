@@ -241,3 +241,54 @@ func TestOptionalSpellPackageCreatorProjection(t *testing.T) {
 		}
 	}
 }
+
+func TestSupplementalSpellUpcastLifecycle(t *testing.T) {
+	tests := []struct {
+		id            string
+		slot          int
+		seconds       int64
+		concentration bool
+	}{
+		{"animal-ally", 4, 28800, true},
+		{"animal-ally", 6, 86400, true},
+		{"befriend-beast", 2, 86400, false},
+		{"captivate", 5, 240, false},
+		{"circle-of-protection", 5, 43200, true},
+		{"circle-of-protection", 8, 86400, true},
+		{"circle-of-protection", 9, 0, false},
+		{"sky-omen", 7, 28800, true},
+		{"sky-omen", 8, 86400, true},
+		{"sky-omen", 9, 0, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.id + "/" + fmt.Sprint(tc.slot), func(t *testing.T) {
+			d := scrollWizard(t, ruleset.DnD2014)
+			d.Draft.Choices.SpellPackages = []string{magic.STDSCatalogID + "/" + magic.STDSCatalogVersion}
+			d.Draft.Choices.Wizard.CatalogID = magic.STDSCombinedCatalogID
+			d.Draft.Choices.Wizard.Version = magic.STDSCombinedCatalogVersion
+			spell, err := starterCanonicalSpell(d, "stds-" + tc.id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := startStarterSpellEffect(d, spell, tc.slot, false); err != nil {
+				t.Fatal(err)
+			}
+			b, err := EncodeDocument(d)
+			if err != nil {
+				t.Fatal(err)
+			}
+			d, err = DecodeDocument(b)
+			if err != nil {
+				t.Fatal(err)
+			}
+			s, err := ProjectStarterSheet(d, 1)
+			if err != nil || len(s.SpellEffects) != 1 {
+				t.Fatal("effect projection", err)
+			}
+			e := s.SpellEffects[0]
+			if e.SpellID != spell.ID || e.Seconds != wireDecimal(tc.seconds) || e.Concentration != tc.concentration || e.UntilDispelled != (tc.seconds == 0) {
+				t.Fatal(e)
+			}
+		})
+	}
+}

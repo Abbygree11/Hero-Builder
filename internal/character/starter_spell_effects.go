@@ -96,6 +96,41 @@ const untilDispelled = "until dispelled"
 
 func starterCastDuration(p ruleset.Ref, spell magic.SpellDefinition, level int) (duration string, concentration bool) {
 	switch spell.ID {
+	case "stds-animal-ally":
+		switch {
+		case level >= 6:
+			return "24 hours", true
+		case level >= 4:
+			return "8 hours", true
+		}
+	case "stds-befriend-beast":
+		// Higher slots also offer a target-count/duration choice. Until
+		// that choice is modeled, track the guaranteed 24-hour duration.
+		if level >= 2 {
+			return "24 hours", false
+		}
+	case "stds-captivate":
+		if level >= 3 {
+			return fmt.Sprintf("%d minutes", level-1), false
+		}
+	case "stds-circle-of-protection":
+		switch {
+		case level >= 9:
+			return untilDispelled, false
+		case level >= 7:
+			return "24 hours", true
+		case level >= 5:
+			return "12 hours", true
+		}
+	case "stds-sky-omen":
+		switch {
+		case level >= 9:
+			return untilDispelled, false
+		case level >= 8:
+			return "24 hours", true
+		case level >= 7:
+			return "8 hours", true
+		}
 	case "hex", "hunters-mark":
 		switch {
 		case level >= 5:
