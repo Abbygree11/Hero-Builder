@@ -146,3 +146,25 @@ func ReplayMagicInitiate(profile ruleset.Ref, list string, initial MagicInitiate
 	}
 	return out, nil
 }
+
+// MagicInitiateExchange identifies an already acquired source, not a spell slot.
+type MagicInitiateExchange struct {
+	PoolID string `json:"poolId"`
+	From   string `json:"from"`
+	To     string `json:"to"`
+}
+
+func ExchangeMagicInitiate(a MagicInitiateAcquisition, from, to string) (MagicInitiateAcquisition, error) {
+	if from == to || len(a.Selection.Access) != 3 {
+		return MagicInitiateAcquisition{}, fmt.Errorf("invalid magic initiate exchange")
+	}
+	c := MagicInitiateChoices{Ability: a.Ability, Cantrips: []string{a.Selection.Access[0].SpellID, a.Selection.Access[1].SpellID}, Spell: a.Spell}
+	if from == c.Spell {
+		c.Spell = to
+	} else if i := slices.Index(c.Cantrips, from); i >= 0 {
+		c.Cantrips[i] = to
+	} else {
+		return MagicInitiateAcquisition{}, fmt.Errorf("spell not acquired through this feat")
+	}
+	return resolveMagicInitiate(a.Selection.Profile, a.List, c, a.PoolID != MagicInitiatePoolID)
+}

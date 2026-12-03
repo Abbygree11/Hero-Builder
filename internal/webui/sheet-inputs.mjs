@@ -188,6 +188,15 @@ export function advancementLevel(s,option,form){
     if(!list(option.metamagicKnown).includes(replace)||!list(option.metamagicOptions).includes(replacement)||metamagic.includes(replacement))invalid();
     level.replaceMetamagic=replace;level.newMetamagic=replacement;
   }
+  const exchanges=[];
+  for(const [i,m] of list(s.development?.magicExchanges).entries()){
+    const from=get(form,"magic-from-"+i),to=get(form,"magic-to-"+i);
+    if(!from&&!to)continue;
+    const a=list(m.known).find(x=>x.id===from),b=list(m.options).find(x=>x.id===to);
+    if(!a||!b||a.level!==b.level)invalid();
+    exchanges.push({poolId:m.poolId,from,to});
+  }
+  if(exchanges.length)level.magicExchanges=exchanges;
   return {confirmed:true,level};
 }
 export function advancementPayload(step,plan,form){

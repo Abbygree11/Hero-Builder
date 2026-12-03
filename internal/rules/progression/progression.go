@@ -24,6 +24,7 @@ type Step struct {
 	FeatID               string
 	FeatTraining         []string
 	FeatMagic            *magic.MagicInitiateChoices
+	MagicExchanges       []magic.MagicInitiateExchange
 	Scholar              check.Skill
 	Expertise            []check.Skill
 	SkillGrants          []check.Skill
@@ -246,6 +247,26 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 			return Result{}, fmt.Errorf("unsupported HP acquisition mode")
 		}
 		out.History = append(out.History, health.Level{ClassID: d.ID, HitDie: d.HitDie, Mode: step.HPMode, Raw: step.HPRaw, Constitution: out.Scores.CON})
+		seenExchanges := map[string]bool{}
+		for _, change := range step.MagicExchanges {
+			if s.Profile.Edition != ruleset.DnD2024 || i == 0 || seenExchanges[change.PoolID] || change.From == "" || change.To == "" || change.From == change.To {
+				return Result{}, fmt.Errorf("invalid magic initiate exchange")
+			}
+			seenExchanges[change.PoolID] = true
+			if change.PoolID == magic.MagicInitiatePoolID {
+				// Origin acquisition is validated with the actual origin selection.
+				continue
+			}
+			idx := slices.IndexFunc(out.MagicInitiates, func(a magic.MagicInitiateAcquisition) bool { return a.PoolID == change.PoolID })
+			if idx < 0 {
+				return Result{}, fmt.Errorf("magic initiate not previously acquired")
+			}
+			a, err := magic.ExchangeMagicInitiate(out.MagicInitiates[idx], change.From, change.To)
+			if err != nil {
+				return Result{}, err
+			}
+			out.MagicInitiates[idx] = a
+		}
 		list := magicInitiateList(step.FeatID)
 		if (list != "") != (step.FeatMagic != nil) {
 			return Result{}, fmt.Errorf("magic initiate requires exactly one choice")

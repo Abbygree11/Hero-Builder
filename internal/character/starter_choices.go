@@ -93,7 +93,16 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 	if err != nil {
 		return StarterChoicePreview{}, err
 	}
-	if err := projectMagicInitiate(&out, choices.MagicInitiate, choices.MagicInitiateChanges, len(s.Steps)); err != nil {
+	changes := slices.Clone(choices.MagicInitiateChanges)
+	for i, step := range s.Steps {
+		for _, change := range step.MagicExchanges {
+			if change.PoolID == magic.MagicInitiatePoolID {
+				changes = append(changes, magic.MagicInitiateChange{AtLevel: i + 1, From: change.From, To: change.To})
+			}
+		}
+	}
+	slices.SortFunc(changes, func(a, b magic.MagicInitiateChange) int { return a.AtLevel - b.AtLevel })
+	if err := projectMagicInitiate(&out, choices.MagicInitiate, changes, len(s.Steps)); err != nil {
 		return StarterChoicePreview{}, err
 	}
 	if err := projectOrdinaryClassSpells(&out, choices.ClassSpells); err != nil {

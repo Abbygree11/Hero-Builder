@@ -877,6 +877,15 @@ function advancementOptions(s,option,back){
       improvement.addEventListener("change",refresh);skillGrantGroup?.group.addEventListener("change",refresh);refresh();fields.push(training.group);
     }
   }
+  for(const [i,m] of list(s.development?.magicExchanges).entries()){
+    const label=x=>content(s,"srd-spells",m.catalogVersion,"spell",x.id,x.name);
+    const from=inputField("ui.magic_exchange_from","magic-from-"+i,"",{choices:[{value:"",label:t("app.none")},...list(m.known).map(x=>({value:x.id,label:label(x)}))]});
+    const to=inputField("ui.magic_exchange_to","magic-to-"+i,"",{choices:[{value:"",label:t("app.none")}]});
+    const source=from.querySelector("select"),target=to.querySelector("select");
+    const refresh=()=>{const old=target.value,chosen=list(m.known).find(x=>x.id===source.value);target.replaceChildren();for(const x of [{id:"",name:t("app.none")},...list(m.options).filter(x=>chosen&&x.level===chosen.level)]){const o=node("option",x.id?label(x):x.name);o.value=x.id;target.append(o);}if([...target.options].some(o=>o.value===old))target.value=old;};
+    source.addEventListener("change",refresh);refresh();
+    fields.push(node("h3",term(s,"feat",m.featId,m.featId)),from,to);
+  }
   if(option.metamagicRequired)fields.push(advanceChecks(t("ui.metamagic_choose",{count:number(option.metamagicRequired)}),list(option.metamagicOptions),"metamagic-",option.metamagicRequired,id=>t("metamagic."+id)).group);
   if(list(option.metamagicKnown).length&&list(option.metamagicOptions).length){
     fields.push(inputField("ui.metamagic_replace","replaceMetamagic","",{choices:[{value:"",label:t("app.none")},...option.metamagicKnown.map(id=>({value:id,label:t("metamagic."+id)}))]}),inputField("ui.metamagic_replacement","newMetamagic","",{choices:[{value:"",label:t("app.none")},...option.metamagicOptions.map(id=>({value:id,label:t("metamagic."+id)}))]}));

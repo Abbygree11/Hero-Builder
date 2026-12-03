@@ -2,6 +2,8 @@
   "version": 1,
   "locale": "ru",
   "entries": {
+    "ui.magic_exchange_from": "Заменяемое заклинание",
+    "ui.magic_exchange_to": "Новое заклинание того же круга",
     "metamagic.careful": "Аккуратное заклинание",
     "metamagic.distant": "Далёкое заклинание",
     "metamagic.empowered": "Усиленное заклинание",

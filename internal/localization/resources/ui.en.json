@@ -2,6 +2,8 @@
   "version": 1,
   "locale": "en",
   "entries": {
+    "ui.magic_exchange_from": "Replace spell",
+    "ui.magic_exchange_to": "New spell of the same level",
     "metamagic.careful": "Careful Spell",
     "metamagic.distant": "Distant Spell",
     "metamagic.empowered": "Empowered Spell",

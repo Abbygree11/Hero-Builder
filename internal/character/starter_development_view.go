@@ -72,7 +72,16 @@ type SheetClassPreparation struct {
 	Options         []SheetSpellName `json:"options"`
 }
 
+type SheetMagicExchange struct {
+	PoolID         string           `json:"poolId"`
+	FeatID         string           `json:"featId"`
+	CatalogVersion string           `json:"catalogVersion"`
+	Known          []SheetSpellName `json:"known"`
+	Options        []SheetSpellName `json:"options"`
+}
+
 type SheetDevelopment struct {
+	MagicExchanges   []SheetMagicExchange        `json:"magicExchanges,omitempty"`
 	FeatMagicOptions map[string][]SheetSpellName `json:"featMagicOptions,omitempty"`
 	NextClasses      []SheetNextClass            `json:"nextClasses"`
 	Sources          []CreatorSource             `json:"sources"`
@@ -116,6 +125,25 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 				}
 			}
 		}
+	}
+	for _, a := range starterMagicInitiates(p) {
+		catalog, err := magic.StarterSpellCatalog(r.Profile, a.Selection.CatalogID, a.Selection.Version)
+		if err != nil {
+			return SheetDevelopment{}, err
+		}
+		row := SheetMagicExchange{PoolID: a.PoolID, FeatID: "magic-initiate-" + a.List, CatalogVersion: a.Selection.Version}
+		for _, spell := range catalog.Spells {
+			if spell.Level > 1 || !slices.Contains(spell.Classes, a.List) {
+				continue
+			}
+			entry := SheetSpellName{ID: spell.ID, Name: spell.Name, Level: wireInt(spell.Level)}
+			if slices.ContainsFunc(a.Selection.Access, func(access magic.SpellAccess) bool { return access.SpellID == spell.ID }) {
+				row.Known = append(row.Known, entry)
+			} else {
+				row.Options = append(row.Options, entry)
+			}
+		}
+		out.MagicExchanges = append(out.MagicExchanges, row)
 	}
 	styles, err := progression.StarterFightingStyles(r.Profile)
 	if err != nil {

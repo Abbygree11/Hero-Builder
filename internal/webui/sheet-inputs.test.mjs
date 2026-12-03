@@ -151,3 +151,11 @@ test("Skilled requires three distinct feat proficiencies",()=>{
   assert.deepEqual(advancementLevel(s,o,f).level.featMagic,{ability:"wis",cantrips:["guidance","produce-flame"],spell:"cure-wounds"});
   f.set(p+"spell","shield");assert.throws(()=>advancementLevel(s,o,f));
 });
+
+test("Magic Initiate exchange preserves source and spell level",()=>{
+  const s=fixture("2024"),o={classId:"fighter",weaponMasteryRequired:0};
+  s.development={nextClasses:[o],magicExchanges:[{poolId:"feat:magic-initiate-druid",known:[{id:"guidance",level:0}],options:[{id:"produce-flame",level:0},{id:"cure-wounds",level:1}]}]};
+  const f=form({hpMode:"fixed","magic-from-0":"guidance","magic-to-0":"produce-flame"});
+  assert.deepEqual(advancementLevel(s,o,f).level.magicExchanges,[{poolId:"feat:magic-initiate-druid",from:"guidance",to:"produce-flame"}]);
+  f.set("magic-to-0","cure-wounds");assert.throws(()=>advancementLevel(s,o,f));
+});
