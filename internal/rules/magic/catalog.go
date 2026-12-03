@@ -45,6 +45,8 @@ type SpellDefinition struct {
 	Duration      string
 	Concentration bool
 	Ritual        bool
+	Description   string
+	HigherLevel   string
 }
 
 type SpellCatalog struct {

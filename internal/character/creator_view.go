@@ -17,21 +17,21 @@ import (
 // CreatorCatalog is a read-only projection of pinned starter content.
 // It contains neither selected options nor a default character.
 type CreatorCatalog struct {
-	Version             int                   `json:"version"`
-	Profile             ruleset.Ref           `json:"profile"`
-	Coverage            string                `json:"coverage"`
-	OriginVersion       string                `json:"originVersion"`
-	WizardSpellVersion  string                `json:"wizardSpellVersion"`
-	Origins             []CreatorOrigin       `json:"origins"`
-	Classes             []CreatorClass        `json:"classes"`
-	Skills              []CreatorSkill        `json:"skills"`
-	SkilledTraining     []string              `json:"skilledTraining,omitempty"`
-	Languages           []string              `json:"languages"`
-	Spells              []CreatorSpell        `json:"spells"`
-	SpellPackages       []CreatorSpellPackage `json:"spellPackages,omitempty"`
-	OriginSpells        []CreatorSpell        `json:"originSpells"`
-	MasteryWeapons      []CreatorWeapon       `json:"masteryWeapons"`
-	Sources             []CreatorSource       `json:"sources"`
+	Version            int                   `json:"version"`
+	Profile            ruleset.Ref           `json:"profile"`
+	Coverage           string                `json:"coverage"`
+	OriginVersion      string                `json:"originVersion"`
+	WizardSpellVersion string                `json:"wizardSpellVersion"`
+	Origins            []CreatorOrigin       `json:"origins"`
+	Classes            []CreatorClass        `json:"classes"`
+	Skills             []CreatorSkill        `json:"skills"`
+	SkilledTraining    []string              `json:"skilledTraining,omitempty"`
+	Languages          []string              `json:"languages"`
+	Spells             []CreatorSpell        `json:"spells"`
+	SpellPackages      []CreatorSpellPackage `json:"spellPackages,omitempty"`
+	OriginSpells       []CreatorSpell        `json:"originSpells"`
+	MasteryWeapons     []CreatorWeapon       `json:"masteryWeapons"`
+	Sources            []CreatorSource       `json:"sources"`
 }
 
 // CreatorSource describes the distribution source of supported definitions,

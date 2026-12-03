@@ -195,8 +195,8 @@ function classOptions(){
   const visible=sourcePicker(p,"class",c().classes,d().classID);
   p.append(cards(t("builder.class"),visible.map(k=>[k.id,className(k.id),["d"+k.hitDie,sourceName(k)].filter(Boolean).join(" · ")]),d().classID,id=>edit(x=>{if(x.classID!==id){x.classID=id;resetClass(x);}})));
   if(!klass)return p;
-  const packages=list(c().spellPackages);
-  if(packages.length)p.append(nodePackageChoices(packages));
+  const spellPackages=list(c().spellPackages);
+  if(spellPackages.length)p.append(nodePackageChoices(spellPackages));
   if(klass.toolGrantCount)p.append(checks(t("ui.class_tool_training"),list(klass.toolGrantOptions).map(id=>[id,term("tool",id,id)]),list(d().toolGrants),klass.toolGrantCount,(x,v)=>{x.toolGrants=v;x.originSkilled=list(x.originSkilled).filter(id=>!v.some(tool=>id==="tool:"+tool));if(x.classID==="monk")x.gearChoice=v[0]||"";}));
   if(klass.manual)p.append(n("p",t("creator.manual_class"),"muted"));
   p.append(n("h3",t("creator.received")),gainCard(t("sheet.hit_points"),"d"+klass.hitDie),...list(klass.features).map(id=>gainCard(localized("srd-progression","v1","feature",id),t("creator.first_level"))));

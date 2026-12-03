@@ -347,7 +347,7 @@ function healthPanel(s){
   if(s.magicMissileImmune)status.append(node("p",t("inventory.magic_missile_immune")));
   if(spellEffects.length)status.append(node("h3",t("ui.active_spells")));
   for(const effect of spellEffects){
-    const name=effect.id==="class-effect:sorcerer:innate-sorcery"?t("catalog.ability.sorcerer-innate"):content(s,"srd-spells","v4","spell",effect.spellId,effect.spellId);
+    const name=effect.id==="class-effect:sorcerer:innate-sorcery"?t("catalog.ability.sorcerer-innate"):effect.spellId.startsWith("stds-")?content(s,"stds-spells","v1","spell",effect.spellId,effect.spellId)+" · STDS":content(s,"srd-spells","v4","spell",effect.spellId,effect.spellId);
     const details=[
       effect.concentration?t("ui.spell_concentration"):"",
       effect.seconds?t("ui.effect_seconds",{seconds:number(effect.seconds)}):"",
@@ -633,6 +633,12 @@ function spellPanel(s){
       const name=content(s,spell.catalogId,spell.catalogVersion,"spell",spell.id,spell.name)+(spell.catalogId==="stds-spells"?" · STDS":"");
       const box=append(node("div","","spell"),node("strong",name),node("p",term(s,"action",spell.timing,spell.timing)+" · "+term(s,"school",spell.school,spell.school),"muted"));
       if(spell.castingTime||spell.duration)box.append(node("p",[spell.castingTime,spell.range,spell.components,spell.duration,spell.concentration?t("ui.spell_concentration"):"",spell.ritual?t("ui.spell_ritual"):""].filter(Boolean).join(" · "),"muted"));
+      if(spell.catalogId==="stds-spells"&&spell.description){
+        const body=node("p",spell.description);body.style.whiteSpace="pre-wrap";
+        const detail=append(node("details","","calculation"),node("summary",t("ui.stds_rules_text")),body);
+        if(spell.higherLevel){const higher=node("p",spell.higherLevel);higher.style.whiteSpace="pre-wrap";detail.append(node("strong",t("ui.stds_higher_level")),higher);}
+        detail.append(node("small",t("ui.stds_attribution"),"muted"));box.append(detail);
+      }
       for(const mode of list(spell.modes)){
         const modes=list(mode.options);
         const info=[term(s,"ability",mode.ability,mode.ability),t("ui.source")+": "+(mode.source==="class"?className(s,mode.sourceId):term(s,"source",mode.source,mode.source))];
