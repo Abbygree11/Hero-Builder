@@ -55,7 +55,7 @@ export function originSkilledOptions(catalog,d){
   const alias={"smith-tools":"smiths-tools","brewer-supplies":"brewers-supplies","mason-tools":"masons-tools","calligrapher-supplies":"calligraphers-supplies","tinker-tools":"tinkers-tools"};
   const owned=new Set([...originSkillIDs(catalog,d),...list(d.skills)].map(id=>"skill:"+id));
   for(const {grant:g} of originGrants(catalog,d))if(g.kind==="tool")owned.add("tool:"+(alias[g.target]||g.target));
-  if(d.classID==="rogue")owned.add("tool:thieves-tools");
+  for(const id of list(selectedClass(catalog,d)?.fixedTools))owned.add("tool:"+id);
   return list(catalog?.skilledTraining).filter(id=>!owned.has(id));
 }
 export function abilitySources(catalog,d,stat){

@@ -5,6 +5,7 @@ import (
 
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 )
 
 type SheetToolTraining struct {
@@ -16,10 +17,8 @@ type SheetToolTraining struct {
 func starterTrainedTools(p StarterChoicePreview) []SheetToolTraining {
 	calc := p.Starter.Preview
 	ids := append(starterOriginToolIDs(calc.Origin), p.FeatTools...)
-	for _, c := range calc.Progression.Classes {
-		if c.ClassID == "rogue" {
-			ids = append(ids, "thieves-tools")
-		}
+	for _, grant := range progression.ClassToolTraining(calc.Progression) {
+		ids = append(ids, grant.Target)
 	}
 	slices.Sort(ids)
 	ids = slices.Compact(ids)

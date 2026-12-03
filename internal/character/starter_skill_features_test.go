@@ -114,3 +114,26 @@ func TestOriginSkilledTraining(t *testing.T) {
 		t.Fatal("duplicate initial skill")
 	}
 }
+
+func TestFixedClassToolsByEntry(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		profile := ruleset.Ref{System: ruleset.DnD5e, Edition: edition, Version: ruleset.InitialVersion}
+		p := StarterChoicePreview{Starter: StarterSession{Preview: ProgressionPreview{
+			Progression: progression.Result{Profile: profile, Classes: []magic.ClassLevel{{ClassID: "druid", Level: 1}, {ClassID: "rogue", Level: 1}}},
+		}}}
+		ids := starterTrainedTools(p)
+		if len(ids) != 2 || ids[0].ID != "herbalism-kit" || ids[1].ID != "thieves-tools" {
+			t.Fatal("initial druid, multiclass rogue", edition, ids)
+		}
+		p.Starter.Preview.Progression.Classes = []magic.ClassLevel{{ClassID: "fighter", Level: 1}, {ClassID: "druid", Level: 1}}
+		if ids := starterTrainedTools(p); len(ids) != 0 {
+			t.Fatal("multiclass druid does not grant a tool", edition, ids)
+		}
+	}
+	profile := ruleset.Ref{System: ruleset.DnD5e, Edition: ruleset.DnD2024, Version: ruleset.InitialVersion}
+	o := origin.Result{Profile: profile, Entitlements: []origin.Entitlement{{SourceID: "human", Grant: origin.Grant{Kind: origin.Feat, Target: "skilled"}}}}
+	s := progression.Selection{Profile: profile, Steps: []progression.Step{{ClassID: "druid"}}}
+	if _, err := resolveStarterSkillFeatures(o, s, nil, "tool:herbalism-kit"); err == nil {
+		t.Fatal("Skilled must not repeat initial class tool")
+	}
+}

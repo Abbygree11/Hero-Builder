@@ -16,6 +16,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/weapon"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
@@ -681,6 +682,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		out.ACDetails = append(out.ACDetails, SheetContribution{ID: b.ID, Value: wireDecimal(b.Value)})
 	}
 	for _, grant := range calc.Progression.Capabilities.Training {
+		out.Training = append(out.Training, SheetTraining{Kind: string(grant.Kind), Target: grant.Target, Source: grant.ClassID})
+	}
+	for _, grant := range progression.ClassToolTraining(calc.Progression) {
 		out.Training = append(out.Training, SheetTraining{Kind: string(grant.Kind), Target: grant.Target, Source: grant.ClassID})
 	}
 	for _, id := range p.FeatTools {

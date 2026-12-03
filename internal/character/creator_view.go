@@ -76,6 +76,7 @@ type CreatorClass struct {
 	ID                    string                   `json:"id"`
 	HitDie                int                      `json:"hitDie"`
 	Skills                []check.Skill            `json:"skills"`
+	FixedTools            []string                 `json:"fixedTools,omitempty"`
 	SkillCount            int                      `json:"skillCount"`
 	ExpertiseCount        int                      `json:"expertiseCount"`
 	Styles                []string                 `json:"styles"`
@@ -160,7 +161,7 @@ func coreCreatorSource(profile ruleset.Ref, c origin.Catalog) CreatorSource {
 
 func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 	out := CreatorCatalog{Version: 1, Profile: profile, Coverage: "starter_partial", OriginVersion: "v1", WizardSpellVersion: "v4"}
-	out.SkilledTraining = starterSkilledOptions(origin.Result{Profile: profile}, nil, nil, false)
+	out.SkilledTraining = starterSkilledOptions(origin.Result{Profile: profile}, nil, nil)
 	if profile.Edition == ruleset.DnD2024 {
 		out.OriginVersion = "v2"
 	}
@@ -220,6 +221,7 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 		if err != nil {
 			return CreatorCatalog{}, err
 		}
+		row.FixedTools = progression.FixedClassTools(profile, def.ID, true)
 		row.ExpertiseCount = progression.ExpertiseCount(profile, def.ID, 1)
 		row.SkillCount, err = progression.ValidateStarterSkills(profile, def.ID, nil)
 		if err != nil {

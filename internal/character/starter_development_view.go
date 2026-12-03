@@ -207,7 +207,12 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 		}
 		trained := starterTrainedSkills(p.Starter.Preview.Origin, p.ClassSkills)
 		if slices.Contains(row.Feats, "skilled") {
-			row.FeatTrainingOptions = starterSkilledOptions(p.Starter.Preview.Origin, trained, p.FeatTools, o.ClassID == "rogue" || slices.ContainsFunc(r.Classes, func(c magic.ClassLevel) bool { return c.ClassID == "rogue" }))
+			tools := slices.Clone(p.FeatTools)
+			for _, grant := range progression.ClassToolTraining(r) {
+				tools = append(tools, grant.Target)
+			}
+			tools = append(tools, progression.FixedClassTools(r.Profile, o.ClassID, false)...)
+			row.FeatTrainingOptions = starterSkilledOptions(p.Starter.Preview.Origin, trained, tools)
 			if len(row.FeatTrainingOptions) < 3 {
 				row.Feats = slices.DeleteFunc(row.Feats, func(id string) bool { return id == "skilled" })
 			}

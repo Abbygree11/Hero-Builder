@@ -73,8 +73,15 @@ func resolveStarterSkillFeatures(o origin.Result, s progression.Selection, initi
 	if len(originTraining) > originCount {
 		return starterSkillFeatures{}, fmt.Errorf("invalid origin feat training")
 	}
-	if len(s.Steps) != 0 && s.Steps[0].ClassID == "rogue" && !slices.Contains(tools, "thieves-tools") {
-		tools = append(tools, "thieves-tools")
+	addClassTools := func(classID string, first bool) {
+		for _, id := range progression.FixedClassTools(s.Profile, classID, first) {
+			if !slices.Contains(tools, id) {
+				tools = append(tools, id)
+			}
+		}
+	}
+	if len(s.Steps) != 0 {
+		addClassTools(s.Steps[0].ClassID, true)
 	}
 	if err := applyTraining(originTraining); err != nil {
 		return starterSkillFeatures{}, err
@@ -103,8 +110,8 @@ func resolveStarterSkillFeatures(o origin.Result, s progression.Selection, initi
 			trained = append(trained, skill)
 			out.ClassSkills = append(out.ClassSkills, skill)
 		}
-		if step.ClassID == "rogue" && level == 1 && !slices.Contains(tools, "thieves-tools") {
-			tools = append(tools, "thieves-tools")
+		if level == 1 {
+			addClassTools(step.ClassID, i == 0)
 		}
 		if step.FeatID == "skilled" {
 			if s.Profile.Edition != ruleset.DnD2024 || len(step.FeatTraining) != 3 {
@@ -164,7 +171,7 @@ func starterOriginToolIDs(o origin.Result) []string {
 	return out
 }
 
-func starterSkilledOptions(o origin.Result, trained []check.Skill, tools []string, rogue bool) []string {
+func starterSkilledOptions(o origin.Result, trained []check.Skill, tools []string) []string {
 	var out []string
 	if o.Profile.Edition != ruleset.DnD2024 {
 		return out
@@ -177,7 +184,7 @@ func starterSkilledOptions(o origin.Result, trained []check.Skill, tools []strin
 	}
 	owned := append(starterOriginToolIDs(o), tools...)
 	for _, row := range gear2024.rows {
-		if row.Kind == inventory.Tool && !row.Family && !slices.Contains(owned, row.ID) && !(rogue && row.ID == "thieves-tools") {
+		if row.Kind == inventory.Tool && !row.Family && !slices.Contains(owned, row.ID) {
 			out = append(out, "tool:"+row.ID)
 		}
 	}

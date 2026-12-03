@@ -130,3 +130,12 @@ test("human Magic Initiate is a separate origin choice",()=>{
   c.origins[2].grants=[{kind:"feat",target:"magic-initiate-druid"}];
   assert.throws(()=>creatorPayload(c,d,"hero"));
 });
+
+test("creation Skilled excludes fixed tools from the class catalog",()=>{
+  const d=blankCreator();fill(d);d.edition="2024";
+  const c=structuredClone(catalog);c.profile.editionId="2024";
+  c.origins[0].grants=[{kind:"feat",target:"skilled"}];
+  c.classes[0].fixedTools=["herbalism-kit"];
+  c.skilledTraining=["tool:herbalism-kit","tool:thieves-tools"];
+  assert.deepEqual(originSkilledOptions(c,d),["tool:thieves-tools"]);
+});

@@ -85,3 +85,31 @@ func validateScholar(profile ruleset.Ref, classID string, classLevel int, skill 
 	}
 	return nil
 }
+
+// FixedClassTools returns unconditional tool grants at class entry.
+// Chosen tools are separate acquisitions. IDs are local to the profile.
+func FixedClassTools(profile ruleset.Ref, classID string, first bool) []string {
+	if profile.Edition != ruleset.DnD2014 && profile.Edition != ruleset.DnD2024 {
+		return nil
+	}
+	switch classID {
+	case "rogue":
+		return []string{"thieves-tools"}
+	case "druid":
+		if first {
+			return []string{"herbalism-kit"}
+		}
+	}
+	return nil
+}
+
+// ClassToolTraining preserves the granting class for the sheet and other projections.
+func ClassToolTraining(r Result) []TrainingGrant {
+	var out []TrainingGrant
+	for i, class := range r.Classes {
+		for _, id := range FixedClassTools(r.Profile, class.ClassID, i == 0) {
+			out = append(out, TrainingGrant{ClassID: class.ClassID, Kind: "tool", Target: id})
+		}
+	}
+	return out
+}
