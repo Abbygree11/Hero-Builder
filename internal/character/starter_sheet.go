@@ -400,7 +400,7 @@ func sheetSpell(p ruleset.Ref, v magic.SpellView, selection magic.SpellSelection
 		ID: d.ID, Name: d.Name, Level: wireInt(d.Level), Timing: d.Timing,
 		Description: d.Description, HigherLevel: d.HigherLevel, SaveStat: d.Save,
 		CastingTime: d.CastingTime, Duration: d.Duration, Concentration: d.Concentration, Ritual: d.Ritual,
-		SelectSelf: supportsStarterSelfSpell(d.ID) && d.ID != "shield" && d.ID != "false-life",
+		SelectSelf: supportsStarterSelfSpell(d.ID) && !starterRequiredSelfSpell(d.ID) && d.ID != "false-life",
 		School:     d.School, Range: d.Range, Components: d.Components,
 		Modes: wireSlice(v.Modes, func(m magic.SpellMode) SheetSpellMode {
 			return SheetSpellMode{

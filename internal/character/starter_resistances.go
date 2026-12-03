@@ -141,6 +141,17 @@ func starterDamageImmunities(s *StarterState, calc ProgressionPreview) []damage.
 	if calc.Progression.Profile.Edition == ruleset.DnD2014 && (starterClassLevels(calc)["monk"] >= 10 || starterCatalogSubclass(calc, "druid", "circle-of-the-land", 10)) && !slices.Contains(out, damage.Poison) {
 		out = append(out, damage.Poison)
 	}
+	for _, entry := range []struct {
+		id   string
+		kind damage.Type
+	}{
+		{"stds-form-of-fire", damage.Fire},
+		{"stds-form-of-ice", damage.Cold},
+	} {
+		if starterSelfSpellActive(s, entry.id) && !slices.Contains(out, entry.kind) {
+			out = append(out, entry.kind)
+		}
+	}
 	slices.Sort(out)
 	return out
 }

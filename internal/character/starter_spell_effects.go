@@ -96,6 +96,15 @@ const untilDispelled = "until dispelled"
 
 func starterCastDuration(p ruleset.Ref, spell magic.SpellDefinition, level int) (duration string, concentration bool) {
 	switch spell.ID {
+	case "stds-alter-weather":
+		switch {
+		case level >= 9:
+			return "7 days", true
+		case level >= 8:
+			return "24 hours", true
+		case level >= 7:
+			return "8 hours", true
+		}
 	case "stds-animal-ally":
 		switch {
 		case level >= 6:
@@ -121,6 +130,14 @@ func starterCastDuration(p ruleset.Ref, spell magic.SpellDefinition, level int) 
 			return "24 hours", true
 		case level >= 5:
 			return "12 hours", true
+		}
+	case "stds-injunction":
+		switch {
+		case level >= 9:
+			return untilDispelled, false
+		case level >= 7:
+			// Use a 365-day game year; world-specific calendars remain manual.
+			return "365 days", false
 		}
 	case "stds-sky-omen":
 		switch {
@@ -182,9 +199,23 @@ func starterSpellInstance(p ruleset.Ref, actor string, spell magic.SpellDefiniti
 	return e, len(e.Triggers) > 0 || duration == untilDispelled && duration != spell.Duration
 }
 
-func supportsStarterSelfSpell(id string) bool {
+// These spells have no alternative target. Resolve their supported personal
+// effects even when a client omits the optional self-target flag.
+func starterRequiredSelfSpell(id string) bool {
 	switch id {
-	case "shield", "shield-of-faith", "longstrider", "pass-without-trace", "mage-armor", "false-life":
+	case "shield", "stds-form-of-fire", "stds-form-of-ice":
+		return true
+	default:
+		return false
+	}
+}
+
+func supportsStarterSelfSpell(id string) bool {
+	if starterRequiredSelfSpell(id) {
+		return true
+	}
+	switch id {
+	case "shield-of-faith", "longstrider", "pass-without-trace", "mage-armor", "false-life":
 		return true
 	default:
 		return false
@@ -209,7 +240,7 @@ func validateStarterSpellEffect(d Document, e lifecycle.Effect) error {
 	if err != nil {
 		return err
 	}
-	if self && !supportsStarterSelfSpell(id) || id == "shield" && !self {
+	if self && !supportsStarterSelfSpell(id) || starterRequiredSelfSpell(id) && !self {
 		return fmt.Errorf("invalid starter spell effect")
 	}
 	level := spell.Level
@@ -266,7 +297,7 @@ func startStarterSpellEffect(d Document, spell magic.SpellDefinition, level int,
 	if self && !supportsStarterSelfSpell(spell.ID) {
 		return fmt.Errorf("unsupported automated self spell effect")
 	}
-	self = self || spell.ID == "shield"
+	self = self || starterRequiredSelfSpell(spell.ID)
 	s := d.Starter
 	_, concentration := starterCastDuration(d.Profile, spell, level)
 	if concentration {

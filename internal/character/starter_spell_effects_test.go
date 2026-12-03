@@ -249,6 +249,12 @@ func TestSupplementalSpellUpcastLifecycle(t *testing.T) {
 		seconds       int64
 		concentration bool
 	}{
+		{"alter-weather", 7, 28800, true},
+		{"alter-weather", 8, 86400, true},
+		{"alter-weather", 9, 604800, true},
+		{"injunction", 7, 31536000, false},
+		{"injunction", 8, 31536000, false},
+		{"injunction", 9, 0, false},
 		{"animal-ally", 4, 28800, true},
 		{"animal-ally", 6, 86400, true},
 		{"befriend-beast", 2, 86400, false},
@@ -290,5 +296,58 @@ func TestSupplementalSpellUpcastLifecycle(t *testing.T) {
 				t.Fatal(e)
 			}
 		})
+	}
+}
+
+func TestSupplementalElementalFormImmunity(t *testing.T) {
+	d := scrollWizard(t, ruleset.DnD2014)
+	d.Draft.Choices.SpellPackages = []string{magic.STDSCatalogID + "/" + magic.STDSCatalogVersion}
+	d.Draft.Choices.Wizard.CatalogID = magic.STDSCombinedCatalogID
+	d.Draft.Choices.Wizard.Version = magic.STDSCombinedCatalogVersion
+	for _, tc := range []struct {
+		id   string
+		kind damage.Type
+	}{
+		{"stds-form-of-fire", damage.Fire},
+		{"stds-form-of-ice", damage.Cold},
+	} {
+		spell, err := starterCanonicalSpell(d, tc.id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// No explicit self flag: the spell is inherently personal.
+		if err := startStarterSpellEffect(d, spell, 6, false); err != nil {
+			t.Fatal(err)
+		}
+		b, err := EncodeDocument(d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, err = DecodeDocument(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sheet, err := ProjectStarterSheet(d, 1)
+		if err != nil || len(sheet.SpellEffects) != 1 || !slices.Contains(sheet.DamageImmunities, tc.kind) {
+			t.Fatal("missing personal immunity", err)
+		}
+		hp := d.Starter.CurrentHP
+		d, err = ApplyStarterLife(d, StarterLifeChange{Damage: &StarterDamage{Amount: 5, Type: tc.kind}})
+		if err != nil || d.Starter.CurrentHP != hp {
+			t.Fatal("immune damage changed HP", err)
+		}
+	}
+	// Replacing concentration also removes the old immunity.
+	sheet, err := ProjectStarterSheet(d, 1)
+	if err != nil || slices.Contains(sheet.DamageImmunities, damage.Fire) {
+		t.Fatal("old form immunity remained", err)
+	}
+	d, err = AdvanceStarterTime(d, d.Starter.Lifecycle.Sequence+1, 600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sheet, err = ProjectStarterSheet(d, 1)
+	if err != nil || slices.Contains(sheet.DamageImmunities, damage.Cold) {
+		t.Fatal("expired form immunity remained", err)
 	}
 }
