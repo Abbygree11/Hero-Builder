@@ -10,15 +10,19 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 type StarterChoices struct {
 	Skills               []check.Skill               `json:"skills"`
+	OriginSkilled        []string                    `json:"originSkilled,omitempty"`
 	Wizard               *magic.WizardChoices        `json:"wizard"`
 	ClassSpells          []magic.ClassSpellChoices   `json:"classSpells,omitempty"`
+	SpellPackages        []string                    `json:"spellPackages,omitempty"`
 	Languages            []string                    `json:"languages,omitempty"`
 	SkillReplacements    map[check.Skill]check.Skill `json:"skillReplacements,omitempty"`
 	MagicInitiate        *magic.MagicInitiateChoices `json:"magicInitiate,omitempty"`
+	HumanMagicInitiate   *magic.MagicInitiateChoices `json:"humanMagicInitiate,omitempty"`
 	Equipment            *StarterEquipmentChoices    `json:"equipment,omitempty"`
 	MagicInitiateChanges []magic.MagicInitiateChange `json:"magicInitiateChanges,omitempty"`
 }
@@ -28,8 +32,12 @@ type StarterChoicePreview struct {
 	MissingSkills        int
 	MissingExpertise     int
 	Expertise            []check.Skill
+	ExpertTools          []string
 	SkillOverlaps        []check.Skill
 	ClassSkills          []check.Skill
+	FeatTools            []string
+	ClassTools           []progression.TrainingGrant
+	MissingTools         int
 	Languages            []string
 	MissingLanguages     int
 	Wizard               *magic.WizardAcquisition
@@ -37,6 +45,7 @@ type StarterChoicePreview struct {
 	ClassMagic           magic.ClassSpellAcquisition
 	ClassSpellViews      []magic.SpellView
 	MagicInitiate        *magic.MagicInitiateAcquisition
+	HumanMagicInitiate   *magic.MagicInitiateAcquisition
 	MissingMagicInitiate bool
 	OriginSpells         []magic.SpellView
 	CreationEquipment    StarterEquipmentPreview
@@ -65,7 +74,7 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 	if err != nil {
 		return StarterChoicePreview{}, err
 	}
-	features, err := resolveStarterSkillFeatures(o, s, skills)
+	features, err := resolveStarterSkillFeatures(o, s, skills, choices.OriginSkilled...)
 	if err != nil {
 		return StarterChoicePreview{}, err
 	}
@@ -86,15 +95,30 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 	if err != nil {
 		return StarterChoicePreview{}, err
 	}
-	out := StarterChoicePreview{Starter: initial, MissingSkills: missing + features.MissingSkills, MissingExpertise: features.MissingExpertise, Expertise: features.Expertise, SkillOverlaps: overlaps, ClassSkills: features.ClassSkills, Languages: languages, MissingLanguages: missingLanguages}
+	out := StarterChoicePreview{Starter: initial, MissingSkills: missing + features.MissingSkills, MissingExpertise: features.MissingExpertise, Expertise: features.Expertise, ExpertTools: features.ExpertTools, SkillOverlaps: overlaps, ClassSkills: features.ClassSkills, FeatTools: features.FeatTools, ClassTools: features.ClassTools, MissingTools: features.MissingTools, Languages: languages, MissingLanguages: missingLanguages}
+	if s.Profile.Edition == ruleset.DnD2024 && s.Steps[0].ClassID == "monk" && choices.Equipment != nil && choices.Equipment.ClassPackage == "a" && choices.Equipment.GearChoice != "" && len(s.Steps[0].ToolGrants) == 1 && choices.Equipment.GearChoice != s.Steps[0].ToolGrants[0] {
+		return StarterChoicePreview{}, fmt.Errorf("monk starting equipment must match chosen tool training")
+	}
 	out.CreationEquipment, err = previewStarterEquipment(d, s.Steps[0].ClassID, s.Steps[0].SubclassID, choices.Equipment)
 	if err != nil {
 		return StarterChoicePreview{}, err
 	}
-	if err := projectMagicInitiate(&out, choices.MagicInitiate, choices.MagicInitiateChanges, len(s.Steps)); err != nil {
+	changes := slices.Clone(choices.MagicInitiateChanges)
+	for i, step := range s.Steps {
+		for _, change := range step.MagicExchanges {
+			if change.PoolID == magic.MagicInitiatePoolID {
+				changes = append(changes, magic.MagicInitiateChange{AtLevel: i + 1, From: change.From, To: change.To})
+			}
+		}
+	}
+	slices.SortFunc(changes, func(a, b magic.MagicInitiateChange) int { return a.AtLevel - b.AtLevel })
+	if err := projectMagicInitiate(&out, choices.MagicInitiate, changes, len(s.Steps)); err != nil {
 		return StarterChoicePreview{}, err
 	}
-	if err := projectOrdinaryClassSpells(&out, choices.ClassSpells); err != nil {
+	if err := projectHumanMagicInitiate(&out, choices.HumanMagicInitiate, s); err != nil {
+		return StarterChoicePreview{}, err
+	}
+	if err := projectOrdinaryClassSpells(&out, choices.ClassSpells, choices.SpellPackages...); err != nil {
 		return StarterChoicePreview{}, err
 	}
 	hasWizard := false
@@ -112,6 +136,18 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 	w := magic.WizardChoices{CatalogID: "srd-spells", Version: "v1"}
 	if choices.Wizard != nil {
 		w = *choices.Wizard
+	}
+	if len(choices.SpellPackages) > 0 {
+		id, version, err := magic.ClassSpellCatalogRef(s.Profile, choices.SpellPackages)
+		if err != nil {
+			return StarterChoicePreview{}, err
+		}
+		if choices.Wizard != nil && (w.CatalogID != id || w.Version != version) {
+			return StarterChoicePreview{}, fmt.Errorf("wizard catalog differs from selected package set")
+		}
+		w.CatalogID, w.Version = id, version
+	} else if w.CatalogID != "srd-spells" {
+		return StarterChoicePreview{}, fmt.Errorf("wizard supplemental catalog requires explicit package opt-in")
 	}
 	acquired, err := magic.ResolveWizardChoices(s.Profile, initial.Preview.Progression.Classes, initial.Preview.Snapshot.Abilities.Scores.INT, w)
 	if err != nil {

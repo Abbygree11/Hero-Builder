@@ -31,6 +31,8 @@ func TestExpandedClassResourceRecovery(t *testing.T) {
 		{ruleset.DnD2014, "cleric", 6, "channel-divinity", 2, resource.FullRecovery},
 		{ruleset.DnD2024, "cleric", 6, "channel-divinity", 3, resource.FixedRecovery},
 		{ruleset.DnD2014, "paladin", 5, "lay-on-hands", 25, ""},
+		{ruleset.DnD2014, "paladin", 1, "divine-sense", 4, ""},
+		{ruleset.DnD2024, "ranger", 10, "tireless", 3, ""},
 		{ruleset.DnD2024, "sorcerer", 4, "sorcery-points", 4, ""},
 		{ruleset.DnD2024, "sorcerer", 5, "sorcerous-restoration", 1, ""},
 		{ruleset.DnD2014, "sorcerer", 19, "sorcery-points", 19, ""},
@@ -39,7 +41,7 @@ func TestExpandedClassResourceRecovery(t *testing.T) {
 		{ruleset.DnD2014, "warlock", 20, "pact-recovery", 1, ""},
 		{ruleset.DnD2024, "bard", 5, "bardic-inspiration", 3, resource.FullRecovery},
 	} {
-		r := Result{Profile: starter(tc.edition).Profile, Scores: ability.Scores{CHA: 16}}
+		r := Result{Profile: starter(tc.edition).Profile, Scores: ability.Scores{CHA: 16, WIS: 16}}
 		pools := expandedClassPools(r, magic.ClassLevel{ClassID: tc.class, Level: tc.level})
 		found := false
 		for _, p := range pools {
@@ -74,6 +76,33 @@ func TestLegacyWildShapeCapstoneHasNoFinitePool(t *testing.T) {
 	for _, p := range expandedClassPools(r, magic.ClassLevel{ClassID: "druid", Level: 20}) {
 		if p.Pool.Definition.ID == "class:druid:wild-shape" {
 			t.Fatal("unlimited Wild Shape represented by finite uses")
+		}
+	}
+}
+
+func TestDarkLuckPoolByEdition(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		r := Result{Profile: starter(edition).Profile, Scores: ability.Scores{CHA: 16}}
+		pools := expandedClassPools(r, magic.ClassLevel{ClassID: "warlock", Level: 6, SubclassID: "fiend"})
+		want := int64(1)
+		if edition == ruleset.DnD2024 {
+			want = 3
+		}
+		found := false
+		for _, p := range pools {
+			if p.Pool.Definition.ID != "class:warlock:dark-luck" {
+				continue
+			}
+			found = true
+			if p.Pool.State.Capacity != want {
+				t.Fatal("dark luck capacity or recovery", p)
+			}
+			if edition == ruleset.DnD2024 && len(p.Rules) != 1 || edition == ruleset.DnD2014 && len(p.Rules) != 2 {
+				t.Fatal("dark luck recovery", p)
+			}
+		}
+		if !found {
+			t.Fatal("missing dark luck")
 		}
 	}
 }

@@ -161,6 +161,9 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 	if err != nil {
 		return Document{}, err
 	}
+	if next.Starter.WildShape.Active != "" {
+		return Document{}, fmt.Errorf("use beast actions while transformed")
+	}
 	if !starterCanAct(next.Starter) {
 		return Document{}, action.BlockIneligible
 	}

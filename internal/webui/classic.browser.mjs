@@ -250,7 +250,7 @@ try{
     await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
     assert.ok(await js("(()=>{const d=document.querySelector('#dialog');return d.scrollWidth<=d.clientWidth+1})()"),"mobile level-up dialog overflow");
     await submit();await closed();
-    assert.ok(await js("!document.querySelector('#dialog').classList.contains('advance-dialog')"));
+    await wait("!document.querySelector('#dialog').classList.contains('advance-dialog')","level-up dialog close cleanup");
     await call("Emulation.setDeviceMetricsOverride",{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
     const advanced=await api(hero);
     assert.equal(advanced.level,2);

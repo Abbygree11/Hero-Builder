@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
@@ -22,12 +23,20 @@ type Step struct {
 	HPRaw                int
 	ASI                  []Increase
 	FeatID               string
+	FeatTraining         []string
+	FeatMagic            *magic.MagicInitiateChoices
+	MagicExchanges       []magic.MagicInitiateExchange
 	Scholar              check.Skill
 	Expertise            []check.Skill
+	ToolExpertise        []string
 	SkillGrants          []check.Skill
+	ToolGrants           []string
 	FightingStyle        string
 	ReplaceFightingStyle string
 	WeaponMastery        []string
+	Metamagic            []string
+	ReplaceMetamagic     string
+	NewMetamagic         string
 }
 
 type Increase struct {
@@ -75,6 +84,9 @@ type Result struct {
 	MissingScholar   bool
 	FightingStyles   FightingStyleState
 	WeaponMastery    WeaponMasteryState
+	Metamagic        MetamagicState
+	Feats            []string
+	MagicInitiates   []magic.MagicInitiateAcquisition
 }
 
 func StarterClasses(profile ruleset.Ref, id, version string) ([]Definition, error) {
@@ -184,7 +196,7 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 	}
 	out := Result{Profile: s.Profile, Scores: start, AttacksPerAction: 1}
 	index := map[string]int{}
-	tough := false
+	featHPPerLevel := 0
 	for i, step := range s.Steps {
 		d, ok := defs[step.ClassID]
 		if !ok {
@@ -208,6 +220,9 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 		}
 		class := &out.Classes[n]
 		class.Level++
+		if err := applyMetamagic(&out, step, class.Level); err != nil {
+			return Result{}, err
+		}
 		if err := validateScholar(s.Profile, d.ID, class.Level, step.Scholar); err != nil {
 			return Result{}, err
 		}
@@ -235,7 +250,35 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 			return Result{}, fmt.Errorf("unsupported HP acquisition mode")
 		}
 		out.History = append(out.History, health.Level{ClassID: d.ID, HitDie: d.HitDie, Mode: step.HPMode, Raw: step.HPRaw, Constitution: out.Scores.CON})
+		seenExchanges := map[string]bool{}
+		for _, change := range step.MagicExchanges {
+			if s.Profile.Edition != ruleset.DnD2024 || i == 0 || seenExchanges[change.PoolID] || change.From == "" || change.To == "" || change.From == change.To {
+				return Result{}, fmt.Errorf("invalid magic initiate exchange")
+			}
+			seenExchanges[change.PoolID] = true
+			if change.PoolID == magic.MagicInitiatePoolID || strings.HasPrefix(change.PoolID, magic.HumanMagicInitiatePrefix) {
+				// Origin acquisition is validated with the actual origin selection.
+				continue
+			}
+			idx := slices.IndexFunc(out.MagicInitiates, func(a magic.MagicInitiateAcquisition) bool { return a.PoolID == change.PoolID })
+			if idx < 0 {
+				return Result{}, fmt.Errorf("magic initiate not previously acquired")
+			}
+			a, err := magic.ExchangeMagicInitiate(out.MagicInitiates[idx], change.From, change.To)
+			if err != nil {
+				return Result{}, err
+			}
+			out.MagicInitiates[idx] = a
+		}
+		list := magicInitiateList(step.FeatID)
+		if (list != "") != (step.FeatMagic != nil) {
+			return Result{}, fmt.Errorf("magic initiate requires exactly one choice")
+		}
+		if step.FeatID == "skilled" && len(step.FeatTraining) != 3 || step.FeatID != "skilled" && len(step.FeatTraining) != 0 {
+			return Result{}, fmt.Errorf("invalid feat training selection")
+		}
 		if slices.Contains(d.ASILevels, class.Level) {
+			feat, featOK := findAdvancementFeat(s.Profile, out.Scores, out.Feats, i+1, out.Classes, step.FeatID)
 			switch {
 			case step.FeatID == "" && len(step.ASI) > 0:
 				src, err := improvement(out.Scores, step.ASI, i+1)
@@ -243,12 +286,29 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 					return Result{}, err
 				}
 				out.Sources = append(out.Sources, src)
-			case s.Profile.Edition == ruleset.DnD2024 && step.FeatID == "tough" && len(step.ASI) == 0 && !tough:
-				tough = true
-				out.Sources = append(out.Sources, effect.Source{
-					ID: "progression:feat:tough", Name: "Tough", Kind: effect.Feat,
-					Bonuses: []effect.NumericEffect{{ID: "hp", Target: effect.Target{Kind: effect.MaximumHP}, PerLevel: 2}},
-				})
+			case featOK:
+				if list != "" {
+					a, err := magic.ResolveFeatMagicInitiate(s.Profile, list, *step.FeatMagic)
+					if err != nil {
+						return Result{}, err
+					}
+					out.MagicInitiates = append(out.MagicInitiates, a)
+				}
+				src, err := featIncreaseSource(feat, step.ASI, i+1)
+				if err != nil {
+					return Result{}, err
+				}
+				out.Feats = append(out.Feats, feat.ID)
+				if len(src.Effects) != 0 {
+					out.Sources = append(out.Sources, src)
+				}
+				if feat.HPPerLevel > 0 {
+					featHPPerLevel += feat.HPPerLevel
+					out.Sources = append(out.Sources, effect.Source{
+						ID: "progression:feat:" + feat.ID, Name: feat.Name, Kind: effect.Feat,
+						Bonuses: []effect.NumericEffect{{ID: "hp", Target: effect.Target{Kind: effect.MaximumHP}, PerLevel: feat.HPPerLevel}},
+					})
+				}
 			default:
 				return Result{}, fmt.Errorf("required or unsupported advancement choice")
 			}
@@ -285,6 +345,9 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 			out.AttacksPerAction = attacks
 			out.Features = append(out.Features, Feature{ClassID: d.ID, ID: "extra-attack", ClassLevel: class.Level, CharacterLevel: i + 1})
 		}
+		if d.ID == "barbarian" && class.Level == 20 {
+			out.Sources = append(out.Sources, primalChampionSource(s.Profile, i+1))
+		}
 		appendManualFeatures(&out, d.ID, class.SubclassID, class.Level, i+1)
 		resolved, err := effect.ResolveAbilities(start, ability.Standard, out.Sources, nil)
 		if err != nil {
@@ -298,10 +361,7 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 			changeIndex++
 		}
 	}
-	adjustment := 0
-	if tough {
-		adjustment = 2 * len(s.Steps)
-	}
+	adjustment := featHPPerLevel * len(s.Steps)
 	// Draconic Resilience scales with sorcerer levels, not character level.
 	// Use the same numerical source for the ordinary snapshot and level plan.
 	for _, class := range out.Classes {
@@ -337,4 +397,19 @@ func PreviewPlan(start ability.Scores, actual Selection, future []Step) (Result,
 	}
 	actual.Steps = append(slices.Clone(actual.Steps), future...)
 	return Resolve(start, actual)
+}
+
+// Primal Champion raises permanent scores, not temporary item bonuses.
+func primalChampionSource(profile ruleset.Ref, priority int) effect.Source {
+	cap := 24
+	if profile.Edition == ruleset.DnD2024 {
+		cap = 25
+	}
+	return effect.Source{
+		ID: "progression:barbarian:primal-champion", Name: "Primal Champion", Kind: effect.Class,
+		Effects: []effect.AbilityEffect{
+			{ID: "strength", Stat: effect.STR, Amount: 4, Cap: &cap, Priority: priority},
+			{ID: "constitution", Stat: effect.CON, Amount: 4, Cap: &cap, Priority: priority},
+		},
+	}
 }

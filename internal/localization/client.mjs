@@ -88,6 +88,9 @@ export function createLocalizer(input, {storage, languages = [], onMissing = () 
         return String(args[name]);
       });
     },
+    hasContent(profile, catalog, version, kind, id, field = "name") {
+      return own(bundles[locale].content, contentKey(profile, catalog, version, kind, id, field));
+    },
     content(profile, catalog, version, kind, id, field = "name", original = "") {
       const key = contentKey(profile, catalog, version, kind, id, field);
       return lookup("content", key) ?? (original || key);

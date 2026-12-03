@@ -163,3 +163,21 @@ func Calculate(scores ability.Scores, policy ability.ScorePolicy, c Context, bas
 	}
 	return out, nil
 }
+
+// WithCappedBonus adds a nonnegative bonus without raising the total above
+// maximum. An already higher AC is never reduced. The returned contributions
+// are independent of the original result.
+func (r Result) WithCappedBonus(id string, value, maximum int64) (Result, error) {
+	if !validID(id) || value < 0 || value > 1000 || maximum < 0 || maximum > 1000 || r.Base.ID == id {
+		return Result{}, fmt.Errorf("invalid capped AC bonus")
+	}
+	for _, b := range r.Bonuses {
+		if b.ID == id {
+			return Result{}, fmt.Errorf("duplicate capped AC bonus")
+		}
+	}
+	applied := min(value, max(0, maximum-r.AC))
+	r.Bonuses = append(append([]Contribution(nil), r.Bonuses...), Contribution{ID: id, Value: applied})
+	r.AC += applied
+	return r, nil
+}

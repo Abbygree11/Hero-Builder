@@ -13,6 +13,7 @@ import (
 const SecondWindPoolID = "class:fighter:second-wind"
 const ActionSurgePoolID = "class:fighter:action-surge"
 const IndomitablePoolID = "class:fighter:indomitable"
+const BoonFatePoolID = "feat:boon-of-fate"
 
 type SecondWindSpec struct {
 	PoolID string
@@ -32,6 +33,24 @@ type Capabilities struct {
 
 func deriveCapabilities(r Result) Capabilities {
 	out := Capabilities{Training: classTraining(r), InitialResources: magic.InitialPools(r.Slots)}
+	if slices.Contains(r.Feats, "boon-of-fate") {
+		out.InitialResources = append(out.InitialResources, resource.Recoverable{
+			Pool: resource.Pool{
+				Definition: resource.Definition{ID: BoonFatePoolID, SourceID: "boon-of-fate", Name: "Boon of Fate", Kind: resource.Custom},
+				State:      resource.State{Capacity: 1, Remaining: 1},
+			},
+			Rules: []resource.RecoveryRule{{Event: resource.ShortRest, Mode: resource.FullRecovery}, {Event: resource.LongRest, Mode: resource.FullRecovery}},
+		})
+	}
+	for _, a := range r.MagicInitiates {
+		out.InitialResources = append(out.InitialResources, resource.Recoverable{
+			Pool: resource.Pool{
+				Definition: resource.Definition{ID: a.PoolID, SourceID: "magic-initiate-" + a.List, Name: "Magic Initiate (" + a.List + ")", Kind: resource.Custom},
+				State:      resource.State{Capacity: 1, Remaining: 1},
+			},
+			Rules: []resource.RecoveryRule{{Event: resource.LongRest, Mode: resource.FullRecovery}},
+		})
+	}
 	out.SavingThrows = initialSavingThrows(r.Classes[0].ClassID)
 	grantSave := func(stat check.Stat) {
 		if !slices.Contains(out.SavingThrows, stat) {

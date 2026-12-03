@@ -30,8 +30,20 @@ func testCreator(t *testing.T, store Store) {
 		if edition == ruleset.DnD2024 {
 			wantSource = "srd-5-2-1"
 		}
-		if len(catalog.Sources) != 1 || catalog.Sources[0].ID != wantSource || catalog.Sources[0].Group != "core" || catalog.Sources[0].License != "CC-BY-4.0" {
+		wantSources := 1
+		if edition == ruleset.DnD2014 {
+			wantSources = 2
+		}
+		if len(catalog.Sources) != wantSources || catalog.Sources[0].ID != wantSource || catalog.Sources[0].Group != "core" || catalog.Sources[0].License != "CC-BY-4.0" {
 			t.Fatal("source metadata", catalog.Sources)
+		}
+		if edition == ruleset.DnD2014 {
+			source := catalog.Sources[1]
+			if source.ID != "stds-spells" || source.Kind != "third-party" || source.License != "CC-BY-4.0" || len(catalog.SpellPackages) != 1 || catalog.SpellPackages[0].Source != source {
+				t.Fatal("optional source metadata", source)
+			}
+		} else if len(catalog.SpellPackages) != 0 {
+			t.Fatal("optional source leaked into 2024")
 		}
 		for _, o := range catalog.Origins {
 			if o.SourceID != wantSource {

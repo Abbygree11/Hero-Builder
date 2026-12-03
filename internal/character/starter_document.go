@@ -12,6 +12,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/shape"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -56,6 +57,9 @@ type StarterState struct {
 
 	LastScroll *StarterScrollRecord `json:"lastScroll,omitempty"`
 
+	LastMetamagic *StarterMetamagicRecord `json:"lastMetamagic,omitempty"`
+	WildShape     shape.State             `json:"wildShape,omitzero"`
+
 	CreatedSpellSlots map[int]int64      `json:"createdSpellSlots,omitempty"`
 	RollHistory       []StarterRollEntry `json:"rollHistory,omitempty"`
 	Personal          *PersonalDetails   `json:"personal,omitempty"`
@@ -89,6 +93,9 @@ func StarterCreationGaps(d Document) ([]string, error) {
 	if p.MissingSkills != 0 {
 		gaps = append(gaps, "class-skills")
 	}
+	if p.MissingTools != 0 {
+		gaps = append(gaps, "class-tools")
+	}
 	if p.MissingExpertise != 0 {
 		gaps = append(gaps, "expertise")
 	}
@@ -109,6 +116,9 @@ func StarterCreationGaps(d Document) ([]string, error) {
 	}
 	if r.MissingScholar {
 		gaps = append(gaps, "scholar")
+	}
+	if r.Metamagic.Missing != 0 {
+		gaps = append(gaps, "metamagic")
 	}
 	if p.ClassMagic.Missing != 0 {
 		gaps = append(gaps, "class-spells")
@@ -202,6 +212,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if err := s.Turn.Validate(); err != nil {
 		return StarterDocumentView{}, err
 	}
+	if err := validateStarterMetamagic(d); err != nil {
+		return StarterDocumentView{}, err
+	}
 	if err := validateStarterDeathSave(s); err != nil {
 		return StarterDocumentView{}, err
 	}
@@ -214,13 +227,22 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if err := validateStarterRollHistory(d.Profile, d.ID, s.RollHistory); err != nil {
 		return StarterDocumentView{}, err
 	}
-	if v.Preview.MissingExpertise != 0 || v.Preview.MissingSkills != 0 {
+	if v.Preview.MissingExpertise != 0 || v.Preview.MissingSkills != 0 || v.Preview.MissingTools != 0 {
 		return StarterDocumentView{}, fmt.Errorf("incomplete skill features")
 	}
 	p := v.Preview.Starter.Preview
+	if err := s.WildShape.Validate(d.Profile, starterClassLevels(p)["druid"]); err != nil {
+		return StarterDocumentView{}, err
+	}
+	if s.WildShape.Active != "" && starterWildShapeForcedEnd(s) {
+		return StarterDocumentView{}, fmt.Errorf("wild shape must end")
+	}
 	monkLevel := starterClassLevels(p)["monk"]
 	if s.Turn.FlurryRemaining > 0 && (monkLevel < 2 || s.Turn.FlurryRemaining > starterFlurryCount(d.Profile.Edition == ruleset.DnD2024, monkLevel)) {
 		return StarterDocumentView{}, fmt.Errorf("flurry not acquired")
+	}
+	if s.Turn.FreeMetamagicUsed && starterClassLevels(p)["sorcerer"] < 20 {
+		return StarterDocumentView{}, fmt.Errorf("arcane apotheosis not acquired")
 	}
 	if s.Turn.WildResurgenceUsed && starterClassLevels(p)["druid"] < 5 {
 		return StarterDocumentView{}, fmt.Errorf("wild resurgence not acquired")
@@ -248,6 +270,12 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	}
 	concentrating := 0
 	for _, e := range s.Lifecycle.Active {
+		if e.ID == starterInnateSorceryEffectID {
+			if err := validateStarterInnateSorcery(p, s, e); err != nil {
+				return StarterDocumentView{}, err
+			}
+			continue
+		}
 		if e.ID == starterFalseLifeID && s.TemporaryHP <= 0 || e.ID == starterMageArmorID && s.ArmorID != "" {
 			return StarterDocumentView{}, fmt.Errorf("self spell effect disagrees with character state")
 		}
@@ -377,5 +405,28 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if err != nil {
 		return StarterDocumentView{}, err
 	}
-	return StarterDocumentView{Build: v, Equipment: e, AC: ac, Armor: starterArmorConsequences(d, p)}, nil
+	consequences := starterArmorConsequences(d, p)
+	if s.WildShape.Active != "" {
+		b, err := starterActiveBeast(d.Profile, s)
+		if err != nil {
+			return StarterDocumentView{}, err
+		}
+		// In the first supported shape mode equipment is merged. Natural
+		// armor replaces worn armor; retain independently active AC spells.
+		ac = armor.Result{Base: armor.Contribution{ID: "class:druid:wild-shape", Value: int64(b.AC)}, AC: int64(b.AC)}
+		for _, bonus := range bonuses {
+			if strings.HasPrefix(bonus.ID, "spell:") {
+				ac.Bonuses = append(ac.Bonuses, armor.Contribution{ID: bonus.ID, Value: int64(bonus.Value)})
+				ac.AC += int64(bonus.Value)
+			}
+		}
+		consequences = StarterArmorConsequences{SpellcastingBlocked: starterRageActive(s) || starterClassLevels(p)["druid"] < 18}
+	}
+	if bonus, maximum := starterDeflectBonus(s); bonus > 0 {
+		ac, err = ac.WithCappedBonus("spell:stds-deflect", bonus, maximum)
+		if err != nil {
+			return StarterDocumentView{}, err
+		}
+	}
+	return StarterDocumentView{Build: v, Equipment: e, AC: ac, Armor: consequences}, nil
 }

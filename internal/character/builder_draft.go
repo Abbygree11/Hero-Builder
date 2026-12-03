@@ -13,6 +13,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
@@ -43,18 +44,26 @@ type BuilderProgression struct {
 }
 
 type BuilderLevel struct {
-	ClassID              string            `json:"classId"`
-	SubclassID           string            `json:"subclassId"`
-	HPMode               health.GainMode   `json:"hpMode"`
-	HPRaw                int               `json:"hpRaw"`
-	ASI                  []BuilderIncrease `json:"asi"`
-	FeatID               string            `json:"featId"`
-	Scholar              check.Skill       `json:"scholar,omitempty"`
-	Expertise            []check.Skill     `json:"expertise,omitempty"`
-	SkillGrants          []check.Skill     `json:"skillGrants,omitempty"`
-	FightingStyle        string            `json:"fightingStyle,omitempty"`
-	ReplaceFightingStyle string            `json:"replaceFightingStyle,omitempty"`
-	WeaponMastery        []string          `json:"weaponMastery,omitempty"`
+	ClassID              string                        `json:"classId"`
+	SubclassID           string                        `json:"subclassId"`
+	HPMode               health.GainMode               `json:"hpMode"`
+	HPRaw                int                           `json:"hpRaw"`
+	ASI                  []BuilderIncrease             `json:"asi"`
+	FeatID               string                        `json:"featId"`
+	FeatTraining         []string                      `json:"featTraining,omitempty"`
+	FeatMagic            *magic.MagicInitiateChoices   `json:"featMagic,omitempty"`
+	MagicExchanges       []magic.MagicInitiateExchange `json:"magicExchanges,omitempty"`
+	Scholar              check.Skill                   `json:"scholar,omitempty"`
+	Expertise            []check.Skill                 `json:"expertise,omitempty"`
+	ToolExpertise        []string                      `json:"toolExpertise,omitempty"`
+	SkillGrants          []check.Skill                 `json:"skillGrants,omitempty"`
+	ToolGrants           []string                      `json:"toolGrants,omitempty"`
+	FightingStyle        string                        `json:"fightingStyle,omitempty"`
+	ReplaceFightingStyle string                        `json:"replaceFightingStyle,omitempty"`
+	WeaponMastery        []string                      `json:"weaponMastery,omitempty"`
+	Metamagic            []string                      `json:"metamagic,omitempty"`
+	ReplaceMetamagic     string                        `json:"replaceMetamagic,omitempty"`
+	NewMetamagic         string                        `json:"newMetamagic,omitempty"`
 }
 
 type BuilderIncrease struct {
@@ -72,7 +81,7 @@ func (p BuilderProgression) selection() progression.Selection {
 		MasteryChanges:  slices.Clone(p.MasteryChanges),
 	}
 	for i, v := range p.Steps {
-		step := progression.Step{ClassID: v.ClassID, SubclassID: v.SubclassID, HPMode: v.HPMode, HPRaw: v.HPRaw, FeatID: v.FeatID, Scholar: v.Scholar, Expertise: slices.Clone(v.Expertise), SkillGrants: slices.Clone(v.SkillGrants), FightingStyle: v.FightingStyle, ReplaceFightingStyle: v.ReplaceFightingStyle, WeaponMastery: slices.Clone(v.WeaponMastery)}
+		step := progression.Step{ClassID: v.ClassID, SubclassID: v.SubclassID, HPMode: v.HPMode, HPRaw: v.HPRaw, FeatID: v.FeatID, FeatTraining: slices.Clone(v.FeatTraining), FeatMagic: v.FeatMagic, MagicExchanges: slices.Clone(v.MagicExchanges), Scholar: v.Scholar, Expertise: slices.Clone(v.Expertise), ToolExpertise: slices.Clone(v.ToolExpertise), SkillGrants: slices.Clone(v.SkillGrants), ToolGrants: slices.Clone(v.ToolGrants), FightingStyle: v.FightingStyle, ReplaceFightingStyle: v.ReplaceFightingStyle, WeaponMastery: slices.Clone(v.WeaponMastery), Metamagic: slices.Clone(v.Metamagic), ReplaceMetamagic: v.ReplaceMetamagic, NewMetamagic: v.NewMetamagic}
 		for _, a := range v.ASI {
 			step.ASI = append(step.ASI, progression.Increase{Stat: a.Stat, Amount: a.Amount})
 		}

@@ -37,6 +37,9 @@ func AdditionalSkillChoices(profile ruleset.Ref, classID, subclassID string, cla
 			count = 1
 		}
 	}
+	if profile.Edition == ruleset.DnD2024 && classID == "barbarian" && classLevel == 3 {
+		count = 1
+	}
 	if classID == "bard" && subclassID == "lore" && classLevel == 3 {
 		count = 3
 	}

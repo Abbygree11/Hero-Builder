@@ -50,11 +50,20 @@ func starterInitiativeResult(p ProgressionPreview, r check.Result) check.Result 
 			r.Total += c.Value
 		}
 	}
-	for _, e := range p.Origin.Entitlements {
-		if p.Progression.Profile.Edition == "2024" && e.Grant.Kind == origin.Feat && e.Grant.Target == "alert" {
-			r.Contributions = append(append([]check.Contribution(nil), r.Contributions...), check.Contribution{ID: "origin:alert", Name: "Alert", Value: int64(p.Snapshot.Proficiency)})
+	if p.Progression.Profile.Edition == "2024" {
+		id := ""
+		for _, e := range p.Origin.Entitlements {
+			if e.Grant.Kind == origin.Feat && e.Grant.Target == "alert" {
+				id = "origin:alert"
+				break
+			}
+		}
+		if id == "" && slices.Contains(p.Progression.Feats, "alert") {
+			id = "progression:feat:alert"
+		}
+		if id != "" {
+			r.Contributions = append(append([]check.Contribution(nil), r.Contributions...), check.Contribution{ID: id, Name: "Alert", Value: int64(p.Snapshot.Proficiency)})
 			r.Total += int64(p.Snapshot.Proficiency)
-			break
 		}
 	}
 	return r
@@ -70,6 +79,8 @@ type StarterCheckRoll struct {
 	Faces                *roll.Faces
 	AgainstCondition     string `json:",omitempty"`
 	Sense                string `json:",omitempty"`
+	ToolID               string `json:",omitempty"`
+	UsePrimalKnowledge   bool   `json:",omitempty"`
 	UseUncannyMetabolism bool   `json:",omitempty"`
 	MetabolismFaces      []int  `json:",omitempty"`
 }
@@ -99,6 +110,24 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		if c.AgainstCondition != "" && (request.Kind != check.SavingThrow || !validStarterPersonalCondition(c.AgainstCondition) && c.AgainstCondition != "incapacitated") || c.Sense != "" && (initiative || request.Kind == check.SavingThrow || c.Sense != "sight" && c.Sense != "hearing") {
 			return Document{}, fmt.Errorf("invalid check context")
 		}
+		if c.ToolID != "" {
+			if initiative || request.Kind == check.SavingThrow || !slices.ContainsFunc(starterTrainedTools(v.Build.Preview), func(t SheetToolTraining) bool { return t.ID == c.ToolID }) {
+				return Document{}, fmt.Errorf("tool proficiency unavailable for check")
+			}
+			request.ToolTrained = true
+		}
+		baseResult := results[i]
+		if c.UsePrimalKnowledge {
+			calc := v.Build.Preview.Starter.Preview
+			if initiative || !starterPrimalKnowledgeAvailable(calc, d.Starter, request) {
+				return Document{}, fmt.Errorf("primal knowledge unavailable")
+			}
+			request.Stat = check.STR
+			baseResult, err = starterPrimalKnowledgeCheck(calc.Snapshot, request, baseResult)
+			if err != nil {
+				return Document{}, err
+			}
+		}
 		if reason := starterConditionForcedFailure(d.Starter, request, c.Sense); !initiative && reason != "" {
 			return recordStarterForcedFailure(d, c, reason)
 		}
@@ -106,7 +135,15 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		if c.Flat != 0 {
 			terms = []roll.Term{{ID: "situational-modifier", Name: "Situational modifier", Flat: c.Flat}}
 		}
-		result := applyStarterMagicCheck(d.Profile, d.Starter, request, results[i], v.Build.Preview.Starter.Preview.Snapshot.Numeric)
+		result := applyStarterMagicCheck(d.Profile, d.Starter, request, baseResult, v.Build.Preview.Starter.Preview.Snapshot.Numeric)
+		if request.ToolTrained {
+			pb := v.Build.Preview.Starter.Preview.Snapshot.Proficiency
+			if slices.Contains(v.Build.Preview.ExpertTools, c.ToolID) {
+				pb *= 2
+			}
+			result = starterApplyToolProficiency(result, pb, c.ToolID, request.Kind == check.SkillCheck && d.Profile.Edition == ruleset.DnD2024)
+		}
+		result = starterWildShapeCheck(d.Profile, d.Starter, request, result)
 		result = starterCatalogCheck(v.Build.Preview.Starter.Preview, d.Starter, request, result)
 		if initiative {
 			result = starterInitiativeResult(v.Build.Preview.Starter.Preview, result)

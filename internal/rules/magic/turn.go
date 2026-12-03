@@ -22,6 +22,7 @@ type TurnCast struct {
 	Timing    Timing
 	BaseLevel int
 	UsesSlot  bool
+	Quickened bool `json:"Quickened,omitempty"`
 }
 
 // CheckTurnCasting applies only edition-specific casting restrictions to
@@ -38,6 +39,7 @@ func CheckTurnCasting(profile ruleset.Ref, history []TurnCast, candidate TurnCas
 		return fmt.Errorf("too many casts in one turn")
 	}
 	bonus, slots, other := 0, 0, 0
+	quickened, leveled := 0, 0
 	add := func(c TurnCast) error {
 		switch c.Timing {
 		case Action, Bonus, Reaction, Other:
@@ -46,6 +48,14 @@ func CheckTurnCasting(profile ruleset.Ref, history []TurnCast, candidate TurnCas
 		}
 		if c.BaseLevel < 0 || c.BaseLevel > 9 || c.BaseLevel == 0 && c.UsesSlot {
 			return fmt.Errorf("invalid cast record")
+		}
+		if c.Quickened {
+			if c.Timing != Bonus {
+				return fmt.Errorf("invalid quickened timing")
+			}
+			quickened++
+		} else if c.BaseLevel > 0 {
+			leveled++
 		}
 		if c.UsesSlot {
 			slots++
@@ -68,6 +78,9 @@ func CheckTurnCasting(profile ruleset.Ref, history []TurnCast, candidate TurnCas
 	if profile.Edition == ruleset.DnD2014 && (bonus > 1 || bonus == 1 && other > 0) {
 		return fmt.Errorf("2014 bonus action spell restricts other casts")
 	}
+	if profile.Edition == ruleset.DnD2024 && quickened > 0 && (quickened > 1 || leveled > 0) {
+		return fmt.Errorf("quickened spell restricts other leveled casts")
+	}
 	if profile.Edition == ruleset.DnD2024 && slots > 1 {
 		return fmt.Errorf("2024 spell slot limit per turn")
 	}
@@ -87,4 +100,16 @@ func SpendCastOnTurn(profile ruleset.Ref, classes []ClassLevel, rounding Roundin
 		return nil, Option{}, TurnCast{}, err
 	}
 	return next, option, event, nil
+}
+
+// WithQuickenedTiming applies an already validated metamagic choice.
+func WithQuickenedTiming(event TurnCast, quickened bool) (TurnCast, error) {
+	if !quickened {
+		return event, nil
+	}
+	if event.Timing != Action {
+		return TurnCast{}, fmt.Errorf("quickened spell requires action timing")
+	}
+	event.Timing, event.Quickened = Bonus, true
+	return event, nil
 }

@@ -88,6 +88,10 @@ function resourceName(s,pool){
   if(d.id==="class:fighter:indomitable")return t("catalog.reroll_fighter-indomitable");
   if(d.id==="class:monk:uncanny-metabolism")return t("catalog.ability.monk-uncanny-metabolism");
   if(d.id==="class:sorcerer:sorcerous-restoration")return t("catalog.sorcerous_restoration");
+  if(d.id==="class:barbarian:intimidating-presence")return t("catalog.ability.barbarian-intimidating-presence-2024");
+  if(d.id==="class:ranger:tireless")return t("catalog.ability.ranger-tireless");
+  if(d.id==="class:paladin:divine-sense")return t("catalog.ability.paladin-divine-sense-2014");
+  if(d.id==="class:druid:wild-shape")return t("shape.title");
   if(d.id==="class:druid:wild-resurgence")return t("catalog.ability.druid-shape-to-slot");
   if(d.id==="class:warlock:pact-recovery")return t("catalog.ability."+(s.profile.editionId==="2024"?"warlock-magical-cunning":"warlock-eldritch-master"));
   if(d.id.includes("stonecunning"))return term(s,"feature","stonecunning",d.name);
@@ -95,6 +99,8 @@ function resourceName(s,pool){
   if(d.id==="origin:dragonborn:breath")return term(s,"feature","breath-weapon-"+s.profile.editionId,d.name);
   if(d.id.startsWith("origin:goliath:")||d.id==="origin:orc:adrenaline-rush"||d.id==="origin:dragonborn:draconic-flight")return term(s,"feature",d.id.split(":").at(-1),d.name);
   if(d.id==="origin:gnome:speak-with-animals")return term(s,"spell","speak-with-animals",d.name);
+  if(d.id.startsWith("origin:human-magic-initiate-"))return term(s,"feat",d.id.slice(7),d.name);
+  if(d.id.startsWith("feat:magic-initiate-"))return term(s,"feat",d.id.slice(5),d.name);
   if(d.id.includes("magic-initiate"))return term(s,"resource","magic-initiate",d.name);
   if(d.id.startsWith("class:"))return term(s,"resource",d.id.split(":").at(-1),d.name);
   return d.name;
@@ -156,6 +162,7 @@ function checkLabel(s,c){
 function contributionName(s,c){
   if(c.id==="ability")return term(s,"ability",c.name,c.name);
   if(c.id==="proficiency")return t("sheet.proficiency");
+  if(c.id?.startsWith("tool:"))return term(s,"tool",c.id.slice(5),c.name||c.id);
   if(c.id==="origin:alert")return term(s,"feat","alert",c.name);
   if(c.id==="class:paladin:aura-of-protection")return t("catalog.aura_of_protection");
   if(c.id==="class:bard:jack-of-all-trades")return t("catalog.jack_of_all_trades");
@@ -181,11 +188,17 @@ function openCheck(c){
     return openDialog("ui.roll_mode",[explanation],()=>command("check_roll",{...identity,advantage:false,disadvantage:false,flat:"0"}));
   }
   const context=[];
+  if(c.kind==="ability"||c.kind==="skill"){
+    const tools=list(s.trainedTools);
+    if(tools.length)context.push(inputField("ui.check_tool","toolId","",{choices:[{value:"",label:t("app.none")},...tools.map(x=>({value:x.id,label:term(s,"tool",x.id,x.name)+(x.expertise?" · "+t("ui.expertise"):"")}))]}),node("small",t("ui.check_tool_hint"),"muted"));
+  }
+  const primal=c.kind==="skill"&&["acrobatics","intimidation","perception","stealth","survival"].includes(c.id)&&s.profile.editionId==="2024"&&list(s.classes).some(x=>x.id==="barbarian"&&Number(x.level)>=3)&&list(s.customEffects).some(x=>x.group==="barbarian-rage");
+  if(primal)context.push(checkField("catalog.primal_knowledge","primalKnowledge"),node("small",t("catalog.primal_knowledge_hint"),"muted"));
   const metabolism=c.kind==="initiative"&&s.profile.editionId==="2024"&&BigInt(list(s.session.resources).find(x=>x.pool.definition.id==="class:monk:uncanny-metabolism")?.pool.state.remaining||0)>0n;
   if(metabolism)context.push(checkField("catalog.ability.monk-uncanny-metabolism","uncannyMetabolism"),node("small",t("catalog.metabolism_hint"),"muted"),inputField("catalog.metabolism_face","metabolismFaces"));
   if(c.kind==="save")context.push(inputField("ui.save_against_condition","againstCondition","",{choices:[{value:"",label:t("app.none")},...["incapacitated",...personalConditionIDs].map(value=>({value,label:t("condition."+value)}))]}));
   if(c.kind!=="save"&&c.kind!=="initiative")context.push(inputField("ui.check_sense","sense","",{choices:["","sight","hearing"].map(value=>({value,label:t("ui.sense_"+(value||"none"))}))}));
-  openDialog(c.kind==="initiative"?"sheet.initiative":"ui.roll_mode",[explanation,...context,...rollFields()],f=>{const sense=formValue(f,"sense"),againstCondition=formValue(f,"againstCondition");const useMetabolism=metabolism&&checked(f,"uncannyMetabolism"),metabolismFaces=metabolism?parseFaces(String(formValue(f,"metabolismFaces")),12):null;if(metabolismFaces&&!useMetabolism)throw new APIError("invalid_request",400);return command("check_roll",{...identity,...rollPayload(f),...(sense?{sense}:{}),...(againstCondition?{againstCondition}:{}),...(useMetabolism?{uncannyMetabolism:true}:{}),...(metabolismFaces?{metabolismFaces}:{})});});
+  openDialog(c.kind==="initiative"?"sheet.initiative":"ui.roll_mode",[explanation,...context,...rollFields()],f=>{const sense=formValue(f,"sense"),againstCondition=formValue(f,"againstCondition"),toolId=formValue(f,"toolId");const useMetabolism=metabolism&&checked(f,"uncannyMetabolism"),metabolismFaces=metabolism?parseFaces(String(formValue(f,"metabolismFaces")),12):null;if(metabolismFaces&&!useMetabolism)throw new APIError("invalid_request",400);return command("check_roll",{...identity,...rollPayload(f),...(sense?{sense}:{}),...(toolId?{toolId}:{}),...(primal&&checked(f,"primalKnowledge")?{primalKnowledge:true}:{}),...(againstCondition?{againstCondition}:{}),...(useMetabolism?{uncannyMetabolism:true}:{}),...(metabolismFaces?{metabolismFaces}:{})});});
 
 }
 function freeRoll(){
@@ -205,7 +218,8 @@ function poolRow(s,pool){
     row(dots,button("sheet.correct_resource",()=>openDialog("sheet.correct_resource",[numField("ui.manual_resource","remaining",remaining)],f=>confirmed("correct_resource",{poolId:pool.definition.id,remaining:dec(f,"remaining")})),blocked())));
 }
 function healthPanel(s){
-  const h=s.session.hp,c=s.conditions;
+  const legacy=s.profile.editionId==="2014"&&s.wildShape?.active;
+  const h=legacy?{...s.session.hp,current:String(s.wildShape.legacyHp),maximum:String(s.wildShape.active.hp)}:s.session.hp,c=s.conditions;
   const meter=node("progress","","bar");meter.max=Number(h.maximum);meter.value=Number(h.current);meter.setAttribute("aria-label",t("sheet.hit_points"));
   const endurance=list(s.session.resources).find(x=>x.pool.definition.id.endsWith(":relentless-endurance"));
   const damageFields=[checkField("ui.critical_damage","critical"),inputField("inventory.damage_type","damageType","",{choices:[{value:"",label:t("inventory.damage_final")},...["acid","bludgeoning","cold","fire","force","lightning","necrotic","piercing","poison","psychic","radiant","slashing","thunder"].map(id=>({value:id,label:term(s,"damage",id,id)}))]}),checkField("inventory.magic_missile","magicMissile")];
@@ -250,7 +264,7 @@ function healthPanel(s){
   const concentrationRerolls=concentrating?saveRerollOptions(s):[];
   if(concentrating)damageFields.push(
     inputField("ui.concentration_faces","concentrationFaces"),
-    checkField("roll.advantage","concentrationAdvantage"),
+    checkField("roll.advantage","concentrationAdvantage",s.profile.editionId==="2024"&&list(s.spellEffects).some(e=>e.concentration&&e.extended)),
     checkField("roll.disadvantage","concentrationDisadvantage")
   );
   if(concentrationRerolls.length)damageFields.push(
@@ -333,7 +347,7 @@ function healthPanel(s){
   if(s.magicMissileImmune)status.append(node("p",t("inventory.magic_missile_immune")));
   if(spellEffects.length)status.append(node("h3",t("ui.active_spells")));
   for(const effect of spellEffects){
-    const name=content(s,"srd-spells","v4","spell",effect.spellId,effect.spellId);
+    const name=effect.id==="class-effect:sorcerer:innate-sorcery"?t("catalog.ability.sorcerer-innate"):effect.spellId.startsWith("stds-")?content(s,"stds-spells","v1","spell",effect.spellId,effect.spellId)+" · STDS":content(s,"srd-spells","v4","spell",effect.spellId,effect.spellId);
     const details=[
       effect.concentration?t("ui.spell_concentration"):"",
       effect.seconds?t("ui.effect_seconds",{seconds:number(effect.seconds)}):"",
@@ -367,8 +381,10 @@ function turnPanel(s){
   const p=panel("ui.turn_counts",row(node("strong",term(s,"phase",q.phase,q.phase)),button(tracking?"sheet.untrack":"sheet.track",()=>confirmed("tracking",{mode:tracking?"untracked":"tracked"}),blocked())));
   if(!tracking)return p;
   const own=q.phase==="own_turn";
+  const restoration=s.profile.editionId==="2024"&&list(s.classes).some(x=>x.id==="monk"&&Number(x.level)>=10)?list(s.personalConditions).filter(id=>["charmed","frightened","poisoned"].includes(id)):[];
+  const endTurn=()=>restoration.length?openDialog("sheet.end_turn",[node("p",t("catalog.self_restoration_hint")),inputField("catalog.self_restoration","selfRestoration","",{choices:[{value:"",label:t("app.none")},...restoration.map(id=>({value:id,label:t("condition."+id)}))]})],f=>{const id=formValue(f,"selfRestoration");return confirmed("end_turn",id?{selfRestoration:id}:{});}):confirmed("end_turn");
   p.append(row(button("sheet.start_turn",()=>openDialog("sheet.start_turn",[numField("ui.movement_allowance","movement",String(s.effectiveSpeed??s.baseSpeed??0))],f=>confirmed("start_turn",{sequence:nextSequence(q.sequence),movement:small(f,"movement",0,1000000)})),blocked()||own),
-    button("sheet.end_turn",()=>confirmed("end_turn"),blocked()||!own)));
+    button("sheet.end_turn",endTurn,blocked()||!own)));
   const counts=node("div","","counts");
   for(const [cost,available] of [["action",q.mainAvailable||q.surgeAvailable&&q.attacksRemaining===0],["bonus",q.bonusAvailable],["reaction",q.reactionAvailable]]){
     const b=node("button",term(s,"action",cost)+" · "+t(available?"sheet.available":"sheet.spent"));
@@ -505,8 +521,38 @@ function personalAbilityPanel(s){
   }
   return p;
 }
+function beastName(b){return t("shape.beast."+b.id);}
+function wildShapePanel(s){
+  const w=s.wildShape;if(!w)return null;
+  const p=panel("shape.title"),known=list(w.known),forms=list(w.forms),modern=s.profile.editionId==="2024",disabled=blocked()||s.cannotAct;
+  const name=id=>{const b=forms.find(x=>x.id===id);return b?beastName(b):id;};
+  p.append(node("p",w.unlimited?t("shape.unlimited"):t("catalog.remaining",{amount:number(w.remaining)})));
+  if(modern){
+    p.append(node("p",t("shape.known",{count:known.length,max:w.knownLimit})+": "+known.map(name).join(", ")));
+    const available=forms.filter(b=>!known.includes(b.id)),choices=available.map(b=>({value:b.id,label:beastName(b)+" · CR "+(b.crQuarter/4)}));
+    if(available.length&&known.length<w.knownLimit)p.append(button("shape.learn",()=>openDialog("shape.learn",[inputField("shape.form","formId",choices[0].value,{choices}),node("p",t("shape.confirm_seen"),"muted")],f=>confirmed("wild_shape",{operation:"learn",formId:formValue(f,"formId")})),disabled||Boolean(w.active)||s.turn.mode!=="untracked"));
+    if(available.length&&known.length&&w.replaceAllowed)p.append(button("shape.replace",()=>openDialog("shape.replace",[inputField("shape.old_form","replaceId",known[0],{choices:known.map(id=>({value:id,label:name(id)}))}),inputField("shape.form","formId",choices[0].value,{choices}),node("p",t("shape.confirm_seen"),"muted")],f=>confirmed("wild_shape",{operation:"learn",formId:formValue(f,"formId"),replaceId:formValue(f,"replaceId")})),disabled||Boolean(w.active)||s.turn.mode!=="untracked"));
+  }
+  const eligible=forms.filter(b=>!modern||known.includes(b.id)),options=eligible.map(b=>({value:b.id,label:beastName(b)+" · CR "+(b.crQuarter/4)+" · AC "+b.ac}));
+  if(options.length)p.append(button("shape.enter",()=>openDialog("shape.enter",[inputField("shape.form","formId",options[0].value,{choices:options}),node("p",t("shape.confirm_seen"),"muted"),node("p",t("shape.limitations"),"muted")],f=>confirmed("wild_shape",{operation:"enter",formId:formValue(f,"formId")})),disabled||!w.unlimited&&BigInt(w.remaining)<=0n||s.turn.mode==="tracked"&&!(modern?s.turn.bonusAvailable:s.turn.mainAvailable)));
+  if(w.active){
+    const b=w.active;p.append(node("h3",beastName(b)),node("p",t("shape.duration",{seconds:number(w.seconds)})+" · AC "+b.ac+" · "+Object.entries(b.speeds).map(([id,value])=>t("shape.speed."+id)+": "+number(value)).join(", ")),button("shape.revert",()=>confirmed("wild_shape",{operation:"revert"}),disabled||s.turn.mode==="tracked"&&!s.turn.bonusAvailable));
+    if(!modern)p.append(node("p",t("shape.original_hp",{current:number(s.session.hp.current),maximum:number(s.session.hp.maximum)}),"muted"));
+    for(const a of list(b.actions)){
+      const card=append(node("div"),node("strong",a.name),node("p",a.text,"muted"));
+      if(a.timing==="ACTION"&&a.damage&&a.attackBonus!==undefined)card.append(button("shape.attack",()=>openDialog("shape.attack",[node("strong",a.name+" · "+sign(a.attackBonus)),node("p",a.text),inputField("inventory.action_target_ac","targetAc"),checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),inputField("ui.d20_faces","attackFaces"),inputField("inventory.action_damage_faces","damageFaces"),node("p",t("shape.attack_hint"),"muted")],f=>{const roll={advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage")},ac=String(formValue(f,"targetAc")).trim();if(ac)roll.targetAc=integer(ac,0,100);for(const [k,max] of [["attackFaces",20],["damageFaces",100]]){const faces=parseFaces(String(formValue(f,k)),max);if(faces)roll[k]=faces;}return confirmed("wild_shape",{operation:"attack",attackId:a.id,roll});}),disabled||s.turn.mode==="tracked"&&!s.turn.mainAvailable));
+      const cost={ACTION:"action",BONUS_ACTION:"bonus",REACTION:"reaction"}[a.timing];
+      if(cost)card.append(button("shape.use_action",()=>openDialog("shape.use_action",[node("strong",a.name),node("p",a.text),node("p",t("inventory.custom_charge_cost_"+cost)),node("p",t("shape.manual_confirm"),"muted")],()=>confirmed("wild_shape",{operation:"use_action",attackId:a.id})),disabled||!customChargeAvailable(s,{cost})));
+      p.append(card);
+    }
+    for(const trait of list(b.traits))p.append(append(node("div"),node("strong",trait.name),node("p",trait.text,"muted")));
+    p.append(node("p",t("shape.limitations"),"muted"));
+  }
+  return p;
+}
 function actionPanel(s){
   const p=panel("sheet.attacks",button("roll.free",freeRoll,blocked()));
+  const shape=wildShapePanel(s);if(shape)p.append(shape);
   for(const entry of list(s.catalogAbilities)){
     const a=entry.action,details=[t("inventory.custom_charge_cost_"+a.cost),entry.poolId?t("catalog.remaining",{amount:number(entry.remaining)}):"",entry.dieSides?"d"+entry.dieSides:""].filter(Boolean);
     const label=append(node("div"),node("strong",t("catalog.ability."+entry.id)),node("small",details.join(" · "),"muted"));
@@ -539,8 +585,27 @@ function temporarySpellPayload(f, formula){
   const choice=formValue(f,"temporaryChoice");
   return {...(faces?{effectFaces:faces}:{}),...(choice==="higher"?{}:{temporaryChoice:choice})};
 }
+function spellMetamagicFields(s,o){
+  const ids=list(o.metamagic);
+  if(!ids.length)return [];
+  const fields=[node("h3",t("ui.cast_metamagic")),...ids.map(id=>inputField("metamagic."+id,"meta-"+id,"",{type:"checkbox",label:t("metamagic."+id)+" · "+number(o.metamagicCosts[id])+" · "+t("metamagic.hint."+id+"."+s.profile.editionId)}))];
+  if(o.freeMetamagic)fields.push(inputField("ui.metamagic_free","freeMetamagic","",{choices:[{value:"",label:t("app.none")},...ids.map(id=>({value:id,label:t("metamagic."+id)}))]}));
+  if(ids.some(id=>!["quickened","extended"].includes(id)))fields.push(node("p",t("ui.metamagic_external"),"muted"),checkField("ui.metamagic_confirm","confirmMetamagic"));
+  if(ids.includes("transmuted")){
+    const choices=[{value:"",label:t("app.none")},...["acid","cold","fire","lightning","poison","thunder"].map(value=>({value,label:term(s,"damage",value,value)}))];
+    fields.push(inputField("ui.metamagic_from","damageFrom","",{choices}),inputField("ui.metamagic_to","damageTo","",{choices}));
+  }
+  return fields;
+}
+function spellMetamagicPayload(o,f){
+  const ids=list(o.metamagic).filter(id=>checked(f,"meta-"+id));
+  if(!ids.length)return {};
+  const free=formValue(f,"freeMetamagic");
+  return {additionalMetamagic:ids,...(free?{freeMetamagic:free}:{}),...(ids.some(id=>!["quickened","extended"].includes(id))?{confirmMetamagic:checked(f,"confirmMetamagic")}:{}),...(ids.includes("transmuted")?{damageFrom:formValue(f,"damageFrom"),damageTo:formValue(f,"damageTo")}:{})};
+}
 function spellPanel(s){
   const p=panel("nav.spells"), search=node("input"), filter=node("select"), results=node("div");
+  if(s.lastMetamagic){const m=s.lastMetamagic;p.append(node("p",t("ui.metamagic_last",{name:content(s,"srd-spells","v4","spell",m.spellId,m.spellId),choice:list(m.choices).map(id=>t("metamagic."+id)).join(", "),cost:number(m.cost),level:number(m.effectiveLevel)})+(m.damageTo?" · "+term(s,"damage",m.damageFrom,m.damageFrom)+" → "+term(s,"damage",m.damageTo,m.damageTo):""),"muted"));}
   search.type="search";search.value=spellQuery;search.placeholder=t("ui.search_spells");search.setAttribute("aria-label",t("ui.search_spells"));
   filter.setAttribute("aria-label",t("ui.spell_filter"));
   for(const [id,label] of [["all","ui.all_spells"],["cantrip","spell.cantrip"],["available","ui.has_uses"]]){
@@ -565,14 +630,24 @@ function spellPanel(s){
   for(const [level,spells] of [...groups].sort(([a],[b])=>a-b)){
     results.append(node("h3",level===0?t("spell.cantrip"):t("spell.level",{level:number(level)})));
     for(const spell of spells){
-      const name=content(s,spell.catalogId,spell.catalogVersion,"spell",spell.id,spell.name);
+      const name=content(s,spell.catalogId,spell.catalogVersion,"spell",spell.id,spell.name)+(spell.catalogId==="stds-spells"?" · STDS":"");
       const box=append(node("div","","spell"),node("strong",name),node("p",term(s,"action",spell.timing,spell.timing)+" · "+term(s,"school",spell.school,spell.school),"muted"));
       if(spell.castingTime||spell.duration)box.append(node("p",[spell.castingTime,spell.range,spell.components,spell.duration,spell.concentration?t("ui.spell_concentration"):"",spell.ritual?t("ui.spell_ritual"):""].filter(Boolean).join(" · "),"muted"));
+      if(spell.catalogId==="stds-spells"&&spell.description){
+        const has=field=>loc.hasContent(s.profile,spell.catalogId,spell.catalogVersion,"spell",spell.id,field);
+        const rules=(field,original)=>has(field)?loc.content(s.profile,spell.catalogId,spell.catalogVersion,"spell",spell.id,field,original):original;
+        const translated=loc.locale==="ru"&&has("description")&&(!spell.higherLevel||has("higher-level"));
+        const body=node("p",rules("description",spell.description));body.style.whiteSpace="pre-wrap";
+        const detail=append(node("details","","calculation"),node("summary",t(translated?"ui.stds_rules_translated":"ui.stds_rules_text")),body);
+        if(spell.higherLevel){const higher=node("p",rules("higher-level",spell.higherLevel));higher.style.whiteSpace="pre-wrap";detail.append(node("strong",t("ui.stds_higher_level")),higher);}
+        detail.append(node("small",t("ui.stds_attribution"),"muted"));box.append(detail);
+      }
       for(const mode of list(spell.modes)){
         const modes=list(mode.options);
         const info=[term(s,"ability",mode.ability,mode.ability),t("ui.source")+": "+(mode.source==="class"?className(s,mode.sourceId):term(s,"source",mode.source,mode.source))];
         if(mode.attackBonus!==undefined)info.push(t("spell.attack_bonus")+" "+sign(mode.attackBonus));
-        if(mode.saveDc!==undefined)info.push(t("spell.save_dc")+" "+number(mode.saveDc));
+        if(mode.attackAdvantage)info.push(t("roll.advantage"));
+        if(mode.saveDc!==undefined)info.push(t("spell.save_dc")+" "+number(mode.saveDc)+(spell.saveStat?" · "+term(s,"ability",spell.saveStat,spell.saveStat):""));
         box.append(node("p",info.join(" · "),"muted"));
         for(const o of modes){
           const label=o.poolId?t(o.poolId.startsWith("magic:created-slot:")?"catalog.created_slot_level":"ui.cast_level",{level:number(o.level)})+" · "+number(o.remaining):t("ui.no_slot");
@@ -581,8 +656,12 @@ function spellPanel(s){
             const text=duration.untilDispelled?t("ui.until_dispelled"):t("ui.duration_seconds",{seconds:number(duration.seconds)});
             box.append(node("p",[label,text,duration.concentration?t("ui.spell_concentration"):""].filter(Boolean).join(" · "),"muted"));
           }
-          const effects=list(o.effects).map(e=>(e.count?e.count+"d"+e.sides:"")+(e.flat?(e.flat>0?"+":"")+e.flat:"")+(e.type?" "+term(s,"damage",e.type,e.type):"")).filter(Boolean).join(" · ");
-          box.append(row(node("span",label+" "+effects),button("spell.cast",()=>openDialog("spell.cast",[node("p",name+" · "+label),node("p",t("ui.spell_cast_effects")),checkField("ui.confirm_external","confirmed"),checkField("ui.reaction_confirmed","reaction"),...(spell.selectSelf?[checkField("ui.spell_self","self")]:[]),...temporarySpellFields(o.temporaryHp)],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("cast",{accessId:mode.accessId,poolId:o.poolId,reactionConfirmed:checked(f,"reaction"),...(spell.selectSelf?{self:checked(f,"self")}:{}),...temporarySpellPayload(f,o.temporaryHp)});}),blocked()||s.armorConsequences?.spellcastingBlocked||spell.timing==="other"&&s.turn.mode==="tracked"||Boolean(o.poolId)&&BigInt(o.remaining)<=0n)));
+          const effects=list(o.effects).filter(e=>e.kind!=="manual").map(e=>{
+            const formula=(e.count?e.count+"d"+e.sides:"")+(e.flat?(e.flat>0?"+":"")+e.flat:"")+(e.type?" "+term(s,"damage",e.type,e.type):"");
+            const refs=["stds-periodic","stds-periodic-half","stds-initial-hit","stds-initial-half","stds-per-hit","stds-damage-unconditional","stds-pool-healing","stds-half-on-miss","stds-use-half","stds-repeat-action-half"];
+            return formula+(refs.includes(e.ruleRef)?" ("+t("spell.rule."+e.ruleRef)+")":"");
+          }).filter(Boolean).join(" · ");
+          box.append(row(node("span",label+" "+effects),button("spell.cast",()=>openDialog("spell.cast",[node("p",name+" · "+label),node("p",t("ui.spell_cast_effects")),checkField("ui.confirm_external","confirmed"),checkField("ui.reaction_confirmed","reaction"),...(spell.selectSelf?[checkField("ui.spell_self","self")]:[]),...temporarySpellFields(o.temporaryHp),...spellMetamagicFields(s,o)],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("cast",{accessId:mode.accessId,poolId:o.poolId,reactionConfirmed:checked(f,"reaction"),...(spell.selectSelf?{self:checked(f,"self")}:{}),...temporarySpellPayload(f,o.temporaryHp),...spellMetamagicPayload(o,f)});}),blocked()||s.armorConsequences?.spellcastingBlocked||spell.timing==="other"&&s.turn.mode==="tracked"||Boolean(o.poolId)&&BigInt(o.remaining)<=0n)));
         }
       }
       results.append(box);
@@ -597,7 +676,7 @@ function spellPanel(s){
 }
 const className=(s,id)=>content(s,"srd-progression","v1","class",id,id);
 const weaponName=(s,id)=>content(s,"srd-weapons","v1","weapon",id,id);
-const spellName=(s,book,spell)=>content(s,book.catalogId,book.catalogVersion,"spell",spell.id,spell.name);
+const spellName=(s,book,spell)=>spell.id.startsWith("stds-")?content(s,"stds-spells","v1","spell",spell.id,spell.name)+" · STDS":content(s,book.catalogId==="srd-stds-spells"?"srd-spells":book.catalogId,book.catalogId==="srd-stds-spells"?"v4":book.catalogVersion,"spell",spell.id,spell.name);
 function namedCheck(name,label,checked=false){
   const field=checkField("app.confirm",name,checked);
   field.querySelector("span").textContent=label;
@@ -789,13 +868,47 @@ function advancementOptions(s,option,back){
   select("ui.fighting_style","fightingStyle",option.styleOptions,"style",!option.styleRequired);
   select("ui.replace_style","replaceFightingStyle",option.replaceStyleOptions,"style",true);
   if(option.scholarRequired&&list(option.scholarOptions).length)fields.push(advanceCards(t("ui.scholar"),"scholar",option.scholarOptions.map(id=>({value:id,label:term(s,"skill",id,id)})),"__unselected__"));
+  if(option.toolGrantCount)fields.push(advanceChecks(t("ui.class_tool_training"),list(option.toolGrantOptions).map(id=>({id})),"tool-grant-",option.toolGrantCount,x=>term(s,"tool",x.id,x.id)).group);
   let skillGrantGroup=null;
   if(option.skillGrantCount){skillGrantGroup=advanceChecks(t("ui.additional_skills"),list(option.skillGrantOptions).map(id=>({id})),"skill-grant-",option.skillGrantCount,x=>term(s,"skill",x.id));fields.push(skillGrantGroup.group);}
-  if(option.expertiseCount){const group=advanceChecks(t("ui.expertise"),list(option.expertiseOptions).map(id=>({id})),"expertise-",option.expertiseCount,x=>term(s,"skill",x.id),x=>list(option.expertiseTrained).includes(x.id)||skillGrantGroup?.chosen().includes(x.id));fields.push(group.group);skillGrantGroup?.group.addEventListener("change",group.refresh);}
+  if(option.expertiseCount){const ids=[...list(option.expertiseOptions),...list(option.toolExpertiseOptions).map(id=>"tool:"+id)];const group=advanceChecks(t("ui.expertise"),ids.map(id=>({id})),"expertise-",option.expertiseCount,x=>x.id.startsWith("tool:")?term(s,"tool",x.id.slice(5),x.id.slice(5)):term(s,"skill",x.id),x=>x.id.startsWith("tool:")||list(option.expertiseTrained).includes(x.id)||skillGrantGroup?.chosen().includes(x.id));fields.push(group.group);skillGrantGroup?.group.addEventListener("change",group.refresh);}
   if(option.requiresAsi){
     const choices=list(option.improvements).map((changes,i)=>({value:String(i),label:changes.map(a=>term(s,"ability",a.stat)+" +"+number(a.amount)).join(", ")}));
-    for(const id of list(option.feats))choices.push({value:"feat:"+id,label:content(s,"srd-progression","v1","feat",id,id)});
-    fields.push(advanceCards(t("ui.ability_improvement"),"improvement",choices,"__unselected__"));
+    for(const id of list(option.feats)){
+      const name=content(s,"srd-progression","v1","feat",id,id),stats=list(option.featIncreases?.[id]);
+      if(stats.length)for(const stat of stats)choices.push({value:"feat:"+id+":"+stat,label:name+" · "+term(s,"ability",stat)+" +1"});
+      else choices.push({value:"feat:"+id,label:name});
+    }
+    const improvement=advanceCards(t("ui.ability_improvement"),"improvement",choices,"__unselected__");
+    fields.push(improvement);
+    for(const id of list(option.feats).filter(id=>id.startsWith("magic-initiate-"))){
+      const spells=list(s.development?.featMagicOptions?.[id]),prefix="feat-magic-"+id+"-",active=()=>improvement.querySelector('input:checked')?.value==="feat:"+id;
+      const label=x=>content(s,"srd-spells","v4","spell",x.id,x.name);
+      const ability=advanceCards(t("creator.spell_ability"),prefix+"ability",["int","wis","cha"].map(value=>({value,label:term(s,"ability",value)})),"__unselected__");
+      const cantrips=advanceChecks(t("creator.cantrips"),spells.filter(x=>x.level===0),prefix+"cantrip-",2,label,active);
+      const spell=advanceCards(t("creator.first_spell"),prefix+"spell",spells.filter(x=>x.level===1).map(x=>({value:x.id,label:label(x)})),"__unselected__");
+      const refresh=()=>{for(const group of [ability,spell]){group.hidden=!active();for(const input of group.querySelectorAll("input")){input.disabled=!active();if(!active())input.checked=false;}}cantrips.group.hidden=!active();cantrips.refresh();};
+      improvement.addEventListener("change",refresh);refresh();fields.push(ability,cantrips.group,spell);
+    }
+    if(list(option.featTrainingOptions).length){
+      const selected=()=>improvement.querySelector('input:checked')?.value==="feat:skilled";
+      const training=advanceChecks(t("ui.feat_training"),option.featTrainingOptions.map(id=>({id})),"feat-training-",3,x=>{const [kind,id]=x.id.split(":");return term(s,kind,id,id);},x=>selected()&&!skillGrantGroup?.chosen().some(id=>x.id==="skill:"+id));
+      const refresh=()=>{training.group.hidden=!selected();training.refresh();};
+      improvement.addEventListener("change",refresh);skillGrantGroup?.group.addEventListener("change",refresh);refresh();fields.push(training.group);
+    }
+  }
+  for(const [i,m] of list(s.development?.magicExchanges).entries()){
+    const label=x=>content(s,"srd-spells",m.catalogVersion,"spell",x.id,x.name);
+    const from=inputField("ui.magic_exchange_from","magic-from-"+i,"",{choices:[{value:"",label:t("app.none")},...list(m.known).map(x=>({value:x.id,label:label(x)}))]});
+    const to=inputField("ui.magic_exchange_to","magic-to-"+i,"",{choices:[{value:"",label:t("app.none")}]});
+    const source=from.querySelector("select"),target=to.querySelector("select");
+    const refresh=()=>{const old=target.value,chosen=list(m.known).find(x=>x.id===source.value);target.replaceChildren();for(const x of [{id:"",name:t("app.none")},...list(m.options).filter(x=>chosen&&x.level===chosen.level)]){const o=node("option",x.id?label(x):x.name);o.value=x.id;target.append(o);}if([...target.options].some(o=>o.value===old))target.value=old;};
+    source.addEventListener("change",refresh);refresh();
+    fields.push(node("h3",term(s,"feat",m.featId,m.featId)),from,to);
+  }
+  if(option.metamagicRequired)fields.push(advanceChecks(t("ui.metamagic_choose",{count:number(option.metamagicRequired)}),list(option.metamagicOptions),"metamagic-",option.metamagicRequired,id=>t("metamagic."+id)).group);
+  if(list(option.metamagicKnown).length&&list(option.metamagicOptions).length){
+    fields.push(inputField("ui.metamagic_replace","replaceMetamagic","",{choices:[{value:"",label:t("app.none")},...option.metamagicKnown.map(id=>({value:id,label:t("metamagic."+id)}))]}),inputField("ui.metamagic_replacement","newMetamagic","",{choices:[{value:"",label:t("app.none")},...option.metamagicOptions.map(id=>({value:id,label:t("metamagic."+id)}))]}));
   }
   if(option.weaponMasteryRequired)fields.push(advanceChecks(t("ui.choose_mastery",{count:number(option.weaponMasteryRequired)}),list(option.weaponMasteryOptions),"mastery-",option.weaponMasteryRequired,id=>weaponName(s,id)).group);
   const show=()=>advancementStage(s,1,fields,async f=>{
@@ -1298,7 +1411,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     if(creation.length)fields.push(inputField("catalog.created_slot_choice","slotLevel",String(creation[0].level),{choices:creation.map(slot=>({
       value:String(slot.level),label:t("catalog.created_slot_cost",{level:number(slot.level),cost:number(slot.cost)})
     }))}));
-    if(catalog.dieSides)fields.push(node("p","d"+catalog.dieSides));
+    if(catalog.dieSides)fields.push(node("p",(catalog.dieCount||1)+"d"+catalog.dieSides));
     if(catalog.rollDie)fields.push(inputField("ui.extra_dice_faces","featureFaces"));
     if(catalog.variable)fields.push(numField("catalog.healing_amount","amount","1"),node("p",t("catalog.remaining",{amount:number(catalog.remaining)})));
     if(catalog.allocationLimit)fields.push(node("p",t("catalog.preserve_limit",{amount:number(catalog.allocationLimit)})),numField("catalog.preserve_self","amount","0"),numField("catalog.preserve_other","otherAmount","0"));
@@ -1456,7 +1569,15 @@ function secondary(s){
   }
   const p=panel("nav.features");
   for(const f of list(s.features))p.append(row(node("span",feature(s,f.id)),node("small",t("sheet.level",{level:number(f.characterLevel)}))));
-  if(!list(s.features).length)p.append(node("p",t("ui.no_features")));
+  if(list(s.feats).length){
+    p.append(node("h3",t("ui.feats")));
+    for(const id of s.feats){
+      const name=content(s,"srd-progression","v1","feat",id,term(s,"feat",id,id));
+      const detail=loc.content(s.profile,"hb-sheet-terms","v1","feat",id,"description","");
+      p.append(append(node("div","","stack"),node("strong",name),...(detail?[node("small",detail,"muted")]:[])));
+    }
+  }
+  if(!list(s.features).length&&!list(s.feats).length)p.append(node("p",t("ui.no_features")));
   p.append(node("h3",t("ui.language_group")),node("p",list(s.languages).map(id=>term(s,"language",id,id)).join(", ")));
   box.append(p);return box;
 }

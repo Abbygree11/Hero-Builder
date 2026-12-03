@@ -19,23 +19,52 @@ const starterConcentrationKey = "starter-concentration"
 
 func starterSpellDefinition(d Document, accessID string, v StarterDocumentView) (magic.SpellDefinition, error) {
 	p := v.Build.Preview
-	index, err := starterScrollSpells(d.Profile)
-	if err != nil {
-		return magic.SpellDefinition{}, err
-	}
 	groups := [][]magic.SpellView{p.Spells, p.ClassSpellViews, p.OriginSpells}
 	for _, spells := range groups {
 		for _, spell := range spells {
 			for _, mode := range spell.Modes {
 				if mode.AccessID == accessID {
-					if canonical, ok := index.byID[spell.Definition.ID]; ok {
-						return canonical, nil
-					}
+					return starterCanonicalSpell(d, spell.Definition.ID)
 				}
 			}
 		}
 	}
 	return magic.SpellDefinition{}, fmt.Errorf("spell effect source not found for %q", accessID)
+}
+
+// Supplemental spell definitions are only resolvable for a character that
+// explicitly selected the corresponding pinned package. Scrolls stay SRD-only.
+func starterCanonicalSpell(d Document, id string) (magic.SpellDefinition, error) {
+	if strings.HasPrefix(id, "stds-") {
+		if d.Draft == nil || !slices.Contains(d.Draft.Choices.SpellPackages, magic.STDSCatalogID+"/"+magic.STDSCatalogVersion) {
+			return magic.SpellDefinition{}, fmt.Errorf("supplemental spell package not enabled")
+		}
+		catalog, err := magic.StarterSpellCatalog(d.Profile, magic.STDSCatalogID, magic.STDSCatalogVersion)
+		if err != nil {
+			return magic.SpellDefinition{}, err
+		}
+		for _, spell := range catalog.Spells {
+			if spell.ID == id {
+				return spell, nil
+			}
+		}
+	} else {
+		index, err := starterScrollSpells(d.Profile)
+		if err != nil {
+			return magic.SpellDefinition{}, err
+		}
+		if spell, ok := index.byID[id]; ok {
+			return spell, nil
+		}
+	}
+	return magic.SpellDefinition{}, fmt.Errorf("unknown canonical spell: %s", id)
+}
+
+func starterSpellSourceID(id string) string {
+	if strings.HasPrefix(id, "stds-") {
+		return magic.STDSCatalogID + ":" + id
+	}
+	return "srd-spells:" + id
 }
 
 func starterSpellSeconds(duration string) int64 {
@@ -67,6 +96,58 @@ const untilDispelled = "until dispelled"
 
 func starterCastDuration(p ruleset.Ref, spell magic.SpellDefinition, level int) (duration string, concentration bool) {
 	switch spell.ID {
+	case "stds-alter-weather":
+		switch {
+		case level >= 9:
+			return "7 days", true
+		case level >= 8:
+			return "24 hours", true
+		case level >= 7:
+			return "8 hours", true
+		}
+	case "stds-animal-ally":
+		switch {
+		case level >= 6:
+			return "24 hours", true
+		case level >= 4:
+			return "8 hours", true
+		}
+	case "stds-befriend-beast":
+		// Higher slots also offer a target-count/duration choice. Until
+		// that choice is modeled, track the guaranteed 24-hour duration.
+		if level >= 2 {
+			return "24 hours", false
+		}
+	case "stds-captivate":
+		if level >= 3 {
+			return fmt.Sprintf("%d minutes", level-1), false
+		}
+	case "stds-circle-of-protection":
+		switch {
+		case level >= 9:
+			return untilDispelled, false
+		case level >= 7:
+			return "24 hours", true
+		case level >= 5:
+			return "12 hours", true
+		}
+	case "stds-injunction":
+		switch {
+		case level >= 9:
+			return untilDispelled, false
+		case level >= 7:
+			// Use a 365-day game year; world-specific calendars remain manual.
+			return "365 days", false
+		}
+	case "stds-sky-omen":
+		switch {
+		case level >= 9:
+			return untilDispelled, false
+		case level >= 8:
+			return "24 hours", true
+		case level >= 7:
+			return "8 hours", true
+		}
 	case "hex", "hunters-mark":
 		switch {
 		case level >= 5:
@@ -100,16 +181,21 @@ func starterSpellInstance(p ruleset.Ref, actor string, spell magic.SpellDefiniti
 	if self {
 		prefix = starterSelfSpellEffectPrefix
 	}
-	e := lifecycle.Effect{ID: prefix + spell.ID, SourceID: "srd-spells:" + spell.ID}
+	e := lifecycle.Effect{ID: prefix + spell.ID, SourceID: starterSpellSourceID(spell.ID)}
 	duration, concentration := starterCastDuration(p, spell, level)
 	if duration != spell.Duration || concentration != spell.Concentration {
 		e.SourceID += ":" + strconv.Itoa(level)
 		e.ID += ":" + strconv.Itoa(level)
 	}
+	// Deflect scales its personal AC bonus, not its duration. Keep the
+	// instance ID stable so recasting at a different slot replaces it.
+	if spell.ID == "stds-deflect" && level > spell.Level {
+		e.SourceID += ":" + strconv.Itoa(level)
+	}
 	if seconds := starterSpellSeconds(duration); seconds > 0 {
 		e.Triggers = append(e.Triggers, lifecycle.Trigger{Kind: lifecycle.GameSeconds, Remaining: seconds})
 	}
-	if spell.ID == "shield" {
+	if spell.ID == "shield" || spell.ID == "stds-deflect" {
 		e.Triggers = append(e.Triggers, lifecycle.Trigger{Kind: lifecycle.TurnStart, Key: actor, Remaining: 1})
 	}
 	if concentration {
@@ -118,9 +204,23 @@ func starterSpellInstance(p ruleset.Ref, actor string, spell magic.SpellDefiniti
 	return e, len(e.Triggers) > 0 || duration == untilDispelled && duration != spell.Duration
 }
 
-func supportsStarterSelfSpell(id string) bool {
+// These spells have no alternative target. Resolve their supported personal
+// effects even when a client omits the optional self-target flag.
+func starterRequiredSelfSpell(id string) bool {
 	switch id {
-	case "shield", "shield-of-faith", "longstrider", "pass-without-trace", "mage-armor", "false-life":
+	case "shield", "stds-deflect", "stds-form-of-fire", "stds-form-of-ice":
+		return true
+	default:
+		return false
+	}
+}
+
+func supportsStarterSelfSpell(id string) bool {
+	if starterRequiredSelfSpell(id) {
+		return true
+	}
+	switch id {
+	case "shield-of-faith", "longstrider", "pass-without-trace", "mage-armor", "false-life":
 		return true
 	default:
 		return false
@@ -141,22 +241,26 @@ func starterSpellEffectID(id string) (string, bool) {
 
 func validateStarterSpellEffect(d Document, e lifecycle.Effect) error {
 	id, self := starterSpellEffectID(e.ID)
-	index, err := starterScrollSpells(d.Profile)
+	spell, err := starterCanonicalSpell(d, id)
 	if err != nil {
 		return err
 	}
-	spell, ok := index.byID[id]
-	if !ok || self && !supportsStarterSelfSpell(id) || id == "shield" && !self {
+	if self && !supportsStarterSelfSpell(id) || starterRequiredSelfSpell(id) && !self {
 		return fmt.Errorf("invalid starter spell effect")
 	}
 	level := spell.Level
-	if raw, ok := strings.CutPrefix(e.SourceID, "srd-spells:"+id+":"); ok {
+	source := strings.TrimSuffix(e.SourceID, ":extended")
+	extended := source != e.SourceID
+	if raw, ok := strings.CutPrefix(source, starterSpellSourceID(id)+":"); ok {
 		level, err = strconv.Atoi(raw)
 		if err != nil || level <= spell.Level || level > 9 {
 			return fmt.Errorf("invalid starter spell cast level")
 		}
 	}
 	want, tracked := starterSpellInstance(d.Profile, d.ID, spell, level, self)
+	if extended && !extendStarterSpellInstance(&want) {
+		return fmt.Errorf("invalid extended spell duration")
+	}
 	if !tracked || e.ID != want.ID || e.SourceID != want.SourceID || len(e.Triggers) != len(want.Triggers) {
 		return fmt.Errorf("invalid starter spell effect triggers")
 	}
@@ -194,11 +298,11 @@ func endStarterConcentration(s *StarterState) error {
 	return advanceStarterEffect(s, lifecycle.ConcentrationLost, starterConcentrationKey, 0)
 }
 
-func startStarterSpellEffect(d Document, spell magic.SpellDefinition, level int, self bool) error {
+func startStarterSpellEffect(d Document, spell magic.SpellDefinition, level int, self bool, extended ...bool) error {
 	if self && !supportsStarterSelfSpell(spell.ID) {
 		return fmt.Errorf("unsupported automated self spell effect")
 	}
-	self = self || spell.ID == "shield"
+	self = self || starterRequiredSelfSpell(spell.ID)
 	s := d.Starter
 	_, concentration := starterCastDuration(d.Profile, spell, level)
 	if concentration {
@@ -207,6 +311,9 @@ func startStarterSpellEffect(d Document, spell magic.SpellDefinition, level int,
 		}
 	}
 	e, tracked := starterSpellInstance(d.Profile, d.ID, spell, level, self)
+	if len(extended) > 0 && extended[0] && !extendStarterSpellInstance(&e) {
+		return fmt.Errorf("invalid extended spell duration")
+	}
 	if !tracked {
 		return nil
 	}
@@ -222,7 +329,7 @@ func EndStarterSpellEffect(d Document, id string) (Document, error) {
 	if err != nil {
 		return Document{}, err
 	}
-	if spell, _ := starterSpellEffectID(id); spell == "" {
+	if spell, _ := starterSpellEffectID(id); spell == "" && id != starterInnateSorceryEffectID {
 		return Document{}, fmt.Errorf("spell effect required")
 	}
 	if err := advanceStarterEffect(next.Starter, lifecycle.ManualEnd, id, 0); err != nil {
@@ -257,6 +364,7 @@ func SetStarterIncapacitated(d Document, enabled bool) (Document, error) {
 		return Document{}, fmt.Errorf("invalid incapacitation change")
 	}
 	next.Starter.Incapacitated = enabled
+	reconcileStarterWildShape(next.Starter)
 	if err := reconcileStarterConcentration(next.Starter); err != nil {
 		return Document{}, err
 	}
@@ -264,4 +372,42 @@ func SetStarterIncapacitated(d Document, enabled bool) (Document, error) {
 		return Document{}, err
 	}
 	return validatedStarterCandidate(next)
+}
+
+func extendStarterSpellInstance(e *lifecycle.Effect) bool {
+	for i := range e.Triggers {
+		t := &e.Triggers[i]
+		if t.Kind == lifecycle.GameSeconds && t.Remaining >= 60 && t.Remaining <= 86400 {
+			t.Remaining = 2 * min(t.Remaining, 43200)
+			e.SourceID += ":extended"
+			return true
+		}
+	}
+	return false
+}
+
+func starterExtendedConcentration(s *StarterState) bool {
+	i := starterConcentration(s)
+	return i >= 0 && strings.HasSuffix(s.Lifecycle.Active[i].SourceID, ":extended")
+}
+
+// starterDeflectBonus projects the saved casting level into the common AC
+// calculation. Validation independently reconstructs the canonical instance.
+func starterDeflectBonus(s *StarterState) (bonus, maximum int64) {
+	for _, e := range s.Lifecycle.Active {
+		if e.ID != starterSelfSpellEffectPrefix+"stds-deflect" {
+			continue
+		}
+		level := 1
+		if raw, ok := strings.CutPrefix(e.SourceID, starterSpellSourceID("stds-deflect")+":"); ok {
+			n, err := strconv.Atoi(raw)
+			if err != nil || n < 2 || n > 9 {
+				return 0, 0
+			}
+			level = n
+		}
+		scale := int64((level - 1) / 2)
+		return 5 + scale, 21 + scale
+	}
+	return 0, 0
 }

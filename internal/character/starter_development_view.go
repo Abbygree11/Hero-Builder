@@ -3,6 +3,7 @@ package character
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
@@ -33,28 +34,36 @@ type SheetWizardBook struct {
 }
 
 type SheetNextClass struct {
-	ClassID               string              `json:"classId"`
-	ClassLevel            wireInt             `json:"classLevel"`
-	HitDie                wireInt             `json:"hitDie"`
-	Subclasses            []string            `json:"subclasses"`
-	SourceID              string              `json:"sourceId"`
-	SubclassSources       map[string]string   `json:"subclassSources"`
-	RequiresASI           bool                `json:"requiresAsi"`
-	Improvements          [][]BuilderIncrease `json:"improvements"`
-	Feats                 []string            `json:"feats"`
-	WeaponMasteryRequired wireInt             `json:"weaponMasteryRequired"`
-	WeaponMasteryOptions  []string            `json:"weaponMasteryOptions"`
-	StyleRequired         bool                `json:"styleRequired"`
-	StyleOptions          []string            `json:"styleOptions"`
-	ReplaceStyleOptions   []string            `json:"replaceStyleOptions"`
-	ScholarRequired       bool                `json:"scholarRequired"`
-	ScholarOptions        []check.Skill       `json:"scholarOptions"`
-	ExpertiseCount        int                 `json:"expertiseCount"`
-	ExpertiseOptions      []check.Skill       `json:"expertiseOptions"`
-	ExpertiseTrained      []check.Skill       `json:"expertiseTrained"`
-	SkillGrantCount       int                 `json:"skillGrantCount"`
-	SkillGrantOptions     []check.Skill       `json:"skillGrantOptions"`
-	Blocked               string              `json:"blocked,omitempty"`
+	ClassID               string                   `json:"classId"`
+	ClassLevel            wireInt                  `json:"classLevel"`
+	HitDie                wireInt                  `json:"hitDie"`
+	Subclasses            []string                 `json:"subclasses"`
+	SourceID              string                   `json:"sourceId"`
+	SubclassSources       map[string]string        `json:"subclassSources"`
+	RequiresASI           bool                     `json:"requiresAsi"`
+	Improvements          [][]BuilderIncrease      `json:"improvements"`
+	Feats                 []string                 `json:"feats"`
+	FeatIncreases         map[string][]effect.Stat `json:"featIncreases,omitempty"`
+	FeatTrainingOptions   []string                 `json:"featTrainingOptions,omitempty"`
+	WeaponMasteryRequired wireInt                  `json:"weaponMasteryRequired"`
+	WeaponMasteryOptions  []string                 `json:"weaponMasteryOptions"`
+	StyleRequired         bool                     `json:"styleRequired"`
+	StyleOptions          []string                 `json:"styleOptions"`
+	ReplaceStyleOptions   []string                 `json:"replaceStyleOptions"`
+	ScholarRequired       bool                     `json:"scholarRequired"`
+	ScholarOptions        []check.Skill            `json:"scholarOptions"`
+	ExpertiseCount        int                      `json:"expertiseCount"`
+	ToolExpertiseOptions  []string                 `json:"toolExpertiseOptions,omitempty"`
+	ExpertiseOptions      []check.Skill            `json:"expertiseOptions"`
+	ExpertiseTrained      []check.Skill            `json:"expertiseTrained"`
+	SkillGrantCount       int                      `json:"skillGrantCount"`
+	ToolGrantCount        int                      `json:"toolGrantCount,omitempty"`
+	ToolGrantOptions      []string                 `json:"toolGrantOptions,omitempty"`
+	SkillGrantOptions     []check.Skill            `json:"skillGrantOptions"`
+	MetamagicRequired     int                      `json:"metamagicRequired,omitempty"`
+	MetamagicOptions      []string                 `json:"metamagicOptions,omitempty"`
+	MetamagicKnown        []string                 `json:"metamagicKnown,omitempty"`
+	Blocked               string                   `json:"blocked,omitempty"`
 }
 
 type SheetClassPreparation struct {
@@ -67,13 +76,23 @@ type SheetClassPreparation struct {
 	Options         []SheetSpellName `json:"options"`
 }
 
+type SheetMagicExchange struct {
+	PoolID         string           `json:"poolId"`
+	FeatID         string           `json:"featId"`
+	CatalogVersion string           `json:"catalogVersion"`
+	Known          []SheetSpellName `json:"known"`
+	Options        []SheetSpellName `json:"options"`
+}
+
 type SheetDevelopment struct {
-	NextClasses      []SheetNextClass        `json:"nextClasses"`
-	Sources          []CreatorSource         `json:"sources"`
-	Wizard           *SheetWizardBook        `json:"wizard,omitempty"`
-	ClassPreparation []SheetClassPreparation `json:"classPreparation"`
-	Mastered         []string                `json:"mastered"`
-	MasteryOptions   []string                `json:"masteryOptions"`
+	MagicExchanges   []SheetMagicExchange        `json:"magicExchanges,omitempty"`
+	FeatMagicOptions map[string][]SheetSpellName `json:"featMagicOptions,omitempty"`
+	NextClasses      []SheetNextClass            `json:"nextClasses"`
+	Sources          []CreatorSource             `json:"sources"`
+	Wizard           *SheetWizardBook            `json:"wizard,omitempty"`
+	ClassPreparation []SheetClassPreparation     `json:"classPreparation"`
+	Mastered         []string                    `json:"mastered"`
+	MasteryOptions   []string                    `json:"masteryOptions"`
 }
 
 func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment, error) {
@@ -96,6 +115,40 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 	r := p.Starter.Preview.Progression
 	source := coreCreatorSource(r.Profile, cat)
 	out := SheetDevelopment{Mastered: slices.Clone(r.WeaponMastery.Weapons), Sources: []CreatorSource{source}}
+	if r.Profile.Edition == ruleset.DnD2024 {
+		catalog, err := magic.StarterSpellCatalog(r.Profile, "srd-spells", "v4")
+		if err != nil {
+			return SheetDevelopment{}, err
+		}
+		out.FeatMagicOptions = map[string][]SheetSpellName{}
+		for _, class := range []string{"cleric", "druid", "wizard"} {
+			for _, spell := range catalog.Spells {
+				if spell.Level <= 1 && slices.Contains(spell.Classes, class) {
+					id := "magic-initiate-" + class
+					out.FeatMagicOptions[id] = append(out.FeatMagicOptions[id], SheetSpellName{ID: spell.ID, Name: spell.Name, Level: wireInt(spell.Level)})
+				}
+			}
+		}
+	}
+	for _, a := range starterMagicInitiates(p) {
+		catalog, err := magic.StarterSpellCatalog(r.Profile, a.Selection.CatalogID, a.Selection.Version)
+		if err != nil {
+			return SheetDevelopment{}, err
+		}
+		row := SheetMagicExchange{PoolID: a.PoolID, FeatID: "magic-initiate-" + a.List, CatalogVersion: a.Selection.Version}
+		for _, spell := range catalog.Spells {
+			if spell.Level > 1 || !slices.Contains(spell.Classes, a.List) {
+				continue
+			}
+			entry := SheetSpellName{ID: spell.ID, Name: spell.Name, Level: wireInt(spell.Level)}
+			if slices.ContainsFunc(a.Selection.Access, func(access magic.SpellAccess) bool { return access.SpellID == spell.ID }) {
+				row.Known = append(row.Known, entry)
+			} else {
+				row.Options = append(row.Options, entry)
+			}
+		}
+		out.MagicExchanges = append(out.MagicExchanges, row)
+	}
 	styles, err := progression.StarterFightingStyles(r.Profile)
 	if err != nil {
 		return SheetDevelopment{}, err
@@ -103,8 +156,27 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 	for _, o := range options {
 		row := SheetNextClass{
 			ClassID: o.ClassID, ClassLevel: wireInt(o.ClassLevel), HitDie: wireInt(o.HitDie),
-			Subclasses: o.Subclasses, SourceID: source.ID, RequiresASI: o.RequiresASI, Feats: o.Feats,
+			Subclasses: o.Subclasses, SourceID: source.ID, RequiresASI: o.RequiresASI, Feats: o.Feats, FeatIncreases: o.FeatIncreases,
 			WeaponMasteryRequired: wireInt(o.WeaponMasteryRequired), WeaponMasteryOptions: o.WeaponMasteryOptions, Blocked: o.Blocked,
+		}
+		row.Feats = slices.DeleteFunc(slices.Clone(row.Feats), func(id string) bool {
+			for _, e := range p.Starter.Preview.Origin.Entitlements {
+				if e.Grant.Kind == origin.Feat && (e.Grant.Target == id || strings.HasPrefix(id, "magic-initiate-") && e.Grant.Target == "human-"+id) && id != "skilled" {
+					return true
+				}
+			}
+			return false
+		})
+		if o.ClassID == "sorcerer" {
+			row.MetamagicRequired = progression.MetamagicAdditions(r.Profile, o.ClassLevel)
+			for _, id := range progression.MetamagicOptions(r.Profile) {
+				if !slices.Contains(r.Metamagic.Known, id) {
+					row.MetamagicOptions = append(row.MetamagicOptions, id)
+				}
+			}
+			if r.Profile.Edition == ruleset.DnD2024 {
+				row.MetamagicKnown = slices.Clone(r.Metamagic.Known)
+			}
 		}
 		if len(o.Subclasses) != 0 {
 			row.SubclassSources = map[string]string{}
@@ -137,6 +209,20 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 			}
 		}
 		trained := starterTrainedSkills(p.Starter.Preview.Origin, p.ClassSkills)
+		if slices.Contains(row.Feats, "skilled") {
+			tools := slices.Clone(p.FeatTools)
+			for _, grant := range p.ClassTools {
+				tools = append(tools, grant.Target)
+			}
+			for _, grant := range progression.ClassToolTraining(r) {
+				tools = append(tools, grant.Target)
+			}
+			tools = append(tools, progression.FixedClassTools(r.Profile, o.ClassID, false)...)
+			row.FeatTrainingOptions = starterSkilledOptions(p.Starter.Preview.Origin, trained, tools)
+			if len(row.FeatTrainingOptions) < 3 {
+				row.Feats = slices.DeleteFunc(row.Feats, func(id string) bool { return id == "skilled" })
+			}
+		}
 		subclass := ""
 		for _, c := range r.Classes {
 			if c.ClassID == o.ClassID {
@@ -150,6 +236,10 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 		if err != nil {
 			return SheetDevelopment{}, err
 		}
+		row.ToolGrantOptions, row.ToolGrantCount, err = starterClassToolOptions(r.Profile, o.ClassID, false, o.ClassLevel)
+		if err != nil {
+			return SheetDevelopment{}, err
+		}
 		row.SkillGrantCount = count
 		for _, skill := range skillOptions {
 			if !slices.Contains(trained, skill) {
@@ -158,6 +248,9 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 		}
 		row.ExpertiseCount = progression.ExpertiseCount(r.Profile, o.ClassID, o.ClassLevel)
 		if row.ExpertiseCount > 0 {
+			if r.Profile.Edition == ruleset.DnD2014 && o.ClassID == "rogue" && !slices.Contains(p.ExpertTools, "thieves-tools") {
+				row.ToolExpertiseOptions = []string{"thieves-tools"}
+			}
 			for _, skill := range trained {
 				if !slices.Contains(p.Expertise, skill) {
 					row.ExpertiseTrained = append(row.ExpertiseTrained, skill)
@@ -165,7 +258,7 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 			}
 			row.ExpertiseOptions = append(slices.Clone(row.ExpertiseTrained), row.SkillGrantOptions...)
 		}
-		if row.Blocked == "" && (len(row.SkillGrantOptions) < row.SkillGrantCount || len(row.ExpertiseTrained)+row.SkillGrantCount < row.ExpertiseCount) {
+		if row.Blocked == "" && (len(row.SkillGrantOptions) < row.SkillGrantCount || len(row.ExpertiseTrained)+row.SkillGrantCount+len(row.ToolExpertiseOptions) < row.ExpertiseCount) {
 			row.Blocked = "no_supported_advancement_choice"
 		}
 		if o.ClassID == "wizard" && o.ClassLevel == 2 && r.Profile.Edition == ruleset.DnD2024 {
@@ -298,14 +391,18 @@ func ProjectStarterAdvancementPlan(d Document, level BuilderLevel) (SheetAdvance
 	draft.Progression.Steps = append(slices.Clone(draft.Progression.Steps), level)
 	newCatalog := level.ClassID == "wizard" && draft.Choices.Wizard == nil
 	if newCatalog {
-		draft.Choices.Wizard = &magic.WizardChoices{CatalogID: "srd-spells", Version: "v4"}
+		id, version, err := magic.ClassSpellCatalogRef(draft.Progression.Profile, draft.Choices.SpellPackages)
+		if err != nil {
+			return SheetAdvancementPlan{}, err
+		}
+		draft.Choices.Wizard = &magic.WizardChoices{CatalogID: id, Version: version}
 	}
 	after, err := PreviewBuilderDraft(draft)
 	if err != nil {
 		return SheetAdvancementPlan{}, err
 	}
 	r := after.Starter.Preview.Progression
-	if after.MissingSkills != 0 || after.MissingExpertise != 0 || r.MissingScholar || len(r.FightingStyles.MissingLevels) != 0 || len(r.WeaponMastery.Missing) != 0 {
+	if after.MissingSkills != 0 || after.MissingTools != 0 || after.MissingExpertise != 0 || r.MissingScholar || r.Metamagic.Missing != 0 || len(r.FightingStyles.MissingLevels) != 0 || len(r.WeaponMastery.Missing) != 0 {
 		return SheetAdvancementPlan{}, fmt.Errorf("incomplete class choices")
 	}
 	if err := applyStarterRuntimeItemEffects(&after.Starter, starterItemSources(next.Profile, next.Starter)); err != nil {
@@ -346,12 +443,10 @@ func ProjectStarterAdvancementPlan(d Document, level BuilderLevel) (SheetAdvance
 	for _, entry := range target.Resources {
 		add(entry.Pool)
 	}
-	if starterRageBecomesUnlimited(before.Preview.Starter.Preview, after.Starter.Preview) {
-		for _, entry := range old.Resources {
-			if entry.Pool.Definition.ID == "class:barbarian:rage" {
-				b := wireDecimal(entry.Pool.State.Capacity)
-				out.Pools = append(out.Pools, SheetPoolChange{ID: entry.Pool.Definition.ID, Name: entry.Pool.Definition.Name, Before: &b, Removed: true})
-			}
+	for _, entry := range old.Resources {
+		if starterUnlimitedPoolTransition(before.Preview.Starter.Preview, after.Starter.Preview, entry.Pool.Definition.ID) {
+			b := wireDecimal(entry.Pool.State.Capacity)
+			out.Pools = append(out.Pools, SheetPoolChange{ID: entry.Pool.Definition.ID, Name: entry.Pool.Definition.Name, Before: &b, Removed: true})
 		}
 	}
 	out.ClassMagic, err = classMagicPlan(r.Profile, level.ClassID, draft.Choices.ClassSpells, before.Preview.ClassMagic, after.ClassMagic)

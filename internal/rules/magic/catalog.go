@@ -45,6 +45,8 @@ type SpellDefinition struct {
 	Duration      string
 	Concentration bool
 	Ritual        bool
+	Description   string
+	HigherLevel   string
 }
 
 type SpellCatalog struct {
@@ -61,6 +63,25 @@ type SpellCatalog struct {
 func StarterSpellCatalog(profile ruleset.Ref, id, version string) (SpellCatalog, error) {
 	if _, err := ruleset.Resolve(profile); err != nil {
 		return SpellCatalog{}, err
+	}
+	if id == STDSCatalogID || id == STDSCombinedCatalogID {
+		if profile.Edition != ruleset.DnD2014 || id == STDSCatalogID && version != STDSCatalogVersion || id == STDSCombinedCatalogID && version != STDSCombinedCatalogVersion {
+			return SpellCatalog{}, fmt.Errorf("unavailable supplemental spell catalog")
+		}
+		c := SpellCatalog{ID: id, Version: version, Profile: profile, Source: "https://github.com/open5e/open5e-api/tree/1253adb7e58dde6cae556c6bd3515dcb521b723e/data/v2/somanyrobots/spells-that-dont-suck", License: "CC-BY-4.0"}
+		if id == STDSCombinedCatalogID {
+			base, err := StarterSpellCatalog(profile, "srd-spells", "v4")
+			if err != nil {
+				return SpellCatalog{}, err
+			}
+			c.Spells = base.Spells
+		}
+		supplement := stdsSpellDefinitions()
+		for i := range supplement {
+			applySTDSEffects(&supplement[i])
+		}
+		c.Spells = append(c.Spells, supplement...)
+		return c, nil
 	}
 	if id != "srd-spells" || (version != "v1" && version != "v2" && version != "v4" && !(version == "v3" && profile.Edition == ruleset.DnD2024)) {
 		return SpellCatalog{}, fmt.Errorf("unknown spell catalog")

@@ -16,6 +16,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/weapon"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
@@ -30,12 +31,17 @@ type SheetSpellEffect struct {
 	Concentration  bool        `json:"concentration,omitempty"`
 	Self           bool        `json:"self,omitempty"`
 	UntilDispelled bool        `json:"untilDispelled,omitempty"`
+	Extended       bool        `json:"extended,omitempty"`
 }
 
 // StarterSheet is a read-only, bounded presentation contract. It is not a
 // storage document, an editable builder draft, or proof of ruleset readiness.
 // All int64 values use decimal strings on the wire, including revision.
 type StarterSheet struct {
+	WildShape *SheetWildShape `json:"wildShape,omitempty"`
+
+	LastMetamagic *StarterMetamagicRecord `json:"lastMetamagic,omitempty"`
+
 	Version                   wireInt             `json:"version"`
 	Revision                  wireDecimal         `json:"revision"`
 	ID                        string              `json:"id"`
@@ -51,6 +57,7 @@ type StarterSheet struct {
 	Classes                   []SheetClass        `json:"classes"`
 	Origin                    SheetOrigin         `json:"origin"`
 	Features                  []SheetFeature      `json:"features"`
+	Feats                     []string            `json:"feats,omitempty"`
 	Languages                 []string            `json:"languages"`
 	Checks                    []SheetCheck        `json:"checks"`
 	ArmorClass                wireDecimal         `json:"armorClass"`
@@ -78,6 +85,7 @@ type StarterSheet struct {
 	BaseSpeed                 *wireInt            `json:"baseSpeed,omitempty"`
 	ACDetails                 []SheetContribution `json:"acDetails"`
 	Training                  []SheetTraining     `json:"training"`
+	TrainedTools              []SheetToolTraining `json:"trainedTools,omitempty"`
 	Personal                  PersonalDetails     `json:"personal"`
 
 	AttunedItemIDs  []string    `json:"attunedItemIds"`
@@ -247,16 +255,20 @@ type SheetSpell struct {
 	Concentration  bool             `json:"concentration,omitempty"`
 	Ritual         bool             `json:"ritual,omitempty"`
 	SelectSelf     bool             `json:"selectSelf,omitempty"`
+	SaveStat       check.Stat       `json:"saveStat,omitempty"`
+	Description    string           `json:"description,omitempty"`
+	HigherLevel    string           `json:"higherLevel,omitempty"`
 }
 
 type SheetSpellMode struct {
-	AccessID    string             `json:"accessId"`
-	Source      magic.SourceKind   `json:"source"`
-	SourceID    string             `json:"sourceId"`
-	Ability     check.Stat         `json:"ability"`
-	AttackBonus *wireInt           `json:"attackBonus,omitempty"`
-	SaveDC      *wireInt           `json:"saveDc,omitempty"`
-	Options     []SheetSpellOption `json:"options"`
+	AccessID        string             `json:"accessId"`
+	Source          magic.SourceKind   `json:"source"`
+	SourceID        string             `json:"sourceId"`
+	Ability         check.Stat         `json:"ability"`
+	AttackBonus     *wireInt           `json:"attackBonus,omitempty"`
+	AttackAdvantage bool               `json:"attackAdvantage,omitempty"`
+	SaveDC          *wireInt           `json:"saveDc,omitempty"`
+	Options         []SheetSpellOption `json:"options"`
 }
 
 type SheetSpellOption struct {
@@ -266,6 +278,9 @@ type SheetSpellOption struct {
 	Effects          []SheetSpellFormula `json:"effects"`
 	DurationOverride *SheetSpellDuration `json:"durationOverride,omitempty"`
 	TemporaryHP      *SheetTemporaryHP   `json:"temporaryHp,omitempty"`
+	Metamagic        []string            `json:"metamagic,omitempty"`
+	MetamagicCosts   map[string]int64    `json:"metamagicCosts,omitempty"`
+	FreeMetamagic    bool                `json:"freeMetamagic,omitempty"`
 }
 
 type SheetSpellDuration struct {
@@ -373,11 +388,19 @@ func sheetCheck(q check.Request, r check.Result) SheetCheck {
 
 func sheetSpell(p ruleset.Ref, v magic.SpellView, selection magic.SpellSelection) SheetSpell {
 	d := v.Definition
+	catalogID, version := selection.CatalogID, selection.Version
+	if catalogID == magic.STDSCombinedCatalogID {
+		catalogID, version = "srd-spells", "v4"
+		if strings.HasPrefix(d.ID, "stds-") {
+			catalogID, version = magic.STDSCatalogID, magic.STDSCatalogVersion
+		}
+	}
 	return SheetSpell{
-		CatalogID: selection.CatalogID, CatalogVersion: selection.Version,
+		CatalogID: catalogID, CatalogVersion: version,
 		ID: d.ID, Name: d.Name, Level: wireInt(d.Level), Timing: d.Timing,
+		Description: d.Description, HigherLevel: d.HigherLevel, SaveStat: d.Save,
 		CastingTime: d.CastingTime, Duration: d.Duration, Concentration: d.Concentration, Ritual: d.Ritual,
-		SelectSelf: supportsStarterSelfSpell(d.ID) && d.ID != "shield" && d.ID != "false-life",
+		SelectSelf: supportsStarterSelfSpell(d.ID) && !starterRequiredSelfSpell(d.ID) && d.ID != "false-life",
 		School:     d.School, Range: d.Range, Components: d.Components,
 		Modes: wireSlice(v.Modes, func(m magic.SpellMode) SheetSpellMode {
 			return SheetSpellMode{
@@ -519,7 +542,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		}
 	}
 	out.ConditionImmunities = starterConditionProtections(s, "condition_immunity")
-	for _, id := range []string{"charmed", "frightened"} {
+	for _, id := range []string{"charmed", "frightened", "poisoned"} {
 		if starterCatalogConditionImmune(calc, s, id) && !slices.Contains(out.ConditionImmunities, id) {
 			out.ConditionImmunities = append(out.ConditionImmunities, id)
 		}
@@ -540,11 +563,13 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	for i := range out.CatalogAbilities {
 		a := &out.CatalogAbilities[i]
 		starterAdjustUnarmed(calc, s, a)
-		a.UsedThisTurn = starterMonkActionBlocked(calc, s, a.ID) || starterClericMagicBlocked(s.Turn, a.ID)
+		a.UsedThisTurn = starterMonkActionBlocked(calc, s, a.ID) || starterClericMagicBlocked(s.Turn, a.ID) || starterWildShapeCatalogBlocked(s, a.ID)
 		if s.Movement != nil && s.Movement.AttackReplacementUsed && a.ID == "dragonborn-breath" && a.Action.Cost == action.AttackPart {
 			a.UsedThisTurn = true
 		}
 		switch a.ID {
+		case "sorcerer-innate", "sorcerer-incarnate":
+			a.UsedThisTurn = starterInnateSorceryActive(s)
 		case "druid-slot-to-shape":
 			a.UsedThisTurn = starterWildResurgenceBlocked(s.Turn)
 		case "fighter-action-surge":
@@ -588,10 +613,13 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	}
 	for _, e := range s.Lifecycle.Active {
 		id, self := starterSpellEffectID(e.ID)
+		if e.ID == starterInnateSorceryEffectID {
+			id, self = "sorcerer-innate", true
+		}
 		if id == "" {
 			continue
 		}
-		row := SheetSpellEffect{ID: e.ID, SpellID: id, Self: self, UntilDispelled: len(e.Triggers) == 0}
+		row := SheetSpellEffect{ID: e.ID, SpellID: id, Self: self, UntilDispelled: len(e.Triggers) == 0, Extended: strings.HasSuffix(e.SourceID, ":extended")}
 		for _, t := range e.Triggers {
 			switch t.Kind {
 			case lifecycle.GameSeconds:
@@ -610,7 +638,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	out.AttunedItemIDs = append([]string(nil), s.AttunedItemIDs...)
 	out.AttunementLimit = starterAttunementLimit
 	out.DamageResistances, out.MagicMissileImmune = starterDamageResistances(next.Profile, s, calc)
-	out.DamageImmunities = starterCustomDefenseTypes(s, damage.Immunity)
+	out.DamageImmunities = starterDamageImmunities(s, calc)
 	out.DamageVulnerabilities = starterCustomDefenseTypes(s, damage.Vulnerability)
 	out.ItemDawnSequence = wireDecimal(s.ItemDawnSequence)
 	out.ActiveMagicItemIDs = append([]string(nil), s.ActiveMagicItemIDs...)
@@ -667,6 +695,15 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	for _, grant := range calc.Progression.Capabilities.Training {
 		out.Training = append(out.Training, SheetTraining{Kind: string(grant.Kind), Target: grant.Target, Source: grant.ClassID})
 	}
+	for _, grant := range progression.ClassToolTraining(calc.Progression) {
+		out.Training = append(out.Training, SheetTraining{Kind: string(grant.Kind), Target: grant.Target, Source: grant.ClassID})
+	}
+	for _, grant := range p.ClassTools {
+		out.Training = append(out.Training, SheetTraining{Kind: string(grant.Kind), Target: grant.Target, Source: grant.ClassID})
+	}
+	for _, id := range p.FeatTools {
+		out.Training = append(out.Training, SheetTraining{Kind: "tool", Target: id, Source: "feat:skilled"})
+	}
 	for _, entitlement := range calc.Origin.Entitlements {
 		g := entitlement.Grant
 		out.Origin.Grants = append(out.Origin.Grants, SheetOriginGrant{Kind: g.Kind, Target: g.Target, Value: g.Value, Source: entitlement.SourceID})
@@ -675,6 +712,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 			out.Training = append(out.Training, SheetTraining{Kind: string(g.Kind), Target: g.Target, Source: entitlement.SourceID})
 		}
 	}
+	out.TrainedTools = starterTrainedTools(p)
 	out.ArmorConsequences = v.Armor
 	if walking, ok := starterWalkingSpeed(calc); ok {
 		base := wireInt(walking)
@@ -694,9 +732,34 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	if err != nil {
 		return StarterSheet{}, err
 	}
+	out.WildShape, err = projectStarterWildShape(next.Profile, s, starterClassLevels(calc)["druid"])
+	if err != nil {
+		return StarterSheet{}, err
+	}
+	if out.WildShape != nil && out.WildShape.Active != nil {
+		b := out.WildShape.Active
+		scores := snap.Abilities.Scores
+		scores.STR, scores.DEX, scores.CON = b.Scores[0], b.Scores[1], b.Scores[2]
+		out.Abilities = toWireScores(scores)
+		out.Modifiers, err = scores.Modifiers(ability.Standard)
+		if err != nil {
+			return StarterSheet{}, err
+		}
+		base, speed := wireInt(b.Speeds["walk"]), wireInt(b.Speeds["walk"])
+		if starterSpeedBlocked(s) {
+			speed = 0
+		}
+		out.BaseSpeed, out.EffectiveSpeed = &base, &speed
+	}
 	out.Classes = wireSlice(calc.Progression.Classes, func(c magic.ClassLevel) SheetClass {
 		return SheetClass{ID: c.ClassID, Level: wireInt(c.Level), SubclassID: c.SubclassID}
 	})
+	out.Feats = slices.Clone(calc.Progression.Feats)
+	for _, e := range calc.Origin.Entitlements {
+		if e.Grant.Kind == origin.Feat && !slices.Contains(out.Feats, e.Grant.Target) {
+			out.Feats = append(out.Feats, e.Grant.Target)
+		}
+	}
 	for _, f := range calc.Progression.Features {
 		out.Features = append(out.Features, SheetFeature{ClassID: f.ClassID, SubclassID: f.SubclassID, ID: f.ID, ClassLevel: wireInt(f.ClassLevel), CharacterLevel: wireInt(f.CharacterLevel)})
 	}
@@ -706,6 +769,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	}
 	for i, q := range requests {
 		result := applyStarterMagicCheck(next.Profile, s, q, snap.Checks[i], snap.Numeric)
+		result = starterWildShapeCheck(next.Profile, s, q, result)
 		result = starterCatalogCheck(calc, s, q, result)
 		stat := q.Stat
 		if q.Skill != "" {
@@ -773,10 +837,21 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	for _, spell := range p.ClassSpellViews {
 		out.Spells = append(out.Spells, sheetSpell(next.Profile, spell, p.ClassMagic.Selection))
 	}
-	if p.MagicInitiate != nil {
-		for _, spell := range p.OriginSpells {
-			out.Spells = append(out.Spells, sheetSpell(next.Profile, spell, p.MagicInitiate.Selection))
+	for _, spell := range p.OriginSpells {
+		if len(spell.Modes) != 0 {
+			if a, ok := starterMagicInitiateForAccess(p, spell.Modes[0].AccessID); ok {
+				out.Spells = append(out.Spells, sheetSpell(next.Profile, spell, a.Selection))
+			}
 		}
+	}
+	if starterInnateSorceryActive(s) {
+		applySheetInnateSorcery(out.Spells)
+	}
+	applySheetMetamagic(next, calc, out.Spells)
+	out.LastMetamagic = s.LastMetamagic
+	if s.WildShape.Active != "" {
+		out.Weapons = nil
+		out.ArmorConsequences.SpellcastingBlocked = out.ArmorConsequences.SpellcastingBlocked || starterClassLevels(calc)["druid"] < 18
 	}
 	return out, nil
 }

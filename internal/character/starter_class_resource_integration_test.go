@@ -16,6 +16,9 @@ func advanceTestClassResourceCaster(t *testing.T, d Document, classID, subclass 
 	t.Helper()
 	for level := len(d.Draft.Progression.Steps) + 1; level <= target; level++ {
 		step := BuilderLevel{ClassID: classID, HPMode: health.Fixed}
+		if classID == "sorcerer" && level == 2 {
+			step.Metamagic = []string{"quickened", "extended"}
+		}
 		if level == 3 {
 			step.SubclassID = subclass
 		}

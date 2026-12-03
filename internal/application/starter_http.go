@@ -149,6 +149,24 @@ func (p *previewFields) confirm() {
 
 func previewStarterSpellUse(p *previewFields) character.StarterSpellUse {
 	var use character.StarterSpellUse
+	if p.has("metamagic") {
+		use.Metamagic = p.str("metamagic")
+	}
+	if p.has("additionalMetamagic") {
+		use.AdditionalMetamagic = p.strings("additionalMetamagic")
+	}
+	if p.has("freeMetamagic") {
+		use.FreeMetamagic = p.str("freeMetamagic")
+	}
+	if p.has("confirmMetamagic") {
+		use.ConfirmMetamagic = p.boolean("confirmMetamagic")
+	}
+	if p.has("damageFrom") {
+		use.DamageFrom = p.str("damageFrom")
+	}
+	if p.has("damageTo") {
+		use.DamageTo = p.str("damageTo")
+	}
 	if p.has("effectFaces") {
 		use.Faces = p.faces("effectFaces")
 		if len(use.Faces) == 0 {
@@ -564,7 +582,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		return s.executeStarterPersonal(ctx, owner, id, starterPersonalCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, SaveReroll: &input}, roll.RandomFace)
 	case "check_roll":
-		p = previewPayload(c.Payload, "checkKind", "checkId", "advantage", "disadvantage", "flat", "faces", "againstCondition", "sense", "uncannyMetabolism", "metabolismFaces")
+		p = previewPayload(c.Payload, "checkKind", "checkId", "advantage", "disadvantage", "flat", "faces", "againstCondition", "sense", "toolId", "uncannyMetabolism", "metabolismFaces", "primalKnowledge")
 		input := character.StarterCheckRoll{
 			Kind: check.Kind(p.str("checkKind")), ID: p.str("checkId"),
 			Advantage: p.boolean("advantage"), Disadvantage: p.boolean("disadvantage"), Flat: p.decimal("flat"),
@@ -577,6 +595,12 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		if p.has("sense") {
 			input.Sense = p.str("sense")
+		}
+		if p.has("toolId") {
+			input.ToolID = p.str("toolId")
+		}
+		if p.has("primalKnowledge") {
+			input.UsePrimalKnowledge = p.boolean("primalKnowledge")
 		}
 		if p.has("uncannyMetabolism") {
 			input.UseUncannyMetabolism = p.boolean("uncannyMetabolism")
@@ -629,10 +653,13 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		session.Turn = &StarterTurnCommand{Sequence: p.decimal("sequence"), Movement: p.integer("movement")}
 	case "end_turn":
-		p = previewPayload(c.Payload, "confirmed")
+		p = previewPayload(c.Payload, "confirmed", "selfRestoration")
 		p.confirm()
 		yes := true
 		session.EndTurn = &yes
+		if p.has("selfRestoration") {
+			session.SelfRestoration = p.str("selfRestoration")
+		}
 	case "spend_action":
 		p = previewPayload(c.Payload, "confirmed", "cost", "distance")
 		p.confirm()
@@ -649,6 +676,23 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p = previewPayload(c.Payload, "confirmed", "groupId")
 		p.confirm()
 		session.PersonalAbility = &character.StarterPersonalAbilityChange{ID: p.str("groupId"), Remove: true}
+	case "wild_shape":
+		p = previewPayload(c.Payload, "confirmed", "operation", "formId", "replaceId", "attackId", "roll")
+		p.confirm()
+		use := &character.StarterWildShapeUse{Operation: p.str("operation")}
+		if p.has("formId") {
+			use.FormID = p.str("formId")
+		}
+		if p.has("replaceId") {
+			use.ReplaceID = p.str("replaceId")
+		}
+		if p.has("attackId") {
+			use.AttackID = p.str("attackId")
+		}
+		if p.has("roll") {
+			use.Roll = previewActionRoll(p, p.f["roll"])
+		}
+		session.WildShape = use
 	case "use_catalog_ability":
 		p = previewPayload(c.Payload, "confirmed", "abilityId", "roll", "amount", "otherAmount", "featureFaces", "cleanse", "slotPoolId", "slotLevel")
 		p.confirm()
@@ -718,7 +762,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		yes := true
 		session.Stonecunning = &yes
 	case "cast":
-		p = previewPayload(c.Payload, "confirmed", "accessId", "poolId", "reactionConfirmed", "self", "effectFaces", "temporaryChoice")
+		p = previewPayload(c.Payload, "confirmed", "accessId", "poolId", "reactionConfirmed", "self", "effectFaces", "temporaryChoice", "metamagic", "additionalMetamagic", "freeMetamagic", "confirmMetamagic", "damageFrom", "damageTo")
 		p.confirm()
 		session.Cast = &StarterCastCommand{AccessID: p.str("accessId"), PoolID: p.str("poolId"), Gate: action.Gate{Eligible: true, ReactionConfirmed: p.boolean("reactionConfirmed")}}
 		if p.has("self") {

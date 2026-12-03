@@ -34,8 +34,8 @@ func DailyPreparationReplacements(profile ruleset.Ref, classID string) int {
 	return 0
 }
 
-func PrepareClassesAfterLongRest(profile ruleset.Ref, classes []ClassLevel, scores ability.Scores, previous []ClassSpellChoices, changes []ClassPreparation) ([]ClassSpellChoices, error) {
-	before, err := ResolveClassSpellChoices(profile, classes, scores, previous)
+func PrepareClassesAfterLongRest(profile ruleset.Ref, classes []ClassLevel, scores ability.Scores, previous []ClassSpellChoices, changes []ClassPreparation, packages ...string) ([]ClassSpellChoices, error) {
+	before, err := ResolveClassSpellChoices(profile, classes, scores, previous, packages...)
 	if err != nil {
 		return nil, err
 	}
@@ -87,7 +87,7 @@ func PrepareClassesAfterLongRest(profile ruleset.Ref, classes []ClassLevel, scor
 			next[i].Spells = slices.Clone(change.Spells)
 		}
 	}
-	if _, err := ResolveClassSpellChoices(profile, classes, scores, next); err != nil {
+	if _, err := ResolveClassSpellChoices(profile, classes, scores, next, packages...); err != nil {
 		return nil, err
 	}
 	return next, nil

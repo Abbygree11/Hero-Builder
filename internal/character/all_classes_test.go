@@ -31,6 +31,9 @@ func TestNewCoreClassCreators(t *testing.T) {
 			t.Run(string(edition)+"/"+klass.ID, func(t *testing.T) {
 				d := completeStarterDocument(t, edition)
 				d.Draft.Progression.Steps[0] = BuilderLevel{ClassID: klass.ID, HPMode: health.First}
+				if klass.ToolGrantCount > 0 {
+					d.Draft.Progression.Steps[0].ToolGrants = slices.Clone(klass.ToolGrantOptions[:klass.ToolGrantCount])
+				}
 				if len(klass.FirstSubclasses) > 0 {
 					d.Draft.Progression.Steps[0].SubclassID = klass.FirstSubclasses[0]
 				}
@@ -45,7 +48,12 @@ func TestNewCoreClassCreators(t *testing.T) {
 					}
 				}
 				if klass.ExpertiseCount > 0 {
-					d.Draft.Progression.Steps[0].Expertise = slices.Clone(d.Draft.Choices.Skills[:klass.ExpertiseCount])
+					count := klass.ExpertiseCount
+					if len(klass.ToolExpertiseOptions) > 0 {
+						d.Draft.Progression.Steps[0].ToolExpertise = slices.Clone(klass.ToolExpertiseOptions)
+						count--
+					}
+					d.Draft.Progression.Steps[0].Expertise = slices.Clone(d.Draft.Choices.Skills[:count])
 				}
 				wealth := klass.GoldGP + 50
 				if edition == ruleset.DnD2014 {
@@ -98,6 +106,25 @@ func TestNewCoreClassCreators(t *testing.T) {
 				sheet, err := ProjectStarterSheet(reloaded, 1)
 				if err != nil || !reflect.DeepEqual(*preview.Candidate, sheet) || int64(sheet.CoinsCP) != wealth*100 || len(sheet.Classes) != 1 || sheet.Classes[0].ID != klass.ID {
 					t.Fatal("persisted class", err)
+				}
+				for _, id := range d.Draft.Progression.Steps[0].ToolGrants {
+					if !slices.ContainsFunc(sheet.TrainedTools, func(tool SheetToolTraining) bool { return tool.ID == id }) {
+						t.Fatal("chosen class tool missing after reload", id)
+					}
+				}
+				if len(klass.ToolExpertiseOptions) > 0 {
+					if !slices.ContainsFunc(sheet.TrainedTools, func(tool SheetToolTraining) bool { return tool.ID == "thieves-tools" && tool.Expertise }) {
+						t.Fatal("tool expertise lost after reload")
+					}
+					for _, row := range sheet.Checks {
+						if row.Kind != check.AbilityCheck || row.ID != "dex" {
+							continue
+						}
+						rolled, err := ApplyStarterCheckRoll(reloaded, StarterCheckRoll{Kind: check.AbilityCheck, ID: "dex", ToolID: "thieves-tools", Faces: &roll.Faces{D20: []int{8}}}, nil)
+						if err != nil || rolled.Starter.RollHistory[0].Free.Result.Total != int64(row.Total)+8+2*int64(sheet.Proficiency) {
+							t.Fatal("tool expertise roll", err)
+						}
+					}
 				}
 				if klass.ExpertiseCount > 0 {
 					for _, skill := range d.Draft.Progression.Steps[0].Expertise {
@@ -208,6 +235,7 @@ func TestNewCoreClassCreators(t *testing.T) {
 					testStarterMagicConversion(t, reloaded, klass.ID)
 				}
 				if klass.ID == "sorcerer" && edition == ruleset.DnD2024 {
+					testStarterInnateSorcery(t, reloaded)
 					testStarterSorcerousRestoration(t, reloaded)
 				}
 				if klass.ID == "cleric" && edition == ruleset.DnD2024 {
@@ -334,6 +362,9 @@ func TestNewCoreClassCreators(t *testing.T) {
 func testStarterMagicConversion(t *testing.T, d Document, classID string) {
 	t.Helper()
 	step := BuilderLevel{ClassID: classID, HPMode: health.Fixed}
+	if classID == "sorcerer" && d.Profile.Edition == ruleset.DnD2024 {
+		step.Metamagic = []string{"quickened", "extended"}
+	}
 	plan, err := ProjectStarterAdvancementPlan(d, step)
 	if err != nil {
 		t.Fatal(err)

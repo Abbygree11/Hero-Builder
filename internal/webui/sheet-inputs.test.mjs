@@ -118,3 +118,61 @@ test("sorcerous restoration is optional, capped and short-rest only",()=>{
   s.profile.editionId="2014";
   assert.equal(sorcerousRestorationAmount(s,"short_rest"),0);
 });
+
+test("metamagic advancement requires new distinct options and a complete replacement",()=>{
+  const s=fixture("2024"), o={classId:"sorcerer",classLevel:10,hitDie:6,weaponMasteryRequired:0,metamagicRequired:2,metamagicOptions:["careful","distant","empowered"],metamagicKnown:["quickened","extended"]};
+  s.development={nextClasses:[o]};
+  const f=form({hpMode:"fixed","metamagic-0":"on","metamagic-1":"on",replaceMetamagic:"extended",newMetamagic:"empowered"});
+  assert.deepEqual(advancementLevel(s,o,f).level,{classId:"sorcerer",hpMode:"fixed",hpRaw:0,metamagic:["careful","distant"],replaceMetamagic:"extended",newMetamagic:"empowered"});
+  f.set("newMetamagic","careful");assert.throws(()=>advancementLevel(s,o,f));
+  f.delete("metamagic-1");assert.throws(()=>advancementLevel(s,o,f));
+});
+
+test("feat ability choice is explicit and bounded",()=>{
+  const s=fixture("2024"),o={classId:"fighter",requiresAsi:true,feats:["grappler"],featIncreases:{grappler:["str","dex"]},weaponMasteryRequired:0};
+  s.development={nextClasses:[o]};
+  assert.deepEqual(advancementLevel(s,o,form({hpMode:"fixed",improvement:"feat:grappler:dex"})).level,{classId:"fighter",hpMode:"fixed",hpRaw:0,featId:"grappler",asi:[{stat:"dex",amount:1}]});
+  assert.throws(()=>advancementLevel(s,o,form({hpMode:"fixed",improvement:"feat:grappler"})));
+  assert.throws(()=>advancementLevel(s,o,form({hpMode:"fixed",improvement:"feat:grappler:con"})));
+});
+
+test("Skilled requires three distinct feat proficiencies",()=>{
+  const s=fixture("2024"),o={classId:"fighter",requiresAsi:true,feats:["skilled"],featTrainingOptions:["skill:arcana","skill:history","tool:smiths-tools","tool:herbalism-kit"],weaponMasteryRequired:0};
+  s.development={nextClasses:[o]};
+  const f=form({hpMode:"fixed",improvement:"feat:skilled","feat-training-0":"on","feat-training-2":"on","feat-training-3":"on"});
+  assert.deepEqual(advancementLevel(s,o,f).level.featTraining,["skill:arcana","tool:smiths-tools","tool:herbalism-kit"]);
+  f.delete("feat-training-3");assert.throws(()=>advancementLevel(s,o,f));
+});
+
+ test("Magic Initiate level-up requires ability and spells from its chosen list",()=>{
+  const s=fixture("2024"),id="magic-initiate-druid",o={classId:"fighter",requiresAsi:true,feats:[id],weaponMasteryRequired:0};
+  s.development={nextClasses:[o],featMagicOptions:{[id]:[{id:"guidance",level:0},{id:"produce-flame",level:0},{id:"cure-wounds",level:1}]}};
+  const p="feat-magic-"+id+"-",f=form({hpMode:"fixed",improvement:"feat:"+id,[p+"ability"]:"wis",[p+"cantrip-0"]:"on",[p+"cantrip-1"]:"on",[p+"spell"]:"cure-wounds"});
+  assert.deepEqual(advancementLevel(s,o,f).level.featMagic,{ability:"wis",cantrips:["guidance","produce-flame"],spell:"cure-wounds"});
+  f.set(p+"spell","shield");assert.throws(()=>advancementLevel(s,o,f));
+});
+
+test("Magic Initiate exchange preserves source and spell level",()=>{
+  const s=fixture("2024"),o={classId:"fighter",weaponMasteryRequired:0};
+  s.development={nextClasses:[o],magicExchanges:[{poolId:"feat:magic-initiate-druid",known:[{id:"guidance",level:0}],options:[{id:"produce-flame",level:0},{id:"cure-wounds",level:1}]}]};
+  const f=form({hpMode:"fixed","magic-from-0":"guidance","magic-to-0":"produce-flame"});
+  assert.deepEqual(advancementLevel(s,o,f).level.magicExchanges,[{poolId:"feat:magic-initiate-druid",from:"guidance",to:"produce-flame"}]);
+  f.set("magic-to-0","cure-wounds");assert.throws(()=>advancementLevel(s,o,f));
+});
+
+test("multiclass tool choices require the declared count",()=>{
+  const s=fixture("2024"),o={classId:"bard",classLevel:1,hitDie:8,weaponMasteryRequired:0,toolGrantCount:1,toolGrantOptions:["lute","flute"]};
+  s.development={nextClasses:[o]};
+  const f=form({hpMode:"fixed","tool-grant-0":"on"});
+  assert.deepEqual(advancementLevel(s,o,f),{confirmed:true,level:{classId:"bard",hpMode:"fixed",hpRaw:0,toolGrants:["lute"]}});
+  f.set("tool-grant-1","on");assert.throws(()=>advancementLevel(s,o,f));
+  f.clear();f.set("hpMode","fixed");assert.throws(()=>advancementLevel(s,o,f));
+});
+
+test("legacy tool expertise occupies one advancement choice",()=>{
+  const s=fixture("2014"),o={classId:"rogue",classLevel:6,hitDie:8,weaponMasteryRequired:0,expertiseCount:2,expertiseTrained:["stealth","acrobatics"],expertiseOptions:["stealth","acrobatics"],toolExpertiseOptions:["thieves-tools"]};
+  s.development={nextClasses:[o]};
+  const f=form({hpMode:"fixed","expertise-0":"on","expertise-2":"on"});
+  assert.deepEqual(advancementLevel(s,o,f),{confirmed:true,level:{classId:"rogue",hpMode:"fixed",hpRaw:0,expertise:["stealth"],toolExpertise:["thieves-tools"]}});
+  f.set("expertise-1","on");assert.throws(()=>advancementLevel(s,o,f));
+});

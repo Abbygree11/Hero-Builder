@@ -55,7 +55,9 @@ func advanceStarterSession(in Input, d OriginDraft, actual progression.Selection
 	next.Steps = append(next.Steps, step)
 	for i := range next.Steps {
 		next.Steps[i].ASI = slices.Clone(next.Steps[i].ASI)
+		next.Steps[i].FeatTraining = slices.Clone(next.Steps[i].FeatTraining)
 		next.Steps[i].WeaponMastery = slices.Clone(next.Steps[i].WeaponMastery)
+		next.Steps[i].Metamagic = slices.Clone(next.Steps[i].Metamagic)
 	}
 	after, err := InitialStarterSession(in, d, next)
 	if err != nil {
@@ -67,11 +69,9 @@ func advanceStarterSession(in Input, d OriginDraft, actual progression.Selection
 	// Seed only newly acquired pools; reconcile existing pools with their actual
 	// balances. InitialStarterSession's full balances never replace existing ones.
 	seed := copySession(current)
-	if starterRageBecomesUnlimited(before.Preview, after.Preview) {
-		seed.Resources = slices.DeleteFunc(seed.Resources, func(p resource.Recoverable) bool {
-			return p.Pool.Definition.ID == "class:barbarian:rage"
-		})
-	}
+	seed.Resources = slices.DeleteFunc(seed.Resources, func(p resource.Recoverable) bool {
+		return starterUnlimitedPoolTransition(before.Preview, after.Preview, p.Pool.Definition.ID)
+	})
 	seen := map[string]bool{}
 	for _, p := range seed.HitDice {
 		seen[p.Pool.Definition.ID] = true

@@ -8,6 +8,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
@@ -35,6 +36,12 @@ func ApplyStarterManualHP(d Document, value int64) (Document, error) {
 	if err != nil {
 		return Document{}, err
 	}
+	if next.Profile.Edition == ruleset.DnD2014 && next.Starter.WildShape.Active != "" {
+		if err := correctStarterBeastHP(next, value); err != nil {
+			return Document{}, err
+		}
+		return validatedStarterCandidate(next)
+	}
 	life, err := manualLifeHP(next.Starter.Conditions.Life(v.Build.Preview.Starter.Session.HP), value)
 	if err != nil {
 		return Document{}, err
@@ -43,6 +50,7 @@ func ApplyStarterManualHP(d Document, value int64) (Document, error) {
 	next.Starter.Conditions.Status = life.Status
 	next.Starter.Conditions.Successes = life.Successes
 	next.Starter.Conditions.Failures = life.Failures
+	reconcileStarterWildShape(next.Starter)
 	if err := reconcileStarterConcentration(next.Starter); err != nil {
 		return Document{}, err
 	}
@@ -157,6 +165,12 @@ func StartStarterTurn(d Document, sequence int64, owner string, movement int) (D
 
 // EndStarterOwnTurn leaves the personal tracker active between own turns.
 func EndStarterOwnTurn(d Document) (Document, error) {
+	return EndStarterOwnTurnWithRestoration(d, "")
+}
+
+// EndStarterOwnTurnWithRestoration resolves the optional condition removal in
+// the same atomic transition as ending the actor's own turn.
+func EndStarterOwnTurnWithRestoration(d Document, cleanse string) (Document, error) {
 	next, err := copyInitializedStarter(d)
 	if err != nil {
 		return Document{}, err
@@ -165,6 +179,15 @@ func EndStarterOwnTurn(d Document) (Document, error) {
 	next.Starter.Movement = nil
 	if err != nil {
 		return Document{}, err
+	}
+	if cleanse != "" {
+		p, err := PreviewBuilderDraft(*next.Draft)
+		if err != nil {
+			return Document{}, err
+		}
+		if err := starterMonkSelfRestoration(p.Starter.Preview, next.Starter, cleanse); err != nil {
+			return Document{}, err
+		}
 	}
 	if starterHasLifecycleTrigger(next.Starter, lifecycle.TurnEnd, next.ID) {
 		if err := advanceStarterEffect(next.Starter, lifecycle.TurnEnd, next.ID, 1); err != nil {
@@ -247,6 +270,12 @@ func advanceStarterCounter(d Document, sequence int64, kind lifecycle.Kind, amou
 		return Document{}, err
 	}
 	applyStarterLifecycleResult(next.Starter, r)
+	if kind == lifecycle.GameSeconds {
+		next.Starter.WildShape, err = next.Starter.WildShape.Advance(amount)
+		if err != nil {
+			return Document{}, err
+		}
+	}
 	if err := clampStarterItemHealth(next); err != nil {
 		return Document{}, err
 	}
@@ -286,6 +315,9 @@ func ApplyStarterRest(d Document, completed ConfirmedStarterRest, sequence, seco
 	if seconds < minimum || sequence == math.MaxInt64 {
 		return Document{}, fmt.Errorf("invalid rest duration or sequence")
 	}
+	if next.Profile.Edition == ruleset.DnD2014 && next.Starter.WildShape.Active != "" {
+		return Document{}, fmt.Errorf("revert before spending or recovering original hit dice")
+	}
 	r, err := CompleteSavedStarterRest(next.savedStarter(), completed)
 	if err != nil {
 		return Document{}, err
@@ -301,6 +333,20 @@ func ApplyStarterRest(d Document, completed ConfirmedStarterRest, sequence, seco
 	replaceStarterBuild(&next, r.Build)
 	applyStarterLifecycleResult(next.Starter, elapsed)
 	applyStarterLifecycleResult(next.Starter, ended)
+	next.Starter.WildShape, err = next.Starter.WildShape.Advance(seconds)
+	if err != nil {
+		return Document{}, err
+	}
+	if completed.Event == resource.LongRest && next.Profile.Edition == ruleset.DnD2024 {
+		for _, step := range next.Draft.Progression.Steps {
+			if step.ClassID == "druid" {
+				next.Starter.WildShape.ReplaceAllowed = true
+			}
+		}
+		if len(next.Starter.WildShape.Known) == 0 {
+			next.Starter.WildShape.ReplaceAllowed = false
+		}
+	}
 	recoverStarterCustomRestCharges(next.Starter, completed.Event == resource.LongRest)
 	recoverStarterPersonalAbilities(next.Starter, completed.Event == resource.LongRest)
 	if err := clampStarterItemHealth(next); err != nil {
@@ -349,28 +395,55 @@ func ApplyStarterSpellCast(d Document, accessID, poolID string, gate action.Gate
 	if !starterCanAct(next.Starter) {
 		return Document{}, action.BlockIneligible
 	}
-	if v.Armor.SpellcastingBlocked {
-		return Document{}, fmt.Errorf("spellcasting blocked by armor or rage")
+	if v.Armor.SpellcastingBlocked || next.Starter.WildShape.Active != "" && starterClassLevels(v.Build.Preview.Starter.Preview)["druid"] < 18 {
+		return Document{}, fmt.Errorf("spellcasting blocked by armor, rage or wild shape")
+	}
+	spell, err := starterSpellDefinition(next, accessID, v)
+	if err != nil {
+		return Document{}, err
+	}
+	level := spell.Level
+	for _, group := range [][]magic.SpellView{v.Build.Preview.Spells, v.Build.Preview.ClassSpellViews, v.Build.Preview.OriginSpells} {
+		for _, entry := range group {
+			for _, mode := range entry.Modes {
+				if mode.AccessID == accessID {
+					for _, option := range mode.Options {
+						if option.PoolID == poolID {
+							level = max(level, option.Level)
+						}
+					}
+				}
+			}
+		}
+	}
+	metamagic, err := starterMetamagicRecord(next, v.Build.Preview.Starter.Preview, spell, level, use)
+	if err != nil {
+		return Document{}, err
 	}
 	var r SavedStarterCastResult
 	switch {
 	case strings.HasPrefix(accessID, "wizard:"), strings.HasPrefix(accessID, "class:"):
-		r, err = CastSavedStarterSpell(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate)
-	case strings.HasPrefix(accessID, "origin:magic-initiate:"):
-		r, err = CastSavedMagicInitiate(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate)
+		r, err = CastSavedStarterSpell(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate, use.hasMetamagic("quickened"))
+	case strings.HasPrefix(accessID, "origin:magic-initiate:"), strings.HasPrefix(accessID, "feat:magic-initiate-"), strings.HasPrefix(accessID, magic.HumanMagicInitiatePrefix):
+		r, err = CastSavedMagicInitiate(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate, use.hasMetamagic("quickened"))
 	default:
 		return Document{}, fmt.Errorf("unsupported spell access source")
 	}
 	if err != nil {
 		return Document{}, err
 	}
-	spell, err := starterSpellDefinition(next, accessID, v)
-	if err != nil {
-		return Document{}, err
-	}
 	replaceStarterBuild(&next, r.Build)
 	next.Starter.Turn = r.Turn
-	if err := finishStarterSpellCast(next, spell, max(spell.Level, r.Option.Level), self, use, rng); err != nil {
+	level = max(spell.Level, r.Option.Level)
+	if metamagic != nil {
+		next.Starter.Remaining[starterSorceryPointPool] -= metamagic.Cost
+		if metamagic.FreeChoice != "" && next.Starter.Turn.Mode == action.Tracked {
+			next.Starter.Turn.FreeMetamagicUsed = true
+		}
+		next.Starter.LastMetamagic = metamagic
+		level = metamagic.EffectiveLevel
+	}
+	if err := finishStarterSpellCast(next, spell, level, self, use, rng); err != nil {
 		return Document{}, err
 	}
 	if err := clampStarterItemHealth(next); err != nil {

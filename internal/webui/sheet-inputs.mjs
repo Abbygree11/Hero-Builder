@@ -149,27 +149,59 @@ export function advancementLevel(s,option,form){
   choose("fightingStyle",option.styleOptions,option.styleRequired);
   choose("replaceFightingStyle",option.replaceStyleOptions);
   choose("scholar",option.scholarOptions,option.scholarRequired);
+  const tools=selected(form,"tool-grant-",list(option.toolGrantOptions));
+  if(tools.length!==(option.toolGrantCount||0))invalid();
+  if(tools.length)level.toolGrants=tools;
   const skills=selected(form,"skill-grant-",list(option.skillGrantOptions));
-  const expertise=selected(form,"expertise-",list(option.expertiseOptions));
-  if(skills.length!==(option.skillGrantCount||0)||expertise.length!==(option.expertiseCount||0)||expertise.some(id=>!list(option.expertiseTrained).includes(id)&&!skills.includes(id)))invalid();
+  const expertiseIDs=selected(form,"expertise-",[...list(option.expertiseOptions),...list(option.toolExpertiseOptions).map(id=>"tool:"+id)]);
+  const expertise=expertiseIDs.filter(id=>!id.startsWith("tool:")),toolExpertise=expertiseIDs.filter(id=>id.startsWith("tool:")).map(id=>id.slice(5));
+  if(skills.length!==(option.skillGrantCount||0)||expertiseIDs.length!==(option.expertiseCount||0)||expertise.some(id=>!list(option.expertiseTrained).includes(id)&&!skills.includes(id)))invalid();
   if(skills.length)level.skillGrants=skills;
   if(expertise.length)level.expertise=expertise;
+  if(toolExpertise.length)level.toolExpertise=toolExpertise;
   if(level.fightingStyle&&level.fightingStyle===level.replaceFightingStyle)invalid();
   if(option.requiresAsi){
     const value=get(form,"improvement");
     if(value.startsWith("feat:")){
-      const feat=value.slice(5);
-      if(!list(option.feats).includes(feat))invalid();
+      const parts=value.slice(5).split(":"),[feat,stat]=parts,stats=list(option.featIncreases?.[feat]);
+      if(!list(option.feats).includes(feat)||parts.length!==(stats.length?2:1)||stats.length&&!stats.includes(stat))invalid();
       level.featId=feat;
+      if(stats.length)level.asi=[{stat,amount:1}];
     }else{
       const pick=list(option.improvements)[integer(value,0,list(option.improvements).length-1)];
       if(!pick)invalid();
       level.asi=pick;
     }
   }
+  if(level.featId?.startsWith("magic-initiate-")){
+    const spells=list(s.development?.featMagicOptions?.[level.featId]),prefix="feat-magic-"+level.featId+"-";
+    const ability=get(form,prefix+"ability"),spell=get(form,prefix+"spell"),cantrips=selected(form,prefix+"cantrip-",spells.filter(x=>x.level===0));
+    if(!["int","wis","cha"].includes(ability)||cantrips.length!==2||!spells.some(x=>x.level===1&&x.id===spell))invalid();
+    level.featMagic={ability,cantrips,spell};
+  }
+  const featTraining=selected(form,"feat-training-",list(option.featTrainingOptions));
+  if(featTraining.length!==(level.featId==="skilled"?3:0)||featTraining.some(id=>skills.some(skill=>id==="skill:"+skill)))invalid();
+  if(featTraining.length)level.featTraining=featTraining;
   const masteries=selected(form,"mastery-",list(option.weaponMasteryOptions));
   if(masteries.length!==option.weaponMasteryRequired)invalid();
   if(masteries.length)level.weaponMastery=masteries;
+  const metamagic=selected(form,"metamagic-",list(option.metamagicOptions));
+  if(metamagic.length!==(option.metamagicRequired||0))invalid();
+  if(metamagic.length)level.metamagic=metamagic;
+  const replace=get(form,"replaceMetamagic"),replacement=get(form,"newMetamagic");
+  if(replace||replacement){
+    if(!list(option.metamagicKnown).includes(replace)||!list(option.metamagicOptions).includes(replacement)||metamagic.includes(replacement))invalid();
+    level.replaceMetamagic=replace;level.newMetamagic=replacement;
+  }
+  const exchanges=[];
+  for(const [i,m] of list(s.development?.magicExchanges).entries()){
+    const from=get(form,"magic-from-"+i),to=get(form,"magic-to-"+i);
+    if(!from&&!to)continue;
+    const a=list(m.known).find(x=>x.id===from),b=list(m.options).find(x=>x.id===to);
+    if(!a||!b||a.level!==b.level)invalid();
+    exchanges.push({poolId:m.poolId,from,to});
+  }
+  if(exchanges.length)level.magicExchanges=exchanges;
   return {confirmed:true,level};
 }
 export function advancementPayload(step,plan,form){

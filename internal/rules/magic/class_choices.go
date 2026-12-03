@@ -101,8 +101,12 @@ type ClassSpellAcquisition struct {
 // even if a multiclass character has higher-level ordinary slots. It validates
 // the current bounded selections; replacement timing and level-up acquisition
 // are governed by the character command layer, not by arbitrary client grants.
-func ResolveClassSpellChoices(profile ruleset.Ref, classes []ClassLevel, scores ability.Scores, choices []ClassSpellChoices) (ClassSpellAcquisition, error) {
-	out := ClassSpellAcquisition{Selection: SpellSelection{Profile: profile, CatalogID: "srd-spells", Version: "v4"}, Limits: map[string]ClassSpellLimit{}}
+func ResolveClassSpellChoices(profile ruleset.Ref, classes []ClassLevel, scores ability.Scores, choices []ClassSpellChoices, packages ...string) (ClassSpellAcquisition, error) {
+	id, version, err := ClassSpellCatalogRef(profile, packages)
+	if err != nil {
+		return ClassSpellAcquisition{}, err
+	}
+	out := ClassSpellAcquisition{Selection: SpellSelection{Profile: profile, CatalogID: id, Version: version}, Limits: map[string]ClassSpellLimit{}}
 	for _, c := range classes {
 		score := scores.CHA
 		if c.ClassID == "cleric" || c.ClassID == "druid" || c.ClassID == "ranger" {

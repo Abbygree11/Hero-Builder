@@ -72,3 +72,24 @@ test("bilingual catalog search keeps edition and version boundaries", () => {
   assert.deepEqual(search(profile,"v1","ОГНЕННЫЙ СНАРЯД"), [{id:"fire-bolt",label:"Fire Bolt"}]);
   assert.equal(loc.search(profile,"srd-weapons","v1","weapon","легкий молот")[0].id,"light-hammer");
 });
+
+test("optional spell rule translations are exact and do not masquerade as fallback",()=>{
+  const loc=createLocalizer(pair,{languages:["ru"]});
+  assert.equal(loc.hasContent(profile,"stds-spells","v1","spell","stds-arctic-breath","description"),true);
+  assert.match(loc.content(profile,"stds-spells","v1","spell","stds-arctic-breath","description"),/2d8/);
+  assert.equal(loc.hasContent(profile,"stds-spells","v1","spell","stds-adaptation","description"),true);
+  assert.equal(loc.hasContent(profile,"stds-spells","v1","spell","stds-fireblast","description"),true);
+  assert.match(loc.content(profile,"stds-spells","v1","spell","stds-fireblast","description"),/7d6/);
+  assert.equal(loc.hasContent(profile,"stds-spells","v1","spell","stds-animal-transformation","description"),true);
+  assert.match(loc.content(profile,"stds-spells","v1","spell","stds-hailstorm","description"),/5d4/);
+  assert.equal(loc.hasContent(profile,"stds-spells","v1","spell","stds-arcane-wall","description"),true);
+  assert.match(loc.content(profile,"stds-spells","v1","spell","stds-holy-fire","description"),/8d8/);
+  assert.equal(loc.hasContent(profile,"stds-spells","v1","spell","stds-alter-weather","description"),true);
+  assert.match(loc.content(profile,"stds-spells","v1","spell","stds-form-of-fire","description"),/6d6/);
+  assert.equal(loc.hasContent(profile,"stds-spells","v1","spell","stds-arcanists-sword","description"),true);
+  assert.match(loc.content(profile,"stds-spells","v1","spell","stds-synaptic-shockwave","description"),/10d8/);
+  assert.equal(loc.hasContent(profile,"stds-spells","v1","spell","stds-unknown","description"),false);
+  assert.equal(loc.hasContent({...profile,editionId:"2024"},"stds-spells","v1","spell","stds-arctic-breath","description"),false);
+  loc.setLocale("en");
+  assert.match(loc.content(profile,"stds-spells","v1","spell","stds-arctic-breath","description"),/arctic wind/);
+});

@@ -14,9 +14,9 @@ func classMagicModifiers(s ability.Scores) map[check.Stat]int {
 	return map[check.Stat]int{check.INT: intel, check.WIS: wisdom, check.CHA: charisma}
 }
 
-func projectOrdinaryClassSpells(out *StarterChoicePreview, choices []magic.ClassSpellChoices) error {
+func projectOrdinaryClassSpells(out *StarterChoicePreview, choices []magic.ClassSpellChoices, packages ...string) error {
 	p := out.Starter.Preview
-	a, err := magic.ResolveClassSpellChoices(p.Progression.Profile, p.Progression.Classes, p.Snapshot.Abilities.Scores, choices)
+	a, err := magic.ResolveClassSpellChoices(p.Progression.Profile, p.Progression.Classes, p.Snapshot.Abilities.Scores, choices, packages...)
 	if err != nil {
 		return err
 	}

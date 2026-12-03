@@ -63,6 +63,8 @@ func starterOriginPools(o origin.Result, level int) ([]resource.Recoverable, err
 			add(OrcEndurancePoolID, e.SourceID, "Relentless Endurance", 1)
 		case o.Profile.Edition == ruleset.DnD2024 && e.Grant.Kind == origin.Resource && e.Grant.Target == "stonecunning-2024":
 			add(StonecunningPoolID, e.SourceID, "Stonecunning", int64(pb))
+		case o.Profile.Edition == ruleset.DnD2024 && e.Grant.Kind == origin.Feat && strings.HasPrefix(e.Grant.Target, "human-magic-initiate-"):
+			add("origin:"+e.Grant.Target, e.SourceID, "Magic Initiate ("+strings.TrimPrefix(e.Grant.Target, "human-magic-initiate-")+")", 1)
 		case o.Profile.Edition == ruleset.DnD2024 && e.Grant.Kind == origin.Feat && (e.Grant.Target == "magic-initiate-cleric" || e.Grant.Target == "magic-initiate-wizard"):
 			add(MagicInitiatePoolID, e.SourceID, "Magic Initiate", 1)
 		}

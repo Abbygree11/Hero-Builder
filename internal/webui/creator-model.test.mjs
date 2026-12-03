@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {blankCreator,creatorPayload,createCreatorSession,scoresValid,creatorStages,abilityTotal,fixedSkills,filterBySource,catalogSources,catalogSourceGroups,filterByCatalogSelection,originChoiceOptions,pruneOriginLanguages,originValid} from "./creator-model.mjs";
+import {blankCreator,creatorPayload,createCreatorSession,scoresValid,creatorStages,abilityTotal,fixedSkills,filterBySource,catalogSources,catalogSourceGroups,filterByCatalogSelection,originChoiceOptions,pruneOriginLanguages,originValid,originSkilledCount,originSkilledOptions,humanMagicList} from "./creator-model.mjs";
 const profile={systemId:"dnd5e",editionId:"2014",rulesetVersion:"v1"};
 const catalog={version:1,coverage:"starter_partial",profile,originVersion:"v1",wizardSpellVersion:"v2",origins:[
   {id:"dwarf",kind:"species",requiresVariant:true,choices:[{id:"artisan-tool",count:1,options:[{id:"mason"}]}]},
@@ -104,4 +104,66 @@ test("2014 first-level subclass stage and per-class wealth",()=>{
   assert.throws(()=>creatorPayload(c,d,"hero"));
   d.subclassID="life-domain";assert.equal(creatorPayload(c,d,"hero").draft.progression.steps[0].subclassId,"life-domain");
   d.subclassID="thief";assert.throws(()=>creatorPayload(c,d,"hero"));
+});
+
+test("creation Skilled choices are stored and exclude existing proficiencies",()=>{
+  const d=blankCreator();fill(d);d.edition="2024";
+  const c=structuredClone(catalog);c.profile.editionId="2024";
+  c.origins[0].grants=[{kind:"feat",target:"skilled"},{kind:"tool",target:"smith-tools"}];
+  c.skilledTraining=["skill:arcana","skill:history","skill:athletics","tool:smiths-tools","tool:herbalism-kit"];
+  assert.equal(originSkilledCount(c,d),3);
+  assert.deepEqual(originSkilledOptions(c,d),["skill:arcana","skill:history","tool:herbalism-kit"]);
+  d.originSkilled=["skill:arcana","skill:history","tool:herbalism-kit"];
+  assert.ok(fixedSkills(c,d).includes("arcana"));
+  assert.deepEqual(creatorPayload(c,d,"hero").draft.choices.originSkilled,d.originSkilled);
+  d.originSkilled=["skill:athletics"];assert.throws(()=>creatorPayload(c,d,"hero"));
+});
+
+test("human Magic Initiate is a separate origin choice",()=>{
+  const d=blankCreator();fill(d);d.edition="2024";
+  const c=structuredClone(catalog);c.profile.editionId="2024";
+  c.origins[0].choices.push({id:"origin-feat",count:1,options:[{id:"human-magic-initiate-druid",kind:"feat",target:"human-magic-initiate-druid"}]});
+  d.originChoices.dwarf["origin-feat"]=["human-magic-initiate-druid"];
+  d.humanInitiateAbility="wis";d.humanInitiateCantrips=["guidance","produce-flame"];d.humanInitiateSpell="cure-wounds";
+  assert.equal(humanMagicList(c,d),"druid");
+  assert.deepEqual(creatorPayload(c,d,"hero").draft.choices.humanMagicInitiate,{ability:"wis",cantrips:["guidance","produce-flame"],spell:"cure-wounds"});
+  c.origins[2].grants=[{kind:"feat",target:"magic-initiate-druid"}];
+  assert.throws(()=>creatorPayload(c,d,"hero"));
+});
+
+test("creation Skilled excludes fixed tools from the class catalog",()=>{
+  const d=blankCreator();fill(d);d.edition="2024";
+  const c=structuredClone(catalog);c.profile.editionId="2024";
+  c.origins[0].grants=[{kind:"feat",target:"skilled"}];
+  c.classes[0].fixedTools=["herbalism-kit"];
+  c.skilledTraining=["tool:herbalism-kit","tool:thieves-tools"];
+  assert.deepEqual(originSkilledOptions(c,d),["tool:thieves-tools"]);
+});
+
+test("class tool choices persist separately from equipment",()=>{
+  const d=blankCreator();fill(d);d.edition="2014";
+  const c=structuredClone(catalog);c.classes[0].toolGrantCount=3;c.classes[0].toolGrantOptions=["lute","flute","drum","horn"];
+  d.toolGrants=["lute","flute","drum"];
+  assert.deepEqual(creatorPayload(c,d,"hero").draft.progression.steps[0].toolGrants,d.toolGrants);
+  d.toolGrants=["lute","lute"];assert.throws(()=>creatorPayload(c,d,"hero"));
+  d.toolGrants=["thieves-tools"];assert.throws(()=>creatorPayload(c,d,"hero"));
+});
+
+test("legacy tool expertise shares the skill expertise limit",()=>{
+  const d=blankCreator();fill(d);d.edition="2014";
+  const c=structuredClone(catalog);c.classes[0].expertiseCount=2;c.classes[0].toolExpertiseOptions=["thieves-tools"];
+  d.expertise=["athletics"];d.toolExpertise=["thieves-tools"];
+  const step=creatorPayload(c,d,"hero").draft.progression.steps[0];
+  assert.deepEqual(step.expertise,["athletics"]);assert.deepEqual(step.toolExpertise,["thieves-tools"]);
+  d.expertise.push("perception");assert.throws(()=>creatorPayload(c,d,"hero"));
+});
+
+test("optional spell package requires explicit selection and remains separate",()=>{
+  const d=blankCreator();fill(d);d.edition="2014";
+  const c=structuredClone(catalog);c.spellPackages=[{id:"stds-spells/v1",spells:[]}];
+  assert.equal(creatorPayload(c,d,"hero").draft.choices.spellPackages,undefined);
+  d.spellPackages=["stds-spells/v1"];
+  assert.deepEqual(creatorPayload(c,d,"hero").draft.choices.spellPackages,["stds-spells/v1"]);
+  d.spellPackages.push("stds-spells/v1");assert.throws(()=>creatorPayload(c,d,"hero"));
+  d.spellPackages=["unknown/v1"];assert.throws(()=>creatorPayload(c,d,"hero"));
 });

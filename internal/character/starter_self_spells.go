@@ -14,8 +14,14 @@ const starterFalseLifeID = starterSelfSpellEffectPrefix + "false-life"
 const starterMageArmorID = starterSelfSpellEffectPrefix + "mage-armor"
 
 type StarterSpellUse struct {
-	Faces           []int  `json:",omitempty"`
-	TemporaryChoice string `json:",omitempty"`
+	Metamagic           string   `json:",omitempty"`
+	AdditionalMetamagic []string `json:",omitempty"`
+	FreeMetamagic       string   `json:",omitempty"`
+	ConfirmMetamagic    bool     `json:",omitempty"`
+	DamageFrom          string   `json:",omitempty"`
+	DamageTo            string   `json:",omitempty"`
+	Faces               []int    `json:",omitempty"`
+	TemporaryChoice     string   `json:",omitempty"`
 }
 
 func starterFalseLifeDice(p ruleset.Ref) int {
@@ -47,7 +53,7 @@ func finishStarterSpellCast(d Document, spell magic.SpellDefinition, level int, 
 		if self && spell.ID == "mage-armor" && d.Starter.ArmorID != "" {
 			return fmt.Errorf("Mage Armor requires an unarmored target")
 		}
-		return startStarterSpellEffect(d, spell, level, self)
+		return startStarterSpellEffect(d, spell, level, self, use.hasMetamagic("extended"))
 	}
 	switch use.TemporaryChoice {
 	case "", "keep", "replace":
@@ -72,7 +78,7 @@ func finishStarterSpellCast(d Document, spell magic.SpellDefinition, level int, 
 	s := d.Starter
 	if s.TemporaryHP == 0 || use.TemporaryChoice == "replace" || use.TemporaryChoice == "" && result.Total > s.TemporaryHP {
 		s.TemporaryHP = result.Total
-		if err := startStarterSpellEffect(d, spell, level, true); err != nil {
+		if err := startStarterSpellEffect(d, spell, level, true, use.hasMetamagic("extended")); err != nil {
 			return err
 		}
 	}

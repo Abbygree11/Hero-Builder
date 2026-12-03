@@ -39,6 +39,9 @@ func starterCatalogCheck(p ProgressionPreview, s *StarterState, q check.Request,
 }
 
 func starterCatalogConditionImmune(p ProgressionPreview, s *StarterState, id string) bool {
+	if id == "poisoned" && (p.Progression.Profile.Edition == ruleset.DnD2014 && starterClassLevels(p)["monk"] >= 10 || starterCatalogSubclass(p, "druid", "circle-of-the-land", 10)) {
+		return true
+	}
 	if id == "frightened" && starterPaladinAuraActive(p, s, 10) {
 		return true
 	}

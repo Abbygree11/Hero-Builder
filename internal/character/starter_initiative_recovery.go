@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/dice"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
@@ -18,6 +19,10 @@ func starterInitiativeMinimum(profile ruleset.Ref, classID string, level int, re
 			return 2
 		}
 		if !modern && level >= 20 && remaining == 0 {
+			return 1
+		}
+	case "druid":
+		if modern && level >= 20 && remaining == 0 {
 			return 1
 		}
 	case "monk":
@@ -45,10 +50,13 @@ func applyStarterInitiativeRecovery(d Document, c StarterCheckRoll, rng roll.RNG
 	for _, row := range p.Session.Resources {
 		capacity[row.Pool.Definition.ID] = row.Pool.State.Capacity
 	}
-	for classID, pool := range map[string]string{"bard": "class:bard:bardic-inspiration", "monk": monkPool} {
+	for classID, pool := range map[string]string{"bard": "class:bard:bardic-inspiration", "monk": monkPool, "druid": starterWildShapePool} {
 		if cap, ok := capacity[pool]; ok {
 			s.Remaining[pool] = min(cap, max(s.Remaining[pool], starterInitiativeMinimum(d.Profile, classID, levels[classID], s.Remaining[pool], c.UseUncannyMetabolism)))
 		}
+	}
+	if cap, ok := capacity[progression.BoonFatePoolID]; ok {
+		s.Remaining[progression.BoonFatePoolID] = cap
 	}
 	if !c.UseUncannyMetabolism {
 		return validatedStarterCandidate(d)

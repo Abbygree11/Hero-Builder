@@ -13,14 +13,14 @@ import (
 // Cast uses timing from the pinned catalog, not a user-selected cheaper cost.
 // Eligibility and reaction confirmation come from a trusted caller. This
 // operation returns the formula preview, not applied effects on a target.
-func Cast(s State, selection magic.SpellSelection, classes []magic.ClassLevel, rounding magic.RoundingPolicy, pools []resource.Recoverable, modifiers map[check.Stat]int, accessID, poolID string, eligible, reactionConfirmed bool) (State, []resource.Recoverable, magic.SpellOption, error) {
+func Cast(s State, selection magic.SpellSelection, classes []magic.ClassLevel, rounding magic.RoundingPolicy, pools []resource.Recoverable, modifiers map[check.Stat]int, accessID, poolID string, eligible, reactionConfirmed bool, quickened ...bool) (State, []resource.Recoverable, magic.SpellOption, error) {
 	if err := s.Validate(); err != nil {
 		return State{}, nil, magic.SpellOption{}, err
 	}
 	if s.Profile != selection.Profile {
 		return State{}, nil, magic.SpellOption{}, fmt.Errorf("spell profile differs from turn profile")
 	}
-	balances, option, event, err := magic.SpendCatalogCast(selection, classes, rounding, pools, modifiers, accessID, poolID, s.Casts)
+	balances, option, event, err := magic.SpendCatalogCast(selection, classes, rounding, pools, modifiers, accessID, poolID, s.Casts, quickened...)
 	if err != nil {
 		return State{}, nil, magic.SpellOption{}, err
 	}
@@ -77,7 +77,7 @@ func castBudget(s State, event magic.TurnCast, eligible, reactionConfirmed bool)
 // CastMagicInitiate resolves a trusted origin acquisition and returns all
 // independent session pools. The free option spends an origin resource,
 // never a spell slot, but still records casting time and the actual action.
-func CastMagicInitiate(s State, acquisition magic.MagicInitiateAcquisition, classes []magic.ClassLevel, pools []resource.Recoverable, modifier int, accessID, poolID string, eligible, reactionConfirmed bool) (State, []resource.Recoverable, magic.SpellOption, error) {
+func CastMagicInitiate(s State, acquisition magic.MagicInitiateAcquisition, classes []magic.ClassLevel, pools []resource.Recoverable, modifier int, accessID, poolID string, eligible, reactionConfirmed bool, quickened ...bool) (State, []resource.Recoverable, magic.SpellOption, error) {
 	if err := s.Validate(); err != nil {
 		return State{}, nil, magic.SpellOption{}, err
 	}
@@ -99,7 +99,7 @@ func CastMagicInitiate(s State, acquisition magic.MagicInitiateAcquisition, clas
 		if p.Pool.Definition.Kind == resource.SpellSlot || p.Pool.Definition.Kind == resource.PactSlot {
 			slots = append(slots, p)
 		}
-		if id == magic.MagicInitiatePoolID {
+		if id == acquisition.PoolID {
 			if p.Pool.Definition.Kind != resource.Custom || p.Pool.State.Capacity != 1 {
 				return State{}, nil, magic.SpellOption{}, fmt.Errorf("invalid magic initiate pool")
 			}
@@ -119,7 +119,11 @@ func CastMagicInitiate(s State, acquisition magic.MagicInitiateAcquisition, clas
 				if option.PoolID != poolID {
 					continue
 				}
-				event := magic.TurnCast{Timing: view.Definition.Timing, BaseLevel: view.Definition.Level, UsesSlot: poolID != "" && poolID != magic.MagicInitiatePoolID}
+				event := magic.TurnCast{Timing: view.Definition.Timing, BaseLevel: view.Definition.Level, UsesSlot: poolID != "" && poolID != acquisition.PoolID}
+				event, err = magic.WithQuickenedTiming(event, len(quickened) > 0 && quickened[0])
+				if err != nil {
+					return State{}, nil, magic.SpellOption{}, err
+				}
 				next, err := castBudget(s, event, eligible, reactionConfirmed)
 				if err != nil {
 					return State{}, nil, magic.SpellOption{}, err

@@ -105,7 +105,7 @@ func starterDamageResistances(p ruleset.Ref, s *StarterState, calc ProgressionPr
 			add(damage.Type(e.Grant.Target))
 		}
 	}
-	immune := starterSelfSpellActive(s, "shield")
+	immune := starterSelfSpellActive(s, "shield") || starterSelfSpellActive(s, "stds-deflect")
 	for _, item := range s.Items {
 		if !slices.Contains(s.ActiveMagicItemIDs, item.ID) {
 			continue
@@ -136,6 +136,26 @@ func starterDamageResistances(p ruleset.Ref, s *StarterState, calc ProgressionPr
 	return out, immune
 }
 
+func starterDamageImmunities(s *StarterState, calc ProgressionPreview) []damage.Type {
+	out := starterCustomDefenseTypes(s, damage.Immunity)
+	if calc.Progression.Profile.Edition == ruleset.DnD2014 && (starterClassLevels(calc)["monk"] >= 10 || starterCatalogSubclass(calc, "druid", "circle-of-the-land", 10)) && !slices.Contains(out, damage.Poison) {
+		out = append(out, damage.Poison)
+	}
+	for _, entry := range []struct {
+		id   string
+		kind damage.Type
+	}{
+		{"stds-form-of-fire", damage.Fire},
+		{"stds-form-of-ice", damage.Cold},
+	} {
+		if starterSelfSpellActive(s, entry.id) && !slices.Contains(out, entry.kind) {
+			out = append(out, entry.kind)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
 func starterDamageAfterDefenses(p ruleset.Ref, s *StarterState, calc ProgressionPreview, input StarterDamage) (int64, error) {
 	if input.Type == "" {
 		if input.MagicMissile {
@@ -152,7 +172,11 @@ func starterDamageAfterDefenses(p ruleset.Ref, s *StarterState, calc Progression
 		defenses = append(defenses, damage.Defense{Type: kind, Kind: damage.Resistance})
 	}
 	for _, kind := range []damage.DefenseKind{damage.Immunity, damage.Vulnerability} {
-		for _, typ := range starterCustomDefenseTypes(s, kind) {
+		types := starterCustomDefenseTypes(s, kind)
+		if kind == damage.Immunity {
+			types = starterDamageImmunities(s, calc)
+		}
+		for _, typ := range types {
 			defenses = append(defenses, damage.Defense{Type: typ, Kind: kind})
 		}
 	}

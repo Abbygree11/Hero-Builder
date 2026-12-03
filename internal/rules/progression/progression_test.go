@@ -5,8 +5,10 @@ import (
 	"testing"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -113,7 +115,7 @@ func TestPrerequisitesAndOptions(t *testing.T) {
 	s.Steps = s.Steps[:3]
 	options, err := NextOptions(start, s)
 	if err != nil || len(options) != 12 || !options[0].RequiresASI || len(options[0].Improvements) != 21 ||
-		len(options[0].Feats) != 1 || options[1].Blocked != "new_class_prerequisite" {
+		len(options[0].Feats) != 8 || options[1].Blocked != "new_class_prerequisite" {
 		t.Fatal(options, err)
 	}
 	if _, err := PreviewPlan(start, s, []Step{{ClassID: "wizard", HPMode: health.Fixed}}); err == nil {
@@ -154,5 +156,118 @@ func TestInvalidProgression(t *testing.T) {
 	start.CON = 19
 	if _, err := Resolve(start, fighterFour(ruleset.DnD2024)); err == nil {
 		t.Fatal("ASI exceeded cap")
+	}
+}
+
+func TestPrimalChampionEditionCaps(t *testing.T) {
+	for _, tc := range []struct {
+		edition ruleset.EditionID
+		cap     int
+	}{{ruleset.DnD2014, 24}, {ruleset.DnD2024, 25}} {
+		source := primalChampionSource(starter(tc.edition).Profile, 20)
+		for _, e := range source.Effects {
+			if e.Cap == nil || *e.Cap != tc.cap || e.Amount != 4 || e.Priority != 20 {
+				t.Fatal(tc, e)
+			}
+		}
+	}
+}
+
+func TestAlertAdvancement(t *testing.T) {
+	s := fighterFour(ruleset.DnD2024)
+	s.Steps[3].ASI = nil
+	s.Steps[3].FeatID = "alert"
+	r, err := Resolve(scores(), s)
+	if err != nil || len(r.Feats) != 1 || r.Feats[0] != "alert" {
+		t.Fatal(r, err)
+	}
+	s.Steps = append(s.Steps, Step{ClassID: "fighter", HPMode: health.Fixed}, Step{ClassID: "fighter", HPMode: health.Fixed, FeatID: "alert"})
+	if _, err := Resolve(scores(), s); err == nil {
+		t.Fatal("duplicate Alert accepted")
+	}
+}
+
+func TestAdvancementFeatCatalog(t *testing.T) {
+	for _, tc := range []struct {
+		edition ruleset.EditionID
+		id      string
+	}{
+		{ruleset.DnD2014, "grappler"},
+		{ruleset.DnD2024, "savage-attacker"},
+	} {
+		s := fighterFour(tc.edition)
+		s.Steps[3].ASI = nil
+		s.Steps[3].FeatID = tc.id
+		r, err := Resolve(scores(), s)
+		if err != nil || len(r.Feats) != 1 || r.Feats[0] != tc.id {
+			t.Fatal("acquired feat", tc, r, err)
+		}
+		options, err := NextOptions(scores(), Selection{
+			Profile: s.Profile, CatalogID: s.CatalogID, Version: s.Version,
+			AllowMulticlass: true, Steps: s.Steps[:3],
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, id := range options[0].Feats {
+			found = found || id == tc.id
+		}
+		if !found {
+			t.Fatal("acquisition and options disagree", tc)
+		}
+		s.Steps = append(s.Steps, Step{ClassID: "fighter", HPMode: health.Fixed}, Step{ClassID: "fighter", HPMode: health.Fixed, FeatID: tc.id})
+		if _, err := Resolve(scores(), s); err == nil {
+			t.Fatal("repeatable acquisition of nonrepeatable feat", tc)
+		}
+	}
+	s := fighterFour(ruleset.DnD2014)
+	s.Steps[3].ASI = nil
+	s.Steps[3].FeatID = "grappler"
+	low := scores()
+	low.STR = 12
+	if _, err := Resolve(low, s); err == nil {
+		t.Fatal("missing Strength prerequisite")
+	}
+	s.Steps[3].FeatID = "savage-attacker"
+	if _, err := Resolve(scores(), s); err == nil {
+		t.Fatal("2024 feat leaked into 2014")
+	}
+}
+
+func TestModernFeatAbilityChoice(t *testing.T) {
+	s := fighterFour(ruleset.DnD2024)
+	s.Steps[3].FeatID = "grappler"
+	s.Steps[3].ASI = []Increase{{Stat: effect.DEX, Amount: 1}}
+	r, err := Resolve(scores(), s)
+	if err != nil || r.Scores.DEX != 13 || len(r.Feats) != 1 || r.Feats[0] != "grappler" {
+		t.Fatal(r, err)
+	}
+	for _, invalid := range [][]Increase{nil, {{Stat: effect.CON, Amount: 1}}, {{Stat: effect.DEX, Amount: 2}}} {
+		s.Steps[3].ASI = invalid
+		if _, err := Resolve(scores(), s); err == nil {
+			t.Fatal("invalid feat increase", invalid)
+		}
+	}
+}
+
+func TestMagicInitiateExchangeChronology(t *testing.T) {
+	s := fighterFour(ruleset.DnD2024)
+	s.Steps[3].ASI = nil
+	s.Steps[3].FeatID = "magic-initiate-druid"
+	s.Steps[3].FeatMagic = &magic.MagicInitiateChoices{Ability: check.WIS, Cantrips: []string{"guidance", "produce-flame"}, Spell: "cure-wounds"}
+	s.Steps = append(s.Steps, Step{ClassID: "fighter", HPMode: health.Fixed, MagicExchanges: []magic.MagicInitiateExchange{{PoolID: "feat:magic-initiate-druid", From: "produce-flame", To: "druidcraft"}}})
+	r, err := Resolve(scores(), s)
+	if err != nil || len(r.MagicInitiates) != 1 || r.MagicInitiates[0].Selection.Access[1].SpellID != "druidcraft" || s.Steps[3].FeatMagic.Cantrips[1] != "produce-flame" {
+		t.Fatal(r, err)
+	}
+	s.Steps[4].MagicExchanges[0].To = "cure-wounds"
+	if _, err := Resolve(scores(), s); err == nil {
+		t.Fatal("wrong spell level accepted")
+	}
+	s.Steps[4].MagicExchanges[0].To = "druidcraft"
+	s.Steps[4].MagicExchanges[0].PoolID = "feat:magic-initiate-wizard"
+	if _, err := Resolve(scores(), s); err == nil {
+		t.Fatal("unacquired source accepted")
 	}
 }

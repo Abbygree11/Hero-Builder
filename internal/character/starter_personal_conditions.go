@@ -7,6 +7,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 func validStarterPersonalCondition(id string) bool {
@@ -62,6 +63,7 @@ func SetStarterPersonalCondition(d Document, c StarterPersonalConditionChange) (
 			}
 		}
 	}
+	reconcileStarterWildShape(s)
 	if err := reconcileStarterConcentration(s); err != nil {
 		return Document{}, err
 	}
@@ -127,4 +129,16 @@ func starterConditionForcedFailure(s *StarterState, q check.Request, sense strin
 		return "deafened"
 	}
 	return ""
+}
+
+func starterMonkSelfRestoration(p ProgressionPreview, s *StarterState, id string) error {
+	if p.Progression.Profile.Edition != ruleset.DnD2024 || starterClassLevels(p)["monk"] < 10 ||
+		!slices.Contains([]string{"charmed", "frightened", "poisoned"}, id) || !slices.Contains(s.PersonalConditions, id) || s.Conditions.Status == health.TerminalLife {
+		return fmt.Errorf("self-restoration condition unavailable")
+	}
+	s.PersonalConditions = slices.DeleteFunc(s.PersonalConditions, func(c string) bool { return c == id })
+	if starterHasLifecycleTrigger(s, lifecycle.ConditionEnded, id) {
+		return advanceStarterEffect(s, lifecycle.ConditionEnded, id, 0)
+	}
+	return nil
 }

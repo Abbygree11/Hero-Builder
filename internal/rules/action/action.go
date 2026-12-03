@@ -61,6 +61,7 @@ type State struct {
 	FlurryRemaining      int  `json:"FlurryRemaining,omitempty"`
 	SneakAttackUsed      bool `json:"SneakAttackUsed,omitempty"`
 	WildResurgenceUsed   bool `json:"WildResurgenceUsed,omitempty"`
+	FreeMetamagicUsed    bool `json:"FreeMetamagicUsed,omitempty"`
 }
 
 func validID(s string) bool {
@@ -115,6 +116,9 @@ func (s State) Validate() error {
 	}
 	if s.SneakAttackUsed && (s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor || len(s.WeaponAttacks) == 0) {
 		return fmt.Errorf("invalid sneak attack usage")
+	}
+	if s.FreeMetamagicUsed && (s.Profile.Edition != ruleset.DnD2024 || s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor || len(s.Casts) == 0) {
+		return fmt.Errorf("invalid free metamagic usage")
 	}
 	if s.WildResurgenceUsed && (s.Profile.Edition != ruleset.DnD2024 || s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor) {
 		return fmt.Errorf("invalid wild resurgence usage")

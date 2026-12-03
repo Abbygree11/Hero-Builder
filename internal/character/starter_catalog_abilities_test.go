@@ -190,3 +190,190 @@ func TestCatalogPartialProficiency(t *testing.T) {
 		}
 	}
 }
+
+func TestFiendBlessingAndLegacyStillness(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		p := ProgressionPreview{Progression: progression.Result{Profile: ruleset.Ref{Edition: edition}, Classes: []magic.ClassLevel{
+			{ClassID: "warlock", Level: 5, SubclassID: "fiend"},
+			{ClassID: "monk", Level: 10},
+		}}}
+		s := StarterSheet{CatalogAbilities: starterCatalogAbilities(p, nil)}
+		a := findTestCatalogAbility(t, s, "warlock-dark-blessing")
+		if a.Action.Cost != action.Free || a.Action.Resolution.Temporary.Flat != 5 || a.Action.Resolution.Temporary.Minimum != 1 {
+			t.Fatal("Fiend temporary HP", a)
+		}
+		if edition == ruleset.DnD2014 {
+			a = findTestCatalogAbility(t, s, "monk-stillness-charmed")
+			if a.Action.Cost != action.Main || !starterCatalogConditionImmune(p, &StarterState{}, "poisoned") {
+				t.Fatal("legacy monk benefits")
+			}
+		} else if starterCatalogConditionImmune(p, &StarterState{}, "poisoned") {
+			t.Fatal("legacy poison immunity leaked into 2024")
+		}
+	}
+}
+
+func TestAdditionalCatalogClassActions(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		d := completeStarterDocument(t, edition)
+		p := ProgressionPreview{Progression: progression.Result{Profile: d.Profile, Classes: []magic.ClassLevel{
+			{ClassID: "paladin", Level: 3},
+			{ClassID: "ranger", Level: 10},
+			{ClassID: "rogue", Level: 3, SubclassID: "thief"},
+		}}}
+		var pools []resource.Recoverable
+		for _, id := range []string{"class:paladin:divine-sense", "class:paladin:channel-divinity", "class:ranger:tireless"} {
+			pools = append(pools, resource.Recoverable{Pool: resource.Pool{Definition: resource.Definition{ID: id}, State: resource.State{Capacity: 3, Remaining: 2}}})
+		}
+		s := StarterSheet{CatalogAbilities: starterCatalogAbilities(p, pools)}
+		if a := findTestCatalogAbility(t, s, "rogue-fast-hands"); a.Action.Cost != action.Bonus {
+			t.Fatal("fast hands cost", a)
+		}
+		if edition == ruleset.DnD2014 {
+			if a := findTestCatalogAbility(t, s, "paladin-divine-sense-2014"); a.Action.Cost != action.Main || a.PoolID != "class:paladin:divine-sense" {
+				t.Fatal("legacy sense", a)
+			}
+		} else {
+			if a := findTestCatalogAbility(t, s, "paladin-divine-sense-2024"); a.Action.Cost != action.Bonus || a.PoolID != "class:paladin:channel-divinity" {
+				t.Fatal("modern sense", a)
+			}
+			a := findTestCatalogAbility(t, s, "ranger-tireless")
+			if a.Action.Resolution.Temporary.Dice.Sides != 8 || a.Action.Cost != action.Main {
+				t.Fatal("tireless", a)
+			}
+			if starterInitiativeMinimum(d.Profile, "druid", 20, 0, false) != 1 {
+				t.Fatal("archdruid initiative")
+			}
+		}
+	}
+}
+
+func TestGrapplerActionProjection(t *testing.T) {
+	p := ProgressionPreview{Progression: progression.Result{
+		Profile: completeStarterDocument(t, ruleset.DnD2014).Profile,
+		Feats:   []string{"grappler"},
+	}}
+	p.Snapshot.Abilities.Scores.STR = 13
+	s := StarterSheet{CatalogAbilities: starterCatalogAbilities(p, nil)}
+	a := findTestCatalogAbility(t, s, "feat-grappler-pin")
+	if a.Action.Cost != action.Main || a.Action.Charges != 0 || !validStarterCatalogAbilityID(a.ID) {
+		t.Fatal("incorrect feat action cost", a)
+	}
+	p.Snapshot.Abilities.Scores.STR = 12
+	for _, a := range starterCatalogAbilities(p, nil) {
+		if a.ID == "feat-grappler-pin" {
+			t.Fatal("feat remained active below prerequisite")
+		}
+	}
+	p.Snapshot.Abilities.Scores.STR = 13
+	p.Progression.Profile.Edition = ruleset.DnD2024
+	for _, a := range starterCatalogAbilities(p, nil) {
+		if a.ID == "feat-grappler-pin" {
+			t.Fatal("2014 action leaked into 2024")
+		}
+	}
+}
+
+func TestAdditionalConfirmedCatalogActions(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		p := ProgressionPreview{Progression: progression.Result{
+			Profile: completeStarterDocument(t, edition).Profile,
+			Classes: []magic.ClassLevel{{ClassID: "monk", Level: 5}, {ClassID: "warlock", Level: 6, SubclassID: "fiend"}},
+		}}
+		var pools []resource.Recoverable
+		monk := "class:monk:ki"
+		if edition == ruleset.DnD2024 {
+			monk = "class:monk:focus"
+		}
+		for _, id := range []string{monk, "class:warlock:dark-luck", "origin:goliath:giant-boon-fire", "origin:goliath:large-form"} {
+			pools = append(pools, resource.Recoverable{Pool: resource.Pool{Definition: resource.Definition{ID: id}, State: resource.State{Capacity: 2, Remaining: 1}}})
+		}
+		s := StarterSheet{CatalogAbilities: starterCatalogAbilities(p, pools)}
+		a := findTestCatalogAbility(t, s, "monk-stunning-strike")
+		if a.Action.Cost != action.Free || a.PoolID != monk || a.Action.Resolution.SaveStat != "con" || a.Action.Charges != 1 {
+			t.Fatal("stunning strike", a)
+		}
+		a = findTestCatalogAbility(t, s, "warlock-dark-luck")
+		if !a.RollDie || a.DieSides != 10 || a.Remaining != 1 {
+			t.Fatal("dark luck", a)
+		}
+		if edition == ruleset.DnD2024 {
+			a = findTestCatalogAbility(t, s, "goliath-fire")
+			if a.Action.Resolution.Damage[0].Dice.Sides != 10 || a.Action.Cost != action.Free {
+				t.Fatal("giant fire", a)
+			}
+			a = findTestCatalogAbility(t, s, "goliath-large")
+			if a.Action.DurationSeconds != 600 || len(a.Action.Modifiers) != 2 || a.Action.Cost != action.Bonus {
+				t.Fatal("large form", a)
+			}
+		}
+	}
+}
+
+func TestCatalogFearActionsByEdition(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		p := ProgressionPreview{Progression: progression.Result{Profile: ruleset.Ref{Edition: edition}, Classes: []magic.ClassLevel{
+			{ClassID: "barbarian", Level: 10, SubclassID: "berserker"},
+			{ClassID: "paladin", Level: 9, SubclassID: "devotion"},
+		}}}
+		pools := []resource.Recoverable{{Pool: resource.Pool{Definition: resource.Definition{ID: "class:paladin:channel-divinity"}, State: resource.State{Capacity: 2, Remaining: 1}}}}
+		defs := map[string]SheetCatalogAbility{}
+		for _, a := range starterCatalogAbilities(p, pools) {
+			defs[a.ID] = a
+		}
+		legacy := edition == ruleset.DnD2014
+		for _, id := range []string{"barbarian-intimidating-presence", "barbarian-intimidating-extend", "paladin-turn-unholy", "paladin-abjure-foes"} {
+			a, ok := defs[id]
+			want := legacy == (id != "paladin-abjure-foes")
+			if ok != want {
+				t.Fatal(edition, id, ok)
+			}
+			if !ok {
+				continue
+			}
+			if a.Action.Cost != action.Main || !validStarterCatalogAbilityID(id) {
+				t.Fatal(id, a)
+			}
+			if id == "paladin-turn-unholy" || id == "paladin-abjure-foes" {
+				if a.PoolID != "class:paladin:channel-divinity" || a.Action.Charges != 1 || a.Remaining != 1 {
+					t.Fatal("shared channel divinity", a)
+				}
+			} else if a.PoolID != "" || a.Action.Charges != 0 {
+				t.Fatal("legacy intimidation has no pool", a)
+			}
+			if id != "barbarian-intimidating-extend" && (a.Action.Resolution == nil || a.Action.Resolution.Mode != "save" || !a.Action.Resolution.Proficiency) {
+				t.Fatal("missing save DC", a)
+			}
+		}
+	}
+}
+
+func TestModernIntimidatingPresenceProjection(t *testing.T) {
+	p := ProgressionPreview{Progression: progression.Result{Profile: ruleset.Ref{Edition: ruleset.DnD2024}, Classes: []magic.ClassLevel{{ClassID: "barbarian", Level: 14, SubclassID: "berserker"}}}}
+	pools := []resource.Recoverable{
+		{Pool: resource.Pool{Definition: resource.Definition{ID: starterIntimidatingPresencePool}, State: resource.State{Capacity: 1, Remaining: 1}}},
+		{Pool: resource.Pool{Definition: resource.Definition{ID: "class:barbarian:rage"}, State: resource.State{Capacity: 5, Remaining: 2}}},
+	}
+	s := StarterSheet{CatalogAbilities: starterCatalogAbilities(p, pools)}
+	a := findTestCatalogAbility(t, s, "barbarian-intimidating-presence-2024")
+	if a.Action.Cost != action.Bonus || a.PoolID != starterIntimidatingPresencePool || a.Action.Charges != 1 || a.Action.Resolution.Ability != "str" || a.Action.Resolution.SaveStat != "wis" {
+		t.Fatal(a)
+	}
+	for _, a := range s.CatalogAbilities {
+		if a.ID == "barbarian-intimidating-restore" {
+			t.Fatal("cannot restore an unused feature")
+		}
+	}
+	pools[0].Pool.State.Remaining = 0
+	s.CatalogAbilities = starterCatalogAbilities(p, pools)
+	a = findTestCatalogAbility(t, s, "barbarian-intimidating-restore")
+	if a.Action.Cost != action.Free || a.PoolID != "class:barbarian:rage" || a.Action.Charges != 1 {
+		t.Fatal(a)
+	}
+	p.Progression.Classes[0].Level = 13
+	for _, a := range starterCatalogAbilities(p, pools) {
+		if a.ID == "barbarian-intimidating-presence-2024" || a.ID == "barbarian-intimidating-restore" {
+			t.Fatal("feature before level fourteen")
+		}
+	}
+}

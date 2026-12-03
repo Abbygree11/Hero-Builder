@@ -89,6 +89,27 @@ func TestPinnedCatalogNameCoverage(t *testing.T) {
 				require(catalog.ID, catalog.Version, "spell", spell.ID, spell.Name)
 			}
 		}
+		if edition == ruleset.DnD2014 {
+			catalog, err := magic.StarterSpellCatalog(p, magic.STDSCatalogID, magic.STDSCatalogVersion)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, spell := range catalog.Spells {
+				require(catalog.ID, catalog.Version, "spell", spell.ID, spell.Name)
+				if spell.Description == "" {
+					t.Fatal("missing licensed source text", spell.ID)
+				}
+				for field, original := range map[string]string{"description": spell.Description, "higher-level": spell.HigherLevel} {
+					if original == "" {
+						continue
+					}
+					key, err := ContentKey(p, catalog.ID, catalog.Version, "spell", spell.ID, field)
+					if err != nil || en.Content[key] != original || ru.Content[key] == "" || ru.Content[key] == original {
+						t.Fatal("missing or mismatched rules translation", spell.ID, field, err)
+					}
+				}
+			}
+		}
 		for _, version := range originVersions {
 			catalog, err := origin.StarterCatalog(p, "srd-origin", version)
 			if err != nil {

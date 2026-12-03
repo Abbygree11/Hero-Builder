@@ -6,7 +6,6 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/weapon"
-	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 type NextOption struct {
@@ -17,6 +16,7 @@ type NextOption struct {
 	RequiresASI           bool
 	Improvements          [][]Increase
 	Feats                 []string
+	FeatIncreases         map[string][]effect.Stat
 	WeaponMasteryRequired int
 	WeaponMasteryOptions  []string
 	Blocked               string
@@ -41,7 +41,6 @@ func NextOptions(start ability.Scores, actual Selection) ([]NextOption, error) {
 	for _, c := range r.Classes {
 		levels[c.ClassID] = c.Level
 	}
-	tough := slices.ContainsFunc(actual.Steps, func(s Step) bool { return s.FeatID == "tough" })
 	stats := []effect.Stat{effect.STR, effect.DEX, effect.CON, effect.INT, effect.WIS, effect.CHA}
 	out := make([]NextOption, 0, len(defs))
 	for _, d := range defs {
@@ -91,8 +90,14 @@ func NextOptions(start ability.Scores, actual Selection) ([]NextOption, error) {
 					}
 				}
 			}
-			if actual.Profile.Edition == ruleset.DnD2024 && !tough {
-				o.Feats = []string{"tough"}
+			for _, feat := range availableAdvancementFeats(actual.Profile, r.Scores, r.Feats, len(actual.Steps)+1, r.Classes) {
+				o.Feats = append(o.Feats, feat.ID)
+				if len(feat.Increase) > 0 {
+					if o.FeatIncreases == nil {
+						o.FeatIncreases = map[string][]effect.Stat{}
+					}
+					o.FeatIncreases[feat.ID] = feat.Increase
+				}
 			}
 			if o.Blocked == "" && len(o.Improvements) == 0 && len(o.Feats) == 0 {
 				o.Blocked = "no_supported_advancement_choice"
