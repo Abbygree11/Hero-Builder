@@ -179,7 +179,7 @@ func TestOptionalSpellPackageWizardCastAndReload(t *testing.T) {
 	}
 	at := slices.IndexFunc(sheet.Spells, func(s SheetSpell) bool { return s.ID == id })
 	if at < 0 || sheet.Spells[at].CatalogID != magic.STDSCatalogID || sheet.Spells[at].CatalogVersion != magic.STDSCatalogVersion ||
-		sheet.Spells[at].Description == "" || sheet.Spells[at].Modes[0].SaveDC != nil || sheet.Spells[at].Modes[0].AttackBonus != nil {
+		sheet.Spells[at].Description == "" || sheet.Spells[at].Modes[0].SaveDC == nil || sheet.Spells[at].Modes[0].AttackBonus != nil {
 		t.Fatal("supplement provenance or manual rules missing")
 	}
 	d, err = ApplyStarterTracking(d, action.Tracked)

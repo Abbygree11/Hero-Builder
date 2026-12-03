@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -31,8 +32,8 @@ func TestSupplementalSpellCatalogIsolation(t *testing.T) {
 		seen[spell.ID] = true
 	}
 	for _, spell := range supplement.Spells {
-		if !strings.HasPrefix(spell.ID, "stds-") || spell.Attack || spell.Save != "" || len(spell.Effects) != 1 || spell.Effects[0].Kind != ManualEffect {
-			t.Fatal("unreviewed effect must stay manual", spell)
+		if !strings.HasPrefix(spell.ID, "stds-") || !slices.ContainsFunc(spell.Effects, func(e Effect) bool { return e.Kind == ManualEffect }) {
+			t.Fatal("supplement must retain manual target resolution", spell.ID)
 		}
 		if _, err := base.lookup(spell.ID); err == nil {
 			t.Fatal("supplement leaked into SRD")
@@ -76,6 +77,53 @@ func TestSupplementalClassChoicesAndPreparation(t *testing.T) {
 	for _, packages := range [][]string{{pkg, pkg}, {"unknown/v1"}, {STDSCatalogID + "/v999"}} {
 		if _, err := ResolveClassSpellChoices(profile, classes, scores, before, packages...); err == nil {
 			t.Fatal("invalid packages accepted", packages)
+		}
+	}
+}
+
+func TestReviewedSTDSFormulaPreviews(t *testing.T) {
+	profile := ruleset.Ref{System: ruleset.DnD5e, Edition: ruleset.DnD2014, Version: ruleset.InitialVersion}
+	c, err := StarterSpellCatalog(profile, STDSCatalogID, STDSCatalogVersion)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		id                              string
+		slot, level, count, sides, flat int
+		save                            check.Stat
+		attack                          bool
+	}{
+		{"black-ice", 0, 17, 4, 6, 0, check.DEX, false},
+		{"ghost-touch", 0, 11, 3, 8, 0, "", true},
+		{"arctic-breath", 3, 5, 4, 8, 0, check.DEX, false},
+		{"eldritch-rift", 4, 7, 9, 4, 0, check.STR, false},
+		{"fireblast", 5, 9, 9, 6, 0, check.DEX, false},
+		{"death-ray", 9, 17, 12, 10, 30, "", true},
+		{"wound", 9, 17, 14, 6, 0, check.CON, false},
+	}
+	for _, tc := range tests {
+		d, err := c.lookup("stds-"+tc.id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		o := spellOption(d, tc.level, PoolSpec{Level: tc.slot}, 1, 4)
+		e := o.Effects[0]
+		if e.Kind != Damage || e.Count != tc.count || e.Sides != tc.sides || e.Flat != tc.flat || d.Save != tc.save || d.Attack != tc.attack {
+			t.Fatal(tc.id, e, d.Save, d.Attack)
+		}
+	}
+	d, err := c.lookup("stds-stinging-insects")
+	if err != nil {
+		t.Fatal(err)
+	}
+	o := spellOption(d, 11, PoolSpec{}, 0, 3)
+	if len(o.Effects) != 3 || o.Effects[0].Count != 3 || o.Effects[1].Count != 3 || o.Effects[0].Type != "piercing" || o.Effects[1].Type != "poison" {
+		t.Fatal(o)
+	}
+	for _, id := range []string{"adaptation", "draining-bolt", "prismatic-bolt", "grave-call", "deflect"} {
+		d, err := c.lookup("stds-"+id)
+		if err != nil || len(d.Effects) != 1 || d.Effects[0].Kind != ManualEffect || d.Attack || d.Save != "" {
+			t.Fatal("unreviewed or conditional formula not guessed", id, err)
 		}
 	}
 }

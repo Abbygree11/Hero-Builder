@@ -76,7 +76,11 @@ func StarterSpellCatalog(profile ruleset.Ref, id, version string) (SpellCatalog,
 			}
 			c.Spells = base.Spells
 		}
-		c.Spells = append(c.Spells, stdsSpellDefinitions()...)
+		supplement := stdsSpellDefinitions()
+		for i := range supplement {
+			applySTDSEffects(&supplement[i])
+		}
+		c.Spells = append(c.Spells, supplement...)
 		return c, nil
 	}
 	if id != "srd-spells" || (version != "v1" && version != "v2" && version != "v4" && !(version == "v3" && profile.Edition == ruleset.DnD2024)) {
