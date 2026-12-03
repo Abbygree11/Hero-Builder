@@ -385,8 +385,15 @@ func sheetCheck(q check.Request, r check.Result) SheetCheck {
 
 func sheetSpell(p ruleset.Ref, v magic.SpellView, selection magic.SpellSelection) SheetSpell {
 	d := v.Definition
+	catalogID, version := selection.CatalogID, selection.Version
+	if catalogID == magic.STDSCombinedCatalogID {
+		catalogID, version = "srd-spells", "v4"
+		if strings.HasPrefix(d.ID, "stds-") {
+			catalogID, version = magic.STDSCatalogID, magic.STDSCatalogVersion
+		}
+	}
 	return SheetSpell{
-		CatalogID: selection.CatalogID, CatalogVersion: selection.Version,
+		CatalogID: catalogID, CatalogVersion: version,
 		ID: d.ID, Name: d.Name, Level: wireInt(d.Level), Timing: d.Timing,
 		CastingTime: d.CastingTime, Duration: d.Duration, Concentration: d.Concentration, Ritual: d.Ritual,
 		SelectSelf: supportsStarterSelfSpell(d.ID) && d.ID != "shield" && d.ID != "false-life",

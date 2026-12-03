@@ -18,6 +18,7 @@ type StarterChoices struct {
 	OriginSkilled        []string                    `json:"originSkilled,omitempty"`
 	Wizard               *magic.WizardChoices        `json:"wizard"`
 	ClassSpells          []magic.ClassSpellChoices   `json:"classSpells,omitempty"`
+	SpellPackages        []string                    `json:"spellPackages,omitempty"`
 	Languages            []string                    `json:"languages,omitempty"`
 	SkillReplacements    map[check.Skill]check.Skill `json:"skillReplacements,omitempty"`
 	MagicInitiate        *magic.MagicInitiateChoices `json:"magicInitiate,omitempty"`
@@ -117,7 +118,7 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 	if err := projectHumanMagicInitiate(&out, choices.HumanMagicInitiate, s); err != nil {
 		return StarterChoicePreview{}, err
 	}
-	if err := projectOrdinaryClassSpells(&out, choices.ClassSpells); err != nil {
+	if err := projectOrdinaryClassSpells(&out, choices.ClassSpells, choices.SpellPackages...); err != nil {
 		return StarterChoicePreview{}, err
 	}
 	hasWizard := false
@@ -135,6 +136,18 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 	w := magic.WizardChoices{CatalogID: "srd-spells", Version: "v1"}
 	if choices.Wizard != nil {
 		w = *choices.Wizard
+	}
+	if len(choices.SpellPackages) > 0 {
+		id, version, err := magic.ClassSpellCatalogRef(s.Profile, choices.SpellPackages)
+		if err != nil {
+			return StarterChoicePreview{}, err
+		}
+		if choices.Wizard != nil && (w.CatalogID != id || w.Version != version) {
+			return StarterChoicePreview{}, fmt.Errorf("wizard catalog differs from selected package set")
+		}
+		w.CatalogID, w.Version = id, version
+	} else if w.CatalogID != "srd-spells" {
+		return StarterChoicePreview{}, fmt.Errorf("wizard supplemental catalog requires explicit package opt-in")
 	}
 	acquired, err := magic.ResolveWizardChoices(s.Profile, initial.Preview.Progression.Classes, initial.Preview.Snapshot.Abilities.Scores.INT, w)
 	if err != nil {

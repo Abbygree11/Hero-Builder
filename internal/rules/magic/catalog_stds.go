@@ -1,5 +1,11 @@
 package magic
 
+import (
+	"fmt"
+
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
 // STDS is an independent optional 2014 source, not a revision of the SRD.
 // Factual metadata adapted from Open5e pinned revision
 // 1253adb7e58dde6cae556c6bd3515dcb521b723e, CC BY 4.0.
@@ -197,4 +203,16 @@ func stdsSpellDefinitions() []SpellDefinition {
 		{ID: "stds-withering-field", Name: "Withering Field", Level: 8, School: "necromancy", Timing: Action, Range: "120 ft", Components: "VSM", Classes: []string{"wizard"}, CastingTime: "1 action", Duration: "1 round", Concentration: false, Ritual: false, Effects: []Effect{{Kind: ManualEffect, RuleRef: "srd-spell-manual-effect"}}},
 		{ID: "stds-wound", Name: "Wound", Level: 6, School: "necromancy", Timing: Action, Range: "60 ft", Components: "VS", Classes: []string{"cleric"}, CastingTime: "1 action", Duration: "instantaneous", Concentration: false, Ritual: false, Effects: []Effect{{Kind: ManualEffect, RuleRef: "srd-spell-manual-effect"}}},
 	}
+}
+
+// ClassSpellCatalogRef resolves the explicitly selected, pinned package set.
+// No package is enabled by the presence of a spell ID in a client request.
+func ClassSpellCatalogRef(profile ruleset.Ref, packages []string) (string, string, error) {
+	if len(packages) == 0 {
+		return "srd-spells", "v4", nil
+	}
+	if len(packages) != 1 || packages[0] != STDSCatalogID+"/"+STDSCatalogVersion || profile.Edition != ruleset.DnD2014 {
+		return "", "", fmt.Errorf("unsupported spell package set")
+	}
+	return STDSCombinedCatalogID, STDSCombinedCatalogVersion, nil
 }

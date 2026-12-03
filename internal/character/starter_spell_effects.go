@@ -19,23 +19,52 @@ const starterConcentrationKey = "starter-concentration"
 
 func starterSpellDefinition(d Document, accessID string, v StarterDocumentView) (magic.SpellDefinition, error) {
 	p := v.Build.Preview
-	index, err := starterScrollSpells(d.Profile)
-	if err != nil {
-		return magic.SpellDefinition{}, err
-	}
 	groups := [][]magic.SpellView{p.Spells, p.ClassSpellViews, p.OriginSpells}
 	for _, spells := range groups {
 		for _, spell := range spells {
 			for _, mode := range spell.Modes {
 				if mode.AccessID == accessID {
-					if canonical, ok := index.byID[spell.Definition.ID]; ok {
-						return canonical, nil
-					}
+					return starterCanonicalSpell(d, spell.Definition.ID)
 				}
 			}
 		}
 	}
 	return magic.SpellDefinition{}, fmt.Errorf("spell effect source not found for %q", accessID)
+}
+
+// Supplemental spell definitions are only resolvable for a character that
+// explicitly selected the corresponding pinned package. Scrolls stay SRD-only.
+func starterCanonicalSpell(d Document, id string) (magic.SpellDefinition, error) {
+	if strings.HasPrefix(id, "stds-") {
+		if d.Draft == nil || !slices.Contains(d.Draft.Choices.SpellPackages, magic.STDSCatalogID+"/"+magic.STDSCatalogVersion) {
+			return magic.SpellDefinition{}, fmt.Errorf("supplemental spell package not enabled")
+		}
+		catalog, err := magic.StarterSpellCatalog(d.Profile, magic.STDSCatalogID, magic.STDSCatalogVersion)
+		if err != nil {
+			return magic.SpellDefinition{}, err
+		}
+		for _, spell := range catalog.Spells {
+			if spell.ID == id {
+				return spell, nil
+			}
+		}
+	} else {
+		index, err := starterScrollSpells(d.Profile)
+		if err != nil {
+			return magic.SpellDefinition{}, err
+		}
+		if spell, ok := index.byID[id]; ok {
+			return spell, nil
+		}
+	}
+	return magic.SpellDefinition{}, fmt.Errorf("unknown canonical spell: %s", id)
+}
+
+func starterSpellSourceID(id string) string {
+	if strings.HasPrefix(id, "stds-") {
+		return magic.STDSCatalogID + ":" + id
+	}
+	return "srd-spells:" + id
 }
 
 func starterSpellSeconds(duration string) int64 {
@@ -100,7 +129,7 @@ func starterSpellInstance(p ruleset.Ref, actor string, spell magic.SpellDefiniti
 	if self {
 		prefix = starterSelfSpellEffectPrefix
 	}
-	e := lifecycle.Effect{ID: prefix + spell.ID, SourceID: "srd-spells:" + spell.ID}
+	e := lifecycle.Effect{ID: prefix + spell.ID, SourceID: starterSpellSourceID(spell.ID)}
 	duration, concentration := starterCastDuration(p, spell, level)
 	if duration != spell.Duration || concentration != spell.Concentration {
 		e.SourceID += ":" + strconv.Itoa(level)
@@ -141,18 +170,17 @@ func starterSpellEffectID(id string) (string, bool) {
 
 func validateStarterSpellEffect(d Document, e lifecycle.Effect) error {
 	id, self := starterSpellEffectID(e.ID)
-	index, err := starterScrollSpells(d.Profile)
+	spell, err := starterCanonicalSpell(d, id)
 	if err != nil {
 		return err
 	}
-	spell, ok := index.byID[id]
-	if !ok || self && !supportsStarterSelfSpell(id) || id == "shield" && !self {
+	if self && !supportsStarterSelfSpell(id) || id == "shield" && !self {
 		return fmt.Errorf("invalid starter spell effect")
 	}
 	level := spell.Level
 	source := strings.TrimSuffix(e.SourceID, ":extended")
 	extended := source != e.SourceID
-	if raw, ok := strings.CutPrefix(source, "srd-spells:"+id+":"); ok {
+	if raw, ok := strings.CutPrefix(source, starterSpellSourceID(id)+":"); ok {
 		level, err = strconv.Atoi(raw)
 		if err != nil || level <= spell.Level || level > 9 {
 			return fmt.Errorf("invalid starter spell cast level")

@@ -62,7 +62,14 @@ func AdvanceSavedStarterBuildWithOrigin(saved SavedStarterBuild, level BuilderLe
 			if before.Preview.Wizard != nil {
 				return SavedStarterBuild{}, fmt.Errorf("wizard catalog is already pinned")
 			}
-			d.Choices.Wizard = &magic.WizardChoices{CatalogID: "srd-spells", Version: additions.CatalogVersion}
+			id, version, err := magic.ClassSpellCatalogRef(d.Progression.Profile, d.Choices.SpellPackages)
+			if err != nil {
+				return SavedStarterBuild{}, err
+			}
+			if len(d.Choices.SpellPackages) != 0 && additions.CatalogVersion != version {
+				return SavedStarterBuild{}, fmt.Errorf("wizard catalog version differs from selected packages")
+			}
+			d.Choices.Wizard = &magic.WizardChoices{CatalogID: id, Version: additions.CatalogVersion}
 		}
 		after, err := PreviewBuilderDraft(d)
 		if err != nil {
@@ -229,7 +236,7 @@ func CompleteSavedStarterRest(saved SavedStarterBuild, completed ConfirmedStarte
 			return SavedStarterRestResult{}, fmt.Errorf("class spell preparation requires long rest")
 		}
 		p := view.Preview.Starter.Preview
-		d.Choices.ClassSpells, err = magic.PrepareClassesAfterLongRest(d.Progression.Profile, p.Progression.Classes, p.Progression.Scores, d.Choices.ClassSpells, completed.ClassPreparation)
+		d.Choices.ClassSpells, err = magic.PrepareClassesAfterLongRest(d.Progression.Profile, p.Progression.Classes, p.Progression.Scores, d.Choices.ClassSpells, completed.ClassPreparation, d.Choices.SpellPackages...)
 		if err != nil {
 			return SavedStarterRestResult{}, err
 		}

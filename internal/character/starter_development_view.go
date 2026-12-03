@@ -391,7 +391,11 @@ func ProjectStarterAdvancementPlan(d Document, level BuilderLevel) (SheetAdvance
 	draft.Progression.Steps = append(slices.Clone(draft.Progression.Steps), level)
 	newCatalog := level.ClassID == "wizard" && draft.Choices.Wizard == nil
 	if newCatalog {
-		draft.Choices.Wizard = &magic.WizardChoices{CatalogID: "srd-spells", Version: "v4"}
+		id, version, err := magic.ClassSpellCatalogRef(draft.Progression.Profile, draft.Choices.SpellPackages)
+		if err != nil {
+			return SheetAdvancementPlan{}, err
+		}
+		draft.Choices.Wizard = &magic.WizardChoices{CatalogID: id, Version: version}
 	}
 	after, err := PreviewBuilderDraft(draft)
 	if err != nil {
