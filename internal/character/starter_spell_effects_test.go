@@ -365,18 +365,39 @@ func TestSupplementalDeflectPersonalEffect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	before := d.Starter.Remaining[pool]
+	gate := action.Gate{Eligible: true, ReactionConfirmed: true}
+	if _, err := ApplyStarterCast(d, "wizard:"+id, pool, gate); err == nil {
+		t.Fatal("tracked reaction must require a started turn")
+	}
+	if d.Starter.Remaining[pool] != before || len(d.Starter.Lifecycle.Active) != 0 {
+		t.Fatal("rejected reaction changed the source document")
+	}
+	d, err = StartStarterTurn(d, 1, d.ID, 25)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err = EndStarterOwnTurn(d)
+	if err != nil {
+		t.Fatal(err)
+	}
 	base, err := ProjectStarterSheet(d, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	before := d.Starter.Remaining[pool]
-	d, err = ApplyStarterCast(d, "wizard:"+id, pool, action.Gate{Eligible: true, ReactionConfirmed: true})
+	d, err = ApplyStarterCast(d, "wizard:"+id, pool, gate)
 	if err != nil {
 		t.Fatal(err)
 	}
 	got, err := ProjectStarterSheet(d, 1)
 	if err != nil || got.ArmorClass != wireDecimal(int64(base.ArmorClass)+min(int64(5), max(int64(0), 21-int64(base.ArmorClass)))) || !got.MagicMissileImmune || d.Starter.Remaining[pool] != before-1 || d.Starter.Turn.ReactionAvailable {
 		t.Fatal("deflect AC, immunity or resource consumption", err)
+	}
+	if _, err := ApplyStarterCast(d, "wizard:"+id, pool, gate); err == nil {
+		t.Fatal("second reaction before the next own turn must be rejected")
+	}
+	if d.Starter.Remaining[pool] != before-1 || len(d.Starter.Lifecycle.Active) != 1 {
+		t.Fatal("rejected second reaction changed the source document")
 	}
 	hp := d.Starter.CurrentHP
 	d, err = ApplyStarterLife(d, StarterLifeChange{Damage: &StarterDamage{Amount: 5, Type: damage.Force, MagicMissile: true}})
@@ -402,12 +423,12 @@ func TestSupplementalDeflectPersonalEffect(t *testing.T) {
 	if bonus != 7 || maximum != 23 || len(d.Starter.Lifecycle.Active) != 1 {
 		t.Fatal("scaled deflect did not replace or persist", bonus, maximum)
 	}
-	d, err = StartStarterTurn(d, 1, d.ID, 25)
+	d, err = StartStarterTurn(d, 2, d.ID, 25)
 	if err != nil {
 		t.Fatal(err)
 	}
 	got, err = ProjectStarterSheet(d, 1)
-	if err != nil || got.ArmorClass != base.ArmorClass || got.MagicMissileImmune {
+	if err != nil || got.ArmorClass != base.ArmorClass || got.MagicMissileImmune || !d.Starter.Turn.ReactionAvailable || d.Starter.Remaining[pool] != before-1 {
 		t.Fatal("deflect did not expire on turn start", err)
 	}
 }
