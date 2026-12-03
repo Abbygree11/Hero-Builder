@@ -96,6 +96,56 @@ func applySTDSEffects(d *SpellDefinition) {
 		d.Save = check.CON
 		scale := Quantity{Base: 1, At5: 1, At11: 1, At17: 1}
 		d.Effects = []Effect{{Kind: Damage, Type: "piercing", Sides: 4, Dice: scale}, {Kind: Damage, Type: "poison", Sides: 4, Dice: scale}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-caustic-quarrel":
+		d.Attack = true
+		d.Effects = []Effect{{Kind: Damage, Type: "acid", Sides: 4, Dice: Quantity{Base: 6, PerSlot: 1}, RuleRef: "stds-initial-hit"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-touch-of-filth":
+		d.Attack = true
+		d.Effects = []Effect{{Kind: Damage, Type: "poison", Sides: 6, Dice: Quantity{Base: 1, PerSlot: 1}, RuleRef: "stds-per-hit"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-dust-cyclone":
+		d.Save = check.STR
+		d.Effects = []Effect{{Kind: Damage, Type: "bludgeoning", Sides: 12, Dice: Quantity{Base: 1}, RuleRef: "stds-periodic-half"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-enkindle":
+		d.Save = check.CON
+		d.Effects = []Effect{{Kind: Damage, Type: "fire", Sides: 4, Dice: Quantity{Base: 2, PerSlot: 1}, RuleRef: "stds-periodic-half"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-lunar-beam":
+		d.Save = check.CON
+		d.Effects = []Effect{{Kind: Damage, Type: "radiant", Sides: 10, Dice: Quantity{Base: 2, PerSlot: 1}, RuleRef: "stds-periodic-half"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-phantasmal-horror":
+		d.Save = check.WIS
+		d.Effects = []Effect{{Kind: Damage, Type: "psychic", Sides: 10, Dice: Quantity{Base: 4, PerSlot: 1}, RuleRef: "stds-periodic"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-incinerate":
+		d.Save = check.DEX
+		d.Effects = []Effect{{Kind: Damage, Type: "fire", Sides: 6, Dice: Quantity{Base: 10}, RuleRef: "stds-periodic-half"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-impaling-spires":
+		d.Save = check.DEX
+		d.Effects = []Effect{{Kind: Damage, Type: "piercing", Sides: 10, Dice: Quantity{Base: 5}, RuleRef: "half-on-success"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-great-wave":
+		d.Save = check.STR
+		d.Effects = []Effect{{Kind: Damage, Type: "bludgeoning", Sides: 10, Dice: Quantity{Base: 6}, RuleRef: "stds-initial-half"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-shatter-mind":
+		d.Save = check.INT
+		d.Effects = []Effect{{Kind: Damage, Type: "psychic", Sides: 6, Dice: Quantity{Base: 4}, RuleRef: "stds-damage-unconditional"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-twister":
+		d.Save = check.STR
+		d.Effects = []Effect{{Kind: Damage, Type: "bludgeoning", Sides: 6, Dice: Quantity{Base: 10}, RuleRef: "stds-periodic"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-water-wall":
+		d.Save = check.STR
+		d.Effects = []Effect{{Kind: Damage, Type: "bludgeoning", Sides: 6, Dice: Quantity{Base: 2}, RuleRef: "stds-periodic-half"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-hailstorm":
+		d.Save = check.DEX
+		scale := Quantity{Base: 5, PerSlot: 1}
+		d.Effects = []Effect{{Kind: Damage, Type: "bludgeoning", Sides: 4, Dice: scale, RuleRef: "stds-periodic-half"}, {Kind: Damage, Type: "cold", Sides: 4, Dice: scale, RuleRef: "stds-periodic-half"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-wellspring":
+		d.Effects = []Effect{{Kind: Healing, Sides: 4, Dice: Quantity{Base: 2, PerSlot: 1}, RuleRef: "stds-pool-healing"}, {Kind: ManualEffect, RuleRef: "stds-target-manual"}}
+	case "stds-aura-of-truth":
+		d.Save = check.CHA
+	case "stds-unbridled-fury":
+		d.Save = check.WIS
+	case "stds-muddy-servant":
+		d.Save = check.STR
+	case "stds-burst-of-flame":
+		d.Save = check.CON
 	case "stds-befriend-beast":
 		d.Save = check.WIS
 	case "stds-dazzle":

@@ -104,6 +104,9 @@ func TestReviewedSTDSFormulaPreviews(t *testing.T) {
 		{"fireblast", 5, 9, 9, 6, 0, check.DEX, false},
 		{"death-ray", 9, 17, 12, 10, 30, "", true},
 		{"wound", 9, 17, 14, 6, 0, check.CON, false},
+		{"caustic-quarrel", 5, 9, 9, 4, 0, "", true},
+		{"lunar-beam", 4, 7, 4, 10, 0, check.CON, false},
+		{"impaling-spires", 8, 15, 5, 10, 0, check.DEX, false},
 	}
 	for _, tc := range tests {
 		d, err := c.lookup("stds-" + tc.id)
@@ -122,6 +125,22 @@ func TestReviewedSTDSFormulaPreviews(t *testing.T) {
 	}
 	o := spellOption(d, 11, PoolSpec{}, 0, 3)
 	if len(o.Effects) != 3 || o.Effects[0].Count != 3 || o.Effects[1].Count != 3 || o.Effects[0].Type != "piercing" || o.Effects[1].Type != "poison" {
+		t.Fatal(o)
+	}
+	d, err = c.lookup("stds-wellspring")
+	if err != nil {
+		t.Fatal(err)
+	}
+	o = spellOption(d, 9, PoolSpec{Level: 5}, 1, 4)
+	if o.Effects[0].Kind != Healing || o.Effects[0].Count != 5 || o.Effects[0].Sides != 4 || o.Effects[0].RuleRef != "stds-pool-healing" {
+		t.Fatal(o)
+	}
+	d, err = c.lookup("stds-hailstorm")
+	if err != nil {
+		t.Fatal(err)
+	}
+	o = spellOption(d, 11, PoolSpec{Level: 6}, 1, 4)
+	if len(o.Effects) != 3 || o.Effects[0].Count != 7 || o.Effects[1].Count != 7 || o.Effects[0].RuleRef != "stds-periodic-half" || o.Effects[1].Type != "cold" {
 		t.Fatal(o)
 	}
 	for _, id := range []string{"adaptation", "draining-bolt", "prismatic-bolt", "grave-call", "deflect"} {

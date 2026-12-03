@@ -255,6 +255,7 @@ type SheetSpell struct {
 	Concentration  bool             `json:"concentration,omitempty"`
 	Ritual         bool             `json:"ritual,omitempty"`
 	SelectSelf     bool             `json:"selectSelf,omitempty"`
+	SaveStat       check.Stat       `json:"saveStat,omitempty"`
 	Description    string           `json:"description,omitempty"`
 	HigherLevel    string           `json:"higherLevel,omitempty"`
 }
@@ -397,7 +398,7 @@ func sheetSpell(p ruleset.Ref, v magic.SpellView, selection magic.SpellSelection
 	return SheetSpell{
 		CatalogID: catalogID, CatalogVersion: version,
 		ID: d.ID, Name: d.Name, Level: wireInt(d.Level), Timing: d.Timing,
-		Description: d.Description, HigherLevel: d.HigherLevel,
+		Description: d.Description, HigherLevel: d.HigherLevel, SaveStat: d.Save,
 		CastingTime: d.CastingTime, Duration: d.Duration, Concentration: d.Concentration, Ritual: d.Ritual,
 		SelectSelf: supportsStarterSelfSpell(d.ID) && d.ID != "shield" && d.ID != "false-life",
 		School:     d.School, Range: d.Range, Components: d.Components,

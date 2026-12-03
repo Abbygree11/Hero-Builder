@@ -77,7 +77,8 @@ test("optional spell rule translations are exact and do not masquerade as fallba
   const loc=createLocalizer(pair,{languages:["ru"]});
   assert.equal(loc.hasContent(profile,"stds-spells","v1","spell","stds-arctic-breath","description"),true);
   assert.match(loc.content(profile,"stds-spells","v1","spell","stds-arctic-breath","description"),/2d8/);
-  assert.equal(loc.hasContent(profile,"stds-spells","v1","spell","stds-adaptation","description"),false);
+  assert.equal(loc.hasContent(profile,"stds-spells","v1","spell","stds-adaptation","description"),true);
+  assert.equal(loc.hasContent(profile,"stds-spells","v1","spell","stds-fireblast","description"),false);
   assert.equal(loc.hasContent({...profile,editionId:"2024"},"stds-spells","v1","spell","stds-arctic-breath","description"),false);
   loc.setLocale("en");
   assert.match(loc.content(profile,"stds-spells","v1","spell","stds-arctic-breath","description"),/arctic wind/);

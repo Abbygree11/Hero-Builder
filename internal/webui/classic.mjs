@@ -647,7 +647,7 @@ function spellPanel(s){
         const info=[term(s,"ability",mode.ability,mode.ability),t("ui.source")+": "+(mode.source==="class"?className(s,mode.sourceId):term(s,"source",mode.source,mode.source))];
         if(mode.attackBonus!==undefined)info.push(t("spell.attack_bonus")+" "+sign(mode.attackBonus));
         if(mode.attackAdvantage)info.push(t("roll.advantage"));
-        if(mode.saveDc!==undefined)info.push(t("spell.save_dc")+" "+number(mode.saveDc));
+        if(mode.saveDc!==undefined)info.push(t("spell.save_dc")+" "+number(mode.saveDc)+(spell.saveStat?" · "+term(s,"ability",spell.saveStat,spell.saveStat):""));
         box.append(node("p",info.join(" · "),"muted"));
         for(const o of modes){
           const label=o.poolId?t(o.poolId.startsWith("magic:created-slot:")?"catalog.created_slot_level":"ui.cast_level",{level:number(o.level)})+" · "+number(o.remaining):t("ui.no_slot");
@@ -656,7 +656,11 @@ function spellPanel(s){
             const text=duration.untilDispelled?t("ui.until_dispelled"):t("ui.duration_seconds",{seconds:number(duration.seconds)});
             box.append(node("p",[label,text,duration.concentration?t("ui.spell_concentration"):""].filter(Boolean).join(" · "),"muted"));
           }
-          const effects=list(o.effects).map(e=>(e.count?e.count+"d"+e.sides:"")+(e.flat?(e.flat>0?"+":"")+e.flat:"")+(e.type?" "+term(s,"damage",e.type,e.type):"")).filter(Boolean).join(" · ");
+          const effects=list(o.effects).filter(e=>e.kind!=="manual").map(e=>{
+            const formula=(e.count?e.count+"d"+e.sides:"")+(e.flat?(e.flat>0?"+":"")+e.flat:"")+(e.type?" "+term(s,"damage",e.type,e.type):"");
+            const refs=["stds-periodic","stds-periodic-half","stds-initial-hit","stds-initial-half","stds-per-hit","stds-damage-unconditional","stds-pool-healing","stds-half-on-miss"];
+            return formula+(refs.includes(e.ruleRef)?" ("+t("spell.rule."+e.ruleRef)+")":"");
+          }).filter(Boolean).join(" · ");
           box.append(row(node("span",label+" "+effects),button("spell.cast",()=>openDialog("spell.cast",[node("p",name+" · "+label),node("p",t("ui.spell_cast_effects")),checkField("ui.confirm_external","confirmed"),checkField("ui.reaction_confirmed","reaction"),...(spell.selectSelf?[checkField("ui.spell_self","self")]:[]),...temporarySpellFields(o.temporaryHp),...spellMetamagicFields(s,o)],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("cast",{accessId:mode.accessId,poolId:o.poolId,reactionConfirmed:checked(f,"reaction"),...(spell.selectSelf?{self:checked(f,"self")}:{}),...temporarySpellPayload(f,o.temporaryHp),...spellMetamagicPayload(o,f)});}),blocked()||s.armorConsequences?.spellcastingBlocked||spell.timing==="other"&&s.turn.mode==="tracked"||Boolean(o.poolId)&&BigInt(o.remaining)<=0n)));
         }
       }
