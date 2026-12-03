@@ -1,7 +1,7 @@
 import {createLocalizer,loadBundles} from "/api/i18n/v1/client.mjs";
 import {paletteFor,readTheme} from "./theme.mjs";
 import {request,APIError,integer} from "./controller.mjs";
-import {STATS,ARRAY,POINTS,pointCost,blankCreator,selectedOrigins,selectedClass,fixedSkills,originSkilledCount,originSkilledOptions,originGrants,originChoiceOptions,pruneOriginLanguages,abilitySources,abilityTotal,creatorStages,catalogSourceGroups,filterByCatalogSelection,wizardLimits,classMagicLimits,magicList,originValid,coreValid,createCreatorSession} from "./creator-model.mjs";
+import {STATS,ARRAY,POINTS,pointCost,blankCreator,selectedOrigins,selectedClass,fixedSkills,originSkilledCount,originSkilledOptions,originGrants,originChoiceOptions,pruneOriginLanguages,abilitySources,abilityTotal,creatorStages,catalogSourceGroups,filterByCatalogSelection,wizardLimits,classMagicLimits,magicList,humanMagicList,originValid,coreValid,createCreatorSession} from "./creator-model.mjs";
 import {createMediaController,MAX_IMAGE_BYTES} from "./media-controller.mjs";
 const $=id=>document.getElementById(id);
 let storage;try{storage=localStorage;}catch{}
@@ -65,7 +65,7 @@ function selectOrigin(key,id){edit(x=>{
   if(x[key]===id)return;
   delete x.originChoices[x[key]];
   x[key]=id;x.originSkilled=[];
-  if(key==="species"){delete x.originChoices[x.variant];x.variant="";}
+  if(key==="species"){delete x.originChoices[x.variant];x.variant="";x.humanInitiateAbility="";x.humanInitiateCantrips=[];x.humanInitiateSpell="";}
   if(key==="background"){x.asi={};x.initiateAbility="";x.initiateCantrips=[];x.initiateSpell="";}
   pruneOriginLanguages(c(),x);
   x.skills=x.skills.filter(skill=>!fixedSkills(c(),x).includes(skill));x.expertise=list(x.expertise).filter(id=>fixedSkills(c(),x).includes(id)||x.skills.includes(id));
@@ -115,7 +115,7 @@ function originStage(kind){
     for(const group of list(o.choices)){
       const names=originChoiceOptions(c(),d(),o,group).map(g=>[g.id,g.kind==="feature"&&group.id==="equipment"?t("creator.origin_equipment_"+g.id):grantTitle(g)]);
       p.append(checks(originName(o)+" · "+t("creator.group_"+group.id),names,list(d().originChoices[o.id]?.[group.id]),group.count,(x,v)=>{
-        x.originChoices[o.id]??={};x.originChoices[o.id][group.id]=v;x.originSkilled=[];pruneOriginLanguages(c(),x);x.skills=x.skills.filter(skill=>!fixedSkills(c(),x).includes(skill));x.expertise=list(x.expertise).filter(id=>fixedSkills(c(),x).includes(id)||x.skills.includes(id));x.prepared=[];
+        x.originChoices[o.id]??={};x.originChoices[o.id][group.id]=v;x.originSkilled=[];if(group.id==="origin-feat"){x.humanInitiateAbility="";x.humanInitiateCantrips=[];x.humanInitiateSpell="";}pruneOriginLanguages(c(),x);x.skills=x.skills.filter(skill=>!fixedSkills(c(),x).includes(skill));x.expertise=list(x.expertise).filter(id=>fixedSkills(c(),x).includes(id)||x.skills.includes(id));x.prepared=[];
       }));
       for(const g of list(group.options).filter(g=>list(d().originChoices[o.id]?.[group.id]).includes(g.id)))p.append(gainCard(grantTitle(g),grantDetail(g)));
     }
@@ -123,6 +123,10 @@ function originStage(kind){
     if(allowed.length){
       p.append(n("h3",t("creator.origin_asi")));
       for(const k of allowed)p.append(select(term("ability",k),String(d().asi[k]??""),[["1","+1"],["2","+2"]],(x,v)=>{x.asi[k]=v;x.prepared=[];}));
+    }
+    if(kind==="species"&&humanMagicList(c(),d())){
+      const magic=humanMagicList(c(),d());
+      p.append(n("h3",t("creator.magic_initiate")),cards(t("creator.spell_ability"),["int","wis","cha"].map(k=>[k,term("ability",k),""]),d().humanInitiateAbility,k=>edit(x=>x.humanInitiateAbility=k)),spellPicks(t("creator.cantrips"),"humanInitiateCantrips",spellChoices(magic,0),2),cards(t("creator.first_spell"),spellChoices(magic,1).map(s=>[s.id,spellName(s),""]),d().humanInitiateSpell,id=>edit(x=>x.humanInitiateSpell=id)));
     }
     if(kind==="background"){
       const magic=magicList(c(),d());

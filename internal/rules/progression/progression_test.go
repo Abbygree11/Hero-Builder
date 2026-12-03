@@ -5,8 +5,10 @@ import (
 	"testing"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -246,5 +248,26 @@ func TestModernFeatAbilityChoice(t *testing.T) {
 		if _, err := Resolve(scores(), s); err == nil {
 			t.Fatal("invalid feat increase", invalid)
 		}
+	}
+}
+
+func TestMagicInitiateExchangeChronology(t *testing.T) {
+	s := fighterFour(ruleset.DnD2024)
+	s.Steps[3].ASI = nil
+	s.Steps[3].FeatID = "magic-initiate-druid"
+	s.Steps[3].FeatMagic = &magic.MagicInitiateChoices{Ability: check.WIS, Cantrips: []string{"guidance", "produce-flame"}, Spell: "cure-wounds"}
+	s.Steps = append(s.Steps, Step{ClassID: "fighter", HPMode: health.Fixed, MagicExchanges: []magic.MagicInitiateExchange{{PoolID: "feat:magic-initiate-druid", From: "produce-flame", To: "druidcraft"}}})
+	r, err := Resolve(scores(), s)
+	if err != nil || len(r.MagicInitiates) != 1 || r.MagicInitiates[0].Selection.Access[1].SpellID != "druidcraft" || s.Steps[3].FeatMagic.Cantrips[1] != "produce-flame" {
+		t.Fatal(r, err)
+	}
+	s.Steps[4].MagicExchanges[0].To = "cure-wounds"
+	if _, err := Resolve(scores(), s); err == nil {
+		t.Fatal("wrong spell level accepted")
+	}
+	s.Steps[4].MagicExchanges[0].To = "druidcraft"
+	s.Steps[4].MagicExchanges[0].PoolID = "feat:magic-initiate-wizard"
+	if _, err := Resolve(scores(), s); err == nil {
+		t.Fatal("unacquired source accepted")
 	}
 }

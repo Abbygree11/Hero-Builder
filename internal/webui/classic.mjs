@@ -98,6 +98,7 @@ function resourceName(s,pool){
   if(d.id==="origin:dragonborn:breath")return term(s,"feature","breath-weapon-"+s.profile.editionId,d.name);
   if(d.id.startsWith("origin:goliath:")||d.id==="origin:orc:adrenaline-rush"||d.id==="origin:dragonborn:draconic-flight")return term(s,"feature",d.id.split(":").at(-1),d.name);
   if(d.id==="origin:gnome:speak-with-animals")return term(s,"spell","speak-with-animals",d.name);
+  if(d.id.startsWith("origin:human-magic-initiate-"))return term(s,"feat",d.id.slice(7),d.name);
   if(d.id.startsWith("feat:magic-initiate-"))return term(s,"feat",d.id.slice(5),d.name);
   if(d.id.includes("magic-initiate"))return term(s,"resource","magic-initiate",d.name);
   if(d.id.startsWith("class:"))return term(s,"resource",d.id.split(":").at(-1),d.name);

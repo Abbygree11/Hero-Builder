@@ -2,6 +2,12 @@
   "version": 1,
   "locale": "ru",
   "entries": {
+    "dnd5e/2024/v1/hb-sheet-terms/v1/feat/human-magic-initiate-cleric/name": "Посвящённый в магию (Жрец)",
+    "dnd5e/2024/v1/hb-sheet-terms/v1/feat/human-magic-initiate-cleric/description": "Два заговора и одно заклинание 1 круга из выбранного списка. Одно бесплатное применение до продолжительного отдыха; можно использовать ячейки.",
+    "dnd5e/2024/v1/hb-sheet-terms/v1/feat/human-magic-initiate-druid/name": "Посвящённый в магию (Друид)",
+    "dnd5e/2024/v1/hb-sheet-terms/v1/feat/human-magic-initiate-druid/description": "Два заговора и одно заклинание 1 круга из выбранного списка. Одно бесплатное применение до продолжительного отдыха; можно использовать ячейки.",
+    "dnd5e/2024/v1/hb-sheet-terms/v1/feat/human-magic-initiate-wizard/name": "Посвящённый в магию (Волшебник)",
+    "dnd5e/2024/v1/hb-sheet-terms/v1/feat/human-magic-initiate-wizard/description": "Два заговора и одно заклинание 1 круга из выбранного списка. Одно бесплатное применение до продолжительного отдыха; можно использовать ячейки.",
     "dnd5e/2024/v1/srd-progression/v1/feat/magic-initiate-cleric/name": "Посвящённый в магию (Жрец)",
     "dnd5e/2024/v1/hb-sheet-terms/v1/feat/magic-initiate-cleric/name": "Посвящённый в магию (Жрец)",
     "dnd5e/2024/v1/hb-sheet-terms/v1/feat/magic-initiate-cleric/description": "Два заговора и одно заклинание 1 круга из выбранного списка. Одно бесплатное применение до продолжительного отдыха; можно использовать ячейки.",

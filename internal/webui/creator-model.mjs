@@ -8,7 +8,7 @@ const list=v=>Array.isArray(v)?v:[];
 export const blankCreator=()=>({
   edition:"",name:"",species:"",variant:"",background:"",originChoices:{},asi:{},
   classID:"",subclassID:"",method:"",scores:Object.fromEntries(STATS.map(k=>[k,""])),skills:[],expertise:[],languages:[],originSkilled:[],
-  style:"",mastery:[],cantrips:[],book:[],prepared:[],initiateAbility:"",initiateCantrips:[],initiateSpell:"",
+  style:"",mastery:[],cantrips:[],book:[],prepared:[],initiateAbility:"",initiateCantrips:[],initiateSpell:"",humanInitiateAbility:"",humanInitiateCantrips:[],humanInitiateSpell:"",
   equipment:"",goldFaces:"",gearChoice:"",legacyPicks:{},legacyPrayer:"",personal:{biography:"",appearance:"",notes:""}
 });
 export const selectedOrigins=(catalog,d)=>[d.species,d.variant,d.background].filter(Boolean).map(id=>catalog?.origins.find(o=>o.id===id)).filter(Boolean);
@@ -115,6 +115,7 @@ export function wizardLimits(catalog,d){
   const values=Object.values(w.preparedByIntelligence||{});
   return {cantrips:w.cantripLimit,book:w.bookLimit,prepared:total===null?(values.length&&values.every(x=>x===values[0])?values[0]:null):w.preparedByIntelligence[total]??null};
 }
+export const humanMagicList=(catalog,d)=>originGrants(catalog,d).find(x=>x.grant.kind==="feat"&&x.grant.target.startsWith("human-magic-initiate-"))?.grant.target.slice("human-magic-initiate-".length)||"";
 export const magicList=(catalog,d)=>selectedOrigins(catalog,d).flatMap(o=>list(o.grants)).find(g=>g.kind==="feat"&&g.target.startsWith("magic-initiate-"))?.target.slice("magic-initiate-".length)||"";
 export const pointCost=d=>STATS.reduce((n,k)=>n+(POINTS[d.scores[k]]??0),0);
 export function scoresValid(d){
@@ -136,6 +137,7 @@ export function originValid(c,d){
     const picks=list(d.originChoices[o.id]?.[g.id]);
     if(picks.length!==g.count||new Set(picks).size!==g.count||picks.some(x=>!originChoiceOptions(c,d,o,g).some(y=>y.id===x)))return false;
   }
+  if(humanMagicList(c,d)&&humanMagicList(c,d)===magicList(c,d))return false;
   return true;
 }
 export function asiValid(c,d){
@@ -161,6 +163,7 @@ export function creatorPayload(c,d,id){
   if(d.classID==="wizard")choices.wizard={catalogId:"srd-spells",version:c.wizardSpellVersion,cantrips:d.cantrips.length?d.cantrips.slice():null,
     book:d.book.length?d.book.map(spellId=>({spellId,classLevel:1})):null,prepared:d.prepared.length?d.prepared.slice():null};
   if(magicList(c,d)&&d.initiateAbility&&d.initiateCantrips.length===2&&d.initiateSpell)choices.magicInitiate={ability:d.initiateAbility,cantrips:d.initiateCantrips.slice(),spell:d.initiateSpell};
+  if(humanMagicList(c,d)&&d.humanInitiateAbility&&list(d.humanInitiateCantrips).length===2&&d.humanInitiateSpell)choices.humanMagicInitiate={ability:d.humanInitiateAbility,cantrips:d.humanInitiateCantrips.slice(),spell:d.humanInitiateSpell};
   if(d.edition==="2014"&&d.equipment==="gold"){
     const faces=d.goldFaces.trim().split(/[ ,]+/);
     const count=klass.goldDice??(d.classID==="fighter"?5:4);

@@ -2,6 +2,12 @@
   "version": 1,
   "locale": "en",
   "entries": {
+    "dnd5e/2024/v1/hb-sheet-terms/v1/feat/human-magic-initiate-cleric/name": "Magic Initiate (Cleric)",
+    "dnd5e/2024/v1/hb-sheet-terms/v1/feat/human-magic-initiate-cleric/description": "Choose two cantrips and one level-one spell from this list. One free cast per long rest; spell slots can also be used.",
+    "dnd5e/2024/v1/hb-sheet-terms/v1/feat/human-magic-initiate-druid/name": "Magic Initiate (Druid)",
+    "dnd5e/2024/v1/hb-sheet-terms/v1/feat/human-magic-initiate-druid/description": "Choose two cantrips and one level-one spell from this list. One free cast per long rest; spell slots can also be used.",
+    "dnd5e/2024/v1/hb-sheet-terms/v1/feat/human-magic-initiate-wizard/name": "Magic Initiate (Wizard)",
+    "dnd5e/2024/v1/hb-sheet-terms/v1/feat/human-magic-initiate-wizard/description": "Choose two cantrips and one level-one spell from this list. One free cast per long rest; spell slots can also be used.",
     "dnd5e/2024/v1/srd-progression/v1/feat/magic-initiate-cleric/name": "Magic Initiate (Cleric)",
     "dnd5e/2024/v1/hb-sheet-terms/v1/feat/magic-initiate-cleric/name": "Magic Initiate (Cleric)",
     "dnd5e/2024/v1/hb-sheet-terms/v1/feat/magic-initiate-cleric/description": "Choose two cantrips and one level-one spell from this list. One free cast per long rest; spell slots can also be used.",
