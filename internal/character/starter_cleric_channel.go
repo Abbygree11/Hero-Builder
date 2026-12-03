@@ -27,7 +27,7 @@ func starterClericMagicBlocked(turn action.State, id string) bool {
 		return false
 	}
 	switch id {
-	case "ranger-tireless", "cleric-turn-undead", "cleric-preserve-life", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead":
+	case "paladin-abjure-foes", "ranger-tireless", "cleric-turn-undead", "cleric-preserve-life", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead":
 		return turn.TurnOwner != turn.Actor || !turn.MainAvailable
 	}
 	return false

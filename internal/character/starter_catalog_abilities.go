@@ -79,6 +79,11 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 	if modern {
 		retaliationLevel = 10
 	}
+	if !modern && starterCatalogSubclass(p, "barbarian", "berserker", 10) {
+		add("barbarian-intimidating-presence", "Intimidating Presence", "", action.Main, 0,
+			&StarterActionResolution{Mode: "save", Ability: damage.CHA, Proficiency: true, SaveStat: damage.WIS}, false, 0)
+		add("barbarian-intimidating-extend", "Intimidating Presence: Extend", "", action.Main, 0, nil, false, 0)
+	}
 	if starterCatalogSubclass(p, "barbarian", "berserker", retaliationLevel) {
 		add("barbarian-retaliation", "Retaliation", "", action.Reaction, 0, nil, false, 0)
 	}
@@ -319,6 +324,14 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		} else if level >= 3 {
 			add("paladin-divine-sense-2024", "Divine Sense", "class:paladin:channel-divinity", action.Bonus, 1, nil, false, 0)
 		}
+		if !modern && starterCatalogSubclass(p, "paladin", "devotion", 3) {
+			add("paladin-turn-unholy", "Turn the Unholy", "class:paladin:channel-divinity", action.Main, 1,
+				&StarterActionResolution{Mode: "save", Ability: damage.CHA, Proficiency: true, SaveStat: damage.WIS}, false, 0)
+		}
+		if modern && level >= 9 {
+			add("paladin-abjure-foes", "Abjure Foes", "class:paladin:channel-divinity", action.Main, 1,
+				&StarterActionResolution{Mode: "save", Ability: damage.CHA, Proficiency: true, SaveStat: damage.WIS}, false, 0)
+		}
 		cost := action.Main
 		if modern {
 			cost = action.Bonus
@@ -452,7 +465,7 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 		return Document{}, fmt.Errorf("unexpected slot creation level")
 	}
 	if starterClericMagicBlocked(s.Turn, def.ID) {
-		return Document{}, fmt.Errorf("cleric Magic action unavailable")
+		return Document{}, fmt.Errorf("Magic action unavailable")
 	}
 	if starterMonkActionBlocked(p.Preview, s, def.ID) {
 		return Document{}, fmt.Errorf("monk action unavailable")
@@ -665,6 +678,7 @@ func validStarterCatalogAbilityID(id string) bool {
 		"fighter-action-surge", "barbarian-rage", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
 		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead", "sorcerer-innate", "sorcerer-incarnate", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master", "warlock-dark-blessing", "monk-stillness-charmed", "monk-stillness-frightened", "rogue-fast-hands", "ranger-tireless", "paladin-divine-sense-2014", "paladin-divine-sense-2024", "feat-grappler-pin", "feat-boon-fate", "feat-boon-night", "feat-boon-travel",
+		"barbarian-intimidating-presence", "barbarian-intimidating-extend", "paladin-turn-unholy", "paladin-abjure-foes",
 		"monk-stunning-strike", "barbarian-retaliation", "bard-countercharm", "ranger-vanish", "warlock-dark-luck", "paladin-cleansing-touch", "goliath-cloud", "goliath-fire", "goliath-frost", "goliath-hill", "goliath-stone", "goliath-storm", "goliath-large", "dragonborn-flight":
 		return true
 	}

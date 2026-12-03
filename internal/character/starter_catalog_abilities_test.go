@@ -309,3 +309,41 @@ func TestAdditionalConfirmedCatalogActions(t *testing.T) {
 		}
 	}
 }
+
+func TestCatalogFearActionsByEdition(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		p := ProgressionPreview{Progression: progression.Result{Profile: ruleset.Ref{Edition: edition}, Classes: []magic.ClassLevel{
+			{ClassID: "barbarian", Level: 10, SubclassID: "berserker"},
+			{ClassID: "paladin", Level: 9, SubclassID: "devotion"},
+		}}}
+		pools := []resource.Recoverable{{Pool: resource.Pool{Definition: resource.Definition{ID: "class:paladin:channel-divinity"}, State: resource.State{Capacity: 2, Remaining: 1}}}}
+		defs := map[string]SheetCatalogAbility{}
+		for _, a := range starterCatalogAbilities(p, pools) {
+			defs[a.ID] = a
+		}
+		legacy := edition == ruleset.DnD2014
+		for _, id := range []string{"barbarian-intimidating-presence", "barbarian-intimidating-extend", "paladin-turn-unholy", "paladin-abjure-foes"} {
+			a, ok := defs[id]
+			want := legacy == (id != "paladin-abjure-foes")
+			if ok != want {
+				t.Fatal(edition, id, ok)
+			}
+			if !ok {
+				continue
+			}
+			if a.Action.Cost != action.Main || !validStarterCatalogAbilityID(id) {
+				t.Fatal(id, a)
+			}
+			if id == "paladin-turn-unholy" || id == "paladin-abjure-foes" {
+				if a.PoolID != "class:paladin:channel-divinity" || a.Action.Charges != 1 || a.Remaining != 1 {
+					t.Fatal("shared channel divinity", a)
+				}
+			} else if a.PoolID != "" || a.Action.Charges != 0 {
+				t.Fatal("legacy intimidation has no pool", a)
+			}
+			if id != "barbarian-intimidating-extend" && (a.Action.Resolution == nil || a.Action.Resolution.Mode != "save" || !a.Action.Resolution.Proficiency) {
+				t.Fatal("missing save DC", a)
+			}
+		}
+	}
+}
