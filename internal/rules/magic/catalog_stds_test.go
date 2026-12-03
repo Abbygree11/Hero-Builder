@@ -106,7 +106,7 @@ func TestReviewedSTDSFormulaPreviews(t *testing.T) {
 		{"wound", 9, 17, 14, 6, 0, check.CON, false},
 	}
 	for _, tc := range tests {
-		d, err := c.lookup("stds-"+tc.id)
+		d, err := c.lookup("stds-" + tc.id)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -125,7 +125,7 @@ func TestReviewedSTDSFormulaPreviews(t *testing.T) {
 		t.Fatal(o)
 	}
 	for _, id := range []string{"adaptation", "draining-bolt", "prismatic-bolt", "grave-call", "deflect"} {
-		d, err := c.lookup("stds-"+id)
+		d, err := c.lookup("stds-" + id)
 		if err != nil || len(d.Effects) != 1 || d.Effects[0].Kind != ManualEffect || d.Attack || d.Save != "" {
 			t.Fatal("unreviewed or conditional formula not guessed", id, err)
 		}
