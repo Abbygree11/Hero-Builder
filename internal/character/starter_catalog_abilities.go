@@ -541,6 +541,11 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, use.Roll, rng); err != nil {
 		return Document{}, err
 	}
+	if def.ID == "barbarian-rage" {
+		if err := starterMindlessRageEndConditions(p.Preview, s); err != nil {
+			return Document{}, err
+		}
+	}
 	if stillnessUsed {
 		s.PersonalConditions = slices.DeleteFunc(s.PersonalConditions, func(c string) bool { return c == stillness })
 		if starterHasLifecycleTrigger(s, lifecycle.ConditionEnded, stillness) {

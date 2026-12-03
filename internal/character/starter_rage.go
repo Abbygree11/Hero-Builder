@@ -2,7 +2,10 @@ package character
 
 import (
 	"fmt"
+	"slices"
+	"strings"
 
+	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
@@ -133,4 +136,59 @@ func starterUnlimitedPoolTransition(before, after ProgressionPreview, id string)
 			starterClassLevels(before)["druid"] == 19 && starterClassLevels(after)["druid"] == 20
 	}
 	return false
+}
+
+func starterPrimalKnowledgeAvailable(p ProgressionPreview, s *StarterState, q check.Request) bool {
+	return p.Progression.Profile.Edition == ruleset.DnD2024 && starterClassLevels(p)["barbarian"] >= 3 &&
+		starterRageBenefits(s) && q.Kind == check.SkillCheck &&
+		slices.Contains([]check.Skill{check.Acrobatics, check.Intimidation, check.Perception, check.Stealth, check.Survival}, q.Skill)
+}
+
+// Re-resolve the chosen check rather than adding a second ability modifier.
+// Runtime item/spell terms are applied by the normal caller afterwards.
+func starterPrimalKnowledgeCheck(snap Snapshot, q check.Request, original check.Result) (check.Result, error) {
+	q.Stat = check.STR
+	q.ToolTrained = false
+	for _, c := range original.Contributions {
+		if c.ID != "proficiency" {
+			continue
+		}
+		switch {
+		case c.Value == 2*int64(snap.Proficiency):
+			q.Rank = check.Expertise
+		case c.Value == int64(snap.Proficiency):
+			q.Rank = check.Proficient
+		case c.Value > 0:
+			q.Rank = check.Half
+		default:
+			q.Rank = check.None
+		}
+	}
+	q.Bonuses = slices.Clone(q.Bonuses)
+	for _, c := range snap.Numeric.Contributions {
+		if !strings.HasPrefix(c.SourceID, "magic-item:") && matches(q, q.Stat, c.Target) {
+			q.Bonuses = append(q.Bonuses, check.Bonus{ID: bonusID(c), Name: c.SourceName, Value: int(c.Value)})
+		}
+	}
+	return check.Calculate(snap.Abilities.Scores, ability.Standard, snap.Proficiency, q)
+}
+
+// In 2024 the existing conditions actually end on entry into Rage.
+// The 2014 rule suspends them, so its stored conditions are retained.
+func starterMindlessRageEndConditions(p ProgressionPreview, s *StarterState) error {
+	if p.Progression.Profile.Edition != ruleset.DnD2024 || !starterCatalogSubclass(p, "barbarian", "berserker", 6) {
+		return nil
+	}
+	for _, id := range []string{"charmed", "frightened"} {
+		if !slices.Contains(s.PersonalConditions, id) {
+			continue
+		}
+		s.PersonalConditions = slices.DeleteFunc(s.PersonalConditions, func(c string) bool { return c == id })
+		if starterHasLifecycleTrigger(s, lifecycle.ConditionEnded, id) {
+			if err := advanceStarterEffect(s, lifecycle.ConditionEnded, id, 0); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }

@@ -203,6 +203,8 @@
     "catalog.hint.warlock-dark-blessing": "Confirm the qualifying hostile creature was reduced to 0 HP under your edition’s rule. Gain temporary HP equal to Warlock level + Charisma modifier (minimum 1).",
     "catalog.ability.monk-stillness-charmed": "Stillness of Mind: Charmed",
     "catalog.self_restoration": "Self-Restoration",
+    "catalog.primal_knowledge": "Primal Knowledge: use Strength",
+    "catalog.primal_knowledge_hint": "Use Strength for this skill while raging. The server recalculates the ability modifier and applicable bonuses.",
     "catalog.self_restoration_hint": "At the end of your turn, you may remove one eligible condition from yourself without spending Focus Points.",
     "catalog.hint.monk-stillness-charmed": "Use an action to end a qualifying effect that is charming you. Confirm the effect at the table.",
     "catalog.ability.monk-stillness-frightened": "Stillness of Mind: Frightened",

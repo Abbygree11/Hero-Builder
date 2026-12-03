@@ -80,6 +80,7 @@ type StarterCheckRoll struct {
 	AgainstCondition     string `json:",omitempty"`
 	Sense                string `json:",omitempty"`
 	ToolID               string `json:",omitempty"`
+	UsePrimalKnowledge   bool   `json:",omitempty"`
 	UseUncannyMetabolism bool   `json:",omitempty"`
 	MetabolismFaces      []int  `json:",omitempty"`
 }
@@ -115,6 +116,18 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 			}
 			request.ToolTrained = true
 		}
+		baseResult := results[i]
+		if c.UsePrimalKnowledge {
+			calc := v.Build.Preview.Starter.Preview
+			if initiative || !starterPrimalKnowledgeAvailable(calc, d.Starter, request) {
+				return Document{}, fmt.Errorf("primal knowledge unavailable")
+			}
+			request.Stat = check.STR
+			baseResult, err = starterPrimalKnowledgeCheck(calc.Snapshot, request, baseResult)
+			if err != nil {
+				return Document{}, err
+			}
+		}
 		if reason := starterConditionForcedFailure(d.Starter, request, c.Sense); !initiative && reason != "" {
 			return recordStarterForcedFailure(d, c, reason)
 		}
@@ -122,7 +135,7 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		if c.Flat != 0 {
 			terms = []roll.Term{{ID: "situational-modifier", Name: "Situational modifier", Flat: c.Flat}}
 		}
-		result := applyStarterMagicCheck(d.Profile, d.Starter, request, results[i], v.Build.Preview.Starter.Preview.Snapshot.Numeric)
+		result := applyStarterMagicCheck(d.Profile, d.Starter, request, baseResult, v.Build.Preview.Starter.Preview.Snapshot.Numeric)
 		if request.ToolTrained {
 			pb := v.Build.Preview.Starter.Preview.Snapshot.Proficiency
 			if slices.Contains(v.Build.Preview.ExpertTools, c.ToolID) {

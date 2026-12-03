@@ -245,7 +245,17 @@ func starterWildShapeCheck(profile ruleset.Ref, s *StarterState, q check.Request
 		raw, ok = b.Saves[string(r.Stat)]
 	}
 	if ok {
-		bonus := int64(raw - beastMod)
+		// Beast skill totals are printed using their default stat, even
+		// when this particular check uses an alternate ability.
+		printedMod := beastMod
+		if q.Kind == check.SkillCheck {
+			if stat, err := check.DefaultStat(q.Skill); err == nil {
+				if at := slices.Index([]check.Stat{check.STR, check.DEX, check.CON, check.INT, check.WIS, check.CHA}, stat); at >= 0 {
+					printedMod, _ = ability.Modifier(b.Scores[at])
+				}
+			}
+		}
+		bonus := int64(raw - printedMod)
 		if bonus > proficiency {
 			delta := bonus - proficiency
 			r.Total += delta
