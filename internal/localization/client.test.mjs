@@ -86,7 +86,9 @@ test("optional spell rule translations are exact and do not masquerade as fallba
   assert.match(loc.content(profile,"stds-spells","v1","spell","stds-holy-fire","description"),/8d8/);
   assert.equal(loc.hasContent(profile,"stds-spells","v1","spell","stds-alter-weather","description"),true);
   assert.match(loc.content(profile,"stds-spells","v1","spell","stds-form-of-fire","description"),/6d6/);
-  assert.equal(loc.hasContent(profile,"stds-spells","v1","spell","stds-arcanists-sword","description"),false);
+  assert.equal(loc.hasContent(profile,"stds-spells","v1","spell","stds-arcanists-sword","description"),true);
+  assert.match(loc.content(profile,"stds-spells","v1","spell","stds-synaptic-shockwave","description"),/10d8/);
+  assert.equal(loc.hasContent(profile,"stds-spells","v1","spell","stds-unknown","description"),false);
   assert.equal(loc.hasContent({...profile,editionId:"2024"},"stds-spells","v1","spell","stds-arctic-breath","description"),false);
   loc.setLocale("en");
   assert.match(loc.content(profile,"stds-spells","v1","spell","stds-arctic-breath","description"),/arctic wind/);
