@@ -2,11 +2,13 @@ package character
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -155,5 +157,87 @@ func TestStarterCastDurationOverrides(t *testing.T) {
 				t.Fatal("wrong concentration replacement", out.SpellEffects)
 			}
 		})
+	}
+}
+
+func TestOptionalSpellPackageWizardCastAndReload(t *testing.T) {
+	d := scrollWizard(t, ruleset.DnD2014)
+	const id = "stds-fearsome-visage"
+	const pool = "magic:slot:1"
+	const pkg = magic.STDSCatalogID + "/" + magic.STDSCatalogVersion
+	w := d.Draft.Choices.Wizard
+	w.CatalogID, w.Version = magic.STDSCombinedCatalogID, magic.STDSCombinedCatalogVersion
+	w.Book[0].SpellID = id
+	w.Prepared[0] = id
+	if _, err := EncodeDocument(d); err == nil {
+		t.Fatal("unselected supplemental source accepted")
+	}
+	d.Draft.Choices.SpellPackages = []string{pkg}
+	sheet, err := ProjectStarterSheet(d, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := slices.IndexFunc(sheet.Spells, func(s SheetSpell) bool { return s.ID == id })
+	if at < 0 || sheet.Spells[at].CatalogID != magic.STDSCatalogID || sheet.Spells[at].CatalogVersion != magic.STDSCatalogVersion ||
+		sheet.Spells[at].Description == "" || sheet.Spells[at].Modes[0].SaveDC != nil || sheet.Spells[at].Modes[0].AttackBonus != nil {
+		t.Fatal("supplement provenance or manual rules missing")
+	}
+	d, err = ApplyStarterTracking(d, action.Tracked)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err = StartStarterTurn(d, 1, d.ID, 25)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := d.Starter.Remaining[pool]
+	next, err := ApplyStarterCast(d, "wizard:"+id, pool, action.Gate{Eligible: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if next.Starter.Remaining[pool] != before-1 || next.Starter.Turn.MainAvailable || d.Starter.Remaining[pool] != before ||
+		starterConcentration(next.Starter) < 0 || len(next.Starter.Lifecycle.Active) != 1 {
+		t.Fatal("supplement cast did not spend action, slot and concentration atomically")
+	}
+	if next.Starter.Lifecycle.Active[0].SourceID != "stds-spells:"+id {
+		t.Fatal("effect lost source identity")
+	}
+	if _, err := ApplyStarterCast(next, "wizard:"+id, pool, action.Gate{Eligible: true}); err == nil {
+		t.Fatal("action reused")
+	}
+	b, err := EncodeDocument(next)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next, err = DecodeDocument(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := ProjectStarterSheet(next, 2)
+	if err != nil || len(out.SpellEffects) != 1 || out.SpellEffects[0].SpellID != id || !out.SpellEffects[0].Concentration {
+		t.Fatal("saved spell effect", err)
+	}
+	next, err = EndStarterSpellEffect(next, out.SpellEffects[0].ID)
+	if err != nil || starterConcentration(next.Starter) >= 0 || next.Starter.Remaining[pool] != before-1 {
+		t.Fatal("manual end must not refund spell slot", err)
+	}
+}
+
+func TestOptionalSpellPackageCreatorProjection(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		c, err := ProjectCreatorCatalog(completeStarterDocument(t, edition).Profile)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if slices.ContainsFunc(c.Spells, func(s CreatorSpell) bool { return s.SourceID == magic.STDSCatalogID }) {
+			t.Fatal("supplement leaked into default choices")
+		}
+		if edition == ruleset.DnD2014 {
+			if len(c.SpellPackages) != 1 || len(c.SpellPackages[0].Spells) != 41 || c.SpellPackages[0].ID != magic.STDSCatalogID+"/"+magic.STDSCatalogVersion {
+				t.Fatal("missing explicit package", c.SpellPackages)
+			}
+		} else if len(c.SpellPackages) != 0 {
+			t.Fatal("package leaked into modern edition")
+		}
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -50,6 +51,31 @@ func TestSupplementalSpellCatalogIsolation(t *testing.T) {
 	for _, id := range []string{STDSCatalogID, STDSCombinedCatalogID} {
 		if _, err := StarterSpellCatalog(profile, id, "v1"); err == nil {
 			t.Fatal("2014 package leaked into 2024")
+		}
+	}
+}
+
+func TestSupplementalClassChoicesAndPreparation(t *testing.T) {
+	profile := ruleset.Ref{System: ruleset.DnD5e, Edition: ruleset.DnD2014, Version: ruleset.InitialVersion}
+	const pkg = STDSCatalogID + "/" + STDSCatalogVersion
+	classes := []ClassLevel{{ClassID: "cleric", Level: 1}}
+	scores := ability.Scores{STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 12, CHA: 10}
+	before := []ClassSpellChoices{{ClassID: "cleric", Cantrips: []string{"guidance", "sacred-flame", "light"}, Spells: []string{"bless", "cure-wounds"}}}
+	changes := []ClassPreparation{{ClassID: "cleric", Spells: []string{"stds-detect-otherworldly-influence", "cure-wounds"}, StudyMinutes: 2}}
+	if _, err := PrepareClassesAfterLongRest(profile, classes, scores, before, changes); err == nil {
+		t.Fatal("disabled supplement accepted")
+	}
+	next, err := PrepareClassesAfterLongRest(profile, classes, scores, before, changes, pkg)
+	if err != nil || len(next) != 1 || !slices.Contains(next[0].Spells, "stds-detect-otherworldly-influence") || before[0].Spells[0] != "bless" {
+		t.Fatal(next, err)
+	}
+	out, err := ResolveClassSpellChoices(profile, classes, scores, next, pkg)
+	if err != nil || out.Missing != 0 || out.Selection.CatalogID != STDSCombinedCatalogID {
+		t.Fatal(out, err)
+	}
+	for _, packages := range [][]string{{pkg, pkg}, {"unknown/v1"}, {STDSCatalogID + "/v999"}} {
+		if _, err := ResolveClassSpellChoices(profile, classes, scores, before, packages...); err == nil {
+			t.Fatal("invalid packages accepted", packages)
 		}
 	}
 }
