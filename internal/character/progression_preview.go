@@ -61,16 +61,16 @@ func previewProgression(in Input, d OriginDraft, selection progression.Selection
 	if err != nil {
 		return ProgressionPreview{}, err
 	}
+	originFeats := make(map[string]bool)
 	for _, e := range currentOrigin.Entitlements {
-		if e.Grant.Kind == origin.Feat && strings.HasPrefix(e.Grant.Target, "human-magic-initiate-") {
-			id := strings.TrimPrefix(e.Grant.Target, "human-")
-			if slices.Contains(p.Feats, id) || slices.ContainsFunc(currentOrigin.Entitlements, func(other origin.Entitlement) bool { return other.Grant.Kind == origin.Feat && other.Grant.Target == id }) {
-				return ProgressionPreview{}, fmt.Errorf("magic initiate list already acquired")
-			}
+		if e.Grant.Kind != origin.Feat || e.Grant.Target == "skilled" {
+			continue
 		}
-		if e.Grant.Kind == origin.Feat && e.Grant.Target != "skilled" && slices.Contains(p.Feats, e.Grant.Target) {
-			return ProgressionPreview{}, fmt.Errorf("nonrepeatable feat already acquired through origin")
+		id := strings.TrimPrefix(e.Grant.Target, "human-")
+		if originFeats[id] || slices.Contains(p.Feats, id) {
+			return ProgressionPreview{}, fmt.Errorf("nonrepeatable feat already acquired: %s", id)
 		}
+		originFeats[id] = true
 	}
 	originPools, err := starterOriginPools(currentOrigin, len(selection.Steps))
 	if err != nil {
