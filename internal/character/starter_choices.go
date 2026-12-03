@@ -31,6 +31,7 @@ type StarterChoicePreview struct {
 	MissingSkills        int
 	MissingExpertise     int
 	Expertise            []check.Skill
+	ExpertTools          []string
 	SkillOverlaps        []check.Skill
 	ClassSkills          []check.Skill
 	FeatTools            []string
@@ -93,7 +94,7 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 	if err != nil {
 		return StarterChoicePreview{}, err
 	}
-	out := StarterChoicePreview{Starter: initial, MissingSkills: missing + features.MissingSkills, MissingExpertise: features.MissingExpertise, Expertise: features.Expertise, SkillOverlaps: overlaps, ClassSkills: features.ClassSkills, FeatTools: features.FeatTools, ClassTools: features.ClassTools, MissingTools: features.MissingTools, Languages: languages, MissingLanguages: missingLanguages}
+	out := StarterChoicePreview{Starter: initial, MissingSkills: missing + features.MissingSkills, MissingExpertise: features.MissingExpertise, Expertise: features.Expertise, ExpertTools: features.ExpertTools, SkillOverlaps: overlaps, ClassSkills: features.ClassSkills, FeatTools: features.FeatTools, ClassTools: features.ClassTools, MissingTools: features.MissingTools, Languages: languages, MissingLanguages: missingLanguages}
 	if s.Profile.Edition == ruleset.DnD2024 && s.Steps[0].ClassID == "monk" && choices.Equipment != nil && choices.Equipment.ClassPackage == "a" && choices.Equipment.GearChoice != "" && len(s.Steps[0].ToolGrants) == 1 && choices.Equipment.GearChoice != s.Steps[0].ToolGrants[0] {
 		return StarterChoicePreview{}, fmt.Errorf("monk starting equipment must match chosen tool training")
 	}

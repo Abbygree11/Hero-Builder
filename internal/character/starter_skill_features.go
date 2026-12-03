@@ -29,6 +29,7 @@ type starterSkillFeatures struct {
 	ClassTools       []progression.TrainingGrant
 	MissingTools     int
 	Expertise        []check.Skill
+	ExpertTools      []string
 	MissingSkills    int
 	MissingExpertise int
 }
@@ -156,10 +157,16 @@ func resolveStarterSkillFeatures(o origin.Result, s progression.Selection, initi
 			return starterSkillFeatures{}, fmt.Errorf("unexpected feat training")
 		}
 		count = progression.ExpertiseCount(s.Profile, step.ClassID, level)
-		if len(step.Expertise) > count {
+		if len(step.Expertise)+len(step.ToolExpertise) > count {
 			return starterSkillFeatures{}, fmt.Errorf("too many expertise choices")
 		}
-		out.MissingExpertise += count - len(step.Expertise)
+		for _, id := range step.ToolExpertise {
+			if s.Profile.Edition != ruleset.DnD2014 || step.ClassID != "rogue" || id != "thieves-tools" || !slices.Contains(tools, id) || slices.Contains(out.ExpertTools, id) {
+				return starterSkillFeatures{}, fmt.Errorf("invalid or duplicate tool expertise: %s", id)
+			}
+			out.ExpertTools = append(out.ExpertTools, id)
+		}
+		out.MissingExpertise += count - len(step.Expertise) - len(step.ToolExpertise)
 		picks := slices.Clone(step.Expertise)
 		if step.Scholar != "" {
 			picks = append(picks, step.Scholar)

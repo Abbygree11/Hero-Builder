@@ -175,3 +175,27 @@ func TestChosenClassToolsByEditionAndLevel(t *testing.T) {
 		}
 	}
 }
+
+func TestLegacyRogueToolExpertise(t *testing.T) {
+	profile := ruleset.Ref{System: ruleset.DnD5e, Edition: ruleset.DnD2014, Version: ruleset.InitialVersion}
+	o := origin.Result{Profile: profile}
+	s := progression.Selection{Profile: profile, Steps: []progression.Step{{ClassID: "rogue", Expertise: []check.Skill{check.Stealth}, ToolExpertise: []string{"thieves-tools"}}}}
+	out, err := resolveStarterSkillFeatures(o, s, []check.Skill{check.Stealth, check.Acrobatics})
+	if err != nil || out.MissingExpertise != 0 || !slices.Contains(out.ExpertTools, "thieves-tools") {
+		t.Fatal(out, err)
+	}
+	s.Steps[0].Expertise = append(s.Steps[0].Expertise, check.Acrobatics)
+	if _, err := resolveStarterSkillFeatures(o, s, []check.Skill{check.Stealth, check.Acrobatics}); err == nil {
+		t.Fatal("tool expertise must share the same count")
+	}
+	s.Steps[0].Expertise = []check.Skill{check.Stealth}
+	s.Steps[0].ToolExpertise = []string{"lute"}
+	if _, err := resolveStarterSkillFeatures(o, s, []check.Skill{check.Stealth}); err == nil {
+		t.Fatal("wrong tool accepted")
+	}
+	s.Steps[0].ToolExpertise = []string{"thieves-tools"}
+	s.Profile.Edition = ruleset.DnD2024
+	if _, err := resolveStarterSkillFeatures(o, s, []check.Skill{check.Stealth}); err == nil {
+		t.Fatal("2024 tool expertise accepted")
+	}
+}

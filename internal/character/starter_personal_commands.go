@@ -124,7 +124,11 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		}
 		result := applyStarterMagicCheck(d.Profile, d.Starter, request, results[i], v.Build.Preview.Starter.Preview.Snapshot.Numeric)
 		if request.ToolTrained {
-			result = starterApplyToolProficiency(result, v.Build.Preview.Starter.Preview.Snapshot.Proficiency, c.ToolID, request.Kind == check.SkillCheck && d.Profile.Edition == ruleset.DnD2024)
+			pb := v.Build.Preview.Starter.Preview.Snapshot.Proficiency
+			if slices.Contains(v.Build.Preview.ExpertTools, c.ToolID) {
+				pb *= 2
+			}
+			result = starterApplyToolProficiency(result, pb, c.ToolID, request.Kind == check.SkillCheck && d.Profile.Edition == ruleset.DnD2024)
 		}
 		result = starterWildShapeCheck(d.Profile, d.Starter, request, result)
 		result = starterCatalogCheck(v.Build.Preview.Starter.Preview, d.Starter, request, result)

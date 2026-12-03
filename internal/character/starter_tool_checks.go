@@ -9,8 +9,9 @@ import (
 )
 
 type SheetToolTraining struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Expertise bool   `json:"expertise,omitempty"`
 }
 
 // Only resolved proficiencies are offered, never an arbitrary client bonus.
@@ -33,7 +34,7 @@ func starterTrainedTools(p StarterChoicePreview) []SheetToolTraining {
 	for _, id := range ids {
 		for _, row := range idx.rows {
 			if row.ID == id && row.Kind == inventory.Tool && !row.Family {
-				out = append(out, SheetToolTraining{ID: id, Name: row.Name})
+				out = append(out, SheetToolTraining{ID: id, Name: row.Name, Expertise: slices.Contains(p.ExpertTools, id)})
 				break
 			}
 		}

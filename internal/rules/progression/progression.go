@@ -28,6 +28,7 @@ type Step struct {
 	MagicExchanges       []magic.MagicInitiateExchange
 	Scholar              check.Skill
 	Expertise            []check.Skill
+	ToolExpertise        []string
 	SkillGrants          []check.Skill
 	ToolGrants           []string
 	FightingStyle        string
