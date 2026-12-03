@@ -157,3 +157,13 @@ test("legacy tool expertise shares the skill expertise limit",()=>{
   assert.deepEqual(step.expertise,["athletics"]);assert.deepEqual(step.toolExpertise,["thieves-tools"]);
   d.expertise.push("perception");assert.throws(()=>creatorPayload(c,d,"hero"));
 });
+
+test("optional spell package requires explicit selection and remains separate",()=>{
+  const d=blankCreator();fill(d);d.edition="2014";
+  const c=structuredClone(catalog);c.spellPackages=[{id:"stds-spells/v1",spells:[]}];
+  assert.equal(creatorPayload(c,d,"hero").draft.choices.spellPackages,undefined);
+  d.spellPackages=["stds-spells/v1"];
+  assert.deepEqual(creatorPayload(c,d,"hero").draft.choices.spellPackages,["stds-spells/v1"]);
+  d.spellPackages.push("stds-spells/v1");assert.throws(()=>creatorPayload(c,d,"hero"));
+  d.spellPackages=["unknown/v1"];assert.throws(()=>creatorPayload(c,d,"hero"));
+});

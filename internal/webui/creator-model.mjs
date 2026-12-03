@@ -8,11 +8,12 @@ const list=v=>Array.isArray(v)?v:[];
 export const blankCreator=()=>({
   edition:"",name:"",species:"",variant:"",background:"",originChoices:{},asi:{},
   classID:"",subclassID:"",method:"",scores:Object.fromEntries(STATS.map(k=>[k,""])),skills:[],expertise:[],toolExpertise:[],toolGrants:[],languages:[],originSkilled:[],
-  style:"",mastery:[],cantrips:[],book:[],prepared:[],initiateAbility:"",initiateCantrips:[],initiateSpell:"",humanInitiateAbility:"",humanInitiateCantrips:[],humanInitiateSpell:"",
+  style:"",mastery:[],spellPackages:[],cantrips:[],book:[],prepared:[],initiateAbility:"",initiateCantrips:[],initiateSpell:"",humanInitiateAbility:"",humanInitiateCantrips:[],humanInitiateSpell:"",
   equipment:"",goldFaces:"",gearChoice:"",legacyPicks:{},legacyPrayer:"",personal:{biography:"",appearance:"",notes:""}
 });
 export const selectedOrigins=(catalog,d)=>[d.species,d.variant,d.background].filter(Boolean).map(id=>catalog?.origins.find(o=>o.id===id)).filter(Boolean);
 export const selectedClass=(catalog,d)=>catalog?.classes.find(c=>c.id===d.classID);
+export function creatorSpellOptions(c,d){return [...list(c?.spells),...list(c?.spellPackages).filter(p=>list(d.spellPackages).includes(p.id)).flatMap(p=>list(p.spells))];}
 export function originGrants(catalog,d){
   return selectedOrigins(catalog,d).flatMap(o=>[
     ...list(o.grants),
@@ -156,13 +157,20 @@ export function creatorPayload(c,d,id){
   if(expertise.length+toolExpertise.length>(klass.expertiseCount||0)||new Set(expertise).size!==expertise.length||expertise.some(id=>!trained.includes(id))||new Set(toolExpertise).size!==toolExpertise.length||toolExpertise.some(id=>!list(klass.toolExpertiseOptions).includes(id)))throw invalid();
   const toolGrants=list(d.toolGrants);
   if(toolGrants.length>(klass.toolGrantCount||0)||new Set(toolGrants).size!==toolGrants.length||toolGrants.some(id=>!list(klass.toolGrantOptions).includes(id)))throw invalid();
+  const packages=list(d.spellPackages);
+  if(new Set(packages).size!==packages.length||packages.some(id=>!list(c.spellPackages).some(p=>p.id===id))||packages.length&&profile.editionId!=="2014")throw invalid();
   const choices={skills:d.skills.length?d.skills.slice():null,wizard:null};
+  if(packages.length)choices.spellPackages=packages.slice();
+  if(klass.classMagic||d.classID==="wizard"){
+    const options=creatorSpellOptions(c,d).filter(s=>list(s.classes).includes(klass.id));
+    if([...d.cantrips,...d.prepared,...d.book].some(id=>!options.some(s=>s.id===id)))throw invalid();
+  }
   const skilled=list(d.originSkilled),limit=originSkilledCount(c,d),options=originSkilledOptions(c,d);
   if(skilled.length>limit||new Set(skilled).size!==skilled.length||skilled.some(id=>!options.includes(id)))throw invalid();
   if(skilled.length)choices.originSkilled=skilled.slice();
   if(d.languages.length)choices.languages=d.languages.slice();
   if(klass.classMagic)choices.classSpells=[{classId:klass.id,cantrips:d.cantrips.slice(),spells:d.prepared.slice()}];
-  if(d.classID==="wizard")choices.wizard={catalogId:"srd-spells",version:c.wizardSpellVersion,cantrips:d.cantrips.length?d.cantrips.slice():null,
+  if(d.classID==="wizard")choices.wizard={catalogId:packages.length?"srd-stds-spells":"srd-spells",version:packages.length?"v1":c.wizardSpellVersion,cantrips:d.cantrips.length?d.cantrips.slice():null,
     book:d.book.length?d.book.map(spellId=>({spellId,classLevel:1})):null,prepared:d.prepared.length?d.prepared.slice():null};
   if(magicList(c,d)&&d.initiateAbility&&d.initiateCantrips.length===2&&d.initiateSpell)choices.magicInitiate={ability:d.initiateAbility,cantrips:d.initiateCantrips.slice(),spell:d.initiateSpell};
   if(humanMagicList(c,d)&&d.humanInitiateAbility&&list(d.humanInitiateCantrips).length===2&&d.humanInitiateSpell)choices.humanMagicInitiate={ability:d.humanInitiateAbility,cantrips:d.humanInitiateCantrips.slice(),spell:d.humanInitiateSpell};

@@ -725,6 +725,8 @@
     "creator.method_points": "Point buy",
     "creator.method_roll": "Recorded rolls",
     "creator.monk_tool_choice": "Tool or instrument from your Monk proficiency",
+    "creator.spell_packages": "Optional spell sources",
+    "creator.spell_package_hint": "Optional third-party spells (2014 only). These do not replace SRD spells; their numerical effects require manual resolution. Enable only if your game permits this source.",
     "ui.class_tool_training": "Class tool proficiencies",
     "creator.gap_class_tools": "Choose class tool proficiencies",
     "creator.next": "Next",

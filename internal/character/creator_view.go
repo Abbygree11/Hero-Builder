@@ -17,20 +17,21 @@ import (
 // CreatorCatalog is a read-only projection of pinned starter content.
 // It contains neither selected options nor a default character.
 type CreatorCatalog struct {
-	Version            int             `json:"version"`
-	Profile            ruleset.Ref     `json:"profile"`
-	Coverage           string          `json:"coverage"`
-	OriginVersion      string          `json:"originVersion"`
-	WizardSpellVersion string          `json:"wizardSpellVersion"`
-	Origins            []CreatorOrigin `json:"origins"`
-	Classes            []CreatorClass  `json:"classes"`
-	Skills             []CreatorSkill  `json:"skills"`
-	SkilledTraining    []string        `json:"skilledTraining,omitempty"`
-	Languages          []string        `json:"languages"`
-	Spells             []CreatorSpell  `json:"spells"`
-	OriginSpells       []CreatorSpell  `json:"originSpells"`
-	MasteryWeapons     []CreatorWeapon `json:"masteryWeapons"`
-	Sources            []CreatorSource `json:"sources"`
+	Version             int                   `json:"version"`
+	Profile             ruleset.Ref           `json:"profile"`
+	Coverage            string                `json:"coverage"`
+	OriginVersion       string                `json:"originVersion"`
+	WizardSpellVersion  string                `json:"wizardSpellVersion"`
+	Origins             []CreatorOrigin       `json:"origins"`
+	Classes             []CreatorClass        `json:"classes"`
+	Skills              []CreatorSkill        `json:"skills"`
+	SkilledTraining     []string              `json:"skilledTraining,omitempty"`
+	Languages           []string              `json:"languages"`
+	Spells              []CreatorSpell        `json:"spells"`
+	SpellPackages       []CreatorSpellPackage `json:"spellPackages,omitempty"`
+	OriginSpells        []CreatorSpell        `json:"originSpells"`
+	MasteryWeapons      []CreatorWeapon       `json:"masteryWeapons"`
+	Sources             []CreatorSource       `json:"sources"`
 }
 
 // CreatorSource describes the distribution source of supported definitions,
@@ -116,6 +117,12 @@ type CreatorWizardLimits struct {
 type CreatorSkill struct {
 	ID   check.Skill `json:"id"`
 	Stat check.Stat  `json:"stat"`
+}
+
+type CreatorSpellPackage struct {
+	ID     string         `json:"id"`
+	Source CreatorSource  `json:"source"`
+	Spells []CreatorSpell `json:"spells"`
 }
 
 type CreatorSpell struct {
@@ -313,6 +320,21 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 	out.Spells, err = creatorSpells(profile, out.WizardSpellVersion, source.ID)
 	if err != nil {
 		return CreatorCatalog{}, err
+	}
+	if profile.Edition == ruleset.DnD2014 {
+		catalog, err := magic.StarterSpellCatalog(profile, magic.STDSCatalogID, magic.STDSCatalogVersion)
+		if err != nil {
+			return CreatorCatalog{}, err
+		}
+		supplement := CreatorSource{ID: magic.STDSCatalogID, Name: "Spells That Don't Suck", Kind: "third-party", World: "core", Group: "third-party", GroupName: "Third-party content", License: catalog.License, URL: catalog.Source}
+		pkg := CreatorSpellPackage{ID: magic.STDSCatalogID + "/" + magic.STDSCatalogVersion, Source: supplement}
+		for _, spell := range catalog.Spells {
+			if spell.Level <= 1 {
+				pkg.Spells = append(pkg.Spells, CreatorSpell{ID: spell.ID, Name: spell.Name, Level: spell.Level, Classes: slices.Clone(spell.Classes), School: spell.School, SourceID: supplement.ID})
+			}
+		}
+		out.SpellPackages = append(out.SpellPackages, pkg)
+		out.Sources = append(out.Sources, supplement)
 	}
 	if profile.Edition == ruleset.DnD2024 {
 		out.OriginSpells, err = creatorSpells(profile, "v3", source.ID)

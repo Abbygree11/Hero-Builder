@@ -1,7 +1,7 @@
 import {createLocalizer,loadBundles} from "/api/i18n/v1/client.mjs";
 import {paletteFor,readTheme} from "./theme.mjs";
 import {request,APIError,integer} from "./controller.mjs";
-import {STATS,ARRAY,POINTS,pointCost,blankCreator,selectedOrigins,selectedClass,fixedSkills,originSkilledCount,originSkilledOptions,originGrants,originChoiceOptions,pruneOriginLanguages,abilitySources,abilityTotal,creatorStages,catalogSourceGroups,filterByCatalogSelection,wizardLimits,classMagicLimits,magicList,humanMagicList,originValid,coreValid,createCreatorSession} from "./creator-model.mjs";
+import {creatorSpellOptions,STATS,ARRAY,POINTS,pointCost,blankCreator,selectedOrigins,selectedClass,fixedSkills,originSkilledCount,originSkilledOptions,originGrants,originChoiceOptions,pruneOriginLanguages,abilitySources,abilityTotal,creatorStages,catalogSourceGroups,filterByCatalogSelection,wizardLimits,classMagicLimits,magicList,humanMagicList,originValid,coreValid,createCreatorSession} from "./creator-model.mjs";
 import {createMediaController,MAX_IMAGE_BYTES} from "./media-controller.mjs";
 const $=id=>document.getElementById(id);
 let storage;try{storage=localStorage;}catch{}
@@ -18,8 +18,8 @@ const localized=(cat,ver,kind,id,fallback=id)=>id&&c()?loc.content(c().profile,c
 const term=(kind,id,fallback=id)=>localized("hb-sheet-terms","v1",kind,id,fallback);
 const className=id=>localized("srd-progression","v1","class",id);
 const originName=o=>localized("srd-origin",c().originVersion,o.kind,o.id,o.name);
-const spellName=(s,origin=false)=>localized("srd-spells",origin?"v3":c().wizardSpellVersion,"spell",s.id,s.name);
-const spellChoices=(klass,level,origin=false)=>list(origin?c().originSpells:c().spells).filter(s=>s.level===level&&s.classes.includes(klass));
+const spellName=(s,origin=false)=>s.id.startsWith("stds-")?localized("stds-spells","v1","spell",s.id,s.name)+" · STDS":localized("srd-spells",origin?"v3":c().wizardSpellVersion,"spell",s.id,s.name);
+const spellChoices=(klass,level,origin=false)=>list(origin?c().originSpells:creatorSpellOptions(c(),d())).filter(s=>s.level===level&&s.classes.includes(klass));
 const stages=()=>creatorStages(c(),d());
 let scrollStage=false;
 const sourceFilters=new Map();
@@ -185,11 +185,18 @@ function stats(){
   return p;
 }
 function spellPicks(title,key,options,limit,origin=false){return checks(title,options.map(s=>[s.id,spellName(s,origin)]),d()[key],limit,(x,v)=>{x[key]=v;if(key==="book")x.prepared=x.prepared.filter(id=>v.includes(id));});}
+function nodePackageChoices(packages){
+  const p=n("div","","stack");
+  p.append(n("p",t("creator.spell_package_hint"),"muted"),checks(t("creator.spell_packages"),packages.map(pkg=>[pkg.id,pkg.source.name+" · "+pkg.source.license]),list(d().spellPackages),packages.length,(x,v)=>{x.spellPackages=v;const ids=new Set(creatorSpellOptions(c(),x).map(s=>s.id));for(const key of ["cantrips","book","prepared"])x[key]=list(x[key]).filter(id=>ids.has(id));}));
+  return p;
+}
 function classOptions(){
   const p=n("div","","stack"),klass=selectedClass(c(),d());
   const visible=sourcePicker(p,"class",c().classes,d().classID);
   p.append(cards(t("builder.class"),visible.map(k=>[k.id,className(k.id),["d"+k.hitDie,sourceName(k)].filter(Boolean).join(" · ")]),d().classID,id=>edit(x=>{if(x.classID!==id){x.classID=id;resetClass(x);}})));
   if(!klass)return p;
+  const packages=list(c().spellPackages);
+  if(packages.length)p.append(nodePackageChoices(packages));
   if(klass.toolGrantCount)p.append(checks(t("ui.class_tool_training"),list(klass.toolGrantOptions).map(id=>[id,term("tool",id,id)]),list(d().toolGrants),klass.toolGrantCount,(x,v)=>{x.toolGrants=v;x.originSkilled=list(x.originSkilled).filter(id=>!v.some(tool=>id==="tool:"+tool));if(x.classID==="monk")x.gearChoice=v[0]||"";}));
   if(klass.manual)p.append(n("p",t("creator.manual_class"),"muted"));
   p.append(n("h3",t("creator.received")),gainCard(t("sheet.hit_points"),"d"+klass.hitDie),...list(klass.features).map(id=>gainCard(localized("srd-progression","v1","feature",id),t("creator.first_level"))));

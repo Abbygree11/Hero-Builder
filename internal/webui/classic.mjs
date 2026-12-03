@@ -630,7 +630,7 @@ function spellPanel(s){
   for(const [level,spells] of [...groups].sort(([a],[b])=>a-b)){
     results.append(node("h3",level===0?t("spell.cantrip"):t("spell.level",{level:number(level)})));
     for(const spell of spells){
-      const name=content(s,spell.catalogId,spell.catalogVersion,"spell",spell.id,spell.name);
+      const name=content(s,spell.catalogId,spell.catalogVersion,"spell",spell.id,spell.name)+(spell.catalogId==="stds-spells"?" · STDS":"");
       const box=append(node("div","","spell"),node("strong",name),node("p",term(s,"action",spell.timing,spell.timing)+" · "+term(s,"school",spell.school,spell.school),"muted"));
       if(spell.castingTime||spell.duration)box.append(node("p",[spell.castingTime,spell.range,spell.components,spell.duration,spell.concentration?t("ui.spell_concentration"):"",spell.ritual?t("ui.spell_ritual"):""].filter(Boolean).join(" · "),"muted"));
       for(const mode of list(spell.modes)){
@@ -663,7 +663,7 @@ function spellPanel(s){
 }
 const className=(s,id)=>content(s,"srd-progression","v1","class",id,id);
 const weaponName=(s,id)=>content(s,"srd-weapons","v1","weapon",id,id);
-const spellName=(s,book,spell)=>content(s,book.catalogId,book.catalogVersion,"spell",spell.id,spell.name);
+const spellName=(s,book,spell)=>spell.id.startsWith("stds-")?content(s,"stds-spells","v1","spell",spell.id,spell.name)+" · STDS":content(s,book.catalogId==="srd-stds-spells"?"srd-spells":book.catalogId,book.catalogId==="srd-stds-spells"?"v4":book.catalogVersion,"spell",spell.id,spell.name);
 function namedCheck(name,label,checked=false){
   const field=checkField("app.confirm",name,checked);
   field.querySelector("span").textContent=label;
