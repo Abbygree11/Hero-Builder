@@ -88,10 +88,14 @@ func TestReviewedSTDSFormulaPreviews(t *testing.T) {
 		t.Fatal(err)
 	}
 	tests := []struct {
-		id                              string
-		slot, level, count, sides, flat int
-		save                            check.Stat
-		attack                          bool
+		id     string
+		slot   int
+		level  int
+		count  int
+		sides  int
+		flat   int
+		save   check.Stat
+		attack bool
 	}{
 		{"black-ice", 0, 17, 4, 6, 0, check.DEX, false},
 		{"ghost-touch", 0, 11, 3, 8, 0, "", true},
