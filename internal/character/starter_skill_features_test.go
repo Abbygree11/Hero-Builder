@@ -137,3 +137,41 @@ func TestFixedClassToolsByEntry(t *testing.T) {
 		t.Fatal("Skilled must not repeat initial class tool")
 	}
 }
+
+func TestChosenClassToolsByEditionAndLevel(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		profile := ruleset.Ref{System: ruleset.DnD5e, Edition: edition, Version: ruleset.InitialVersion}
+		o := origin.Result{Profile: profile}
+		s := progression.Selection{Profile: profile, Steps: []progression.Step{{ClassID: "bard", ToolGrants: []string{"lute", "flute", "drum"}}}}
+		out, err := resolveStarterSkillFeatures(o, s, nil)
+		if err != nil || out.MissingTools != 0 || len(out.ClassTools) != 3 {
+			t.Fatal(edition, out, err)
+		}
+		s.Steps[0].ToolGrants = []string{"lute", "lute"}
+		if _, err := resolveStarterSkillFeatures(o, s, nil); err == nil {
+			t.Fatal("duplicate tool accepted")
+		}
+		s.Steps[0].ToolGrants = []string{"smiths-tools"}
+		if _, err := resolveStarterSkillFeatures(o, s, nil); err == nil {
+			t.Fatal("artisan tool accepted for bard")
+		}
+		s.Steps[0].ToolGrants = nil
+		out, err = resolveStarterSkillFeatures(o, s, nil)
+		if err != nil || out.MissingTools != 3 {
+			t.Fatal("missing tool diagnostics", out, err)
+		}
+		s.Steps = []progression.Step{{ClassID: "monk", ToolGrants: []string{"smiths-tools"}}, {ClassID: "bard", ToolGrants: []string{"lute"}}}
+		out, err = resolveStarterSkillFeatures(o, s, nil)
+		if err != nil || out.MissingTools != 0 || len(out.ClassTools) != 2 || out.ClassTools[0].ClassID != "monk" {
+			t.Fatal("class tool chronology", out, err)
+		}
+		s.Steps = []progression.Step{{ClassID: "fighter"}, {ClassID: "monk", ToolGrants: []string{"lute"}}}
+		if _, err := resolveStarterSkillFeatures(o, s, nil); err == nil {
+			t.Fatal("multiclass monk tool accepted")
+		}
+		s.Steps = []progression.Step{{ClassID: "bard", ToolGrants: []string{"lute", "flute", "drum"}}, {ClassID: "bard", ToolGrants: []string{"horn"}}}
+		if _, err := resolveStarterSkillFeatures(o, s, nil); err == nil {
+			t.Fatal("later bard tool accepted")
+		}
+	}
+}

@@ -29,6 +29,7 @@ type Step struct {
 	Scholar              check.Skill
 	Expertise            []check.Skill
 	SkillGrants          []check.Skill
+	ToolGrants           []string
 	FightingStyle        string
 	ReplaceFightingStyle string
 	WeaponMastery        []string

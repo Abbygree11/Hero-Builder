@@ -26,6 +26,8 @@ func starterTrainedSkills(o origin.Result, skills []check.Skill) []check.Skill {
 type starterSkillFeatures struct {
 	ClassSkills      []check.Skill
 	FeatTools        []string
+	ClassTools       []progression.TrainingGrant
+	MissingTools     int
 	Expertise        []check.Skill
 	MissingSkills    int
 	MissingExpertise int
@@ -80,8 +82,33 @@ func resolveStarterSkillFeatures(o origin.Result, s progression.Selection, initi
 			}
 		}
 	}
+	applyClassChoices := func(step progression.Step, first bool, classLevel int) error {
+		options, count, err := starterClassToolOptions(s.Profile, step.ClassID, first, classLevel)
+		if err != nil {
+			return err
+		}
+		if len(step.ToolGrants) > count {
+			return fmt.Errorf("too many class tool choices")
+		}
+		out.MissingTools += count - len(step.ToolGrants)
+		var chosen []string
+		for _, id := range step.ToolGrants {
+			if !slices.Contains(options, id) || slices.Contains(chosen, id) {
+				return fmt.Errorf("invalid or duplicate class tool choice: %s", id)
+			}
+			chosen = append(chosen, id)
+			if !slices.Contains(tools, id) {
+				tools = append(tools, id)
+			}
+			out.ClassTools = append(out.ClassTools, progression.TrainingGrant{ClassID: step.ClassID, Kind: "tool", Target: id})
+		}
+		return nil
+	}
 	if len(s.Steps) != 0 {
 		addClassTools(s.Steps[0].ClassID, true)
+		if err := applyClassChoices(s.Steps[0], true, 1); err != nil {
+			return starterSkillFeatures{}, err
+		}
 	}
 	if err := applyTraining(originTraining); err != nil {
 		return starterSkillFeatures{}, err
@@ -112,6 +139,11 @@ func resolveStarterSkillFeatures(o origin.Result, s progression.Selection, initi
 		}
 		if level == 1 {
 			addClassTools(step.ClassID, i == 0)
+		}
+		if i > 0 {
+			if err := applyClassChoices(step, false, level); err != nil {
+				return starterSkillFeatures{}, err
+			}
 		}
 		if step.FeatID == "skilled" {
 			if s.Profile.Edition != ruleset.DnD2024 || len(step.FeatTraining) != 3 {

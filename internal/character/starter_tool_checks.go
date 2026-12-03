@@ -20,6 +20,9 @@ func starterTrainedTools(p StarterChoicePreview) []SheetToolTraining {
 	for _, grant := range progression.ClassToolTraining(calc.Progression) {
 		ids = append(ids, grant.Target)
 	}
+	for _, grant := range p.ClassTools {
+		ids = append(ids, grant.Target)
+	}
 	slices.Sort(ids)
 	ids = slices.Compact(ids)
 	idx, err := equipmentIndex(calc.Progression.Profile)
