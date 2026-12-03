@@ -202,6 +202,8 @@
     "catalog.ability.warlock-dark-blessing": "Благословение Тёмного",
     "catalog.hint.warlock-dark-blessing": "Подтвердите подходящее событие снижения HP враждебного существа до 0 по правилам редакции. Временные HP: уровень колдуна + модификатор Харизмы (минимум 1).",
     "catalog.ability.monk-stillness-charmed": "Спокойствие разума: Очарование",
+    "catalog.self_restoration": "Самовосстановление",
+    "catalog.self_restoration_hint": "В конце своего хода вы можете снять с себя одно подходящее состояние без расхода очков концентрации монаха.",
     "catalog.hint.monk-stillness-charmed": "Потратьте действие, чтобы завершить эффект, очаровывающий вас. Подтвердите эффект за столом.",
     "catalog.ability.monk-stillness-frightened": "Спокойствие разума: Испуг",
     "catalog.hint.monk-stillness-frightened": "Потратьте действие, чтобы завершить эффект, пугающий вас. Подтвердите эффект за столом.",

@@ -165,6 +165,12 @@ func StartStarterTurn(d Document, sequence int64, owner string, movement int) (D
 
 // EndStarterOwnTurn leaves the personal tracker active between own turns.
 func EndStarterOwnTurn(d Document) (Document, error) {
+	return EndStarterOwnTurnWithRestoration(d, "")
+}
+
+// EndStarterOwnTurnWithRestoration resolves the optional condition removal in
+// the same atomic transition as ending the actor's own turn.
+func EndStarterOwnTurnWithRestoration(d Document, cleanse string) (Document, error) {
 	next, err := copyInitializedStarter(d)
 	if err != nil {
 		return Document{}, err
@@ -173,6 +179,15 @@ func EndStarterOwnTurn(d Document) (Document, error) {
 	next.Starter.Movement = nil
 	if err != nil {
 		return Document{}, err
+	}
+	if cleanse != "" {
+		p, err := PreviewBuilderDraft(*next.Draft)
+		if err != nil {
+			return Document{}, err
+		}
+		if err := starterMonkSelfRestoration(p.Starter.Preview, next.Starter, cleanse); err != nil {
+			return Document{}, err
+		}
 	}
 	if starterHasLifecycleTrigger(next.Starter, lifecycle.TurnEnd, next.ID) {
 		if err := advanceStarterEffect(next.Starter, lifecycle.TurnEnd, next.ID, 1); err != nil {

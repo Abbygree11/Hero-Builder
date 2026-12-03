@@ -379,8 +379,10 @@ function turnPanel(s){
   const p=panel("ui.turn_counts",row(node("strong",term(s,"phase",q.phase,q.phase)),button(tracking?"sheet.untrack":"sheet.track",()=>confirmed("tracking",{mode:tracking?"untracked":"tracked"}),blocked())));
   if(!tracking)return p;
   const own=q.phase==="own_turn";
+  const restoration=s.profile.editionId==="2024"&&list(s.classes).some(x=>x.id==="monk"&&Number(x.level)>=10)?list(s.personalConditions).filter(id=>["charmed","frightened","poisoned"].includes(id)):[];
+  const endTurn=()=>restoration.length?openDialog("sheet.end_turn",[node("p",t("catalog.self_restoration_hint")),inputField("catalog.self_restoration","selfRestoration","",{choices:[{value:"",label:t("app.none")},...restoration.map(id=>({value:id,label:t("condition."+id)}))]})],f=>{const id=formValue(f,"selfRestoration");return confirmed("end_turn",id?{selfRestoration:id}:{});}):confirmed("end_turn");
   p.append(row(button("sheet.start_turn",()=>openDialog("sheet.start_turn",[numField("ui.movement_allowance","movement",String(s.effectiveSpeed??s.baseSpeed??0))],f=>confirmed("start_turn",{sequence:nextSequence(q.sequence),movement:small(f,"movement",0,1000000)})),blocked()||own),
-    button("sheet.end_turn",()=>confirmed("end_turn"),blocked()||!own)));
+    button("sheet.end_turn",endTurn,blocked()||!own)));
   const counts=node("div","","counts");
   for(const [cost,available] of [["action",q.mainAvailable||q.surgeAvailable&&q.attacksRemaining===0],["bonus",q.bonusAvailable],["reaction",q.reactionAvailable]]){
     const b=node("button",term(s,"action",cost)+" · "+t(available?"sheet.available":"sheet.spent"));

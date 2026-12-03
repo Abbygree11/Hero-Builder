@@ -29,6 +29,7 @@ type StarterSessionCommand struct {
 	Cast             *StarterCastCommand
 
 	EndTurn         *bool                                     `json:"EndTurn,omitempty"`
+	SelfRestoration string                                    `json:",omitempty"`
 	ManualSpend     *character.StarterManualSpend             `json:"ManualSpend,omitempty"`
 	EndEffect       *string                                   `json:",omitempty"`
 	Incapacitated   *bool                                     `json:",omitempty"`
@@ -77,7 +78,7 @@ func (c StarterSessionCommand) validate() error {
 			count++
 		}
 	}
-	if count != 1 || c.EndTurn != nil && !*c.EndTurn {
+	if count != 1 || c.EndTurn != nil && !*c.EndTurn || c.SelfRestoration != "" && c.EndTurn == nil {
 		return ErrInvalid
 	}
 	if c.Turn != nil && (c.Turn.Owner != "" && !builderID(c.Turn.Owner) || c.Turn.Sequence < 1 || c.Turn.Movement < 0) {
@@ -127,7 +128,7 @@ func (s *Service) ExecuteStarterSessionForVerification(ctx context.Context, owne
 			}
 			next, err = character.StartStarterTurn(d, command.Turn.Sequence, turnOwner, command.Turn.Movement)
 		case command.EndTurn != nil:
-			next, err = character.EndStarterOwnTurn(d)
+			next, err = character.EndStarterOwnTurnWithRestoration(d, command.SelfRestoration)
 		case command.ManualSpend != nil:
 			next, err = character.ApplyStarterManualSpend(d, *command.ManualSpend)
 		case command.Time != nil:
