@@ -3,6 +3,7 @@ package magic
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
@@ -29,22 +30,40 @@ type MagicInitiateAcquisition struct {
 // This bounded 2024 starter origin pins srd-spells/v3; it is not a class
 // level or a freely editable SpellAccess list.
 func ResolveMagicInitiate(profile ruleset.Ref, list string, c MagicInitiateChoices) (MagicInitiateAcquisition, error) {
-	return resolveMagicInitiate(profile, list, c, false)
+	return resolveMagicInitiate(profile, list, c, "background")
 }
 
 // ResolveFeatMagicInitiate keeps each chosen list and its daily use independent.
 func ResolveFeatMagicInitiate(profile ruleset.Ref, list string, c MagicInitiateChoices) (MagicInitiateAcquisition, error) {
-	return resolveMagicInitiate(profile, list, c, true)
+	return resolveMagicInitiate(profile, list, c, "feat")
 }
 
-func resolveMagicInitiate(profile ruleset.Ref, list string, c MagicInitiateChoices, feat bool) (MagicInitiateAcquisition, error) {
-	if profile.Edition != ruleset.DnD2024 || (list != "cleric" && list != "wizard" && !(feat && list == "druid")) ||
+func ResolveHumanMagicInitiate(profile ruleset.Ref, list string, c MagicInitiateChoices) (MagicInitiateAcquisition, error) {
+	return resolveMagicInitiate(profile, list, c, "human")
+}
+
+const HumanMagicInitiatePrefix = "origin:human-magic-initiate-"
+
+func magicInitiateSource(pool string) string {
+	if pool == MagicInitiatePoolID {
+		return "background"
+	}
+	if strings.HasPrefix(pool, HumanMagicInitiatePrefix) {
+		return "human"
+	}
+	return "feat"
+}
+
+func resolveMagicInitiate(profile ruleset.Ref, list string, c MagicInitiateChoices, mode string) (MagicInitiateAcquisition, error) {
+	if profile.Edition != ruleset.DnD2024 || (list != "cleric" && list != "wizard" && !(mode != "background" && list == "druid")) ||
 		(c.Ability != check.INT && c.Ability != check.WIS && c.Ability != check.CHA) || len(c.Cantrips) != 2 || c.Cantrips[0] == c.Cantrips[1] {
 		return MagicInitiateAcquisition{}, fmt.Errorf("invalid starter magic initiate choice")
 	}
 	version, pool, prefix, source := "v3", MagicInitiatePoolID, "origin:magic-initiate:", OriginSource
-	if feat {
+	if mode == "feat" {
 		version, pool, prefix, source = "v4", "feat:magic-initiate-"+list, "feat:magic-initiate-"+list+":", FeatureSource
+	} else if mode == "human" {
+		version, pool, prefix = "v4", HumanMagicInitiatePrefix+list, HumanMagicInitiatePrefix+list+":"
 	}
 	catalog, err := StarterSpellCatalog(profile, "srd-spells", version)
 	if err != nil {
@@ -83,7 +102,7 @@ func PreviewMagicInitiate(a MagicInitiateAcquisition, classes []ClassLevel, slot
 	}
 	verified, err := resolveMagicInitiate(a.Selection.Profile, a.List, MagicInitiateChoices{
 		Ability: a.Ability, Cantrips: []string{a.Selection.Access[0].SpellID, a.Selection.Access[1].SpellID}, Spell: a.Spell,
-	}, a.PoolID != MagicInitiatePoolID)
+	}, magicInitiateSource(a.PoolID))
 	if err != nil || a.PoolID != verified.PoolID || a.Selection.CatalogID != verified.Selection.CatalogID || a.Selection.Version != verified.Selection.Version || !slices.Equal(a.Selection.Access, verified.Selection.Access) {
 		return nil, fmt.Errorf("invalid magic initiate acquisition")
 	}
@@ -166,5 +185,5 @@ func ExchangeMagicInitiate(a MagicInitiateAcquisition, from, to string) (MagicIn
 	} else {
 		return MagicInitiateAcquisition{}, fmt.Errorf("spell not acquired through this feat")
 	}
-	return resolveMagicInitiate(a.Selection.Profile, a.List, c, a.PoolID != MagicInitiatePoolID)
+	return resolveMagicInitiate(a.Selection.Profile, a.List, c, magicInitiateSource(a.PoolID))
 }

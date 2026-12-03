@@ -31,6 +31,26 @@ func StarterCatalog(profile ruleset.Ref, catalogID, version string) (Catalog, er
 			// A new, explicitly selected catalog revision enables the starter
 			// origin resources. v1 checkpoints never acquire new pools on load.
 			c.Definitions[0].Grants = append(c.Definitions[0].Grants, Grant{ID: "common", Kind: Language, Target: "common"})
+			for i := range c.Definitions {
+				if c.Definitions[i].ID != "human" {
+					continue
+				}
+				for j := range c.Definitions[i].Choices {
+					group := &c.Definitions[i].Choices[j]
+					if group.ID == "origin-feat" {
+						for k, g := range group.Options {
+							if g.Target == "manual-magic-initiate" {
+								group.Options = append(group.Options[:k], group.Options[k+1:]...)
+								break
+							}
+						}
+						for _, list := range []string{"cleric", "druid", "wizard"} {
+							id := "human-magic-initiate-" + list
+							group.Options = append(group.Options, Grant{ID: id, Kind: Feat, Target: id})
+						}
+					}
+				}
+			}
 		}
 	default:
 		return Catalog{}, ruleset.ErrUnavailable

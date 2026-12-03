@@ -5,6 +5,7 @@ package progression
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"strconv"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
@@ -253,7 +254,7 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 				return Result{}, fmt.Errorf("invalid magic initiate exchange")
 			}
 			seenExchanges[change.PoolID] = true
-			if change.PoolID == magic.MagicInitiatePoolID {
+			if change.PoolID == magic.MagicInitiatePoolID || strings.HasPrefix(change.PoolID, magic.HumanMagicInitiatePrefix) {
 				// Origin acquisition is validated with the actual origin selection.
 				continue
 			}

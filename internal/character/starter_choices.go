@@ -20,6 +20,7 @@ type StarterChoices struct {
 	Languages            []string                    `json:"languages,omitempty"`
 	SkillReplacements    map[check.Skill]check.Skill `json:"skillReplacements,omitempty"`
 	MagicInitiate        *magic.MagicInitiateChoices `json:"magicInitiate,omitempty"`
+	HumanMagicInitiate   *magic.MagicInitiateChoices `json:"humanMagicInitiate,omitempty"`
 	Equipment            *StarterEquipmentChoices    `json:"equipment,omitempty"`
 	MagicInitiateChanges []magic.MagicInitiateChange `json:"magicInitiateChanges,omitempty"`
 }
@@ -39,6 +40,7 @@ type StarterChoicePreview struct {
 	ClassMagic           magic.ClassSpellAcquisition
 	ClassSpellViews      []magic.SpellView
 	MagicInitiate        *magic.MagicInitiateAcquisition
+	HumanMagicInitiate   *magic.MagicInitiateAcquisition
 	MissingMagicInitiate bool
 	OriginSpells         []magic.SpellView
 	CreationEquipment    StarterEquipmentPreview
@@ -103,6 +105,9 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 	}
 	slices.SortFunc(changes, func(a, b magic.MagicInitiateChange) int { return a.AtLevel - b.AtLevel })
 	if err := projectMagicInitiate(&out, choices.MagicInitiate, changes, len(s.Steps)); err != nil {
+		return StarterChoicePreview{}, err
+	}
+	if err := projectHumanMagicInitiate(&out, choices.HumanMagicInitiate, s); err != nil {
 		return StarterChoicePreview{}, err
 	}
 	if err := projectOrdinaryClassSpells(&out, choices.ClassSpells); err != nil {

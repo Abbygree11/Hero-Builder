@@ -409,7 +409,7 @@ func ApplyStarterSpellCast(d Document, accessID, poolID string, gate action.Gate
 	switch {
 	case strings.HasPrefix(accessID, "wizard:"), strings.HasPrefix(accessID, "class:"):
 		r, err = CastSavedStarterSpell(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate, use.hasMetamagic("quickened"))
-	case strings.HasPrefix(accessID, "origin:magic-initiate:"), strings.HasPrefix(accessID, "feat:magic-initiate-"):
+	case strings.HasPrefix(accessID, "origin:magic-initiate:"), strings.HasPrefix(accessID, "feat:magic-initiate-"), strings.HasPrefix(accessID, magic.HumanMagicInitiatePrefix):
 		r, err = CastSavedMagicInitiate(next.savedStarter(), next.Starter.Turn, accessID, poolID, gate, use.hasMetamagic("quickened"))
 	default:
 		return Document{}, fmt.Errorf("unsupported spell access source")

@@ -3,6 +3,7 @@ package character
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
@@ -10,6 +11,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 )
 
@@ -54,6 +56,9 @@ func starterMagicInitiates(p StarterChoicePreview) []magic.MagicInitiateAcquisit
 	out := slices.Clone(p.Starter.Preview.Progression.MagicInitiates)
 	if p.MagicInitiate != nil {
 		out = append(out, *p.MagicInitiate)
+	}
+	if p.HumanMagicInitiate != nil {
+		out = append(out, *p.HumanMagicInitiate)
 	}
 	return out
 }
@@ -150,4 +155,49 @@ func CastSavedMagicInitiate(s SavedStarterBuild, turn action.State, accessID, po
 		return SavedStarterCastResult{}, err
 	}
 	return SavedStarterCastResult{Build: build, Turn: next, Option: option}, nil
+}
+
+func projectHumanMagicInitiate(p *StarterChoicePreview, choices *magic.MagicInitiateChoices, s progression.Selection) error {
+	list := ""
+	for _, e := range p.Starter.Preview.Origin.Entitlements {
+		if e.Grant.Kind == origin.Feat && strings.HasPrefix(e.Grant.Target, "human-magic-initiate-") {
+			list = strings.TrimPrefix(e.Grant.Target, "human-magic-initiate-")
+		}
+	}
+	var exchanges []magic.MagicInitiateExchange
+	for _, step := range s.Steps {
+		for _, change := range step.MagicExchanges {
+			if strings.HasPrefix(change.PoolID, magic.HumanMagicInitiatePrefix) {
+				if list == "" || change.PoolID != magic.HumanMagicInitiatePrefix+list {
+					return fmt.Errorf("human magic initiate not acquired")
+				}
+				exchanges = append(exchanges, change)
+			}
+		}
+	}
+	if list == "" {
+		if choices != nil {
+			return fmt.Errorf("human magic initiate not granted")
+		}
+		return nil
+	}
+	if choices == nil {
+		if len(exchanges) != 0 {
+			return fmt.Errorf("human magic initiate choice missing")
+		}
+		p.MissingMagicInitiate = true
+		return nil
+	}
+	a, err := magic.ResolveHumanMagicInitiate(s.Profile, list, *choices)
+	if err != nil {
+		return err
+	}
+	for _, change := range exchanges {
+		a, err = magic.ExchangeMagicInitiate(a, change.From, change.To)
+		if err != nil {
+			return err
+		}
+	}
+	p.HumanMagicInitiate = &a
+	return refreshOriginSpells(p)
 }

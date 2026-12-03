@@ -3,6 +3,7 @@ package character
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
@@ -157,7 +158,7 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 		}
 		row.Feats = slices.DeleteFunc(slices.Clone(row.Feats), func(id string) bool {
 			for _, e := range p.Starter.Preview.Origin.Entitlements {
-				if e.Grant.Kind == origin.Feat && e.Grant.Target == id && id != "skilled" {
+				if e.Grant.Kind == origin.Feat && (e.Grant.Target == id || strings.HasPrefix(id, "magic-initiate-") && e.Grant.Target == "human-"+id) && id != "skilled" {
 					return true
 				}
 			}

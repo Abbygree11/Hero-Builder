@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"strings"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/armor"
@@ -62,6 +63,12 @@ func previewProgression(in Input, d OriginDraft, selection progression.Selection
 		return ProgressionPreview{}, err
 	}
 	for _, e := range currentOrigin.Entitlements {
+		if e.Grant.Kind == origin.Feat && strings.HasPrefix(e.Grant.Target, "human-magic-initiate-") {
+			id := strings.TrimPrefix(e.Grant.Target, "human-")
+			if slices.Contains(p.Feats, id) || slices.ContainsFunc(currentOrigin.Entitlements, func(other origin.Entitlement) bool { return other.Grant.Kind == origin.Feat && other.Grant.Target == id }) {
+				return ProgressionPreview{}, fmt.Errorf("magic initiate list already acquired")
+			}
+		}
 		if e.Grant.Kind == origin.Feat && e.Grant.Target != "skilled" && slices.Contains(p.Feats, e.Grant.Target) {
 			return ProgressionPreview{}, fmt.Errorf("nonrepeatable feat already acquired through origin")
 		}
