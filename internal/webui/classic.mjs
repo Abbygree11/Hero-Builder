@@ -398,6 +398,7 @@ function turnPanel(s){
   const q=s.turn, tracking=q.mode==="tracked";
   const p=panel("ui.turn_counts",row(node("strong",term(s,"phase",q.phase,q.phase)),button(tracking?"sheet.untrack":"sheet.track",()=>confirmed("tracking",{mode:tracking?"untracked":"tracked"}),blocked())));
   if(s.recklessActive)p.append(node("p",t("catalog.reckless_active"),"muted"));
+  if(s.legacyFrenzyActive)p.append(node("p",t("catalog.legacy_frenzy_active"),"muted"));
   if(s.frenzyReady)p.append(node("p",t("catalog.frenzy_ready",{dice:s.frenzyDice}),"muted"));
   if(!tracking)return p;
   const own=q.phase==="own_turn";
@@ -467,6 +468,7 @@ function weaponDialog(s,w){
     checkField("ui.close_enemy","closeEnemy"),
     inputField("roll.target_ac_optional","targetAc"),checkField("ui.confirm_external","confirmed")];
   if(s.recklessAvailable)fields.push(checkField("catalog.reckless_attack","reckless"),node("p",t("catalog.reckless_hint"),"muted"));
+  if(s.legacyFrenzyAvailable)fields.push(checkField("catalog.legacy_frenzy_attack","legacyFrenzyAttack"));
   if(s.frenzyDice){fields.push(node("p",t("catalog.frenzy_hint",{dice:s.frenzyDice}),"muted"));if(s.turn.mode==="untracked")fields.push(checkField("catalog.frenzy_confirm","frenzy"));}
   fields.push(...brutalStrikeFields(s));
   const rogue=list(s.classes).find(c=>c.id==="rogue");
@@ -502,7 +504,7 @@ function weaponDialog(s,w){
     const payload={confirmed:true,itemId:w.itemId,mode:formValue(f,"mode"),hands:small(f,"hands",1,2),distance:small(f,"distance",0,1000000),advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),
       ...(target?{targetAc:decimal(target)}:{}),...(formValue(f,"ammo")?{ammunitionItemId:formValue(f,"ammo")}:{})};
     for(const key of ["stat","otherItemId","attackId"])if(formValue(f,key))payload[key]=formValue(f,key);
-    for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly","reckless","frenzy"])if(checked(f,key))payload[key]=true;
+    for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly","reckless","frenzy","legacyFrenzyAttack"])if(checked(f,key))payload[key]=true;
     const brutal=brutalStrikeChoices(s,f);if(brutal.length)payload.brutalStrikes=brutal;
     if(rogue)Object.assign(payload,cunningStrikePayload(s.profile,Number(rogue.level),f));
     const v=await controller.preview(payload);
@@ -1445,6 +1447,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     if(creation.length)fields.push(inputField("catalog.created_slot_choice","slotLevel",String(creation[0].level),{choices:creation.map(slot=>({
       value:String(slot.level),label:t("catalog.created_slot_cost",{level:number(slot.level),cost:number(slot.cost)})
     }))}));
+    if(catalog.id==="barbarian-rage"&&s.profile.editionId==="2014"&&list(s.classes).some(c=>c.id==="barbarian"&&c.subclassId==="berserker"&&Number(c.level)>=3))fields.push(checkField("catalog.legacy_frenzy_start","legacyFrenzy"),node("p",t("catalog.legacy_frenzy_hint"),"muted"));
     if(catalog.pounceLimit>0)fields.push(node("p",t("catalog.pounce_hint",{distance:number(catalog.pounceLimit)}),"muted"),numField("catalog.pounce_distance","pounceDistance","0"));
     if(catalog.dieSides)fields.push(node("p",(catalog.dieCount||1)+"d"+catalog.dieSides));
     if(catalog.rollDie)fields.push(inputField("ui.extra_dice_faces","featureFaces"));
@@ -1466,6 +1469,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
   }
   openDialog("inventory.custom_ability_use",fields,f=>{
     const extra={};
+    if(checked(f,"legacyFrenzy"))extra.legacyFrenzy=true;
     if(catalog?.pounceLimit>0)extra.pounceDistance=small(f,"pounceDistance",0,Number(catalog.pounceLimit));
     if(list(catalog?.slotOptions).length)extra.slotPoolId=formValue(f,"slotPoolId");
     if(list(catalog?.slotCreation).length)extra.slotLevel=small(f,"slotLevel",1,5);

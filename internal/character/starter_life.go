@@ -335,6 +335,9 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 			return Document{}, err
 		}
 	}
+	if err := reconcileStarterLegacyFrenzy(next); err != nil {
+		return Document{}, err
+	}
 	if err := clampStarterItemHealth(next); err != nil {
 		return Document{}, err
 	}

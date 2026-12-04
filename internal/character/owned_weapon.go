@@ -84,10 +84,11 @@ func ammunitionKind(w weapon.Definition) string {
 // not a client assertion of ownership. The existing inventory.Instance and
 // Equipment types are reused. Held IDs are not yet persisted in the main store.
 type OwnedWeaponContext struct {
-	recklessAdvantage bool
-	frenzyDice        int
-	frenzyRequired    bool
-	brutalStrikeLevel int
+	recklessAdvantage  bool
+	frenzyDice         int
+	frenzyRequired     bool
+	brutalStrikeLevel  int
+	legacyFrenzyAttack bool
 
 	Items               []inventory.Instance
 	Equipment           inventory.Equipment
@@ -310,7 +311,12 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 		preview.Damage[0].Flat -= damageAbility
 	}
 	cost := action.AttackPart
-	if turn.Mode == action.Untracked && !c.LightExtra {
+	if c.legacyFrenzyAttack {
+		if p.Progression.Profile.Edition != ruleset.DnD2014 || c.Mode != weapon.Melee || c.LightExtra || c.UseNick {
+			return ownedWeaponPlan{}, fmt.Errorf("Frenzy requires a separate melee attack")
+		}
+		cost = action.Bonus
+	} else if turn.Mode == action.Untracked && !c.LightExtra {
 		cost = action.Free
 	} else if c.LightExtra {
 		cost = action.Bonus
@@ -326,7 +332,12 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 	}
 	thrown := w.Has(weapon.Thrown) && c.Mode == weapon.Ranged
 	record := action.WeaponAttackRecord{ItemID: c.ItemID, OtherItemID: c.OtherItemID, Light: w.Has(weapon.Light), MeleeWeapon: w.Kind == weapon.Melee, Loading: w.Has(weapon.Loading), Thrown: thrown, Extra: c.LightExtra, Nick: c.UseNick}
-	next, _, err := action.ApplyWeaponAttack(turn, view.Preview.Starter.Session.Resources, action.WeaponAttackUse{Record: record, Eligible: c.Eligible && view.Conditions.Status == health.ActiveLife})
+	var next action.State
+	if c.legacyFrenzyAttack {
+		next, _, err = action.Apply(turn, nil, action.Use{Cost: action.Bonus, Eligible: c.Eligible && view.Conditions.Status == health.ActiveLife})
+	} else {
+		next, _, err = action.ApplyWeaponAttack(turn, view.Preview.Starter.Session.Resources, action.WeaponAttackUse{Record: record, Eligible: c.Eligible && view.Conditions.Status == health.ActiveLife})
+	}
 	if err != nil {
 		if block, ok := err.(action.Block); ok {
 			result.view.Availability.Reason = block

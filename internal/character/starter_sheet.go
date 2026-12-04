@@ -42,6 +42,9 @@ type StarterSheet struct {
 	RecklessActive    bool `json:"recklessActive,omitempty"`
 	FrenzyReady       bool `json:"frenzyReady,omitempty"`
 
+	LegacyFrenzyActive    bool `json:"legacyFrenzyActive,omitempty"`
+	LegacyFrenzyAvailable bool `json:"legacyFrenzyAvailable,omitempty"`
+
 	FrenzyDice          int      `json:"frenzyDice,omitempty"`
 	BrutalStrikeDice    int      `json:"brutalStrikeDice,omitempty"`
 	BrutalStrikeOptions []string `json:"brutalStrikeOptions,omitempty"`
@@ -574,6 +577,8 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	}
 	out.RecklessAvailable = starterRecklessAvailable(calc, s)
 	out.RecklessActive = s.RecklessAttackActive
+	out.LegacyFrenzyActive = s.LegacyFrenzyActive
+	out.LegacyFrenzyAvailable = starterLegacyFrenzyAvailable(s)
 	out.FrenzyReady = s.FrenzyReady
 	out.FrenzyDice = starterFrenzyPotential(calc, s)
 	if level := starterBrutalStrikePotential(calc, s); level > 0 {
@@ -622,6 +627,8 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 			a.UsedThisTurn = starterWildResurgenceBlocked(s.Turn)
 		case "fighter-action-surge":
 			a.UsedThisTurn = s.Turn.Mode != action.Tracked || s.Turn.TurnOwner != s.Turn.Actor || s.Turn.SurgeGranted
+		case "barbarian-frenzy-unarmed":
+			a.UsedThisTurn = !starterLegacyFrenzyAvailable(s)
 		case "barbarian-rage":
 			a.PounceLimit = starterInstinctivePounceLimit(next, v)
 			a.UsedThisTurn = starterRageActive(s) || next.Profile.Edition == ruleset.DnD2024 && starterHeavyArmor(s)

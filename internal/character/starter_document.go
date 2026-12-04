@@ -27,6 +27,9 @@ type StarterState struct {
 	FrenzyReady          bool `json:"frenzyReady,omitempty"`
 	BrutalStrikeUsed     bool `json:"brutalStrikeUsed,omitempty"`
 
+	LegacyFrenzyActive bool  `json:"legacyFrenzyActive,omitempty"`
+	LegacyFrenzyStart  int64 `json:"legacyFrenzyStart,omitempty"`
+
 	FeatureAttackPending int64 `json:"featureAttackPending,omitempty"`
 
 	RelentlessRageDC int64 `json:"relentlessRageDc,omitempty"`
@@ -242,6 +245,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	p := v.Preview.Starter.Preview
 	if s.FirstAttackRolled && !starterOwnTrackedTurn(s) || s.RecklessAttackActive && (s.Turn.Mode != action.Tracked || s.Turn.Sequence < 1 || starterClassLevels(p)["barbarian"] < 2) {
 		return StarterDocumentView{}, fmt.Errorf("invalid Reckless Attack state")
+	}
+	if s.LegacyFrenzyActive && (d.Profile.Edition != ruleset.DnD2014 || !starterCatalogSubclass(p, "barbarian", "berserker", 3) || !starterRageActive(s) || s.Conditions.Status == health.TerminalLife) || s.LegacyFrenzyStart < 0 || s.LegacyFrenzyStart > s.Turn.Sequence || !s.LegacyFrenzyActive && s.LegacyFrenzyStart != 0 {
+		return StarterDocumentView{}, fmt.Errorf("invalid legacy Frenzy state")
 	}
 	if s.FrenzyReady && (d.Profile.Edition != ruleset.DnD2024 || !starterOwnTrackedTurn(s) || !s.RecklessAttackActive || !starterCatalogSubclass(p, "barbarian", "berserker", 3)) {
 		return StarterDocumentView{}, fmt.Errorf("invalid Frenzy state")

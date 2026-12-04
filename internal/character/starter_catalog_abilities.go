@@ -43,7 +43,8 @@ type SheetCatalogAbility struct {
 }
 
 type StarterCatalogAbilityUse struct {
-	PounceDistance int `json:",omitempty"`
+	PounceDistance int  `json:",omitempty"`
+	LegacyFrenzy   bool `json:",omitempty"`
 
 	ID           string                  `json:"ID"`
 	SlotPoolID   string                  `json:",omitempty"`
@@ -143,6 +144,9 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 			pool, charges = "", 0
 		}
 		add("barbarian-rage", "Rage", pool, action.Bonus, charges, nil, false, 0)
+		if !modern && starterCatalogSubclass(p, "barbarian", "berserker", 3) {
+			add("barbarian-frenzy-unarmed", "Frenzy: Unarmed Strike", "", action.Bonus, 0, starterUnarmedResolution(damage.STR, 0), false, 0)
+		}
 		if modern && level < 15 {
 			add("barbarian-rage-maintain", "Extend Rage", "", action.Bonus, 0, nil, false, 0)
 			add("barbarian-rage-confirm", "Extend Rage: qualifying event", "", action.Free, 0, nil, false, 0)
@@ -457,6 +461,12 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	}
 	def := defs[i]
 	s := next.Starter
+	if use.LegacyFrenzy && (def.ID != "barbarian-rage" || d.Profile.Edition != ruleset.DnD2014 || !starterCatalogSubclass(p.Preview, "barbarian", "berserker", 3)) {
+		return Document{}, fmt.Errorf("legacy Frenzy unavailable")
+	}
+	if def.ID == "barbarian-frenzy-unarmed" && !starterLegacyFrenzyAvailable(s) {
+		return Document{}, fmt.Errorf("legacy Frenzy attack unavailable")
+	}
 	if use.PounceDistance < 0 || use.PounceDistance > 0 && (def.ID != "barbarian-rage" || use.PounceDistance > starterInstinctivePounceLimit(next, v)) {
 		return Document{}, fmt.Errorf("Instinctive Pounce unavailable or distance exceeds half speed")
 	}
@@ -552,6 +562,9 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 		s.Turn.StunningStrikeUsed = true
 	}
 	if def.ID == "barbarian-rage" {
+		if use.LegacyFrenzy {
+			s.LegacyFrenzyActive, s.LegacyFrenzyStart = true, s.Turn.Sequence
+		}
 		if err := starterMindlessRageEndConditions(p.Preview, s); err != nil {
 			return Document{}, err
 		}
@@ -707,7 +720,7 @@ func validateStarterLayOnHands(def SheetCatalogAbility, use StarterCatalogAbilit
 func validStarterCatalogAbilityID(id string) bool {
 	switch id {
 	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-str", "monk-flurry-dex",
-		"fighter-action-surge", "barbarian-rage", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
+		"fighter-action-surge", "barbarian-rage", "barbarian-frenzy-unarmed", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
 		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead", "sorcerer-innate", "sorcerer-incarnate", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master", "warlock-dark-blessing", "monk-stillness-charmed", "monk-stillness-frightened", "rogue-fast-hands", "ranger-tireless", "paladin-divine-sense-2014", "paladin-divine-sense-2024", "feat-grappler-pin", "feat-boon-fate", "feat-boon-night", "feat-boon-travel",
 		"barbarian-intimidating-presence", "barbarian-intimidating-extend", "barbarian-intimidating-presence-2024", "barbarian-intimidating-restore", "paladin-turn-unholy", "paladin-abjure-foes",

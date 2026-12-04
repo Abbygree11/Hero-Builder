@@ -22,6 +22,8 @@ type StarterWeaponChange struct {
 	Reckless bool `json:",omitempty"`
 	Frenzy   bool `json:",omitempty"`
 
+	LegacyFrenzyAttack bool `json:",omitempty"`
+
 	BrutalStrikes []string `json:",omitempty"`
 
 	ItemID              string
@@ -193,6 +195,9 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 		return Document{}, err
 	}
 	s := next.Starter
+	if c.LegacyFrenzyAttack && !starterLegacyFrenzyAvailable(s) {
+		return Document{}, fmt.Errorf("legacy Frenzy attack unavailable")
+	}
 	reckless, err := starterRecklessChoice(v.Build.Preview.Starter.Preview, s, c.Reckless)
 	if err != nil {
 		return Document{}, err
@@ -207,10 +212,11 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 	}
 	adv, dis := starterCustomWeaponModes(s, c.ItemID)
 	ctx := OwnedWeaponContext{
-		recklessAdvantage: reckless,
-		frenzyDice:        frenzyDice,
-		frenzyRequired:    c.Frenzy,
-		brutalStrikeLevel: brutalLevel,
+		recklessAdvantage:  reckless,
+		frenzyDice:         frenzyDice,
+		frenzyRequired:     c.Frenzy,
+		brutalStrikeLevel:  brutalLevel,
+		legacyFrenzyAttack: c.LegacyFrenzyAttack,
 
 		Items: s.Items, Equipment: v.Equipment,
 		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
