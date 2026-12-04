@@ -978,10 +978,14 @@ function restDialog(s,event,key,seconds){
       for(const [index,spell] of list(m.options).entries())fields.push(namedCheck("class-prepared-"+i+"-"+index,spellName(s,m,spell),list(m.prepared).includes(spell.id)));
       if(s.profile.editionId==="2014")fields.push(numField("ui.study_minutes","class-study-"+i,"0"));
     }
-    if(s.profile.editionId==="2024"&&list(d.mastered).length&&list(d.masteryOptions).length){
-      fields.push(node("h3",t("ui.weapon_mastery")),checkField("ui.change_mastery","change-mastery"),
-        inputField("ui.mastery_from","masteryFrom",d.mastered[0],{choices:d.mastered.map(id=>({value:id,label:weaponName(s,id)}))}),
-        inputField("ui.mastery_to","masteryTo",d.masteryOptions[0],{choices:d.masteryOptions.map(id=>({value:id,label:weaponName(s,id)}))}));
+    if(s.profile.editionId==="2024")for(const [i,m] of list(d.masteryClasses).entries()){
+      if(!list(m.mastered).length||!list(m.options).length)continue;
+      fields.push(node("h3",className(s,m.classId)+" · "+t("ui.weapon_mastery")),node("p",t("ui.mastery_rest_limit",{count:number(m.maxReplacements)}),"muted"));
+      const choices=ids=>[{value:"",label:t("app.none")},...ids.map(id=>({value:id,label:weaponName(s,id)}))];
+      for(let j=0;j<Math.min(m.maxReplacements,m.mastered.length);j++){
+        fields.push(inputField("ui.mastery_from","mastery-from-"+i+"-"+j,"",{choices:choices(m.mastered)}),
+          inputField("ui.mastery_to","mastery-to-"+i+"-"+j,"",{choices:choices(m.options)}));
+      }
     }
   }
   fields.push(checkField("rest.confirmed","confirmed"));
@@ -1003,7 +1007,7 @@ function restDialog(s,event,key,seconds){
       const m=list(next.development?.classPreparation).find(x=>x.classId===change.classId);
       if(m)rows.push(node("h3",className(s,m.classId)+" · "+t("spell.prepared")),node("p",list(m.options).filter(spell=>list(m.prepared).includes(spell.id)).map(spell=>spellName(s,m,spell)).join(", ")));
     }
-    if(payload.mastery)rows.push(row(node("span",t("ui.weapon_mastery")),node("strong",weaponName(s,payload.mastery.from)+" → "+weaponName(s,payload.mastery.to))));
+    for(const change of list(payload.masteryChanges))rows.push(row(node("span",className(s,change.classId)+" · "+t("ui.weapon_mastery")),node("strong",weaponName(s,change.from)+" → "+weaponName(s,change.to))));
     $("fields").replaceChildren(...rows);
     dialogAction=()=>command("rest",payload);
     const submit=$("dialog-form").querySelector('[type=submit]');

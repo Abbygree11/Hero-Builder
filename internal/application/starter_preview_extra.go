@@ -62,7 +62,7 @@ func (p *previewFields) balances(key string) map[string]int64 {
 }
 
 func previewRest(raw json.RawMessage) (*StarterRestCommand, error) {
-	p := previewPayload(raw, "confirmed", "event", "sequence", "seconds", "hitDice", "recoveryInputs", "allocation", "preparation", "classPreparation", "mastery", "sorcerousRestoration")
+	p := previewPayload(raw, "confirmed", "event", "sequence", "seconds", "hitDice", "recoveryInputs", "allocation", "preparation", "classPreparation", "mastery", "masteryChanges", "sorcerousRestoration")
 	p.confirm()
 	c := &StarterRestCommand{Sequence: p.decimal("sequence"), Seconds: p.decimal("seconds")}
 	c.Completed.Event = resource.Event(p.str("event"))
@@ -112,9 +112,20 @@ func previewRest(raw json.RawMessage) (*StarterRestCommand, error) {
 		p.absorb(row)
 	}
 	if p.has("mastery") {
-		row := previewPayload(p.f["mastery"], "from", "to")
+		row := previewPayload(p.f["mastery"], "classId", "from", "to")
 		c.Completed.Mastery = &character.WeaponMasteryReplacement{From: row.str("from"), To: row.str("to")}
+		if row.has("classId") {
+			c.Completed.Mastery.ClassID = row.str("classId")
+		}
 		p.absorb(row)
+	}
+	for _, raw := range p.array("masteryChanges") {
+		row := previewPayload(raw, "classId", "from", "to")
+		c.Completed.MasteryChanges = append(c.Completed.MasteryChanges, character.WeaponMasteryReplacement{ClassID: row.str("classId"), From: row.str("from"), To: row.str("to")})
+		p.absorb(row)
+	}
+	if p.has("mastery") && p.has("masteryChanges") {
+		p.err = ErrInvalid
 	}
 	if p.err != nil {
 		return nil, ErrInvalid

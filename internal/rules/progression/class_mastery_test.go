@@ -64,3 +64,34 @@ func TestClassMasteryQuotasAndEligibility(t *testing.T) {
 		t.Fatal("untrained rogue weapon accepted")
 	}
 }
+
+func TestMasteryRestClassLimits(t *testing.T) {
+	s := fighterFour(ruleset.DnD2024)
+	s.Steps = s.Steps[:1]
+	s.Steps[0].WeaponMastery = []string{"dagger", "longsword", "greatsword"}
+	s.Steps = append(s.Steps, Step{ClassID: "rogue", HPMode: health.Fixed, WeaponMastery: []string{"dagger", "shortbow"}})
+	start := scores()
+	start.DEX = 14
+	r, err := Resolve(start, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	valid := []MasteryChange{{ClassID: "fighter", From: "dagger", To: "mace"}, {ClassID: "rogue", From: "dagger", To: "rapier"}, {ClassID: "rogue", From: "shortbow", To: "shortsword"}}
+	if _, err := ValidateMasteryRestChanges(r, valid); err != nil {
+		t.Fatal(err)
+	}
+	for _, invalid := range [][]MasteryChange{
+		{{ClassID: "fighter", From: "dagger", To: "mace"}, {ClassID: "fighter", From: "longsword", To: "rapier"}},
+		{{ClassID: "rogue", From: "dagger", To: "mace"}, {ClassID: "rogue", From: "dagger", To: "rapier"}},
+		{{ClassID: "rogue", From: "dagger", To: "rapier"}, {ClassID: "rogue", From: "shortbow", To: "rapier"}},
+		{{From: "dagger", To: "rapier"}},
+		{{ClassID: "rogue", From: "dagger", To: "longsword"}, {ClassID: "rogue", From: "longsword", To: "mace"}},
+	} {
+		if _, err := ValidateMasteryRestChanges(r, invalid); err == nil {
+			t.Fatal("invalid rest accepted", invalid)
+		}
+	}
+	if !r.WeaponMastery.HasForClass("rogue", "dagger") || r.WeaponMastery.Has("mace") {
+		t.Fatal("rest validation mutated input")
+	}
+}

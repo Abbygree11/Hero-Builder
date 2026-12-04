@@ -106,7 +106,18 @@ function selected(form,prefix,options){
 export function restChoicePayload(s,event,form){
   const out={}, d=s.development||{};
   const ordinary=list(d.classPreparation).filter((_,i)=>form.has("class-prepare-"+i));
-  if(!form.has("change-prepared")&&!form.has("change-mastery")&&!ordinary.length)return out;
+  const masteryChanges=[];
+  for(const [i,m] of list(d.masteryClasses).entries()){
+    const fromSeen=new Set(),toSeen=new Set();
+    for(let j=0;j<m.maxReplacements;j++){
+      const from=get(form,"mastery-from-"+i+"-"+j),to=get(form,"mastery-to-"+i+"-"+j);
+      if(!from&&!to)continue;
+      if(!list(m.mastered).includes(from)||!list(m.options).includes(to)||fromSeen.has(from)||toSeen.has(to)||from===to)invalid();
+      fromSeen.add(from);toSeen.add(to);masteryChanges.push({classId:m.classId,from,to});
+    }
+  }
+  if(masteryChanges.length){if(s.profile.editionId!=="2024"||form.has("change-mastery"))invalid();out.masteryChanges=masteryChanges;}
+  if(!form.has("change-prepared")&&!form.has("change-mastery")&&!ordinary.length&&!masteryChanges.length)return out;
   if(event!=="long_rest")invalid();
   if(form.has("change-prepared")){
     const w=d.wizard;

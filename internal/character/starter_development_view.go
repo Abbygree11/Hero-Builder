@@ -84,7 +84,15 @@ type SheetMagicExchange struct {
 	Options        []SheetSpellName `json:"options"`
 }
 
+type SheetMasteryClass struct {
+	ClassID         string   `json:"classId"`
+	Mastered        []string `json:"mastered"`
+	Options         []string `json:"options"`
+	MaxReplacements int      `json:"maxReplacements"`
+}
+
 type SheetDevelopment struct {
+	MasteryClasses   []SheetMasteryClass         `json:"masteryClasses,omitempty"`
 	MagicExchanges   []SheetMagicExchange        `json:"magicExchanges,omitempty"`
 	FeatMagicOptions map[string][]SheetSpellName `json:"featMagicOptions,omitempty"`
 	NextClasses      []SheetNextClass            `json:"nextClasses"`
@@ -283,6 +291,23 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 			}
 		}
 		out.NextClasses = append(out.NextClasses, row)
+	}
+	for _, class := range r.Classes {
+		limit := progression.MasteryRestLimit(r.Profile, class.ClassID)
+		if limit == 0 {
+			continue
+		}
+		row := SheetMasteryClass{ClassID: class.ClassID, MaxReplacements: limit}
+		for _, choice := range r.WeaponMastery.Selections {
+			if choice.ClassID == class.ClassID {
+				row.Mastered = append(row.Mastered, choice.WeaponID)
+			}
+		}
+		row.Options, err = progression.MasteryOptions(r, class.ClassID)
+		if err != nil {
+			return SheetDevelopment{}, err
+		}
+		out.MasteryClasses = append(out.MasteryClasses, row)
 	}
 	if len(out.Mastered) != 0 {
 		w, err := weapon.StarterCatalog(r.Profile, weapon.StarterCatalogID, weapon.StarterVersion)

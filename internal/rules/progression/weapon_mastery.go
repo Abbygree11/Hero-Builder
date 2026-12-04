@@ -204,3 +204,47 @@ func applyMasteryChange(r *Result, c MasteryChange) error {
 	r.WeaponMastery.rebuildWeapons()
 	return nil
 }
+
+// MasteryRestLimit is the number of different selections a class may
+// change in one confirmed long rest.
+func MasteryRestLimit(profile ruleset.Ref, classID string) int {
+	if profile.Edition != ruleset.DnD2024 {
+		return 0
+	}
+	switch classID {
+	case "fighter", "barbarian":
+		return 1
+	case "paladin", "ranger", "rogue":
+		return 2
+	}
+	return 0
+}
+
+// ValidateMasteryRestChanges uses the original selections for every From
+// and To, so one rest cannot chain changes to the same slot. A choice held
+// by another class is neither consumed nor a duplicate within this class.
+func ValidateMasteryRestChanges(r Result, changes []MasteryChange) ([]MasteryChange, error) {
+	out := slices.Clone(changes)
+	counts := map[string]int{}
+	from, to := map[MasterySelection]bool{}, map[MasterySelection]bool{}
+	for i, c := range out {
+		classID, err := ResolveMasteryChangeClass(r, c)
+		if err != nil {
+			return nil, err
+		}
+		c.ClassID = classID
+		out[i] = c
+		a := MasterySelection{ClassID: classID, WeaponID: c.From}
+		b := MasterySelection{ClassID: classID, WeaponID: c.To}
+		counts[classID]++
+		if counts[classID] > MasteryRestLimit(r.Profile, classID) || from[a] || to[b] || r.WeaponMastery.HasForClass(classID, c.To) {
+			return nil, fmt.Errorf("invalid simultaneous mastery replacements")
+		}
+		w, err := weapon.Lookup(r.Profile, weapon.StarterCatalogID, weapon.StarterVersion, c.To)
+		if err != nil || !masteryEligible(r, classID, w) {
+			return nil, fmt.Errorf("unavailable replacement weapon mastery")
+		}
+		from[a], to[b] = true, true
+	}
+	return out, nil
+}
