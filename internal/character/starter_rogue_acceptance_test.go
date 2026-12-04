@@ -11,6 +11,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -190,6 +191,15 @@ func TestRogueTrackedActionsAndMagicDevice(t *testing.T) {
 				t.Fatal("Fast Hands check", f)
 			}
 			must(StartStarterTurn(d, 3, d.ID, 30))
+			if edition == ruleset.DnD2014 {
+				must(ApplyStarterCheckRoll(d, StarterCheckRoll{Kind: check.SkillCheck, ID: "stealth", UseSupremeSneak: true, Faces: &roll.Faces{D20: []int{2, 15}}}, nil))
+				if d.Starter.Turn.MovementRemaining != 15 {
+					t.Fatal("Supreme Sneak movement cap")
+				}
+				if _, err := ApplyStarterManualSpend(d, StarterManualSpend{Cost: action.Move, Distance: 16, Confirmed: true}); err == nil {
+					t.Fatal("Supreme Sneak allowed excess movement")
+				}
+			}
 			if edition == ruleset.DnD2024 {
 				use("rogue-steady-aim")
 				if !starterSteadyAimReady(d.Starter) || d.Starter.Turn.MovementRemaining != 0 || d.Starter.Turn.BonusAvailable {
@@ -221,7 +231,13 @@ func TestRogueTrackedActionsAndMagicDevice(t *testing.T) {
 			wand, scroll := fmt.Sprintf("acquired:%064x", 1), fmt.Sprintf("acquired:%064x", 2)
 			must(ApplyStarterInventory(d, StarterInventoryChange{Acquire: &StarterItemAcquisition{CatalogID: "srd-magic-items", ItemID: "wand-of-magic-missiles", Quantity: 1}}, wand))
 			six, one := 6, 1
-			must(ApplyStarterInventory(d, StarterInventoryChange{SpendCharges: &StarterChargeSpend{InstanceID: wand, Amount: 3, ThiefFace: &six}}, ""))
+			must(ApplyStarterTracking(d, action.Tracked))
+			must(StartStarterTurn(d, 1, d.ID, 30))
+			must(ApplyStarterInventory(d, StarterInventoryChange{SpendCharges: &StarterChargeSpend{InstanceID: wand, Amount: 3, ThiefFace: &six, FastHands: true}}, ""))
+			if d.Starter.Turn.BonusAvailable || !d.Starter.Turn.MainAvailable {
+				t.Fatal("Fast Hands magic item cost")
+			}
+			must(ApplyStarterTracking(d, action.Untracked))
 			if d.Starter.ItemCharges[wand] != 7 {
 				t.Fatal("charge preserved")
 			}

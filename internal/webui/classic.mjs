@@ -1626,8 +1626,8 @@ function inventoryPanel(s){
       if(s.customItemCharges?.[item.id])itemRow.append(node("small",t("inventory.custom_charge_cost_"+charges.cost)+" · "+t("inventory.custom_charge_event_"+charges.recoveryEvent),"muted"));
       if(charges.slotRestorer){
         const options=list(charges.restoreSlots);
-        itemRow.append(button("inventory.restore_slot",()=>openDialog("inventory.restore_slot",[node("p",itemName(s,item)),node("p",t("inventory.restore_slot_confirm")),inputField("inventory.restore_slot","poolId",options[0].poolId,{choices:options.map(o=>({value:o.poolId,label:t("inventory.slot_choice",{level:o.level,kind:t(o.kind==="pact_slot"?"inventory.pact_slot":"inventory.ordinary_slot")})}))}),...thiefChargeFields(s,item)],f=>confirmed("restore_item_slot",{instanceId:item.id,poolId:formValue(f,"poolId"),...thiefChargePayload(f)})),blocked()||s.conditions.status!=="active"||charges.remaining===0||!bound||!options.length||s.turn.mode==="tracked"&&!(s.turn.phase==="own_turn"&&s.turn.mainAvailable)));
-      }else itemRow.append(button("inventory.spend_charges",()=>openDialog("inventory.spend_charges",[node("p",itemName(s,item)),node("p",t("inventory.spend_charges_confirm")),numField("inventory.charge_amount","amount","1"),...(charges.destroyOnEmpty?[inputField("inventory.last_charge_face","lastFace")]:[]),...thiefChargeFields(s,item)],f=>{const amount=small(f,"amount",1,Math.min(charges.remaining,charges.maxSpend)),face=String(formValue(f,"lastFace")).trim();return confirmed("spend_item_charges",{instanceId:item.id,amount,...thiefChargePayload(f),...(face?{lastFace:integer(face,1,20)}:{})});}),blocked()||s.conditions.status!=="active"||charges.remaining===0||item.details.requiresAttunement&&!bound||!customChargeAvailable(s,charges)));
+        itemRow.append(button("inventory.restore_slot",()=>openDialog("inventory.restore_slot",[node("p",itemName(s,item)),node("p",t("inventory.restore_slot_confirm")),inputField("inventory.restore_slot","poolId",options[0].poolId,{choices:options.map(o=>({value:o.poolId,label:t("inventory.slot_choice",{level:o.level,kind:t(o.kind==="pact_slot"?"inventory.pact_slot":"inventory.ordinary_slot")})}))}),...thiefChargeFields(s,item),...fastHandsFields(s,item,charges)],f=>confirmed("restore_item_slot",{instanceId:item.id,poolId:formValue(f,"poolId"),...thiefChargePayload(f)})),blocked()||s.conditions.status!=="active"||charges.remaining===0||!bound||!options.length||s.turn.mode==="tracked"&&!(s.turn.phase==="own_turn"&&(s.turn.mainAvailable||fastHandsAvailable(s,item,charges)))));
+      }else itemRow.append(button("inventory.spend_charges",()=>openDialog("inventory.spend_charges",[node("p",itemName(s,item)),node("p",t("inventory.spend_charges_confirm")),numField("inventory.charge_amount","amount","1"),...(charges.destroyOnEmpty?[inputField("inventory.last_charge_face","lastFace")]:[]),...thiefChargeFields(s,item),...fastHandsFields(s,item,charges)],f=>{const amount=small(f,"amount",1,Math.min(charges.remaining,charges.maxSpend)),face=String(formValue(f,"lastFace")).trim();return confirmed("spend_item_charges",{instanceId:item.id,amount,...thiefChargePayload(f),...(face?{lastFace:integer(face,1,20)}:{})});}),blocked()||s.conditions.status!=="active"||charges.remaining===0||item.details.requiresAttunement&&!bound||!customChargeAvailable(s,charges)&&!fastHandsAvailable(s,item,charges)));
     }
     p.append(itemRow);
   }
@@ -1891,5 +1891,12 @@ function thiefChargeFields(s,item){
 }
 function thiefChargePayload(f){
   const face=String(formValue(f,"thiefFace")||"").trim();
-  return face?{thiefFace:integer(face,1,6)}:{};
+  return {...(face?{thiefFace:integer(face,1,6)}:{}),...(checked(f,"fastHands")?{fastHands:true}:{})};
+}
+
+function fastHandsAvailable(s,item,charges){
+  return s.profile.editionId==="2024"&&!!item.origin&&charges.cost==="action"&&list(s.classes).some(c=>c.id==="rogue"&&c.subclassId==="thief"&&Number(c.level)>=3)&&(s.turn.mode==="untracked"||s.turn.phase==="own_turn"&&s.turn.bonusAvailable);
+}
+function fastHandsFields(s,item,charges){
+  return fastHandsAvailable(s,item,charges)?[checkField("catalog.fast_hands_magic","fastHands")]:[];
 }

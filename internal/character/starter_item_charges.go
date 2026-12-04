@@ -17,6 +17,7 @@ type StarterChargeSpend struct {
 	Amount     int
 	LastFace   *int
 	ThiefFace  *int
+	FastHands  bool
 }
 
 type StarterItemDawn struct {
@@ -155,7 +156,10 @@ func spendStarterItemCharges(next Document, spend StarterChargeSpend, rng roll.R
 	if !ok || item.Origin != nil && item.Origin.ID == "pearl-of-power" || spend.Amount <= 0 || spend.Amount > remaining || spend.Amount > r.maxSpend || (item.Details.RequiresAttunement && !slices.Contains(s.AttunedItemIDs, item.ID)) {
 		return Document{}, fmt.Errorf("invalid item charge spend")
 	}
-	cost := starterChargeCost(s, item)
+	cost, err := starterFastHandsMagicCost(next, item, starterChargeCost(s, item), spend.FastHands)
+	if err != nil {
+		return Document{}, err
+	}
 	turn, _, err := action.Apply(s.Turn, nil, action.Use{Cost: cost, Eligible: true, ReactionConfirmed: cost == action.Reaction})
 	if err != nil {
 		return Document{}, err

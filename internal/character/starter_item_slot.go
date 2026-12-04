@@ -15,6 +15,7 @@ type StarterSlotRestore struct {
 	InstanceID string
 	PoolID     string
 	ThiefFace  *int
+	FastHands  bool
 }
 
 type SheetRestoreSlot struct {
@@ -59,10 +60,14 @@ func restoreStarterItemSlot(next Document, use StarterSlotRestore, sources ...ro
 	if !slices.ContainsFunc(starterPearlSlots(s, v.Build.Preview.Starter.Preview), func(slot SheetRestoreSlot) bool { return slot.PoolID == use.PoolID }) {
 		return Document{}, fmt.Errorf("no expended eligible spell slot")
 	}
-	if next.Profile.Edition == ruleset.DnD2024 && s.Turn.Mode == action.Tracked && !s.Turn.MainAvailable {
+	cost, err := starterFastHandsMagicCost(next, item, action.Main, use.FastHands)
+	if err != nil {
+		return Document{}, err
+	}
+	if cost == action.Main && next.Profile.Edition == ruleset.DnD2024 && s.Turn.Mode == action.Tracked && !s.Turn.MainAvailable {
 		return Document{}, action.BlockMain
 	}
-	turn, _, err := action.Apply(s.Turn, nil, action.Use{Cost: action.Main, Eligible: true})
+	turn, _, err := action.Apply(s.Turn, nil, action.Use{Cost: cost, Eligible: true})
 	if err != nil {
 		return Document{}, err
 	}

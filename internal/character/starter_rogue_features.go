@@ -77,3 +77,20 @@ func starterSupremeSneakLimit(d Document, v StarterDocumentView) (int, bool) {
 	}
 	return limit, s.Movement.Spent <= limit
 }
+
+func starterFastHandsMagicCost(d Document, item inventory.Instance, cost action.Cost, selected bool) (action.Cost, error) {
+	if !selected {
+		return cost, nil
+	}
+	if d.Profile.Edition != ruleset.DnD2024 || item.Origin == nil || cost != action.Main {
+		return "", fmt.Errorf("Fast Hands magic item unavailable")
+	}
+	v, err := ProjectStarterDocument(d)
+	if err != nil {
+		return "", err
+	}
+	if !starterCatalogSubclass(v.Build.Preview.Starter.Preview, "rogue", "thief", 3) {
+		return "", fmt.Errorf("Fast Hands not acquired")
+	}
+	return action.Bonus, nil
+}

@@ -989,6 +989,7 @@
     "inventory.known_weight": "Known item weight: {weight} lb",
     "inventory.last_charge_face": "Last-charge d20 (only if all charges are spent; blank for digital)",
   "catalog.thief_charge_face": "Use Magic Device (d6, optional)",
+  "catalog.fast_hands_magic": "Fast Hands (use bonus action)",
   "catalog.thief_charge_hint": "On 6, the property uses no charges. Leave the d6 blank for a digital roll. Enter a last-charge die only if charges will reach zero.",
     "inventory.magic_activate": "Wear / carry",
     "inventory.magic_active": "In use",

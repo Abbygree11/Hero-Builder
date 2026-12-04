@@ -1061,7 +1061,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 			inv.Change.Unattune = &itemID
 		}
 	case "spend_item_charges":
-		p = previewPayload(c.Payload, "confirmed", "instanceId", "amount", "lastFace", "thiefFace")
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "amount", "lastFace", "thiefFace", "fastHands")
 		p.confirm()
 		spend := character.StarterChargeSpend{InstanceID: p.str("instanceId"), Amount: p.integer("amount")}
 		if p.has("lastFace") {
@@ -1071,6 +1071,9 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		if p.has("thiefFace") {
 			face := p.integer("thiefFace")
 			spend.ThiefFace = &face
+		}
+		if p.has("fastHands") {
+			spend.FastHands = p.boolean("fastHands")
 		}
 		inv.Change.SpendCharges = &spend
 	case "item_dawn":
@@ -1095,12 +1098,15 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		inv.Change.ItemDawn = &dawn
 	case "restore_item_slot":
-		p = previewPayload(c.Payload, "confirmed", "instanceId", "poolId", "thiefFace")
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "poolId", "thiefFace", "fastHands")
 		p.confirm()
 		inv.Change.RestoreSlot = &character.StarterSlotRestore{InstanceID: p.str("instanceId"), PoolID: p.str("poolId")}
 		if p.has("thiefFace") {
 			face := p.integer("thiefFace")
 			inv.Change.RestoreSlot.ThiefFace = &face
+		}
+		if p.has("fastHands") {
+			inv.Change.RestoreSlot.FastHands = p.boolean("fastHands")
 		}
 	case "cast_scroll":
 		p = previewPayload(c.Payload, "confirmed", "instanceId", "classId", "faces", "self", "effectFaces", "temporaryChoice")
