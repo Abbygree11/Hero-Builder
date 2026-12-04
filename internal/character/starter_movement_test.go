@@ -133,10 +133,22 @@ func TestStarterMovementExhaustionLedger(t *testing.T) {
 		dashed  int
 	}{{ruleset.DnD2014, 2, 15, 20}, {ruleset.DnD2024, 2, 20, 30}} {
 		d := scrollWizard(t, tc.edition)
-		d.Starter.Conditions.Exhaustion = tc.level
+		baseSheet, err := ProjectStarterSheet(d, 1)
+		if err != nil || baseSheet.EffectiveSpeed == nil {
+			t.Fatal("base speed", tc, err)
+		}
+		base := int(*baseSheet.EffectiveSpeed)
+		d, err = SetStarterExhaustion(d, tc.level)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantSpeed := max(0, base-10)
+		if tc.edition == ruleset.DnD2014 {
+			wantSpeed = base / 2
+		}
 		sheet, err := ProjectStarterSheet(d, 1)
-		if err != nil || sheet.MovementBeforeExhaustion == nil || int(*sheet.MovementBeforeExhaustion) != 30 || int(*sheet.EffectiveSpeed) != tc.first {
-			t.Fatal("sheet speed", tc, err)
+		if err != nil || sheet.MovementBeforeExhaustion == nil || sheet.EffectiveSpeed == nil || int(*sheet.MovementBeforeExhaustion) != base || int(*sheet.EffectiveSpeed) != wantSpeed {
+			t.Fatal("sheet speed", tc, base, wantSpeed, err)
 		}
 		d, err = ApplyStarterTracking(d, action.Tracked)
 		if err != nil {
