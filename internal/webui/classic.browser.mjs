@@ -481,7 +481,8 @@ try{
     await click("Track actions");await wait("document.querySelector('.play')?.textContent.includes('Start my turn')","monk tracking");
     await click("Start my turn");await submit();await closed();
     if(!modern){
-      await feature("Martial Arts: Unarmed Strike (DEX)");await fill("attackFaces","1");await submit();await closed();
+      await feature("Attack: Grapple (STR)");await fill("attackFaces","15");await submit();await closed();
+      assert.equal((await api(hero)).rollHistory.at(-1).checkId,"athletics");
     }
     await feature("Flurry of Blows");await submit();await closed();
     let sheet=await api(hero);

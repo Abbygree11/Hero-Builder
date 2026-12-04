@@ -27,6 +27,7 @@ type SheetCatalogAbility struct {
 	PounceLimit int `json:"pounceLimit,omitempty"`
 
 	MagicalDamage bool `json:"magicalDamage,omitempty"`
+	AthleticsContest bool `json:"athleticsContest,omitempty"`
 
 	ID              string              `json:"id"`
 	PoolID          string              `json:"poolId,omitempty"`
@@ -219,6 +220,7 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		for _, maneuver := range []string{"grapple", "shove"} {
 			if !modern {
 				add("monk-maneuver-attack-"+maneuver+"-str", "Monk: "+maneuver, "", action.AttackPart, 0, nil, false, 0)
+				out[len(out)-1].AthleticsContest = true
 				continue
 			}
 			for _, stat := range []damage.Stat{damage.STR, damage.DEX} {
@@ -644,7 +646,27 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if def.ID == "monk-empty-body" || def.ID == "monk-superior-defense" {
 		def.Action = starterMonkDefenseAction(def.Action)
 	}
-	if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, use.Roll, rng); err != nil {
+	if def.AthleticsContest {
+		input := use.Roll
+		if input == nil {
+			input = &StarterActionRollInput{}
+		}
+		if input.TargetAC != nil || input.SaveResult != "" || input.SaveStat != "" || input.Reckless || input.Frenzy || input.StudiedAttack || len(input.BrutalStrikes) != 0 || input.DamageFaces != nil || input.HealingFaces != nil || input.TemporaryFaces != nil || input.TemporaryChoice != "" {
+			return Document{}, fmt.Errorf("invalid Athletics contest inputs")
+		}
+		if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, nil, rng); err != nil {
+			return Document{}, err
+		}
+		c := StarterCheckRoll{Kind: check.SkillCheck, ID: "athletics", Advantage: input.Advantage, Disadvantage: input.Disadvantage}
+		if input.AttackFaces != nil {
+			c.Faces = &roll.Faces{D20: input.AttackFaces}
+		}
+		next, err = ApplyStarterCheckRoll(next, c, rng)
+		if err != nil {
+			return Document{}, err
+		}
+		s = next.Starter
+	} else if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, use.Roll, rng); err != nil {
 		return Document{}, err
 	}
 	if (starterOwnTrackedTurn(s) || s.Turn.Mode == action.Untracked) && starterCatalogSubclass(p.Preview, "monk", "open-hand", 3) && starterUnarmedAction(def.ID) {
@@ -784,7 +806,7 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 		}
 	}
 	for i := range s.RollHistory {
-		if s.RollHistory[i].Sequence > beforeSequence && s.RollHistory[i].Free != nil {
+		if s.RollHistory[i].Sequence > beforeSequence && s.RollHistory[i].Free != nil && s.RollHistory[i].Free.ActionPhase != "" {
 			s.RollHistory[i].Free.CatalogAbilityID = def.ID
 			s.RollHistory[i].Free.MagicalDamage = def.MagicalDamage && (s.RollHistory[i].Free.ActionPhase == "attack" || s.RollHistory[i].Free.ActionPhase == "damage")
 		}

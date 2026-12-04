@@ -277,9 +277,13 @@ func TestMonkGrappleShoveBudgets(t *testing.T) {
 			t.Fatal(err)
 		}
 		if edition == ruleset.DnD2014 {
-			next := useMonkAbility(t, d, "monk-maneuver-attack-grapple-str", nil)
+			next := useMonkAbility(t, d, "monk-maneuver-attack-grapple-str", &StarterActionRollInput{AttackFaces: []int{15}})
 			if next.Starter.Turn.AttacksRemaining != 1 {
 				t.Fatal("legacy grapple must replace one attack")
+			}
+			last := next.Starter.RollHistory[len(next.Starter.RollHistory)-1].Free
+			if last.CheckKind != check.SkillCheck || last.CheckID != "athletics" || last.Result.Natural != 15 {
+				t.Fatal("legacy Athletics contest history", last)
 			}
 			if _, err := ApplyStarterCatalogAbility(next, StarterCatalogAbilityUse{ID: "monk-maneuver-bonus-shove-str"}, nil); err == nil {
 				t.Fatal("legacy bonus shove")

@@ -1477,6 +1477,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
   if(catalog){
     fields.push(node("p",t("catalog.hint."+catalog.id),"muted"));
     if(catalog.magicalDamage)fields.push(node("p",t("catalog.monk_magical_strike"),"muted"));
+    if(catalog.athleticsContest)fields.push(node("p",t("catalog.monk_athletics_contest"),"muted"),checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),inputField("ui.d20_faces","attackFaces"));
     if(catalog.id==="barbarian-rage"&&s.profile.editionId==="2014"&&list(s.classes).some(x=>x.id==="barbarian"&&Number(x.level)>=7))fields.push(node("p",t("catalog.feral_instinct_2014"),"muted"));
     const slots=list(catalog.slotOptions);
     if(slots.length)fields.push(inputField("catalog.conversion_slot","slotPoolId",slots[0].poolId,{choices:slots.map(slot=>({
@@ -1523,6 +1524,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     if(catalog?.allocationLimit){const limit=Number(catalog.allocationLimit);extra.amount=small(f,"amount",0,limit);extra.otherAmount=small(f,"otherAmount",0,limit-extra.amount);if(extra.amount+extra.otherAmount===0)throw new APIError("invalid_request",400);}
     if(cleanse.length){const selected=cleanse.filter(id=>checked(f,"cleanse-"+id));if(selected.length)extra.cleanse=selected;}
     if(catalog?.rollDie){const faces=parseFaces(String(formValue(f,"featureFaces")),catalog.dieSides);if(faces)extra.featureFaces=faces;}
+    if(catalog?.athleticsContest){const faces=parseFaces(String(formValue(f,"attackFaces")),20);return confirmed(kind,{...identity,...extra,roll:{advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),...(faces?{attackFaces:faces}:{})}});}
     if(!a)return confirmed(kind,{...identity,...extra});
     const roll={};
     if(a.mode==="attack"&&s.studiedAttacksAvailable&&checked(f,"studiedAttack"))roll.studiedAttack=true;
