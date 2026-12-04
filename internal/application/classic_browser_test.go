@@ -9,6 +9,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Abbygree11/Hero-Builder/internal/character"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -47,6 +51,7 @@ func TestClassicBrowser(t *testing.T) {
 		if _, err := service.CreateBuilderDraft(ctx, session.Session.OwnerID, "create", id, "Browser Hero "+string(edition), d); err != nil {
 			t.Fatal(err)
 		}
+		createBrowserMonk(t, ctx, service, session.Session.OwnerID, edition)
 	}
 	mux := http.NewServeMux()
 	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -84,5 +89,61 @@ func TestClassicBrowser(t *testing.T) {
 		if err != nil || len(sheet.RollHistory) == 0 || sheet.Level != 2 {
 			t.Fatal("browser state not persisted", err)
 		}
+	}
+}
+
+func createBrowserMonk(t *testing.T, ctx context.Context, service *Service, owner string, edition ruleset.EditionID) {
+	t.Helper()
+	id := "browser-monk-" + string(edition)
+	d := completeApplicationDraft(edition)
+	p := d.Progression.Profile
+	d.Progression.Steps[0] = character.BuilderLevel{ClassID: "monk", HPMode: health.First, ToolGrants: []string{"lute"}}
+	d.Choices.Skills = []check.Skill{check.Acrobatics, check.Stealth}
+	catalog, err := character.ProjectCreatorCatalog(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, class := range catalog.Classes {
+		if class.ID != "monk" {
+			continue
+		}
+		if edition == ruleset.DnD2014 {
+			d.Choices.Equipment = &character.StarterEquipmentChoices{ClassPackage: "gold", GoldRolls: make([]int, class.GoldDice)}
+			for i := range d.Choices.Equipment.GoldRolls {
+				d.Choices.Equipment.GoldRolls[i] = 4
+			}
+		} else {
+			d.Choices.Equipment = &character.StarterEquipmentChoices{ClassPackage: class.GoldPackage}
+		}
+	}
+	if _, err := service.CreateBuilderDraft(ctx, owner, "create", id, "Browser Monk "+string(edition), d); err != nil {
+		t.Fatal(err)
+	}
+	r, err := service.ExecuteStarterForVerification(ctx, owner, id, StarterVerificationCommand{OperationID: "init", ExpectedRevision: 1, Profile: p, Kind: InitializeStarter})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, subclass := range []string{"", "open-hand"} {
+		step := character.BuilderLevel{ClassID: "monk", HPMode: health.Fixed, SubclassID: subclass}
+		plan, err := character.ProjectStarterAdvancementPlan(r.Document, step)
+		if err != nil {
+			t.Fatal(err)
+		}
+		hp := health.PreserveMissing
+		policies := character.StarterAdvancementPolicies{Resize: character.ResizePolicies{HP: &hp, Resources: map[string]resource.ResizeMode{}}, NewRemaining: map[string]int64{}}
+		for _, pool := range plan.Pools {
+			if pool.Before == nil {
+				policies.NewRemaining[pool.ID] = int64(pool.After)
+			} else {
+				policies.Resize.Resources[pool.ID] = resource.PreserveSpent
+			}
+		}
+		r, err = service.ExecuteStarterAdvancementForVerification(ctx, owner, id, StarterAdvancementCommand{OperationID: "advance-" + subclass, ExpectedRevision: r.Revision, Profile: p, Change: character.StarterLevelChange{Level: step, Policies: policies}})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := service.ExecuteStarterInventoryForVerification(ctx, owner, id, StarterInventoryCommand{OperationID: "buy-club", ExpectedRevision: r.Revision, Profile: p, Change: character.StarterInventoryChange{Acquire: &character.StarterItemAcquisition{CatalogID: "srd-weapons", ItemID: "club", Quantity: 1, TotalCP: 10}}}); err != nil {
+		t.Fatal(err)
 	}
 }
