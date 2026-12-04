@@ -161,6 +161,7 @@ function checkLabel(s,c){
   return term(s,"ability",c.stat||c.id,c.id)+" · "+t(c.kind==="save"?"sheet.saves":"ui.ability_mode");
 }
 function contributionName(s,c){
+  if(c.id==="exhaustion")return t("ui.exhaustion_penalty");
   if(c.id==="ability")return term(s,"ability",c.name,c.name);
   if(c.id==="proficiency")return t("sheet.proficiency");
   if(c.id?.startsWith("tool:"))return term(s,"tool",c.id.slice(5),c.name||c.id);
@@ -336,6 +337,7 @@ function healthPanel(s){
     button("sheet.temporary_hp",()=>askAmount("sheet.temporary_hp","temporary_hp","amount",h.temporary,[checkField("ui.replace_temporary","replace")],f=>({replace:checked(f,"replace")})),blocked())
   );
   const status=panel("sheet.conditions",row(node("span",term(s,"condition",c.status,c.status),"tag"),node("span",t("ui.exhaustion",{value:number(c.exhaustion)}))));
+  if(c.status!=="terminal")status.append(button("ui.set_exhaustion",()=>openDialog("ui.set_exhaustion",[numField("ui.exhaustion_level","level",String(c.exhaustion)),node("p",t("ui.exhaustion_terminal_warning"))],f=>confirmed("set_exhaustion",{level:small(f,"level",0,6)})),blocked()));
   const personalConditions=list(s.personalConditions);
   for(const id of personalConditions)status.append(node("span",t("condition."+id),"tag"));
   if(c.status!=="terminal"){
@@ -402,7 +404,7 @@ function turnPanel(s){
   const own=q.phase==="own_turn";
   const restoration=s.profile.editionId==="2024"&&list(s.classes).some(x=>x.id==="monk"&&Number(x.level)>=10)?list(s.personalConditions).filter(id=>["charmed","frightened","poisoned"].includes(id)):[];
   const endTurn=()=>restoration.length?openDialog("sheet.end_turn",[node("p",t("catalog.self_restoration_hint")),inputField("catalog.self_restoration","selfRestoration","",{choices:[{value:"",label:t("app.none")},...restoration.map(id=>({value:id,label:t("condition."+id)}))]})],f=>{const id=formValue(f,"selfRestoration");return confirmed("end_turn",id?{selfRestoration:id}:{});}):confirmed("end_turn");
-  p.append(row(button("sheet.start_turn",()=>openDialog("sheet.start_turn",[numField("ui.movement_allowance","movement",String(s.effectiveSpeed??s.baseSpeed??0))],f=>confirmed("start_turn",{sequence:nextSequence(q.sequence),movement:small(f,"movement",0,1000000)})),blocked()||own),
+  p.append(row(button("sheet.start_turn",()=>openDialog("sheet.start_turn",[numField("ui.movement_before_exhaustion","movement",String(s.movementBeforeExhaustion??s.effectiveSpeed??s.baseSpeed??0))],f=>confirmed("start_turn",{sequence:nextSequence(q.sequence),movement:small(f,"movement",0,1000000)})),blocked()||own),
     button("sheet.end_turn",endTurn,blocked()||!own)));
   const counts=node("div","","counts");
   for(const [cost,available] of [["action",q.mainAvailable||q.surgeAvailable&&q.attacksRemaining===0],["bonus",q.bonusAvailable],["reaction",q.reactionAvailable]]){
@@ -958,6 +960,7 @@ function advancementDialog(s){
 function restDialog(s,event,key,seconds){
   const spec=restFields(s,event);
   const fields=[numField("ui.rest_seconds","seconds",seconds)];
+  if(event==="long_rest"&&s.profile.editionId==="2014"&&Number(s.conditions.exhaustion)>0)fields.push(checkField("ui.rest_ate","ate"),checkField("ui.rest_drank","drank"));
   const restoration=sorcerousRestorationAmount(s,event);
   if(restoration>0)fields.push(namedCheck("sorcerous-restoration",t("catalog.sorcerous_restoration_choice",{count:number(String(restoration))})));
   for(const [i,d] of spec.dice.entries()){
@@ -1027,7 +1030,7 @@ function restDialog(s,event,key,seconds){
 function restPanel(s){
   const p=panel("rest.recovery");
   for(const [key,event,seconds] of [["sheet.short_rest","short_rest","3600"],["sheet.long_rest","long_rest","28800"]])p.append(button(key,()=>restDialog(s,event,key,seconds),blocked()||!canBookkeep(s)));
-  p.append(button("sheet.advance_level",()=>advancementDialog(s),blocked()||!canBookkeep(s)||s.conditions.exhaustion!==0||!list(s.development?.nextClasses).some(o=>!o.blocked)));
+  p.append(button("sheet.advance_level",()=>advancementDialog(s),blocked()||!canBookkeep(s)||!list(s.development?.nextClasses).some(o=>!o.blocked)));
   p.append(button("ui.time",()=>openDialog("ui.time",[numField("ui.rest_seconds","seconds","600")],f=>confirmed("advance_time",{sequence:nextSequence(s.lifecycle.sequence),seconds:dec(f,"seconds")})),blocked()));
   p.append(button("inventory.advance_rounds",()=>openDialog("inventory.advance_rounds",[numField("inventory.expiration_rounds","rounds","1")],f=>confirmed("advance_rounds",{sequence:nextSequence(s.lifecycle.sequence),rounds:dec(f,"rounds")})),blocked()));
   return p;

@@ -102,8 +102,9 @@ type StarterSheet struct {
 	AttunementLimit wireInt     `json:"attunementLimit"`
 	InventoryWeight SheetWeight `json:"inventoryWeight"`
 
-	ArmorConsequences StarterArmorConsequences `json:"armorConsequences"`
-	EffectiveSpeed    *wireInt                 `json:"effectiveSpeed,omitempty"`
+	ArmorConsequences        StarterArmorConsequences `json:"armorConsequences"`
+	EffectiveSpeed           *wireInt                 `json:"effectiveSpeed,omitempty"`
+	MovementBeforeExhaustion *wireInt                 `json:"movementBeforeExhaustion,omitempty"`
 
 	ActiveMagicItemIDs      []string `json:"activeMagicItemIds"`
 	ActivatableMagicItemIDs []string `json:"activatableMagicItemIds"`
@@ -403,6 +404,15 @@ func sheetCheck(q check.Request, r check.Result) SheetCheck {
 	}
 }
 
+// A d20 penalty changes the displayed roll modifier, not the passive score.
+func sheetExhaustionCheck(row SheetCheck, penalty int64) SheetCheck {
+	if penalty != 0 {
+		row.Total += wireDecimal(penalty)
+		row.Contributions = append(row.Contributions, SheetContribution{ID: "exhaustion", Name: "Exhaustion", Value: wireDecimal(penalty)})
+	}
+	return row
+}
+
 func sheetSpell(p ruleset.Ref, v magic.SpellView, selection magic.SpellSelection) SheetSpell {
 	d := v.Definition
 	catalogID, version := selection.CatalogID, selection.Version
@@ -544,6 +554,10 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		return StarterSheet{}, err
 	}
 	s := next.Starter
+	x, err := starterExhaustion(next.Profile, s.Conditions)
+	if err != nil {
+		return StarterSheet{}, err
+	}
 	p := v.Build.Preview
 	calc := p.Starter.Preview
 	snap := calc.Snapshot
@@ -765,7 +779,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		if starterSpeedBlocked(s) {
 			speed = 0
 		}
-		effective := wireInt(speed)
+		before := wireInt(speed)
+		out.MovementBeforeExhaustion = &before
+		effective := wireInt(starterExhaustedSpeed(next, speed))
 		out.EffectiveSpeed = &effective
 	}
 	out.Acquisitions, err = starterAcquisitionRows(next.Profile)
@@ -793,7 +809,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		if starterSpeedBlocked(s) {
 			speed = 0
 		}
-		out.BaseSpeed, out.EffectiveSpeed = &base, &speed
+		before := speed
+		speed = wireInt(starterExhaustedSpeed(next, int(speed)))
+		out.BaseSpeed, out.EffectiveSpeed, out.MovementBeforeExhaustion = &base, &speed, &before
 	}
 	out.Classes = wireSlice(calc.Progression.Classes, func(c magic.ClassLevel) SheetClass {
 		return SheetClass{ID: c.ClassID, Level: wireInt(c.Level), SubclassID: c.SubclassID}
@@ -825,10 +843,10 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		if result.Stat != stat {
 			return StarterSheet{}, fmt.Errorf("sheet check identity differs from calculated snapshot")
 		}
-		conditionDisadvantage := starterConditionCheckDisadvantage(s, q)
+		conditionDisadvantage := starterConditionCheckDisadvantage(s, q) || starterExhaustionCheckDisadvantage(x, q.Kind)
 		adv, dis := starterCustomCheckModes(s, q, result.Stat, false)
 		adv = adv || starterCatalogCheckAdvantage(calc, s, q, false)
-		row := sheetCheck(q, applyStarterArmorCheck(v.Armor, q, result, adv, conditionDisadvantage || dis))
+		row := sheetExhaustionCheck(sheetCheck(q, applyStarterArmorCheck(v.Armor, q, result, adv, conditionDisadvantage || dis)), x.Impact.D20Penalty)
 		row.ForcedFailure = starterConditionForcedFailure(s, q, "")
 		row.MinimumD20 = starterCatalogCheckMinimum(calc, q, result, false)
 		if row.ForcedFailure == "" {
@@ -838,7 +856,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		if q.Kind == check.AbilityCheck && q.Stat == check.DEX {
 			adv, dis := starterCustomCheckModes(s, q, result.Stat, true)
 			adv = adv || starterCatalogCheckAdvantage(calc, s, q, true) || next.Profile.Edition == ruleset.DnD2024 && starterHasCondition(s, "invisible")
-			row = sheetCheck(q, applyStarterArmorCheck(v.Armor, q, starterInitiativeResult(calc, result), adv, dis || conditionDisadvantage || starterHasCondition(s, "incapacitated") && next.Profile.Edition == ruleset.DnD2024))
+			row = sheetExhaustionCheck(sheetCheck(q, applyStarterArmorCheck(v.Armor, q, starterInitiativeResult(calc, result), adv, dis || conditionDisadvantage || starterHasCondition(s, "incapacitated") && next.Profile.Edition == ruleset.DnD2024)), x.Impact.D20Penalty)
 			row.Kind, row.ID, row.Passive = starterInitiativeKind, "initiative", nil
 			out.Initiative = row
 		}

@@ -75,6 +75,23 @@ func starterSpeedBlocked(s *StarterState) bool {
 		s.Turn.Profile.Edition == "2014" && starterHasCondition(s, "stunned")
 }
 
+// Exhaustion modifies each movement grant, not the distance already spent.
+func starterExhaustedSpeed(d Document, speed int) int {
+	speed = max(0, speed)
+	if d.Starter.Conditions.Exhaustion == 0 {
+		return speed
+	}
+	x, err := starterExhaustion(d.Profile, d.Starter.Conditions)
+	if err != nil {
+		return 0
+	}
+	reduced, err := x.SpeedAfterExhaustion(int64(speed))
+	if err != nil {
+		return 0
+	}
+	return int(reduced)
+}
+
 func starterRemainingMovement(d Document) int {
 	s := d.Starter
 	if starterSpeedBlocked(s) {
@@ -84,7 +101,9 @@ func starterRemainingMovement(d Document) int {
 		return s.Turn.MovementRemaining
 	}
 	bonus := starterMovementBonus(d)
-	return max(0, min(1000000, s.Movement.Base+bonus+s.Movement.DashCount*max(0, s.Movement.DashBase+bonus))-s.Movement.Spent)
+	base := starterExhaustedSpeed(d, s.Movement.Base+bonus)
+	dash := starterExhaustedSpeed(d, s.Movement.DashBase+bonus)
+	return max(0, min(1000000, base+s.Movement.DashCount*dash)-s.Movement.Spent)
 }
 
 func reconcileStarterMovement(d Document) {

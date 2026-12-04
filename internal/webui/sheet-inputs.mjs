@@ -75,6 +75,11 @@ export function restPayload(s,event,form) {
     if(n>0n)allocation.push({poolId:entry.pool.definition.id,value:String(n)});
   });
   const choices=restChoicePayload(s,event,form);
+  if(form.has("ate")||form.has("drank")){
+    if(event!=="long_rest")invalid();
+    choices.ate=form.has("ate");
+    choices.drank=form.has("drank");
+  }
   if(form.has("sorcerous-restoration")){
     if(!sorcerousRestorationAmount(s,event))invalid();
     choices.sorcerousRestoration=true;

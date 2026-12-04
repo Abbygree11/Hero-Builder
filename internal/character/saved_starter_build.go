@@ -12,6 +12,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/rest"
@@ -67,6 +68,9 @@ func (runtime SavedStarterBuild) capture(d BuilderDraft, current rest.State, con
 	if err := applyStarterRuntimeItemEffects(&preview.Starter, runtime.itemSources); err != nil {
 		return SavedStarterBuild{}, err
 	}
+	if err := applyStarterExhaustion(&preview.Starter, conditions); err != nil {
+		return SavedStarterBuild{}, err
+	}
 	if err := validateStarterSession(current, preview.Starter.Session); err != nil {
 		return SavedStarterBuild{}, err
 	}
@@ -96,8 +100,8 @@ func (runtime SavedStarterBuild) capture(d BuilderDraft, current rest.State, con
 }
 
 func validateSavedConditions(c Conditions, s rest.State) error {
-	if c.Exhaustion != 0 {
-		return fmt.Errorf("starter build does not resolve exhaustion")
+	if c.Exhaustion == 6 && c.Status != health.TerminalLife {
+		return fmt.Errorf("terminal exhaustion requires terminal life state")
 	}
 	return c.Validate(s.HP)
 }
@@ -114,6 +118,9 @@ func RestoreStarterBuild(saved SavedStarterBuild) (SavedStarterView, error) {
 		return SavedStarterView{}, err
 	}
 	if err := applyStarterRuntimeItemEffects(&preview.Starter, saved.itemSources); err != nil {
+		return SavedStarterView{}, err
+	}
+	if err := applyStarterExhaustion(&preview.Starter, saved.Conditions); err != nil {
 		return SavedStarterView{}, err
 	}
 	session := copySession(preview.Starter.Session)

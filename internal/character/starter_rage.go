@@ -224,5 +224,5 @@ func starterInstinctivePounceLimit(d Document, v StarterDocumentView) int {
 		return 0
 	}
 	speed := max(0, max(0, walking-v.Armor.SpeedPenalty)+starterMovementBonus(d))
-	return min(1000000, speed) / 2
+	return min(1000000, starterExhaustedSpeed(d, speed)) / 2
 }

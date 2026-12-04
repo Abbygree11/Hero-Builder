@@ -228,6 +228,11 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 			dis = dis || !trainedArmor(p, "shield")
 		}
 	}
+	x, err := starterExhaustion(p.Progression.Profile, s.Conditions)
+	if err != nil {
+		return ownedWeaponPlan{}, err
+	}
+	dis = dis || x.Impact.AttackDisadvantage
 	q := WeaponAttackRequest{WeaponID: w.ID, Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
 		OtherWeapon: c.OtherItemID != "", Shield: c.Equipment.ShieldID != "", CloseEnemy: c.CloseEnemy, Advantage: c.Advantage, Disadvantage: dis, recklessAdvantage: c.recklessAdvantage}
 	if local, ok := s.weaponProperties[c.ItemID]; ok {
@@ -248,6 +253,8 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 	if err != nil {
 		return ownedWeaponPlan{}, err
 	}
+	preview.Roll.Terms = appendStarterExhaustionTerm(preview.Roll.Terms, x)
+	preview.AttackBonus += x.Impact.D20Penalty
 	damageAbility := preview.AbilityModifier
 	if items[at].Origin == nil {
 		details := items[at].Details

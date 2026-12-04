@@ -800,6 +800,11 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		enabled := p.boolean("enabled")
 		session.Incapacitated = &enabled
+	case "set_exhaustion":
+		p = previewPayload(c.Payload, "confirmed", "level")
+		p.confirm()
+		level := p.integer("level")
+		session.Exhaustion = &level
 	case "set_personal_condition":
 		p = previewPayload(c.Payload, "confirmed", "id", "enabled")
 		p.confirm()

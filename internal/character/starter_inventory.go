@@ -271,6 +271,9 @@ func clampStarterItemHealth(d Document) error {
 	if err := applyStarterRuntimeItemEffects(&preview.Starter, starterItemSources(d.Profile, d.Starter)); err != nil {
 		return err
 	}
+	if err := applyStarterExhaustion(&preview.Starter, d.Starter.Conditions); err != nil {
+		return err
+	}
 	d.Starter.CurrentHP = min(d.Starter.CurrentHP, preview.Starter.Session.HP.Maximum)
 	return nil
 }

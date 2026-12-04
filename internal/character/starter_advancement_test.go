@@ -129,7 +129,7 @@ func TestStarterAdvancementRejectsInvalidInputsAtomically(t *testing.T) {
 			case "invalid step":
 				st.SubclassID = "champion"
 			case "exhaustion":
-				c.Exhaustion = 1
+				c.Exhaustion = 7
 			case "life transition":
 				current.HP.Current = 0
 				c.Status = health.UnstableLife

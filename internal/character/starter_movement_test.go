@@ -124,3 +124,53 @@ func TestClassMovementScalingAndEquipment(t *testing.T) {
 		}
 	}
 }
+
+func TestStarterMovementExhaustionLedger(t *testing.T) {
+	for _, tc := range []struct {
+		edition ruleset.EditionID
+		level   int
+		first   int
+		dashed  int
+	}{{ruleset.DnD2014, 2, 15, 20}, {ruleset.DnD2024, 2, 20, 30}} {
+		d := scrollWizard(t, tc.edition)
+		baseSheet, err := ProjectStarterSheet(d, 1)
+		if err != nil || baseSheet.EffectiveSpeed == nil {
+			t.Fatal("base speed", tc, err)
+		}
+		base := int(*baseSheet.EffectiveSpeed)
+		d, err = SetStarterExhaustion(d, tc.level)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantSpeed := max(0, base-10)
+		if tc.edition == ruleset.DnD2014 {
+			wantSpeed = base / 2
+		}
+		sheet, err := ProjectStarterSheet(d, 1)
+		if err != nil || sheet.MovementBeforeExhaustion == nil || sheet.EffectiveSpeed == nil || int(*sheet.MovementBeforeExhaustion) != base || int(*sheet.EffectiveSpeed) != wantSpeed {
+			t.Fatal("sheet speed", tc, base, wantSpeed, err)
+		}
+		d, err = ApplyStarterTracking(d, action.Tracked)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, err = StartStarterTurn(d, 1, d.ID, 30)
+		if err != nil || d.Starter.Turn.MovementRemaining != tc.first {
+			t.Fatal("start speed", tc, err)
+		}
+		d, err = ApplyStarterManualSpend(d, StarterManualSpend{Cost: action.Move, Distance: 10, Confirmed: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		d.Starter.Movement.DashBase, d.Starter.Movement.DashCount = 30, 1
+		reconcileStarterMovement(d)
+		if d.Starter.Turn.MovementRemaining != tc.dashed {
+			t.Fatal("dash speed", tc, d.Starter.Turn.MovementRemaining)
+		}
+		d.Starter.Conditions.Exhaustion = 0
+		reconcileStarterMovement(d)
+		if d.Starter.Turn.MovementRemaining != 50 {
+			t.Fatal("spent movement must not be reduced or refunded")
+		}
+	}
+}

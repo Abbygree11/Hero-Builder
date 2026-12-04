@@ -283,7 +283,12 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 		if defyDeath {
 			input.Request.Advantage = true
 		}
-		input.Request.Terms = slices.Clone(input.Request.Terms)
+		x, err := starterExhaustion(next.Profile, s.Conditions)
+		if err != nil {
+			return Document{}, err
+		}
+		input.Request.Disadvantage = input.Request.Disadvantage || x.Impact.SaveDisadvantage
+		input.Request.Terms = appendStarterExhaustionTerm(slices.Clone(input.Request.Terms), x)
 		for _, item := range s.Items {
 			if !slices.Contains(s.ActiveMagicItemIDs, item.ID) {
 				continue
@@ -326,16 +331,8 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 	}
 	reconcileStarterMovement(next)
 	if life.Status == health.TerminalLife {
-		s.AttunedItemIDs = nil
-		s.ActiveMagicItemIDs = nil
-		s.Incapacitated = false
-		s.PersonalConditions = nil
-		for _, e := range s.Lifecycle.Active {
-			if _, ok := s.CustomEffects[e.ID]; ok || e.ID == starterInnateSorceryEffectID {
-				if err := advanceStarterEffect(s, lifecycle.ManualEnd, e.ID, 0); err != nil {
-					return Document{}, err
-				}
-			}
+		if err := cleanupStarterTerminalLife(s); err != nil {
+			return Document{}, err
 		}
 	}
 	if err := clampStarterItemHealth(next); err != nil {
@@ -353,4 +350,20 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 		return Document{}, err
 	}
 	return DecodeDocument(b)
+}
+
+// Shared death cleanup for damage, death saves, and terminal exhaustion.
+func cleanupStarterTerminalLife(s *StarterState) error {
+	s.AttunedItemIDs = nil
+	s.ActiveMagicItemIDs = nil
+	s.Incapacitated = false
+	s.PersonalConditions = nil
+	for _, e := range s.Lifecycle.Active {
+		if _, ok := s.CustomEffects[e.ID]; ok || e.ID == starterInnateSorceryEffectID {
+			if err := advanceStarterEffect(s, lifecycle.ManualEnd, e.ID, 0); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }

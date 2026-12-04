@@ -405,7 +405,7 @@ func ProjectStarterAdvancementPlan(d Document, level BuilderLevel) (SheetAdvance
 	if err != nil {
 		return SheetAdvancementPlan{}, err
 	}
-	if next.Starter.Turn.Mode != action.Untracked || next.Starter.Conditions.Status != health.ActiveLife || next.Starter.Conditions.Exhaustion != 0 {
+	if next.Starter.Turn.Mode != action.Untracked || next.Starter.Conditions.Status != health.ActiveLife {
 		return SheetAdvancementPlan{}, fmt.Errorf("advancement unavailable")
 	}
 	before, err := RestoreStarterBuild(next.savedStarter())
@@ -431,6 +431,9 @@ func ProjectStarterAdvancementPlan(d Document, level BuilderLevel) (SheetAdvance
 		return SheetAdvancementPlan{}, fmt.Errorf("incomplete class choices")
 	}
 	if err := applyStarterRuntimeItemEffects(&after.Starter, starterItemSources(next.Profile, next.Starter)); err != nil {
+		return SheetAdvancementPlan{}, err
+	}
+	if err := applyStarterExhaustion(&after.Starter, next.Starter.Conditions); err != nil {
 		return SheetAdvancementPlan{}, err
 	}
 	old, target := before.Preview.Starter.Session, after.Starter.Session

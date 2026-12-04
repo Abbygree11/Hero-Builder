@@ -119,8 +119,9 @@ func validatedStarterCandidate(d Document) (Document, error) {
 }
 
 // StartStarterTurn uses a trusted encounter controller's ordered actor
-// events. Movement is an already resolved allowance (including terrain
-// and conditions); attack count comes from the actual progression.
+// events. Movement is the confirmed allowance before exhaustion (including
+// other adjustments); the ledger applies exhaustion exactly once.
+// Attack count comes from the actual progression.
 func StartStarterTurn(d Document, sequence int64, owner string, movement int) (Document, error) {
 	if movement < 0 || movement > 1000000 {
 		return Document{}, fmt.Errorf("invalid movement allowance")
@@ -141,6 +142,7 @@ func StartStarterTurn(d Document, sequence int64, owner string, movement int) (D
 		}
 		allowance = action.Allowance{AttacksPerAction: v.Build.Preview.Starter.Preview.Progression.AttacksPerAction, Movement: movement}
 		base := movement - starterMovementBonus(next)
+		allowance.Movement = starterExhaustedSpeed(next, movement)
 		if starterSpeedBlocked(next.Starter) {
 			walking, _ := starterWalkingSpeed(v.Build.Preview.Starter.Preview)
 			base, allowance.Movement = max(0, walking-v.Armor.SpeedPenalty), 0
