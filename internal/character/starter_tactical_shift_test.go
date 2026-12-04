@@ -4,25 +4,14 @@ import (
 	"testing"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
-	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
-	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 func TestTacticalShiftSecondWindAtomic(t *testing.T) {
 	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
-		d := completeStarterDocument(t, edition)
-		d.Draft.Progression.Steps = append(d.Draft.Progression.Steps,
-			BuilderLevel{ClassID: "fighter", HPMode: health.Fixed},
-			BuilderLevel{ClassID: "fighter", HPMode: health.Fixed, SubclassID: "champion"},
-			BuilderLevel{ClassID: "fighter", HPMode: health.Fixed, ASI: []BuilderIncrease{{Stat: effect.WIS, Amount: 2}}},
-			BuilderLevel{ClassID: "fighter", HPMode: health.Fixed},
-		)
-		d, err := InitializeStarterDocument(d)
-		if err != nil {
-			t.Fatal(edition, err)
-		}
+		d := testFighterDocument(t, edition, 5)
+		var err error
 		d, err = ApplyStarterTracking(d, action.Tracked)
 		if err != nil {
 			t.Fatal(err)

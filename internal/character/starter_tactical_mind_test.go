@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
-	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
@@ -12,12 +11,8 @@ import (
 
 func TestTacticalMindSpendsOnlyOnSuccess(t *testing.T) {
 	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
-		d := completeStarterDocument(t, edition)
-		d.Draft.Progression.Steps = append(d.Draft.Progression.Steps, BuilderLevel{ClassID: "fighter", HPMode: health.Fixed})
-		d, err := InitializeStarterDocument(d)
-		if err != nil {
-			t.Fatal(err)
-		}
+		d := testFighterDocument(t, edition, 2)
+		var err error
 		d, err = ApplyStarterCheckRoll(d, StarterCheckRoll{Kind: check.AbilityCheck, ID: "str", Faces: &roll.Faces{D20: []int{3}}}, nil)
 		if err != nil {
 			t.Fatal(err)
