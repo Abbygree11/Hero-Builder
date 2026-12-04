@@ -265,6 +265,12 @@ function healthPanel(s){
   if(rogueLevel>=7||monkLevel>=7)damageFields.push(node("small",t("catalog.evasion_hint"),"muted"));
   const canEndure=endurance&&BigInt(endurance.pool.state.remaining)>0n&&c.status==="active";
   if(canEndure)damageFields.push(checkField("ui.use_relentless_endurance","endure"));
+  const canRelentlessRage=Number(s.relentlessRageDc)>0&&c.status==="active";
+  if(canRelentlessRage){
+    damageFields.push(node("small",t("roll.concentration_dc",{dc:number(s.relentlessRageDc)}),"muted"),checkField("ui.use_relentless_rage","relentlessRage"),inputField("ui.d20_faces","relentlessRageFaces"),checkField("roll.advantage","relentlessRageAdvantage"),checkField("roll.disadvantage","relentlessRageDisadvantage"));
+    const options=saveRerollOptions(s);
+    if(options.length)damageFields.push(inputField("catalog.concentration_reroll","relentlessRageRerollFeature","",{choices:[{value:"",label:t("app.none")},...options.map(value=>({value,label:t("catalog.reroll_"+value)}))]}),inputField("ui.d20_faces","relentlessRageRerollFaces"));
+  }
   const spellEffects=list(s.spellEffects);
   const concentrating=spellEffects.some(effect=>effect.concentration)||list(s.customEffects).some(effect=>list(effect.triggers).some(tr=>tr.kind==="concentration_lost"));
   const concentrationRerolls=concentrating?saveRerollOptions(s):[];
@@ -282,6 +288,10 @@ function healthPanel(s){
   const buttons=row(
     button("ui.set_hp",()=>askAmount("ui.set_hp","set_current_hp","value",h.current),blocked()),
     button("sheet.damage",()=>askAmount("sheet.damage","damage","amount","0",damageFields,f=>{
+      const rage=canRelentlessRage&&checked(f,"relentlessRage");
+      const rageFaces=rage?parseFaces(String(formValue(f,"relentlessRageFaces")),20):null;
+      const rageReroll=rage?String(formValue(f,"relentlessRageRerollFeature")||""):"";
+      const rageRerollFaces=rageReroll?parseFaces(String(formValue(f,"relentlessRageRerollFaces")),20):null;
       const faces=concentrating?parseFaces(String(formValue(f,"concentrationFaces")),20):null;
       const rerollFeature=String(formValue(f,"concentrationRerollFeature"));
       const rerollFaces=parseFaces(String(formValue(f,"concentrationRerollFaces")),20);
@@ -315,6 +325,7 @@ function healthPanel(s){
         ...(formValue(f,"damageType")?{damageType:formValue(f,"damageType")}:{}),
         ...(checked(f,"magicMissile")?{magicMissile:true}:{}),
         ...(canEndure?{useRelentlessEndurance:checked(f,"endure")}:{}),
+        ...(rage?{relentlessRage:true,relentlessRageAdvantage:checked(f,"relentlessRageAdvantage"),relentlessRageDisadvantage:checked(f,"relentlessRageDisadvantage"),...(rageFaces?{relentlessRageFaces:rageFaces}:{}),...(rageReroll?{relentlessRageRerollFeature:rageReroll}:{}),...(rageRerollFaces?{relentlessRageRerollFaces:rageRerollFaces}:{})}:{}),
         ...(faces?{concentrationFaces:faces}:{}),
         ...(rerollFeature?{concentrationRerollFeature:rerollFeature}:{}),
         ...(rerollFaces?{concentrationRerollFaces:rerollFaces}:{}),
@@ -1038,7 +1049,7 @@ function historyPanel(s){
   const superseded=new Set(list(s.rollHistory).filter(x=>x.rerollFeature).map(x=>x.rerollOf));
   for(const e of [...list(s.rollHistory)].reverse()){
     const label=e.effectSave?e.effectSave.name+" · "+t("inventory.effect_save"):e.actionName?(e.catalogAbilityId?t("catalog.ability."+e.catalogAbilityId):e.actionName)+" · "+t("inventory.action_phase_"+e.actionPhase):e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?((e.weaponName||weaponName(s,e.weaponId))+(e.attackName?" · "+e.attackName:"")):t("roll."+e.kind);
-    const desc=[list(e.d20).join(", "),e.effectiveD20?t("roll.reliable_talent_applied",{from:number(e.natural),to:number(e.effectiveD20)}):"",Number(e.minimumTotalAdjustment)>0?t("roll.indomitable_might_applied",{value:number(e.minimumTotalAdjustment)}):"",e.concentrationDc?t("roll.concentration_dc",{dc:number(e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
+    const desc=[list(e.d20).join(", "),e.effectiveD20?t("roll.reliable_talent_applied",{from:number(e.natural),to:number(e.effectiveD20)}):"",Number(e.minimumTotalAdjustment)>0?t("roll.indomitable_might_applied",{value:number(e.minimumTotalAdjustment)}):"",(e.relentlessRageDc||e.concentrationDc)?t("roll.concentration_dc",{dc:number(e.relentlessRageDc||e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
     const damage=e.damage?.byType?Object.entries(e.damage.byType).map(([type,value])=>number(value)+" "+term(s,"damage",type,type)).join(" · "):
       e.damage?number(e.damage.total)+" "+term(s,"damage",e.damage.type,e.damage.type):"";
     p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[]),...list(e.cunningStrikes).map(c=>node("p",cunningStrikeText(s,c))),...(e.rerollFeature?[node("p",t("catalog.reroll_"+e.rerollFeature))]:[]),...(e.defyDeath&&Number(e.natural)>=18?[node("p",t("catalog.defy_death_applied"))]:[]),...(superseded.has(e.sequence)?[node("small",t("catalog.reroll_replaced"),"muted")]:[])));

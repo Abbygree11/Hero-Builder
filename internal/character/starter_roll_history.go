@@ -24,6 +24,8 @@ type StarterFreeRoll struct {
 	Faces   roll.Faces
 	Result  roll.Result
 
+	RelentlessRageDC int64 `json:",omitempty"`
+
 	CheckKind        check.Kind                 `json:"CheckKind,omitempty"`
 	CheckID          string                     `json:"CheckID,omitempty"`
 	ConcentrationDC  int64                      `json:",omitempty"`
@@ -78,6 +80,9 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 			}
 			if err := validateStarterActionRollHistory(f); err != nil {
 				return err
+			}
+			if f.RelentlessRageDC != 0 && (!validRelentlessRageDC(f.RelentlessRageDC) || f.CheckKind != check.SavingThrow || f.CheckID != string(check.CON) || f.ConcentrationDC != 0 || f.ActionPhase != "") {
+				return fmt.Errorf("invalid Relentless Rage history")
 			}
 			if f.ConcentrationDC != 0 && (f.ConcentrationDC < 10 || f.CheckKind != check.SavingThrow || f.CheckID != string(check.CON) || profile.Edition == ruleset.DnD2024 && f.ConcentrationDC > 30) {
 				return fmt.Errorf("invalid concentration save history")

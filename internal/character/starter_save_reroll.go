@@ -81,6 +81,7 @@ func validateStarterSaveReroll(profile ruleset.Ref, entries []StarterRollEntry, 
 	}
 	if f.CheckKind != check.SavingThrow || row.EffectSave != nil || f.ActionPhase != "" ||
 		f.ConcentrationDC > 0 && e.Result.Total >= f.ConcentrationDC ||
+		f.RelentlessRageDC > 0 && e.Result.Total >= f.RelentlessRageDC ||
 		e.Sequence < 1 || e.Sequence != row.Sequence-1 {
 		return fmt.Errorf("invalid save reroll reference")
 	}
@@ -94,7 +95,7 @@ func validateStarterSaveReroll(profile ruleset.Ref, entries []StarterRollEntry, 
 	}
 	if i > 0 {
 		prev := entries[i-1]
-		if !starterRerollableSave(prev) || prev.Free.CheckID != f.CheckID || prev.Free.ConcentrationDC != f.ConcentrationDC ||
+		if !starterRerollableSave(prev) || prev.Free.CheckID != f.CheckID || prev.Free.ConcentrationDC != f.ConcentrationDC || prev.Free.RelentlessRageDC != f.RelentlessRageDC ||
 			!reflect.DeepEqual(prev.Free.Request, e.Request) || !reflect.DeepEqual(prev.Free.Faces, e.Faces) || !reflect.DeepEqual(prev.Free.Result, e.Result) {
 			return fmt.Errorf("reroll source does not match history")
 		}
@@ -112,7 +113,7 @@ func ApplyStarterSaveReroll(d Document, c StarterSaveReroll, rng roll.RNG) (Docu
 		return Document{}, fmt.Errorf("no saving throw to reroll")
 	}
 	prev := s.RollHistory[len(s.RollHistory)-1]
-	if prev.Sequence != c.Sequence || !starterRerollableSave(prev) || prev.Free.ConcentrationDC != 0 {
+	if prev.Sequence != c.Sequence || !starterRerollableSave(prev) || prev.Free.ConcentrationDC != 0 || prev.Free.RelentlessRageDC != 0 {
 		return Document{}, fmt.Errorf("latest ordinary saving throw required")
 	}
 	v, err := ProjectStarterDocument(next)
@@ -161,7 +162,7 @@ func rerollStarterSave(profile ruleset.Ref, s *StarterState, p ProgressionPrevie
 	}
 	record := &StarterFreeRoll{
 		Request: q, Faces: roll.RecordedFaces(result), Result: result,
-		CheckKind: check.SavingThrow, CheckID: prev.Free.CheckID, ConcentrationDC: prev.Free.ConcentrationDC, SaveReroll: &e,
+		CheckKind: check.SavingThrow, CheckID: prev.Free.CheckID, ConcentrationDC: prev.Free.ConcentrationDC, SaveReroll: &e, RelentlessRageDC: prev.Free.RelentlessRageDC,
 	}
 	if err := appendStarterRoll(s, StarterRollEntry{Free: record}); err != nil {
 		return err

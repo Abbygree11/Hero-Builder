@@ -331,6 +331,7 @@ func ApplyStarterRest(d Document, completed ConfirmedStarterRest, sequence, seco
 		return Document{}, err
 	}
 	replaceStarterBuild(&next, r.Build)
+	next.Starter.RelentlessRageDC = 0
 	applyStarterLifecycleResult(next.Starter, elapsed)
 	applyStarterLifecycleResult(next.Starter, ended)
 	next.Starter.WildShape, err = next.Starter.WildShape.Advance(seconds)
