@@ -26,9 +26,9 @@ import (
 type SheetCatalogAbility struct {
 	PounceLimit int `json:"pounceLimit,omitempty"`
 
-	MagicalDamage    bool `json:"magicalDamage,omitempty"`
-	AthleticsContest bool `json:"athleticsContest,omitempty"`
-	SkillCheck check.Skill `json:"skillCheck,omitempty"`
+	MagicalDamage    bool        `json:"magicalDamage,omitempty"`
+	AthleticsContest bool        `json:"athleticsContest,omitempty"`
+	SkillCheck       check.Skill `json:"skillCheck,omitempty"`
 
 	ID              string              `json:"id"`
 	PoolID          string              `json:"poolId,omitempty"`

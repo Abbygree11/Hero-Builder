@@ -60,3 +60,17 @@ func TestCunningStrikeDamageBeforeCritical(t *testing.T) {
 		t.Fatal("all dice spent", err)
 	}
 }
+
+func TestThiefStealthAttack(t *testing.T) {
+	profile := completeStarterDocument(t, ruleset.DnD2024).Profile
+	ids := []string{"stealth-attack"}
+	for _, level := range []int{5, 8, 9} {
+		if _, err := starterCunningStrikeCandidates(profile, level, 4, 3, ids, true, false, false); err == nil {
+			t.Fatal("non-Thief Stealth Attack", level)
+		}
+	}
+	rows, err := starterCunningStrikeCandidates(profile, 9, 4, 3, ids, true, false, false, true)
+	if err != nil || len(rows) != 1 || rows[0].DiceCost != 1 || rows[0].SaveDC != 0 {
+		t.Fatal("Stealth Attack cost", rows, err)
+	}
+}

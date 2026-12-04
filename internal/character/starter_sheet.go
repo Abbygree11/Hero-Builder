@@ -40,13 +40,13 @@ type SheetSpellEffect struct {
 type StarterSheet struct {
 	MonkTranquilityDC int `json:"monkTranquilityDc,omitempty"`
 
-	RogueElusive     bool `json:"rogueElusive,omitempty"`
-	RogueBlindsense  int `json:"rogueBlindsense,omitempty"`
+	RogueElusive     bool     `json:"rogueElusive,omitempty"`
+	RogueBlindsense  int      `json:"rogueBlindsense,omitempty"`
 	ThiefClimbSpeed  *wireInt `json:"thiefClimbSpeed,omitempty"`
-	ThiefJumpBonus   int `json:"thiefJumpBonus,omitempty"`
-	ThiefDexJump     bool `json:"thiefDexJump,omitempty"`
-	ThiefLegacyClimb bool `json:"thiefLegacyClimb,omitempty"`
-	ThiefReflexes    bool `json:"thiefReflexes,omitempty"`
+	ThiefJumpBonus   int      `json:"thiefJumpBonus,omitempty"`
+	ThiefDexJump     bool     `json:"thiefDexJump,omitempty"`
+	ThiefLegacyClimb bool     `json:"thiefLegacyClimb,omitempty"`
+	ThiefReflexes    bool     `json:"thiefReflexes,omitempty"`
 
 	ChampionCriticalMoveLimit int         `json:"championCriticalMoveLimit,omitempty"`
 	ChampionCriticalSequence  wireDecimal `json:"championCriticalSequence,omitempty"`
