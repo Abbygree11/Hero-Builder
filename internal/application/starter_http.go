@@ -316,8 +316,11 @@ func previewActionResolution(p *previewFields, raw json.RawMessage) *character.S
 }
 
 func previewActionRoll(p *previewFields, raw json.RawMessage) *character.StarterActionRollInput {
-	f := previewPayload(raw, "targetAc", "saveResult", "advantage", "disadvantage", "reckless", "frenzy", "brutalStrikes", "attackFaces", "damageFaces", "healingFaces", "temporaryFaces", "temporaryChoice")
+	f := previewPayload(raw, "targetAc", "saveResult", "advantage", "disadvantage", "reckless", "frenzy", "studiedAttack", "brutalStrikes", "attackFaces", "damageFaces", "healingFaces", "temporaryFaces", "temporaryChoice")
 	a := &character.StarterActionRollInput{}
+	if f.has("studiedAttack") {
+		a.StudiedAttack = f.boolean("studiedAttack")
+	}
 	if f.has("brutalStrikes") {
 		a.BrutalStrikes = f.strings("brutalStrikes")
 	}
@@ -496,7 +499,7 @@ func previewFreeRoll(raw json.RawMessage) (roll.Request, *roll.Faces, error) {
 }
 
 func previewWeapon(raw json.RawMessage) (character.StarterWeaponChange, bool, error) {
-	p := previewPayload(raw, "confirmed", "itemId", "attackId", "otherItemId", "ammunitionItemId", "mode", "hands", "stat", "distance", "closeEnemy", "advantage", "disadvantage", "lightExtra", "useNick", "applyStyle", "useMastery", "tacticalReplace", "sneakAttack", "sneakAttackAlly", "reckless", "frenzy", "legacyFrenzyAttack", "retaliation", "brutalStrikes", "cunningStrikes", "cunningPoisonKit", "cunningTripEligible", "targetAc", "attackFaces", "damageFaces", "rerolls", "extraDamageFaces")
+	p := previewPayload(raw, "confirmed", "itemId", "attackId", "otherItemId", "ammunitionItemId", "mode", "hands", "stat", "distance", "closeEnemy", "advantage", "disadvantage", "lightExtra", "useNick", "applyStyle", "useMastery", "tacticalReplace", "sneakAttack", "sneakAttackAlly", "reckless", "frenzy", "legacyFrenzyAttack", "retaliation", "studiedAttack", "brutalStrikes", "cunningStrikes", "cunningPoisonKit", "cunningTripEligible", "targetAc", "attackFaces", "damageFaces", "rerolls", "extraDamageFaces")
 	p.confirm()
 	c := character.StarterWeaponChange{
 		ItemID: p.str("itemId"), Mode: weapon.Kind(p.str("mode")), Hands: p.integer("hands"),
@@ -508,7 +511,7 @@ func previewWeapon(raw json.RawMessage) (character.StarterWeaponChange, bool, er
 			*dst = p.str(key)
 		}
 	}
-	for key, dst := range map[string]*bool{"closeEnemy": &c.CloseEnemy, "lightExtra": &c.LightExtra, "useNick": &c.UseNick, "applyStyle": &c.Choice.ApplyStyle, "useMastery": &c.Choice.UseMastery, "sneakAttack": &c.SneakAttack, "sneakAttackAlly": &c.SneakAttackAlly, "reckless": &c.Reckless, "frenzy": &c.Frenzy, "legacyFrenzyAttack": &c.LegacyFrenzyAttack, "retaliation": &c.Retaliation, "cunningPoisonKit": &c.CunningPoisonKit, "cunningTripEligible": &c.CunningTripEligible} {
+	for key, dst := range map[string]*bool{"closeEnemy": &c.CloseEnemy, "lightExtra": &c.LightExtra, "useNick": &c.UseNick, "applyStyle": &c.Choice.ApplyStyle, "useMastery": &c.Choice.UseMastery, "sneakAttack": &c.SneakAttack, "sneakAttackAlly": &c.SneakAttackAlly, "reckless": &c.Reckless, "frenzy": &c.Frenzy, "legacyFrenzyAttack": &c.LegacyFrenzyAttack, "retaliation": &c.Retaliation, "studiedAttack": &c.StudiedAttack, "cunningPoisonKit": &c.CunningPoisonKit, "cunningTripEligible": &c.CunningTripEligible} {
 		if p.has(key) {
 			*dst = p.boolean(key)
 		}
@@ -579,6 +582,47 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 			return Result{}, err
 		}
 		return s.ExecuteStarterAdvancementForVerification(ctx, owner, id, StarterAdvancementCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, Change: change})
+	case "champion_critical_move":
+		p = previewPayload(c.Payload, "confirmed", "sequence", "distance")
+		p.confirm()
+		input := character.StarterChampionCriticalMove{Sequence: p.decimal("sequence"), Distance: p.integer("distance")}
+		if p.err != nil {
+			return Result{}, ErrInvalid
+		}
+		return s.executeStarterPersonal(ctx, owner, id, starterPersonalCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, ChampionCriticalMove: &input}, roll.RandomFace)
+	case "heroic_inspiration":
+		p = previewPayload(c.Payload, "confirmed", "operation", "sequence", "termId", "index", "face")
+		p.confirm()
+		input := character.StarterHeroicInspirationUse{Operation: p.str("operation")}
+		if p.has("sequence") {
+			input.Sequence = p.decimal("sequence")
+		}
+		if p.has("termId") {
+			input.TermID = p.str("termId")
+		}
+		if p.has("index") {
+			input.Index = p.integer("index")
+		}
+		if p.has("face") {
+			face := p.integer("face")
+			input.Face = &face
+		}
+		if p.err != nil {
+			return Result{}, ErrInvalid
+		}
+		return s.executeStarterPersonal(ctx, owner, id, starterPersonalCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, HeroicInspiration: &input}, roll.RandomFace)
+	case "tactical_mind":
+		p = previewPayload(c.Payload, "confirmed", "sequence", "dc", "face")
+		p.confirm()
+		input := character.StarterTacticalMindUse{Sequence: p.decimal("sequence"), DC: p.integer("dc")}
+		if p.has("face") {
+			face := p.integer("face")
+			input.Face = &face
+		}
+		if p.err != nil || input.Sequence < 1 {
+			return Result{}, ErrInvalid
+		}
+		return s.executeStarterPersonal(ctx, owner, id, starterPersonalCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, TacticalMind: &input}, roll.RandomFace)
 	case "reroll_save":
 		p = previewPayload(c.Payload, "confirmed", "sequence", "feature", "faces")
 		p.confirm()
@@ -658,9 +702,12 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		v.Kind, v.Value = StarterManualHP, p.decimal("value")
 	case "second_wind":
-		p = previewPayload(c.Payload, "confirmed", "face")
+		p = previewPayload(c.Payload, "confirmed", "face", "shiftDistance")
 		p.confirm()
 		v.Kind, v.Face, v.Eligible = StarterSecondWind, p.integer("face"), true
+		if p.has("shiftDistance") {
+			v.ShiftDistance = p.integer("shiftDistance")
+		}
 	case "tracking":
 		p = previewPayload(c.Payload, "confirmed", "mode")
 		p.confirm()

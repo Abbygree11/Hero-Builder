@@ -161,6 +161,7 @@ function checkLabel(s,c){
   return term(s,"ability",c.stat||c.id,c.id)+" · "+t(c.kind==="save"?"sheet.saves":"ui.ability_mode");
 }
 function contributionName(s,c){
+  if(c.id==="class:fighter:tactical-mind")return t("catalog.reroll_fighter-tactical-mind");
   if(c.id==="exhaustion")return t("ui.exhaustion_penalty");
   if(c.id==="ability")return term(s,"ability",c.name,c.name);
   if(c.id==="proficiency")return t("sheet.proficiency");
@@ -399,6 +400,10 @@ function healthPanel(s){
 function turnPanel(s){
   const q=s.turn, tracking=q.mode==="tracked";
   const p=panel("ui.turn_counts",row(node("strong",term(s,"phase",q.phase,q.phase)),button(tracking?"sheet.untrack":"sheet.track",()=>confirmed("tracking",{mode:tracking?"untracked":"tracked"}),blocked())));
+  if(s.profile.editionId==="2024")p.append(row(node("span",t(s.heroicInspiration?"catalog.heroic_held":"catalog.heroic_empty")),button(s.heroicInspiration?"catalog.heroic_spend":"catalog.heroic_grant",()=>openDialog("catalog.heroic_title",[node("p",t(s.heroicInspiration?"catalog.heroic_external_hint":"catalog.heroic_grant_hint"),"muted"),checkField("ui.confirm_external","confirmed")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("heroic_inspiration",{operation:s.heroicInspiration?"spend":"grant"});}),blocked())));
+  if(s.championLongJumpBonus)p.append(node("p",t("catalog.champion_jump",{bonus:sign(s.championLongJumpBonus)}),"muted"));
+  if(s.championCriticalMoveLimit)p.append(button("catalog.ability.fighter-remarkable-athlete",()=>openDialog("catalog.ability.fighter-remarkable-athlete",[node("p",t("catalog.champion_move_hint",{distance:s.championCriticalMoveLimit})),numField("catalog.tactical_shift_distance","distance","1")],f=>confirmed("champion_critical_move",{sequence:s.championCriticalSequence,distance:small(f,"distance",1,s.championCriticalMoveLimit)})),blocked()));
+  if(s.heroicWarrior)p.append(node("p",t("catalog.heroic_warrior_hint"),"muted"));
   if(s.recklessActive)p.append(node("p",t("catalog.reckless_active"),"muted"));
   if(s.legacyFrenzyActive)p.append(node("p",t("catalog.legacy_frenzy_active"),"muted"));
   if(s.frenzyReady)p.append(node("p",t("catalog.frenzy_ready",{dice:s.frenzyDice}),"muted"));
@@ -476,6 +481,7 @@ function weaponDialog(s,w){
     checkField("ui.close_enemy","closeEnemy"),
     inputField("roll.target_ac_optional","targetAc"),checkField("ui.confirm_external","confirmed")];
   if(s.recklessAvailable)fields.push(checkField("catalog.reckless_attack","reckless"),node("p",t("catalog.reckless_hint"),"muted"));
+  if(s.studiedAttacksAvailable)fields.push(checkField("catalog.studied_attack","studiedAttack"),node("p",t("catalog.studied_attack_hint"),"muted"));
   if(s.legacyFrenzyAvailable&&w.kind==="melee")fields.push(checkField("catalog.legacy_frenzy_attack","legacyFrenzyAttack"));
   if(s.retaliationAvailable&&w.kind==="melee")fields.push(checkField("catalog.retaliation_attack","retaliation"),node("p",t("catalog.retaliation_attack_hint"),"muted"));
   if(s.frenzyDice){fields.push(node("p",t("catalog.frenzy_hint",{dice:s.frenzyDice}),"muted"));if(s.turn.mode==="untracked")fields.push(checkField("catalog.frenzy_confirm","frenzy"));}
@@ -513,7 +519,7 @@ function weaponDialog(s,w){
     const payload={confirmed:true,itemId:w.itemId,mode:formValue(f,"mode"),hands:small(f,"hands",1,2),distance:small(f,"distance",0,1000000),advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),
       ...(target?{targetAc:decimal(target)}:{}),...(formValue(f,"ammo")?{ammunitionItemId:formValue(f,"ammo")}:{})};
     for(const key of ["stat","otherItemId","attackId"])if(formValue(f,key))payload[key]=formValue(f,key);
-    for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly","reckless","frenzy","legacyFrenzyAttack","retaliation"])if(checked(f,key))payload[key]=true;
+    for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly","reckless","frenzy","legacyFrenzyAttack","retaliation","studiedAttack"])if(checked(f,key))payload[key]=true;
     const brutal=brutalStrikeChoices(s,f);if(brutal.length)payload.brutalStrikes=brutal;
     if(rogue)Object.assign(payload,cunningStrikePayload(s.profile,Number(rogue.level),f));
     const v=await controller.preview(payload);
@@ -603,7 +609,7 @@ function actionPanel(s){
     p.append(row(node("span",ownedWeaponName(s,w)+" · "+w.baseDice.count+"d"+w.baseDice.sides),button("ui.preview_attack",()=>weaponDialog(s,w),blocked())));
   }
   if(!list(s.weapons).length)p.append(node("p",t("ui.no_weapons"),"muted"));
-  for(const f of list(s.features))if(f.id==="second-wind")p.append(row(node("span",feature(s,f.id)),button("ui.feature_second_wind",()=>openDialog("ui.feature_second_wind",[numField("ui.face","face","1")],x=>confirmed("second_wind",{face:small(x,"face",1,10)})),blocked())));
+  for(const f of list(s.features))if(f.id==="second-wind")p.append(row(node("span",feature(s,f.id)),button("ui.feature_second_wind",()=>openDialog("ui.feature_second_wind",[numField("ui.face","face","1"),...(s.tacticalShiftLimit?[node("p",t("catalog.tactical_shift_hint",{distance:s.tacticalShiftLimit})),numField("catalog.tactical_shift_distance","shiftDistance","0")]:[])],x=>confirmed("second_wind",{face:small(x,"face",1,10),...(s.tacticalShiftLimit?{shiftDistance:small(x,"shiftDistance",0,s.tacticalShiftLimit)}:{})})),blocked())));
   if(list(s.session.resources).some(x=>x.pool.definition.id==="origin:dwarf:stonecunning"))p.append(button("ui.stonecunning",()=>openDialog("ui.stonecunning",[checkField("ui.confirm_external","confirmed")],x=>{if(!checked(x,"confirmed"))throw new APIError("invalid_request",400);return confirmed("stonecunning");}),blocked()));
   return p;
 }
@@ -1070,17 +1076,37 @@ function saveRerollControls(s){
     return confirmed("reroll_save",{sequence:e.sequence,feature:id,...(faces?{faces}:{})});
   }),blocked())));
 }
+function tacticalMindControls(s){
+  const e=list(s.rollHistory).at(-1);
+  if(!s.tacticalMindAvailable||!e||e.kind!=="check"||!["ability","skill"].includes(e.checkKind)||e.conditionReason||e.rerollFeature)return null;
+  return button("catalog.reroll_fighter-tactical-mind",()=>openDialog("catalog.reroll_fighter-tactical-mind",[node("p",t("catalog.tactical_mind_hint",{total:number(e.total)})),numField("inventory.action_dc","dc","10"),inputField("catalog.tactical_mind_face","face")],f=>{
+    const dc=small(f,"dc",1,100),face=String(formValue(f,"face")).trim();
+    return confirmed("tactical_mind",{sequence:e.sequence,dc,...(face?{face:integer(face,1,10)}:{})});
+  }),blocked());
+}
+function heroicRerollControls(s){
+  const e=list(s.rollHistory).at(-1);
+  if(!s.heroicInspiration||!e||!["check","free"].includes(e.kind)||e.actionPhase||e.conditionReason||e.effectSave||e.rerollFeature)return null;
+  const choices=[...list(e.d20).map((face,index)=>({value:"d20:"+index,label:"d20 · "+number(index+1)+": "+number(face),termId:"",index,sides:20})),...list(e.terms).flatMap(term=>list(term.faces).map((face,index)=>({value:term.id+":"+index,label:contributionName(s,term)+" · d"+term.sides+" · "+number(index+1)+": "+number(face),termId:term.id,index,sides:Number(term.sides)})))];
+  if(!choices.length)return null;
+  return button("catalog.reroll_heroic-inspiration",()=>openDialog("catalog.reroll_heroic-inspiration",[node("p",t("catalog.heroic_reroll_hint")),inputField("catalog.heroic_die","die",choices[0].value,{choices}),inputField("catalog.heroic_face","face")],f=>{
+    const die=choices.find(x=>x.value===formValue(f,"die"));if(!die)throw new APIError("invalid_request",400);
+    const face=String(formValue(f,"face")).trim();return confirmed("heroic_inspiration",{operation:"reroll",sequence:e.sequence,termId:die.termId,index:die.index,...(face?{face:integer(face,1,die.sides)}:{})});
+  }),blocked());
+}
 function historyPanel(s){
   const p=panel("nav.history");
   const pending=weaponConfirmationControls(s);if(pending)p.append(pending);
   const reroll=saveRerollControls(s);if(reroll)p.append(reroll);
+  const tacticalMind=tacticalMindControls(s);if(tacticalMind)p.append(tacticalMind);
+  const heroic=heroicRerollControls(s);if(heroic)p.append(heroic);
   const superseded=new Set(list(s.rollHistory).filter(x=>x.rerollFeature).map(x=>x.rerollOf));
   for(const e of [...list(s.rollHistory)].reverse()){
     const label=e.effectSave?e.effectSave.name+" · "+t("inventory.effect_save"):e.actionName?(e.catalogAbilityId?t("catalog.ability."+e.catalogAbilityId):e.actionName)+" · "+t("inventory.action_phase_"+e.actionPhase):e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?((e.weaponName||weaponName(s,e.weaponId))+(e.attackName?" · "+e.attackName:"")):t("roll."+e.kind);
     const desc=[list(e.d20).join(", "),e.effectiveD20?t("roll.reliable_talent_applied",{from:number(e.natural),to:number(e.effectiveD20)}):"",Number(e.minimumTotalAdjustment)>0?t("roll.indomitable_might_applied",{value:number(e.minimumTotalAdjustment)}):"",(e.relentlessRageDc||e.concentrationDc)?t("roll.concentration_dc",{dc:number(e.relentlessRageDc||e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
     const damage=e.damage?.byType?Object.entries(e.damage.byType).map(([type,value])=>number(value)+" "+term(s,"damage",type,type)).join(" · "):
       e.damage?number(e.damage.total)+" "+term(s,"damage",e.damage.type,e.damage.type):"";
-    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[]),...list(e.cunningStrikes).map(c=>node("p",cunningStrikeText(s,c))),...list(e.brutalStrikes).map(id=>node("p",t("catalog.brutal_"+id)+" · "+t("catalog.brutal_detail_"+id))),...(e.rerollFeature?[node("p",t("catalog.reroll_"+e.rerollFeature))]:[]),...(e.defyDeath&&Number(e.natural)>=18?[node("p",t("catalog.defy_death_applied"))]:[]),...(superseded.has(e.sequence)?[node("small",t("catalog.reroll_replaced"),"muted")]:[])));
+    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[]),...list(e.cunningStrikes).map(c=>node("p",cunningStrikeText(s,c))),...list(e.brutalStrikes).map(id=>node("p",t("catalog.brutal_"+id)+" · "+t("catalog.brutal_detail_"+id))),...(e.studiedAttack?[node("p",t("catalog.studied_attack"))]:[]),...(e.rerollFeature?[node("p",t("catalog.reroll_"+e.rerollFeature))]:[]),...(e.tacticalMindDc?[node("p",t("catalog.tactical_mind_result",{dc:e.tacticalMindDc,outcome:t(Number(e.total)>=e.tacticalMindDc?"inventory.effect_save_success":"inventory.effect_save_failure")}))]:[]),...(e.defyDeath&&Number(e.natural)>=18?[node("p",t("catalog.defy_death_applied"))]:[]),...(superseded.has(e.sequence)?[node("small",t("catalog.reroll_replaced"),"muted")]:[])));
   }
   if(!list(s.rollHistory).length)p.append(node("p",t("ui.no_history"),"muted"));
   return p;
@@ -1468,6 +1494,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
   if(a){
     const bonus=a.flat+(a.ability?Number(s.modifiers[a.ability.toUpperCase()]??s.modifiers[a.ability]??0):0)+(a.proficiency?Number(s.proficiency):0);
     if(a.mode==="attack")fields.push(node("p",t("ui.attack_bonus")+": "+sign(bonus)),inputField("inventory.action_target_ac","targetAc"),checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),inputField("ui.d20_faces","attackFaces"));
+    if(a.mode==="attack"&&s.studiedAttacksAvailable)fields.push(checkField("catalog.studied_attack","studiedAttack"),node("p",t("catalog.studied_attack_hint"),"muted"));
     if(a.mode==="attack"&&s.recklessAvailable)fields.push(checkField("catalog.reckless_attack","reckless"),node("p",t("catalog.reckless_hint"),"muted"));
     if(a.mode==="attack"&&a.ability==="str"&&s.frenzyDice){fields.push(node("p",t("catalog.frenzy_hint",{dice:s.frenzyDice}),"muted"));if(s.turn.mode==="untracked")fields.push(checkField("catalog.frenzy_confirm","frenzy"));}
     if(a.mode==="attack"&&a.ability==="str")fields.push(...brutalStrikeFields(s));
@@ -1489,6 +1516,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     if(catalog?.rollDie){const faces=parseFaces(String(formValue(f,"featureFaces")),catalog.dieSides);if(faces)extra.featureFaces=faces;}
     if(!a)return confirmed(kind,{...identity,...extra});
     const roll={};
+    if(a.mode==="attack"&&s.studiedAttacksAvailable&&checked(f,"studiedAttack"))roll.studiedAttack=true;
     if(a.mode==="attack"&&s.recklessAvailable&&checked(f,"reckless"))roll.reckless=true;
     if(a.mode==="attack"&&checked(f,"frenzy"))roll.frenzy=true;
     if(a.mode==="attack"&&a.ability==="str"){const brutal=brutalStrikeChoices(s,f);if(brutal.length)roll.brutalStrikes=brutal;}
@@ -1626,7 +1654,7 @@ function secondary(s){
   const p=panel("nav.features");
   for(const f of list(s.features)){
     const header=row(node("span",feature(s,f.id)),node("small",t("sheet.level",{level:number(f.characterLevel)})));
-    if(f.classId==="barbarian"&&(f.id.startsWith("manual-barbarian-")||f.id.startsWith("manual-path-of-the-berserker-"))){
+    if(f.classId==="barbarian"&&(f.id.startsWith("manual-barbarian-")||f.id.startsWith("manual-path-of-the-berserker-"))||f.classId==="fighter"&&(f.id.startsWith("manual-fighter-")||f.id.startsWith("manual-champion-"))){
       p.append(append(node("div","","stack"),header,node("small",loc.content(s.profile,"srd-progression","v1","feature",f.id,"description"),"muted")));
     }else p.append(header);
   }

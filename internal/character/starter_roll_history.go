@@ -20,6 +20,11 @@ const (
 )
 
 type StarterFreeRoll struct {
+	HeroicReroll *StarterHeroicRerollEvidence `json:",omitempty"`
+
+	StudiedAttack     bool `json:",omitempty"`
+	CriticalThreshold int  `json:",omitempty"`
+
 	Reckless bool `json:",omitempty"`
 
 	FrenzyDice        int      `json:",omitempty"`
@@ -29,6 +34,8 @@ type StarterFreeRoll struct {
 	Request roll.Request
 	Faces   roll.Faces
 	Result  roll.Result
+
+	TacticalMind *StarterTacticalMindEvidence `json:",omitempty"`
 
 	RelentlessRageDC int64 `json:",omitempty"`
 
@@ -78,14 +85,26 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 		switch {
 		case e.Free != nil:
 			f := e.Free
+			if f.StudiedAttack && (profile.Edition != ruleset.DnD2024 || f.ActionPhase != "attack") || f.CriticalThreshold != 0 && (f.ActionPhase != "attack" || f.CriticalThreshold < 18 || f.CriticalThreshold > 20 || profile.Edition != ruleset.DnD2024 && f.CriticalThreshold != 20) {
+				return fmt.Errorf("invalid fighter attack evidence")
+			}
+			if f.CriticalThreshold != 0 && (f.ActionOutcome == "critical") != (f.Result.Natural >= f.CriticalThreshold) {
+				return fmt.Errorf("inconsistent action critical evidence")
+			}
+			if err := validateStarterHeroicReroll(profile, entries, i); err != nil {
+				return err
+			}
+			if err := validateStarterTacticalMind(profile, entries, i); err != nil {
+				return err
+			}
 			if err := validateStarterSaveReroll(profile, entries, i); err != nil {
 				return err
 			}
 			if f.CatalogAbilityID != "" && (f.ActionName == "" || !validStarterCatalogAbilityID(f.CatalogAbilityID)) {
 				return fmt.Errorf("invalid catalog action evidence")
 			}
-			if f.ActionPhase == "feature_movement" && (profile.Edition != ruleset.DnD2024 || f.CatalogAbilityID != "barbarian-rage") {
-				return fmt.Errorf("invalid Instinctive Pounce evidence")
+			if f.ActionPhase == "feature_movement" && (profile.Edition != ruleset.DnD2024 || f.CatalogAbilityID != "barbarian-rage" && f.CatalogAbilityID != "fighter-tactical-shift" && f.CatalogAbilityID != "fighter-remarkable-athlete") {
+				return fmt.Errorf("invalid feature movement evidence")
 			}
 			if f.FrenzyDice != 0 && (profile.Edition != ruleset.DnD2024 || f.FrenzyDice < 2 || f.FrenzyDice > 4 || f.ActionPhase != "attack") {
 				return fmt.Errorf("invalid historical Frenzy action")
@@ -157,6 +176,9 @@ func appendStarterRoll(s *StarterState, e StarterRollEntry) error {
 				return fmt.Errorf("confirm pending feature attack before evicting its history")
 			}
 			s.RollHistory = h
+			if e.Weapon != nil || e.Free != nil && e.Free.ActionPhase == "attack" || s.ChampionCriticalPending != 0 && h[0].Sequence > s.ChampionCriticalPending {
+				s.ChampionCriticalPending = 0
+			}
 			if starterOwnTrackedTurn(s) && (e.Weapon != nil || e.Free != nil && e.Free.ActionPhase == "attack") {
 				s.FirstAttackRolled = true
 			}

@@ -72,13 +72,13 @@ edition	class	subclass	feature_id	class_level	status	evidence_path	follow_up	not
 2014	druid	circle-of-the-land	manual-circle-of-the-land-natures-sanctuary	14	review	internal/rules/progression/feature_schedule.go	HB-CLS-09	listed acquisition; verify personal execution
 2014	druid	-	manual-druid-beast-spells	18	review	internal/rules/progression/feature_schedule.go	HB-CLS-09	listed acquisition; verify personal execution
 2014	druid	-	manual-druid-archdruid	20	review	internal/rules/progression/feature_schedule.go	HB-CLS-09	listed acquisition; verify personal execution
-2014	fighter	-	manual-fighter-action-surge	2	partial-evidence	internal/character/starter_document_actions_test.go	HB-CLS-02	action budget / resource test suite
-2014	fighter	champion	manual-champion-remarkable-athlete	7	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-02	personal projection and gates
-2014	fighter	-	manual-fighter-indomitable	9	partial-evidence	internal/character/starter_save_reroll_test.go	HB-CLS-02	reroll and edition bonus
-2014	fighter	-	manual-fighter-indomitable	13	partial-evidence	internal/character/starter_save_reroll_test.go	HB-CLS-02	reroll and edition bonus
-2014	fighter	-	manual-fighter-action-surge	17	partial-evidence	internal/character/starter_document_actions_test.go	HB-CLS-02	action budget / resource test suite
-2014	fighter	-	manual-fighter-indomitable	17	partial-evidence	internal/character/starter_save_reroll_test.go	HB-CLS-02	reroll and edition bonus
-2014	fighter	champion	manual-champion-survivor	18	partial-evidence	internal/character/starter_subclass_defense_test.go	HB-CLS-02	healing and death saves
+2014	fighter	-	manual-fighter-action-surge	2	personal-reviewed	internal/character/starter_fighter_acceptance_test.go	HB-CLS-02	canonical uses 2/17, tracked extra action once per turn, untracked confirmed spend, rest
+2014	fighter	champion	manual-champion-remarkable-athlete	7	personal-reviewed	internal/character/starter_fighter_acceptance_test.go	HB-CLS-02	edition levels, initiative/skill and running jump, critical movement and reload
+2014	fighter	-	manual-fighter-indomitable	9	personal-reviewed	internal/character/starter_save_reroll_test.go	HB-CLS-02	edition reroll bonus and concentration, canonical capacities at 9/13/17
+2014	fighter	-	manual-fighter-indomitable	13	personal-reviewed	internal/character/starter_save_reroll_test.go	HB-CLS-02	edition reroll bonus and concentration, canonical capacities at 9/13/17
+2014	fighter	-	manual-fighter-action-surge	17	personal-reviewed	internal/character/starter_fighter_acceptance_test.go	HB-CLS-02	canonical uses 2/17, tracked extra action once per turn, untracked confirmed spend, rest
+2014	fighter	-	manual-fighter-indomitable	17	personal-reviewed	internal/character/starter_save_reroll_test.go	HB-CLS-02	edition reroll bonus and concentration, canonical capacities at 9/13/17
+2014	fighter	champion	manual-champion-survivor	18	personal-reviewed	internal/character/starter_fighter_acceptance_test.go	HB-CLS-02	start-of-turn healing and 2024 Defy Death, boundary and level gate
 2014	monk	-	manual-monk-unarmored-defense	1	partial-evidence	internal/character/starter_catalog_defense_test.go	HB-CLS-03	base AC; HP separately in progression
 2014	monk	-	manual-monk-ki	2	partial-evidence	internal/rules/progression/expanded_resources_test.go	HB-CLS-03	pool capacity/recovery sample; execution separate
 2014	monk	-	manual-monk-deflect-missiles	3	partial-evidence	internal/character/starter_monk_defense_test.go	HB-CLS-03	damage reduction and reaction
@@ -247,17 +247,17 @@ edition	class	subclass	feature_id	class_level	status	evidence_path	follow_up	not
 2024	druid	-	manual-druid-improved-elemental-fury	15	review	internal/rules/progression/feature_schedule.go	HB-CLS-09	listed acquisition; verify personal execution
 2024	druid	-	manual-druid-beast-spells	18	review	internal/rules/progression/feature_schedule.go	HB-CLS-09	listed acquisition; verify personal execution
 2024	druid	-	manual-druid-archdruid	20	review	internal/rules/progression/feature_schedule.go	HB-CLS-09	listed acquisition; verify personal execution
-2024	fighter	-	manual-fighter-action-surge	2	partial-evidence	internal/character/starter_document_actions_test.go	HB-CLS-02	action budget / resource test suite
-2024	fighter	-	manual-fighter-tactical-mind	2	review	internal/rules/progression/feature_schedule.go	HB-CLS-02	listed acquisition; verify personal execution
-2024	fighter	champion	manual-fighter-champion-remarkable-athlete	3	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-02	personal projection and gates
-2024	fighter	-	manual-fighter-tactical-shift	5	review	internal/rules/progression/feature_schedule.go	HB-CLS-02	listed acquisition; verify personal execution
-2024	fighter	-	manual-fighter-indomitable	9	partial-evidence	internal/character/starter_save_reroll_test.go	HB-CLS-02	reroll and edition bonus
-2024	fighter	champion	manual-fighter-champion-heroic-warrior	10	review	internal/rules/progression/feature_schedule.go	HB-CLS-02	listed acquisition; verify personal execution
-2024	fighter	-	manual-fighter-indomitable	13	partial-evidence	internal/character/starter_save_reroll_test.go	HB-CLS-02	reroll and edition bonus
-2024	fighter	-	manual-fighter-studied-attacks	13	review	internal/rules/progression/feature_schedule.go	HB-CLS-02	listed acquisition; verify personal execution
-2024	fighter	-	manual-fighter-action-surge	17	partial-evidence	internal/character/starter_document_actions_test.go	HB-CLS-02	action budget / resource test suite
-2024	fighter	-	manual-fighter-indomitable	17	partial-evidence	internal/character/starter_save_reroll_test.go	HB-CLS-02	reroll and edition bonus
-2024	fighter	champion	manual-fighter-champion-survivor	18	partial-evidence	internal/character/starter_subclass_defense_test.go	HB-CLS-02	healing and death saves
+2024	fighter	-	manual-fighter-action-surge	2	personal-reviewed	internal/character/starter_fighter_acceptance_test.go	HB-CLS-02	canonical uses 2/17, tracked extra action once per turn, untracked confirmed spend, rest
+2024	fighter	-	manual-fighter-tactical-mind	2	personal-reviewed	internal/character/starter_tactical_mind_test.go	HB-CLS-02	failure with no resource loss, success with shared Second Wind use, history and reload
+2024	fighter	champion	manual-fighter-champion-remarkable-athlete	3	personal-reviewed	internal/character/starter_fighter_acceptance_test.go	HB-CLS-02	edition levels, initiative/skill and running jump, critical movement and reload
+2024	fighter	-	manual-fighter-tactical-shift	5	personal-reviewed	internal/character/starter_tactical_shift_test.go	HB-CLS-02	half effective speed in Second Wind transaction, edition and class gating
+2024	fighter	-	manual-fighter-indomitable	9	personal-reviewed	internal/character/starter_save_reroll_test.go	HB-CLS-02	edition reroll bonus and concentration, canonical capacities at 9/13/17
+2024	fighter	champion	manual-fighter-champion-heroic-warrior	10	personal-reviewed	internal/character/starter_fighter_acceptance_test.go	HB-CLS-02	one Inspiration, own-turn grant, one-die replay, external spend and persistence
+2024	fighter	-	manual-fighter-indomitable	13	personal-reviewed	internal/character/starter_save_reroll_test.go	HB-CLS-02	edition reroll bonus and concentration, canonical capacities at 9/13/17
+2024	fighter	-	manual-fighter-studied-attacks	13	personal-reviewed	internal/character/starter_fighter_acceptance_test.go	HB-CLS-02	13+ weapon/unarmed advantage with externally confirmed previous miss and same target/deadline
+2024	fighter	-	manual-fighter-action-surge	17	personal-reviewed	internal/character/starter_fighter_acceptance_test.go	HB-CLS-02	canonical uses 2/17, tracked extra action once per turn, untracked confirmed spend, rest
+2024	fighter	-	manual-fighter-indomitable	17	personal-reviewed	internal/character/starter_save_reroll_test.go	HB-CLS-02	edition reroll bonus and concentration, canonical capacities at 9/13/17
+2024	fighter	champion	manual-fighter-champion-survivor	18	personal-reviewed	internal/character/starter_fighter_acceptance_test.go	HB-CLS-02	start-of-turn healing and 2024 Defy Death, boundary and level gate
 2024	monk	-	manual-monk-martial-arts	1	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-03	personal projection / action; other limits review
 2024	monk	-	manual-monk-unarmored-defense	1	partial-evidence	internal/character/starter_catalog_defense_test.go	HB-CLS-03	base AC; HP separately in progression
 2024	monk	-	manual-monk-monks-focus	2	partial-evidence	internal/rules/progression/expanded_resources_test.go	HB-CLS-03	pool capacity/recovery sample; execution separate

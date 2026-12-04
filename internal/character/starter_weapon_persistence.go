@@ -25,6 +25,8 @@ type StarterWeaponChange struct {
 	LegacyFrenzyAttack bool `json:",omitempty"`
 	Retaliation        bool `json:",omitempty"`
 
+	StudiedAttack bool `json:",omitempty"`
+
 	BrutalStrikes []string `json:",omitempty"`
 
 	ItemID              string
@@ -109,6 +111,9 @@ func validateStarterAttack(profile ruleset.Ref, actor string, r *StarterAttackRe
 	}
 	if r.Version != 1 || r.TurnSequence < 0 || !lifecycleID(r.Input.ItemID) || !validStarterTarget(actor, r.Input.TargetID) || !r.Input.Eligible {
 		return fmt.Errorf("invalid stored attack identity")
+	}
+	if r.Input.StudiedAttack && profile.Edition != ruleset.DnD2024 {
+		return fmt.Errorf("invalid historical Studied Attacks context")
 	}
 	if r.Input.Retaliation && (r.Input.LegacyFrenzyAttack || r.Input.Mode != weapon.Melee || r.Input.Distance > 5 || r.Input.LightExtra || r.Input.UseNick) {
 		return fmt.Errorf("invalid stored Retaliation attack")
@@ -226,7 +231,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 		Items: s.Items, Equipment: v.Equipment,
 		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
 		Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
-		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage || adv, Disadvantage: c.Disadvantage || dis || starterConditionAttackDisadvantage(s),
+		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage || adv || c.StudiedAttack, Disadvantage: c.Disadvantage || dis || starterConditionAttackDisadvantage(s),
 		Eligible: c.Eligible, LightExtra: c.LightExtra, UseNick: c.UseNick, SneakAttack: c.SneakAttack, SneakAttackAlly: c.SneakAttackAlly,
 		CunningStrikes: c.CunningStrikes, CunningPoisonKit: c.CunningPoisonKit, CunningTripEligible: c.CunningTripEligible,
 	}
@@ -308,6 +313,9 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 	if err := appendStarterRoll(s, StarterRollEntry{Weapon: s.LastWeaponAttack}); err != nil {
 		return Document{}, err
 	}
+	if out.Kind == inventory.AttackCritical && starterRemarkableAthleteModern(v.Build.Preview.Starter.Preview) {
+		s.ChampionCriticalPending = s.RollHistory[len(s.RollHistory)-1].Sequence
+	}
 	b, err := EncodeDocument(next)
 	if err != nil {
 		return Document{}, err
@@ -318,6 +326,9 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 // Both preview and execution derive the special attack cost from acquired
 // personal features. A client cannot combine independent extra attacks.
 func validateStarterFeatureWeaponCost(p ProgressionPreview, s *StarterState, c StarterWeaponChange) error {
+	if c.StudiedAttack && !starterStudiedAttacksAcquired(p) {
+		return fmt.Errorf("Studied Attacks not acquired")
+	}
 	if c.LegacyFrenzyAttack && !starterLegacyFrenzyAvailable(s) {
 		return fmt.Errorf("legacy Frenzy attack unavailable")
 	}

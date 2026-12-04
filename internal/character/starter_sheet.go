@@ -38,6 +38,19 @@ type SheetSpellEffect struct {
 // storage document, an editable builder draft, or proof of ruleset readiness.
 // All int64 values use decimal strings on the wire, including revision.
 type StarterSheet struct {
+	ChampionCriticalMoveLimit int         `json:"championCriticalMoveLimit,omitempty"`
+	ChampionCriticalSequence  wireDecimal `json:"championCriticalSequence,omitempty"`
+	ChampionLongJumpBonus     int         `json:"championLongJumpBonus,omitempty"`
+
+	HeroicInspiration bool `json:"heroicInspiration,omitempty"`
+	HeroicWarrior     bool `json:"heroicWarrior,omitempty"`
+
+	StudiedAttacksAvailable bool `json:"studiedAttacksAvailable,omitempty"`
+
+	TacticalMindAvailable bool `json:"tacticalMindAvailable,omitempty"`
+
+	TacticalShiftLimit int `json:"tacticalShiftLimit,omitempty"`
+
 	RecklessAvailable bool `json:"recklessAvailable,omitempty"`
 	RecklessActive    bool `json:"recklessActive,omitempty"`
 	FrenzyReady       bool `json:"frenzyReady,omitempty"`
@@ -317,6 +330,10 @@ type SheetSpellFormula struct {
 }
 
 type SheetRoll struct {
+	StudiedAttack bool `json:"studiedAttack,omitempty"`
+
+	TacticalMindDC int `json:"tacticalMindDc,omitempty"`
+
 	BrutalStrikes []string `json:"brutalStrikes,omitempty"`
 
 	Sequence         wireDecimal              `json:"sequence"`
@@ -465,11 +482,19 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 	switch {
 	case e.Free != nil:
 		out.Kind, r = "free", e.Free.Result
+		out.StudiedAttack = e.Free.StudiedAttack
 		out.ActionName, out.ActionPhase, out.ActionOutcome = e.Free.ActionName, e.Free.ActionPhase, e.Free.ActionOutcome
 		if e.Free.ActionOutcome == "hit" || e.Free.ActionOutcome == "critical" {
 			out.BrutalStrikes = e.Free.BrutalStrikes
 		}
 		out.CatalogAbilityID = e.Free.CatalogAbilityID
+		if e.Free.HeroicReroll != nil {
+			out.RerollOf, out.RerollFeature = wireDecimal(e.Free.HeroicReroll.Sequence), "heroic-inspiration"
+		}
+		if e.Free.TacticalMind != nil {
+			out.TacticalMindDC = e.Free.TacticalMind.DC
+			out.RerollOf, out.RerollFeature = wireDecimal(e.Free.TacticalMind.Sequence), "fighter-tactical-mind"
+		}
 		if e.Free.SaveReroll != nil {
 			out.RerollOf, out.RerollFeature = wireDecimal(e.Free.SaveReroll.Sequence), e.Free.SaveReroll.Feature
 		}
@@ -505,6 +530,7 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 		return out
 	case e.Weapon != nil:
 		w := e.Weapon
+		out.StudiedAttack = w.Input.StudiedAttack
 		out.Kind, out.WeaponID, out.Outcome, r = "weapon", w.Evidence.WeaponID, string(w.Outcome.Kind), w.Outcome.Roll
 		out.WeaponName = w.Evidence.WeaponName
 		out.AttackName = w.Evidence.AttackName
@@ -587,6 +613,16 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
 		RollHistory: wireSlice(s.RollHistory, sheetRoll), PendingWeaponConfirmation: wireDecimal(pendingStarterWeaponSequence(s)),
 	}
+	out.ChampionCriticalMoveLimit = starterChampionCriticalMoveLimit(next, v)
+	out.ChampionCriticalSequence = wireDecimal(s.ChampionCriticalPending)
+	if next.Profile.Edition == ruleset.DnD2014 && starterCatalogSubclass(calc, "fighter", "champion", 7) {
+		out.ChampionLongJumpBonus = mods.STR
+	}
+	out.HeroicInspiration = s.HeroicInspiration
+	out.HeroicWarrior = starterHeroicWarrior(calc)
+	out.StudiedAttacksAvailable = starterStudiedAttacksAcquired(calc)
+	out.TacticalMindAvailable = starterTacticalMindAvailable(next.Profile, calc, s)
+	out.TacticalShiftLimit = starterTacticalShiftLimit(next, v)
 	out.RecklessAvailable = starterRecklessAvailable(calc, s)
 	out.RecklessActive = s.RecklessAttackActive
 	out.LegacyFrenzyActive = s.LegacyFrenzyActive
@@ -645,7 +681,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		case "druid-slot-to-shape":
 			a.UsedThisTurn = starterWildResurgenceBlocked(s.Turn)
 		case "fighter-action-surge":
-			a.UsedThisTurn = s.Turn.Mode != action.Tracked || s.Turn.TurnOwner != s.Turn.Actor || s.Turn.SurgeGranted
+			a.UsedThisTurn = s.Turn.Mode == action.Tracked && (s.Turn.TurnOwner != s.Turn.Actor || s.Turn.SurgeGranted)
 		case "barbarian-rage-end":
 			a.UsedThisTurn = !starterRageActive(s)
 		case "barbarian-frenzy-unarmed":

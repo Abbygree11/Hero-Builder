@@ -22,6 +22,9 @@ const StarterStateVersion = 1
 // choices remain in Document.Draft. No derived maximum, AC, proficiency, pool
 // definition or initial equipment entitlement is stored a second time.
 type StarterState struct {
+	HeroicInspiration       bool  `json:"heroicInspiration,omitempty"`
+	ChampionCriticalPending int64 `json:"championCriticalPending,omitempty"`
+
 	RecklessAttackActive bool `json:"recklessAttackActive,omitempty"`
 	FirstAttackRolled    bool `json:"firstAttackRolled,omitempty"`
 	FrenzyReady          bool `json:"frenzyReady,omitempty"`
@@ -243,6 +246,12 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, fmt.Errorf("incomplete skill features")
 	}
 	p := v.Preview.Starter.Preview
+	if s.ChampionCriticalPending != 0 && (!starterRemarkableAthleteModern(p) || !validStarterChampionCriticalPending(s)) {
+		return StarterDocumentView{}, fmt.Errorf("invalid Champion critical movement state")
+	}
+	if s.HeroicInspiration && d.Profile.Edition != ruleset.DnD2024 {
+		return StarterDocumentView{}, fmt.Errorf("Heroic Inspiration requires 2024 profile")
+	}
 	if s.FirstAttackRolled && !starterOwnTrackedTurn(s) || s.RecklessAttackActive && (s.Turn.Mode != action.Tracked || s.Turn.Sequence < 1 || starterClassLevels(p)["barbarian"] < 2) {
 		return StarterDocumentView{}, fmt.Errorf("invalid Reckless Attack state")
 	}

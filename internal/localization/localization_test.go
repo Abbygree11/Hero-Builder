@@ -198,3 +198,21 @@ func TestBarbarianFeatureDescriptions(t *testing.T) {
 		t.Fatal("unexpected distinct barbarian feature identities", count)
 	}
 }
+
+func TestFighterFeatureDescriptions(t *testing.T) {
+	en, ru := bundles(t)
+	count := 0
+	for key, name := range en.Content {
+		if !strings.HasSuffix(key, "/name") || !strings.Contains(key, "/feature/manual-fighter-") && !strings.Contains(key, "/feature/manual-champion-") {
+			continue
+		}
+		desc := strings.TrimSuffix(key, "/name") + "/description"
+		if en.Content[desc] == "" || ru.Content[desc] == "" || strings.HasSuffix(name, "(manual)") || strings.HasSuffix(ru.Content[key], "(вручную)") {
+			t.Fatal("missing or outdated fighter feature text", key)
+		}
+		count++
+	}
+	if count != 12 {
+		t.Fatal("unexpected distinct fighter feature identities", count)
+	}
+}

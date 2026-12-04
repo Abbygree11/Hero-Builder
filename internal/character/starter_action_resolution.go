@@ -40,6 +40,8 @@ type StarterActionAmount struct {
 }
 
 type StarterActionRollInput struct {
+	StudiedAttack bool `json:",omitempty"`
+
 	Reckless bool `json:",omitempty"`
 	Frenzy   bool `json:",omitempty"`
 
@@ -298,7 +300,7 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 	if input == nil {
 		input = &StarterActionRollInput{}
 	}
-	if a.Mode != "attack" && (input.TargetAC != nil || input.Advantage || input.Disadvantage || input.AttackFaces != nil || input.Reckless || input.Frenzy || len(input.BrutalStrikes) != 0) ||
+	if a.Mode != "attack" && (input.TargetAC != nil || input.Advantage || input.Disadvantage || input.AttackFaces != nil || input.Reckless || input.Frenzy || input.StudiedAttack || len(input.BrutalStrikes) != 0) ||
 		a.Mode != "save" && input.SaveResult != "" ||
 		len(a.Damage) == 0 && input.DamageFaces != nil || a.Healing == nil && input.HealingFaces != nil ||
 		a.Temporary == nil && (input.TemporaryFaces != nil || input.TemporaryChoice != "") {
@@ -335,6 +337,10 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 		if input.TargetAC != nil && (*input.TargetAC < 0 || *input.TargetAC > 100) {
 			return fmt.Errorf("invalid external target AC")
 		}
+		if input.StudiedAttack && !starterStudiedAttacksAcquired(v.Build.Preview.Starter.Preview) {
+			return fmt.Errorf("Studied Attacks not acquired")
+		}
+		criticalThreshold := starterUnarmedCriticalThreshold(v.Build.Preview.Starter.Preview, legacyMelee)
 		reckless, err := starterRecklessChoice(v.Build.Preview.Starter.Preview, s, input.Reckless)
 		if err != nil {
 			return err
@@ -349,7 +355,7 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 			}
 			frenzy = 0
 		}
-		q := roll.Request{D20: true, Advantage: input.Advantage || reckless && starterRecklessAttackEligible(d.Profile.Edition, check.Stat(a.Ability), legacyMelee), Disadvantage: input.Disadvantage || starterConditionAttackDisadvantage(s), Terms: []roll.Term{{ID: "action-bonus", Name: def.Name, Flat: int64(bonus)}}}
+		q := roll.Request{D20: true, Advantage: input.Advantage || input.StudiedAttack || reckless && starterRecklessAttackEligible(d.Profile.Edition, check.Stat(a.Ability), legacyMelee), Disadvantage: input.Disadvantage || starterConditionAttackDisadvantage(s), Terms: []roll.Term{{ID: "action-bonus", Name: def.Name, Flat: int64(bonus)}}}
 		x, err := starterExhaustion(d.Profile, s.Conditions)
 		if err != nil {
 			return err
@@ -379,7 +385,7 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 		switch {
 		case result.Natural == 1:
 			outcome, doDamage = "miss", false
-		case result.Natural == 20:
+		case result.Natural >= criticalThreshold:
 			outcome, critical = "critical", true
 		case input.TargetAC != nil:
 			doDamage = result.Total >= int64(*input.TargetAC)
@@ -388,8 +394,11 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 				outcome = "hit"
 			}
 		}
-		if err := appendStarterRoll(s, StarterRollEntry{Free: &StarterFreeRoll{Request: q, Faces: roll.RecordedFaces(result), Result: result, ActionName: def.Name, ActionPhase: "attack", ActionOutcome: outcome, Reckless: input.Reckless, FrenzyDice: frenzy, BrutalStrikeLevel: brutalLevel, BrutalStrikes: slices.Clone(input.BrutalStrikes)}}); err != nil {
+		if err := appendStarterRoll(s, StarterRollEntry{Free: &StarterFreeRoll{Request: q, Faces: roll.RecordedFaces(result), Result: result, ActionName: def.Name, ActionPhase: "attack", ActionOutcome: outcome, Reckless: input.Reckless, StudiedAttack: input.StudiedAttack, CriticalThreshold: criticalThreshold, FrenzyDice: frenzy, BrutalStrikeLevel: brutalLevel, BrutalStrikes: slices.Clone(input.BrutalStrikes)}}); err != nil {
 			return err
+		}
+		if critical && starterRemarkableAthleteModern(v.Build.Preview.Starter.Preview) {
+			s.ChampionCriticalPending = s.RollHistory[len(s.RollHistory)-1].Sequence
 		}
 		if brutalLevel > 0 {
 			if s.Turn.Mode == action.Tracked {

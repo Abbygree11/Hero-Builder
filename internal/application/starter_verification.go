@@ -29,10 +29,12 @@ type StarterVerificationCommand struct {
 	Value            int64
 	Face             int
 	Eligible         bool
+
+	ShiftDistance int `json:",omitempty"`
 }
 
 func (c StarterVerificationCommand) validate() error {
-	if !builderID(c.OperationID) || c.ExpectedRevision < 1 {
+	if !builderID(c.OperationID) || c.ExpectedRevision < 1 || c.ShiftDistance < 0 || c.Kind != StarterSecondWind && c.ShiftDistance != 0 {
 		return ErrInvalid
 	}
 	if _, err := ruleset.Resolve(c.Profile); err != nil || (c.Profile.Edition != ruleset.DnD2014 && c.Profile.Edition != ruleset.DnD2024) {
@@ -103,7 +105,7 @@ func (s *Service) ExecuteStarterForVerification(ctx context.Context, owner, id s
 		case StarterManualHP:
 			next, err = character.ApplyStarterManualHP(d, c.Value)
 		case StarterSecondWind:
-			next, err = character.ApplyStarterSecondWind(d, c.Face, c.Eligible)
+			next, err = character.ApplyStarterSecondWindWithShift(d, c.Face, c.Eligible, c.ShiftDistance)
 		}
 		if err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
