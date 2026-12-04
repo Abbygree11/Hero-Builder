@@ -118,6 +118,12 @@ func testBarbarianDocumentWithVisit(t *testing.T, edition ruleset.EditionID, tar
 		mode := health.PreserveMissing
 		policies := StarterAdvancementPolicies{Resize: ResizePolicies{HP: &mode, Resources: map[string]resource.ResizeMode{}}, NewRemaining: map[string]int64{}}
 		for _, pool := range plan.Pools {
+			if pool.Removed {
+				if edition != ruleset.DnD2014 || level != 20 || pool.ID != "class:barbarian:rage" || pool.Before == nil || int64(*pool.Before) != 6 {
+					t.Fatal("unexpected removed class resource", edition, level, pool)
+				}
+				continue
+			}
 			if pool.Before == nil {
 				policies.NewRemaining[pool.ID] = int64(pool.After)
 			} else {
