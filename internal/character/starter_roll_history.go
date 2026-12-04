@@ -20,6 +20,8 @@ const (
 )
 
 type StarterFreeRoll struct {
+	Reckless bool `json:",omitempty"`
+
 	Request roll.Request
 	Faces   roll.Faces
 	Result  roll.Result
@@ -142,6 +144,9 @@ func appendStarterRoll(s *StarterState, e StarterRollEntry) error {
 		}
 		if len(b) <= StarterRollHistoryBytes {
 			s.RollHistory = h
+			if starterOwnTrackedTurn(s) && (e.Weapon != nil || e.Free != nil && e.Free.ActionPhase == "attack") {
+				s.FirstAttackRolled = true
+			}
 			return nil
 		}
 		if len(h) == 1 {

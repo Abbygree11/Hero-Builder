@@ -84,6 +84,8 @@ func ammunitionKind(w weapon.Definition) string {
 // not a client assertion of ownership. The existing inventory.Instance and
 // Equipment types are reused. Held IDs are not yet persisted in the main store.
 type OwnedWeaponContext struct {
+	recklessAdvantage bool
+
 	Items               []inventory.Instance
 	Equipment           inventory.Equipment
 	ItemID              string
@@ -223,7 +225,7 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 		}
 	}
 	q := WeaponAttackRequest{WeaponID: w.ID, Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
-		OtherWeapon: c.OtherItemID != "", Shield: c.Equipment.ShieldID != "", CloseEnemy: c.CloseEnemy, Advantage: c.Advantage, Disadvantage: dis}
+		OtherWeapon: c.OtherItemID != "", Shield: c.Equipment.ShieldID != "", CloseEnemy: c.CloseEnemy, Advantage: c.Advantage, Disadvantage: dis, recklessAdvantage: c.recklessAdvantage}
 	if local, ok := s.weaponProperties[c.ItemID]; ok {
 		numeric, err := effect.ResolveNumeric(p.Snapshot.Level, []effect.Source{local.source}, nil)
 		if err != nil {

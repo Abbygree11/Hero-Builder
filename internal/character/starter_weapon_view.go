@@ -52,8 +52,14 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 	if err != nil {
 		return StarterWeaponView{}, err
 	}
+	reckless, err := starterRecklessChoice(v.Build.Preview.Starter.Preview, next.Starter, c.Reckless)
+	if err != nil {
+		return StarterWeaponView{}, err
+	}
 	adv, dis := starterCustomWeaponModes(next.Starter, c.ItemID)
 	ctx := OwnedWeaponContext{
+		recklessAdvantage: reckless,
+
 		Items: next.Starter.Items, Equipment: v.Equipment,
 		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
 		Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
