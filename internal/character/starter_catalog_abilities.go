@@ -541,6 +541,9 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, use.Roll, rng); err != nil {
 		return Document{}, err
 	}
+	if def.ID == "monk-stunning-strike" && next.Profile.Edition == ruleset.DnD2024 && s.Turn.Mode == action.Tracked && s.Turn.TurnOwner != "" {
+		s.Turn.StunningStrikeUsed = true
+	}
 	if def.ID == "barbarian-rage" {
 		if err := starterMindlessRageEndConditions(p.Preview, s); err != nil {
 			return Document{}, err

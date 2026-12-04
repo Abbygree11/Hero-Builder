@@ -238,6 +238,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, fmt.Errorf("wild shape must end")
 	}
 	monkLevel := starterClassLevels(p)["monk"]
+	if s.Turn.StunningStrikeUsed && monkLevel < 5 {
+		return StarterDocumentView{}, fmt.Errorf("stunning strike not acquired")
+	}
 	if s.Turn.FlurryRemaining > 0 && (monkLevel < 2 || s.Turn.FlurryRemaining > starterFlurryCount(d.Profile.Edition == ruleset.DnD2024, monkLevel)) {
 		return StarterDocumentView{}, fmt.Errorf("flurry not acquired")
 	}

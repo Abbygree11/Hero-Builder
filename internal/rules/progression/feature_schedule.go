@@ -281,7 +281,7 @@ var schedule2024 = []featureAt{
 	{"monk", "", "manual-monk-monks-focus", 2},
 	{"monk", "", "manual-monk-unarmored-movement", 2},
 	{"monk", "", "manual-monk-uncanny-metabolism", 2},
-	{"monk", "", "manual-monk-stunning-strike", 3},
+	{"monk", "", "manual-monk-deflect-attacks", 3},
 	{"monk", "open-hand", "manual-monk-warrior-of-the-open-hand-open-hand-technique", 3},
 	{"monk", "", "manual-monk-slow-fall", 4},
 	{"monk", "", "manual-monk-stunning-strike", 5},
