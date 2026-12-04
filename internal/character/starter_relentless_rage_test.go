@@ -3,7 +3,10 @@ package character
 import (
 	"testing"
 
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -35,5 +38,133 @@ func TestRelentlessRageEligibilityAndEdition(t *testing.T) {
 	s.RelentlessRageDC = 20
 	if starterRelentlessRageDC(s) != 20 {
 		t.Fatal("lost accumulated DC")
+	}
+}
+
+func testBarbarianDocument(t *testing.T, edition ruleset.EditionID, target int) Document {
+	t.Helper()
+	d := completeStarterDocument(t, edition)
+	d.Draft.Progression.Steps[0] = BuilderLevel{ClassID: "barbarian", HPMode: health.First}
+	d.Draft.Origin.Selection.VariantID = ""
+	delete(d.Draft.Origin.Selection.Choices, "dwarf")
+	d.Draft.Choices.Skills = []check.Skill{check.Athletics, check.Perception}
+	catalog, err := ProjectCreatorCatalog(d.Profile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, klass := range catalog.Classes {
+		if klass.ID != "barbarian" {
+			continue
+		}
+		if edition == ruleset.DnD2014 {
+			d.Draft.Origin.Selection.SpeciesID = "half-orc"
+			d.Draft.Origin.Selection.Choices["acolyte"]["languages"] = []string{"dwarvish", "elvish"}
+			faces := make([]int, klass.GoldDice)
+			for i := range faces {
+				faces[i] = 4
+			}
+			d.Draft.Choices.Equipment = &StarterEquipmentChoices{ClassPackage: "gold", GoldRolls: faces}
+		} else {
+			d.Draft.Origin.Selection.SpeciesID = "orc"
+			d.Draft.Origin.Selection.Choices["acolyte"]["equipment"] = []string{"gold"}
+			d.Draft.Choices.Equipment = &StarterEquipmentChoices{ClassPackage: klass.GoldPackage}
+		}
+	}
+	d, err = InitializeStarterDocument(d)
+	if err != nil {
+		t.Fatal("barbarian creation", edition, err)
+	}
+	for level := 2; level <= target; level++ {
+		step := BuilderLevel{ClassID: "barbarian", HPMode: health.Fixed}
+		switch level {
+		case 3:
+			step.SubclassID = "berserker"
+			if edition == ruleset.DnD2024 {
+				step.SkillGrants = []check.Skill{check.Nature}
+			}
+		case 4, 8:
+			step.ASI = []BuilderIncrease{{Stat: effect.STR, Amount: 2}}
+		case 12, 16, 19:
+			step.ASI = []BuilderIncrease{{Stat: effect.CON, Amount: 2}}
+		}
+		plan, err := ProjectStarterAdvancementPlan(d, step)
+		if err != nil {
+			t.Fatal("barbarian plan", edition, level, err)
+		}
+		mode := health.PreserveMissing
+		policies := StarterAdvancementPolicies{Resize: ResizePolicies{HP: &mode, Resources: map[string]resource.ResizeMode{}}, NewRemaining: map[string]int64{}}
+		for _, pool := range plan.Pools {
+			if pool.Before == nil {
+				policies.NewRemaining[pool.ID] = int64(pool.After)
+			} else {
+				policies.Resize.Resources[pool.ID] = resource.PreserveSpent
+			}
+		}
+		d, err = ApplyStarterAdvancement(d, StarterLevelChange{Level: step, Policies: policies})
+		if err != nil {
+			t.Fatal("barbarian advancement", edition, level, err)
+		}
+	}
+	return d
+}
+
+func TestRelentlessRageDamageAndRestRoundTrip(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		t.Run(string(edition), func(t *testing.T) {
+			d := testBarbarianDocument(t, edition, 11)
+			var err error
+			d, err = ApplyStarterCatalogAbility(d, StarterCatalogAbilityUse{ID: "barbarian-rage"}, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			endurance := RelentlessEndurancePoolID
+			wantHP := int64(1)
+			if edition == ruleset.DnD2024 {
+				endurance = OrcEndurancePoolID
+				wantHP = 22
+			}
+			for _, dc := range []int64{10, 15} {
+				d, err = ApplyStarterManualHP(d, 1)
+				if err != nil {
+					t.Fatal(err)
+				}
+				before := d
+				input := StarterLifeChange{Damage: &StarterDamage{Amount: 1, RelentlessRage: &StarterRelentlessRage{Faces: []int{20}}, UseRelentlessEndurance: true}}
+				d, err = ApplyStarterLife(d, input)
+				if err != nil {
+					t.Fatal("survival", dc, err)
+				}
+				last := d.Starter.RollHistory[len(d.Starter.RollHistory)-1].Free
+				if last == nil || last.RelentlessRageDC != dc || d.Starter.RelentlessRageDC != dc+5 ||
+					d.Starter.CurrentHP != wantHP || !starterRageActive(d.Starter) || d.Starter.Remaining[endurance] != 1 ||
+					before.Starter.CurrentHP != 1 || starterRelentlessRageDC(before.Starter) != dc {
+					t.Fatal("successful survival or source mutation", dc, last)
+				}
+				b, err := EncodeDocument(d)
+				if err != nil {
+					t.Fatal(err)
+				}
+				d, err = DecodeDocument(b)
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			d, err = ApplyStarterManualHP(d, 1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			d, err = ApplyStarterLife(d, StarterLifeChange{Damage: &StarterDamage{Amount: 1, RelentlessRage: &StarterRelentlessRage{Faces: []int{1}}, UseRelentlessEndurance: true}})
+			if err != nil || d.Starter.CurrentHP != 1 || d.Starter.RelentlessRageDC != 25 || d.Starter.Remaining[endurance] != 0 {
+				t.Fatal("failed save with racial fallback", err)
+			}
+			sheet, err := ProjectStarterSheet(d, 1)
+			if err != nil || sheet.RelentlessRageDC != 25 || sheet.RollHistory[len(sheet.RollHistory)-1].Outcome != "relentless_rage_failure" {
+				t.Fatal("sheet evidence", err)
+			}
+			d, err = ApplyStarterRest(d, ConfirmedStarterRest{Event: resource.ShortRest}, d.Starter.Lifecycle.Sequence+1, 3600)
+			if err != nil || starterRelentlessRageDC(d.Starter) != 10 || starterRageActive(d.Starter) || d.Starter.Remaining[endurance] != 0 {
+				t.Fatal("short rest must reset DC but not racial pool", err)
+			}
+		})
 	}
 }
