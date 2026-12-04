@@ -348,6 +348,9 @@ func Resolve(start ability.Scores, s Selection) (Result, error) {
 		if d.ID == "barbarian" && class.Level == 20 {
 			out.Sources = append(out.Sources, primalChampionSource(s.Profile, i+1))
 		}
+		if d.ID == "monk" && class.Level == 20 && s.Profile.Edition == ruleset.DnD2024 {
+			out.Sources = append(out.Sources, bodyAndMindSource(i+1))
+		}
 		appendManualFeatures(&out, d.ID, class.SubclassID, class.Level, i+1)
 		resolved, err := effect.ResolveAbilities(start, ability.Standard, out.Sources, nil)
 		if err != nil {
@@ -410,6 +413,18 @@ func primalChampionSource(profile ruleset.Ref, priority int) effect.Source {
 		Effects: []effect.AbilityEffect{
 			{ID: "strength", Stat: effect.STR, Amount: 4, Cap: &cap, Priority: priority},
 			{ID: "constitution", Stat: effect.CON, Amount: 4, Cap: &cap, Priority: priority},
+		},
+	}
+}
+
+// Body and Mind is a permanent 2024 class capstone, replayed once at level 20.
+func bodyAndMindSource(priority int) effect.Source {
+	cap := 25
+	return effect.Source{
+		ID: "progression:monk:body-and-mind", Name: "Body and Mind", Kind: effect.Class,
+		Effects: []effect.AbilityEffect{
+			{ID: "dexterity", Stat: effect.DEX, Amount: 4, Cap: &cap, Priority: priority},
+			{ID: "wisdom", Stat: effect.WIS, Amount: 4, Cap: &cap, Priority: priority},
 		},
 	}
 }
