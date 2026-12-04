@@ -1624,7 +1624,12 @@ function secondary(s){
     box.append(inventoryPanel(s));return box;
   }
   const p=panel("nav.features");
-  for(const f of list(s.features))p.append(row(node("span",feature(s,f.id)),node("small",t("sheet.level",{level:number(f.characterLevel)}))));
+  for(const f of list(s.features)){
+    const header=row(node("span",feature(s,f.id)),node("small",t("sheet.level",{level:number(f.characterLevel)})));
+    if(f.classId==="barbarian"&&(f.id.startsWith("manual-barbarian-")||f.id.startsWith("manual-path-of-the-berserker-"))){
+      p.append(append(node("div","","stack"),header,node("small",loc.content(s.profile,"srd-progression","v1","feature",f.id,"description"),"muted")));
+    }else p.append(header);
+  }
   if(list(s.feats).length){
     p.append(node("h3",t("ui.feats")));
     for(const id of s.feats){

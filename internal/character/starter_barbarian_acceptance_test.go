@@ -84,12 +84,12 @@ func TestBarbarianPersonalAcceptanceAllLevels(t *testing.T) {
 					t.Fatal("Retaliation", level)
 				}
 				for id, expected := range map[string]bool{
-					"barbarian-retaliation-unarmed":                      level >= retaliationLevel,
-					"barbarian-intimidating-presence":                    !modern && level >= intimidationLevel,
-					"barbarian-intimidating-presence-2024":               modern && level >= intimidationLevel,
-					"barbarian-frenzy-unarmed":                           !modern && level >= 3,
-					"barbarian-rage-end":                                 !modern,
-					"barbarian-rage-maintain":                            modern && level < 15,
+					"barbarian-retaliation-unarmed":        level >= retaliationLevel,
+					"barbarian-intimidating-presence":      !modern && level >= intimidationLevel,
+					"barbarian-intimidating-presence-2024": modern && level >= intimidationLevel,
+					"barbarian-frenzy-unarmed":             !modern && level >= 3,
+					"barbarian-rage-end":                   !modern,
+					"barbarian-rage-maintain":              modern && level < 15,
 				} {
 					found := false
 					for _, entry := range s.CatalogAbilities {
