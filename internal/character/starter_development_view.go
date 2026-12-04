@@ -54,6 +54,7 @@ type SheetNextClass struct {
 	ScholarOptions        []check.Skill            `json:"scholarOptions"`
 	ExpertiseCount        int                      `json:"expertiseCount"`
 	ToolExpertiseOptions  []string                 `json:"toolExpertiseOptions,omitempty"`
+	RogueLanguageOptions  []string                 `json:"rogueLanguageOptions,omitempty"`
 	ExpertiseOptions      []check.Skill            `json:"expertiseOptions"`
 	ExpertiseTrained      []check.Skill            `json:"expertiseTrained"`
 	SkillGrantCount       int                      `json:"skillGrantCount"`
@@ -252,6 +253,13 @@ func sheetDevelopment(d BuilderDraft, p StarterChoicePreview) (SheetDevelopment,
 		for _, skill := range skillOptions {
 			if !slices.Contains(trained, skill) {
 				row.SkillGrantOptions = append(row.SkillGrantOptions, skill)
+			}
+		}
+		if r.Profile.Edition == ruleset.DnD2024 && o.ClassID == "rogue" && o.ClassLevel == 1 {
+			for _, lang := range RogueLanguageOptions() {
+				if !slices.Contains(p.Languages, lang) {
+					row.RogueLanguageOptions = append(row.RogueLanguageOptions, lang)
+				}
 			}
 		}
 		row.ExpertiseCount = progression.ExpertiseCount(r.Profile, o.ClassID, o.ClassLevel)

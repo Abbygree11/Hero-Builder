@@ -52,6 +52,33 @@ type StarterChoicePreview struct {
 	createdSlots         map[int]int64
 }
 
+// RogueLanguageOptions lists the open standard and rare language choices.
+// Class-specific secret languages are granted by their own features.
+func RogueLanguageOptions() []string {
+	return []string{"common", "common-sign-language", "draconic", "dwarvish", "elvish", "giant", "gnomish", "goblin", "halfling", "orc", "abyssal", "celestial", "deep-speech", "infernal", "primordial", "sylvan", "undercommon"}
+}
+
+func resolveRogueLanguages(s progression.Selection, languages []string) ([]string, error) {
+	seen := false
+	for _, step := range s.Steps {
+		first := step.ClassID == "rogue" && !seen
+		if first {
+			seen = true
+			if !slices.Contains(languages, "thieves-cant") {
+				languages = append(languages, "thieves-cant")
+			}
+		}
+		if step.RogueLanguage == "" {
+			continue // older saved characters retain their existing languages
+		}
+		if !first || s.Profile.Edition != ruleset.DnD2024 || !slices.Contains(RogueLanguageOptions(), step.RogueLanguage) || slices.Contains(languages, step.RogueLanguage) {
+			return nil, fmt.Errorf("invalid rogue language choice")
+		}
+		languages = append(languages, step.RogueLanguage)
+	}
+	return languages, nil
+}
+
 // PreviewStarterChoices derives class skill ranks and spell access from choices.
 // Other class features remain unsupported; an empty gap list is not play readiness.
 func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, choices StarterChoices) (StarterChoicePreview, error) {
@@ -70,8 +97,9 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 	if err != nil {
 		return StarterChoicePreview{}, err
 	}
-	if slices.ContainsFunc(s.Steps, func(step progression.Step) bool { return step.ClassID == "rogue" }) && !slices.Contains(languages, "thieves-cant") {
-		languages = append(languages, "thieves-cant")
+	languages, err = resolveRogueLanguages(s, languages)
+	if err != nil {
+		return StarterChoicePreview{}, err
 	}
 	skills, overlaps, missing, err := resolveClassSkills(o, s.Steps[0].ClassID, choices.Skills, choices.SkillReplacements)
 	if err != nil {

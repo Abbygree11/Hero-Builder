@@ -1211,6 +1211,7 @@
     "ui.inherent_advantage": "This check already has advantage.",
     "ui.inherent_disadvantage": "This check already has disadvantage.",
     "ui.language_group": "Game languages",
+    "ui.rogue_language": "Rogue bonus language",
     "ui.last_roll": "Last: {value}",
     "ui.learn_book": "Add {count} spells to the spellbook",
     "ui.learn_cantrips": "Learn {count} cantrips",

@@ -7,7 +7,7 @@ const invalid=()=>new APIError("invalid_request",400);
 const list=v=>Array.isArray(v)?v:[];
 export const blankCreator=()=>({
   edition:"",name:"",species:"",variant:"",background:"",originChoices:{},asi:{},
-  classID:"",subclassID:"",method:"",scores:Object.fromEntries(STATS.map(k=>[k,""])),skills:[],expertise:[],toolExpertise:[],toolGrants:[],languages:[],originSkilled:[],
+  classID:"",subclassID:"",method:"",scores:Object.fromEntries(STATS.map(k=>[k,""])),skills:[],expertise:[],toolExpertise:[],toolGrants:[],rogueLanguage:"",languages:[],originSkilled:[],
   style:"",mastery:[],spellPackages:[],cantrips:[],book:[],prepared:[],initiateAbility:"",initiateCantrips:[],initiateSpell:"",humanInitiateAbility:"",humanInitiateCantrips:[],humanInitiateSpell:"",
   equipment:"",goldFaces:"",gearChoice:"",legacyPicks:{},legacyPrayer:"",personal:{biography:"",appearance:"",notes:""}
 });
@@ -194,6 +194,7 @@ export function creatorPayload(c,d,id){
   const step={classId:d.classID,subclassId:d.subclassID||"",hpMode:"first",hpRaw:0,asi:null,featId:""};
   if(expertise.length)step.expertise=expertise.slice();
   if(toolExpertise.length)step.toolExpertise=toolExpertise.slice();
+  if(d.rogueLanguage&&list(klass.rogueLanguageOptions).includes(d.rogueLanguage)&&!list(d.languages).includes(d.rogueLanguage))step.rogueLanguage=d.rogueLanguage;
   if(toolGrants.length)step.toolGrants=toolGrants.slice();
   if(d.style)step.fightingStyle=d.style;
   if(d.mastery.length)step.weaponMastery=d.mastery.slice();

@@ -1211,6 +1211,7 @@
     "ui.inherent_advantage": "У этой проверки уже есть преимущество.",
     "ui.inherent_disadvantage": "У этой проверки уже есть помеха.",
     "ui.language_group": "Языки персонажа",
+    "ui.rogue_language": "Дополнительный язык плута",
     "ui.last_roll": "Последний: {value}",
     "ui.learn_book": "Добавьте заклинания в книгу: {count}",
     "ui.learn_cantrips": "Изучите заговоры: {count}",

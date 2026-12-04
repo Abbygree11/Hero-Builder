@@ -22,6 +22,7 @@ func testRogueDocumentWithVisit(t *testing.T, edition ruleset.EditionID, target 
 	d.Draft.Choices.Skills = []check.Skill{check.Acrobatics, check.SleightOfHand, check.Stealth, check.Perception}
 	if edition == ruleset.DnD2024 {
 		d.Draft.Progression.Steps[0].WeaponMastery = []string{"dagger", "shortbow"}
+		d.Draft.Progression.Steps[0].RogueLanguage = "celestial"
 	}
 	catalog, err := ProjectCreatorCatalog(d.Profile)
 	if err != nil {
@@ -114,6 +115,9 @@ func TestRoguePersonalAcceptanceAllLevels(t *testing.T) {
 				}
 				if !slices.Contains(s.Languages, "thieves-cant") {
 					t.Fatal("missing Thieves Cant", level)
+				}
+				if modern && !slices.Contains(s.Languages, "celestial") {
+					t.Fatal("missing rogue bonus language", level)
 				}
 				if len(s.Classes) != 1 || int(s.Level) != level || (s.Classes[0].SubclassID == "thief") != (level >= 3) || starterSneakAttackDice(p) != (level+1)/2 {
 					t.Fatal("class progression", level, s.Classes)

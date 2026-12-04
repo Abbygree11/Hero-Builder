@@ -83,6 +83,7 @@ type CreatorClass struct {
 	SkillCount            int                      `json:"skillCount"`
 	ExpertiseCount        int                      `json:"expertiseCount"`
 	ToolExpertiseOptions  []string                 `json:"toolExpertiseOptions,omitempty"`
+	RogueLanguageOptions  []string                 `json:"rogueLanguageOptions,omitempty"`
 	Styles                []string                 `json:"styles"`
 	MasteryCount          int                      `json:"masteryCount"`
 	MasteryOptions        []string                 `json:"masteryOptions,omitempty"`
@@ -236,6 +237,9 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 		row.ToolGrantOptions, row.ToolGrantCount, err = starterClassToolOptions(profile, def.ID, true, 1)
 		if err != nil {
 			return CreatorCatalog{}, err
+		}
+		if profile.Edition == ruleset.DnD2024 && def.ID == "rogue" {
+			row.RogueLanguageOptions = RogueLanguageOptions()
 		}
 		row.ExpertiseCount = progression.ExpertiseCount(profile, def.ID, 1)
 		if profile.Edition == ruleset.DnD2014 && def.ID == "rogue" {

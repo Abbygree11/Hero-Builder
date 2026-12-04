@@ -56,6 +56,7 @@ type BuilderLevel struct {
 	Scholar              check.Skill                   `json:"scholar,omitempty"`
 	Expertise            []check.Skill                 `json:"expertise,omitempty"`
 	ToolExpertise        []string                      `json:"toolExpertise,omitempty"`
+	RogueLanguage        string                        `json:"rogueLanguage,omitempty"`
 	SkillGrants          []check.Skill                 `json:"skillGrants,omitempty"`
 	ToolGrants           []string                      `json:"toolGrants,omitempty"`
 	FightingStyle        string                        `json:"fightingStyle,omitempty"`
@@ -81,7 +82,7 @@ func (p BuilderProgression) selection() progression.Selection {
 		MasteryChanges:  slices.Clone(p.MasteryChanges),
 	}
 	for i, v := range p.Steps {
-		step := progression.Step{ClassID: v.ClassID, SubclassID: v.SubclassID, HPMode: v.HPMode, HPRaw: v.HPRaw, FeatID: v.FeatID, FeatTraining: slices.Clone(v.FeatTraining), FeatMagic: v.FeatMagic, MagicExchanges: slices.Clone(v.MagicExchanges), Scholar: v.Scholar, Expertise: slices.Clone(v.Expertise), ToolExpertise: slices.Clone(v.ToolExpertise), SkillGrants: slices.Clone(v.SkillGrants), ToolGrants: slices.Clone(v.ToolGrants), FightingStyle: v.FightingStyle, ReplaceFightingStyle: v.ReplaceFightingStyle, WeaponMastery: slices.Clone(v.WeaponMastery), Metamagic: slices.Clone(v.Metamagic), ReplaceMetamagic: v.ReplaceMetamagic, NewMetamagic: v.NewMetamagic}
+		step := progression.Step{ClassID: v.ClassID, SubclassID: v.SubclassID, HPMode: v.HPMode, HPRaw: v.HPRaw, FeatID: v.FeatID, FeatTraining: slices.Clone(v.FeatTraining), FeatMagic: v.FeatMagic, MagicExchanges: slices.Clone(v.MagicExchanges), Scholar: v.Scholar, Expertise: slices.Clone(v.Expertise), ToolExpertise: slices.Clone(v.ToolExpertise), RogueLanguage: v.RogueLanguage, SkillGrants: slices.Clone(v.SkillGrants), ToolGrants: slices.Clone(v.ToolGrants), FightingStyle: v.FightingStyle, ReplaceFightingStyle: v.ReplaceFightingStyle, WeaponMastery: slices.Clone(v.WeaponMastery), Metamagic: slices.Clone(v.Metamagic), ReplaceMetamagic: v.ReplaceMetamagic, NewMetamagic: v.NewMetamagic}
 		for _, a := range v.ASI {
 			step.ASI = append(step.ASI, progression.Increase{Stat: a.Stat, Amount: a.Amount})
 		}

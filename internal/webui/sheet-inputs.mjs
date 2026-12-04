@@ -165,6 +165,7 @@ export function advancementLevel(s,option,form){
   choose("fightingStyle",option.styleOptions,option.styleRequired);
   choose("replaceFightingStyle",option.replaceStyleOptions);
   choose("scholar",option.scholarOptions,option.scholarRequired);
+  choose("rogueLanguage",option.rogueLanguageOptions,list(option.rogueLanguageOptions).length>0);
   const tools=selected(form,"tool-grant-",list(option.toolGrantOptions));
   if(tools.length!==(option.toolGrantCount||0))invalid();
   if(tools.length)level.toolGrants=tools;
