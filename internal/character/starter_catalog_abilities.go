@@ -82,10 +82,6 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		}
 		out = append(out, SheetCatalogAbility{ID: id, PoolID: pool, Remaining: wireDecimal(remaining), Action: StarterCustomAction{ID: id, Name: name, Cost: cost, Charges: charges, Resolution: resolution}, Dash: dash, DieSides: die})
 	}
-	retaliationLevel := 14
-	if modern {
-		retaliationLevel = 10
-	}
 	if !modern && starterCatalogSubclass(p, "barbarian", "berserker", 10) {
 		add("barbarian-intimidating-presence", "Intimidating Presence", "", action.Main, 0,
 			&StarterActionResolution{Mode: "save", Ability: damage.CHA, Proficiency: true, SaveStat: damage.WIS}, false, 0)
@@ -98,8 +94,9 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 			add("barbarian-intimidating-restore", "Restore Intimidating Presence", "class:barbarian:rage", action.Free, 1, nil, false, 0)
 		}
 	}
-	if starterCatalogSubclass(p, "barbarian", "berserker", retaliationLevel) {
-		add("barbarian-retaliation", "Retaliation", "", action.Reaction, 0, nil, false, 0)
+	if starterRetaliationAcquired(p) {
+		add("barbarian-retaliation", "Retaliation: manual attack", "", action.Reaction, 0, nil, false, 0)
+		add("barbarian-retaliation-unarmed", "Retaliation: Unarmed Strike", "", action.Reaction, 0, starterUnarmedResolution(damage.STR, 0), false, 0)
 	}
 	if levels["bard"] >= 6 && !modern || levels["bard"] >= 7 && modern {
 		cost := action.Main
@@ -144,6 +141,9 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 			pool, charges = "", 0
 		}
 		add("barbarian-rage", "Rage", pool, action.Bonus, charges, nil, false, 0)
+		if !modern {
+			add("barbarian-rage-end", "End Rage", "", action.Bonus, 0, nil, false, 0)
+		}
 		if !modern && starterCatalogSubclass(p, "barbarian", "berserker", 3) {
 			add("barbarian-frenzy-unarmed", "Frenzy: Unarmed Strike", "", action.Bonus, 0, starterUnarmedResolution(damage.STR, 0), false, 0)
 		}
@@ -464,6 +464,9 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if use.LegacyFrenzy && (def.ID != "barbarian-rage" || d.Profile.Edition != ruleset.DnD2014 || !starterCatalogSubclass(p.Preview, "barbarian", "berserker", 3)) {
 		return Document{}, fmt.Errorf("legacy Frenzy unavailable")
 	}
+	if def.ID == "barbarian-rage-end" && !starterRageActive(s) {
+		return Document{}, fmt.Errorf("rage is not active")
+	}
 	if def.ID == "barbarian-frenzy-unarmed" && !starterLegacyFrenzyAvailable(s) {
 		return Document{}, fmt.Errorf("legacy Frenzy attack unavailable")
 	}
@@ -562,6 +565,11 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	}
 	if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, use.Roll, rng); err != nil {
 		return Document{}, err
+	}
+	if def.ID == "barbarian-rage-end" {
+		if err := advanceStarterEffect(s, lifecycle.ManualEnd, starterRageEffectID, 0); err != nil {
+			return Document{}, err
+		}
 	}
 	if def.ID == "monk-stunning-strike" && next.Profile.Edition == ruleset.DnD2024 && s.Turn.Mode == action.Tracked && s.Turn.TurnOwner != "" {
 		s.Turn.StunningStrikeUsed = true
@@ -725,11 +733,11 @@ func validateStarterLayOnHands(def SheetCatalogAbility, use StarterCatalogAbilit
 func validStarterCatalogAbilityID(id string) bool {
 	switch id {
 	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-str", "monk-flurry-dex",
-		"fighter-action-surge", "barbarian-rage", "barbarian-frenzy-unarmed", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
+		"fighter-action-surge", "barbarian-rage", "barbarian-rage-end", "barbarian-frenzy-unarmed", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
 		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead", "sorcerer-innate", "sorcerer-incarnate", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master", "warlock-dark-blessing", "monk-stillness-charmed", "monk-stillness-frightened", "rogue-fast-hands", "ranger-tireless", "paladin-divine-sense-2014", "paladin-divine-sense-2024", "feat-grappler-pin", "feat-boon-fate", "feat-boon-night", "feat-boon-travel",
 		"barbarian-intimidating-presence", "barbarian-intimidating-extend", "barbarian-intimidating-presence-2024", "barbarian-intimidating-restore", "paladin-turn-unholy", "paladin-abjure-foes",
-		"monk-stunning-strike", "barbarian-retaliation", "bard-countercharm", "ranger-vanish", "warlock-dark-luck", "paladin-cleansing-touch", "goliath-cloud", "goliath-fire", "goliath-frost", "goliath-hill", "goliath-stone", "goliath-storm", "goliath-large", "dragonborn-flight":
+		"monk-stunning-strike", "barbarian-retaliation", "barbarian-retaliation-unarmed", "bard-countercharm", "ranger-vanish", "warlock-dark-luck", "paladin-cleansing-touch", "goliath-cloud", "goliath-fire", "goliath-frost", "goliath-hill", "goliath-stone", "goliath-storm", "goliath-large", "dragonborn-flight":
 		return true
 	}
 	return false

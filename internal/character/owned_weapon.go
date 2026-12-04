@@ -89,6 +89,7 @@ type OwnedWeaponContext struct {
 	frenzyRequired     bool
 	brutalStrikeLevel  int
 	legacyFrenzyAttack bool
+	retaliation        bool
 
 	Items               []inventory.Instance
 	Equipment           inventory.Equipment
@@ -311,7 +312,12 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 		preview.Damage[0].Flat -= damageAbility
 	}
 	cost := action.AttackPart
-	if c.legacyFrenzyAttack {
+	if c.retaliation {
+		if c.legacyFrenzyAttack || c.Mode != weapon.Melee || c.Distance > 5 || c.LightExtra || c.UseNick {
+			return ownedWeaponPlan{}, fmt.Errorf("Retaliation requires a separate close melee attack")
+		}
+		cost = action.Reaction
+	} else if c.legacyFrenzyAttack {
 		if p.Progression.Profile.Edition != ruleset.DnD2014 || c.Mode != weapon.Melee || c.LightExtra || c.UseNick {
 			return ownedWeaponPlan{}, fmt.Errorf("Frenzy requires a separate melee attack")
 		}
@@ -333,8 +339,8 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 	thrown := w.Has(weapon.Thrown) && c.Mode == weapon.Ranged
 	record := action.WeaponAttackRecord{ItemID: c.ItemID, OtherItemID: c.OtherItemID, Light: w.Has(weapon.Light), MeleeWeapon: w.Kind == weapon.Melee, Loading: w.Has(weapon.Loading), Thrown: thrown, Extra: c.LightExtra, Nick: c.UseNick}
 	var next action.State
-	if c.legacyFrenzyAttack {
-		next, _, err = action.Apply(turn, nil, action.Use{Cost: action.Bonus, Eligible: c.Eligible && view.Conditions.Status == health.ActiveLife})
+	if c.legacyFrenzyAttack || c.retaliation {
+		next, _, err = action.Apply(turn, nil, action.Use{Cost: cost, Eligible: c.Eligible && view.Conditions.Status == health.ActiveLife, ReactionConfirmed: c.retaliation})
 	} else {
 		next, _, err = action.ApplyWeaponAttack(turn, view.Preview.Starter.Session.Resources, action.WeaponAttackUse{Record: record, Eligible: c.Eligible && view.Conditions.Status == health.ActiveLife})
 	}
