@@ -58,6 +58,11 @@ func applyStarterInitiativeRecovery(d Document, c StarterCheckRoll, rng roll.RNG
 	if cap, ok := capacity[progression.BoonFatePoolID]; ok {
 		s.Remaining[progression.BoonFatePoolID] = cap
 	}
+	if c.UsePersistentRage {
+		if err := starterRecoverPersistentRage(d.Profile, levels["barbarian"], s, capacity); err != nil {
+			return Document{}, err
+		}
+	}
 	if !c.UseUncannyMetabolism {
 		return validatedStarterCandidate(d)
 	}
@@ -76,4 +81,17 @@ func applyStarterInitiativeRecovery(d Document, c StarterCheckRoll, rng roll.RNG
 	s.Remaining[monkPool] = capacity[monkPool]
 	amount := result.Total
 	return ApplyStarterLife(d, StarterLifeChange{Healing: &amount})
+}
+
+// The separate once-per-long-rest entitlement refills the canonical Rage
+// pool, never adds uses above capacity or starts a Rage effect.
+func starterRecoverPersistentRage(profile ruleset.Ref, level int, s *StarterState, capacity map[string]int64) error {
+	const feature = "class:barbarian:persistent-rage"
+	const rage = "class:barbarian:rage"
+	if profile.Edition != ruleset.DnD2024 || level < 15 || capacity[feature] != 1 || s.Remaining[feature] != 1 || capacity[rage] <= 0 {
+		return fmt.Errorf("Persistent Rage unavailable")
+	}
+	s.Remaining[feature] = 0
+	s.Remaining[rage] = capacity[rage]
+	return nil
 }

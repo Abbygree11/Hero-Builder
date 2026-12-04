@@ -511,6 +511,8 @@
     "catalog.deflect_face": "Deflect d10 (optional, blank = digital)",
     "catalog.ability.monk-deflect": "Deflect Missiles / Attacks",
     "catalog.ability.monk-slow-fall": "Slow Fall",
+    "catalog.persistent_rage": "Persistent Rage",
+    "catalog.persistent_rage_hint": "Once per long rest when rolling Initiative: restore all Rage uses.",
     "catalog.ability.monk-uncanny-metabolism": "Uncanny Metabolism",
     "catalog.metabolism_hint": "Once per long rest on Initiative: refill Focus and heal Monk level plus one Martial Arts die.",
     "catalog.metabolism_face": "Martial Arts die (optional, blank = digital)",
