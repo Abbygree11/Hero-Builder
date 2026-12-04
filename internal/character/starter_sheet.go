@@ -40,6 +40,9 @@ type SheetSpellEffect struct {
 type StarterSheet struct {
 	RecklessAvailable bool `json:"recklessAvailable,omitempty"`
 	RecklessActive    bool `json:"recklessActive,omitempty"`
+	FrenzyReady       bool `json:"frenzyReady,omitempty"`
+
+	FrenzyDice int `json:"frenzyDice,omitempty"`
 
 	RelentlessRageDC wireDecimal `json:"relentlessRageDc,omitempty"`
 
@@ -556,6 +559,8 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	}
 	out.RecklessAvailable = starterRecklessAvailable(calc, s)
 	out.RecklessActive = s.RecklessAttackActive
+	out.FrenzyReady = s.FrenzyReady
+	out.FrenzyDice = starterFrenzyPotential(calc, s)
 	if starterClassLevels(calc)["barbarian"] >= 11 && starterRageBenefits(s) {
 		out.RelentlessRageDC = wireDecimal(starterRelentlessRageDC(s))
 	}

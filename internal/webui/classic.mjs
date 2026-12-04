@@ -397,6 +397,7 @@ function turnPanel(s){
   const q=s.turn, tracking=q.mode==="tracked";
   const p=panel("ui.turn_counts",row(node("strong",term(s,"phase",q.phase,q.phase)),button(tracking?"sheet.untrack":"sheet.track",()=>confirmed("tracking",{mode:tracking?"untracked":"tracked"}),blocked())));
   if(s.recklessActive)p.append(node("p",t("catalog.reckless_active"),"muted"));
+  if(s.frenzyReady)p.append(node("p",t("catalog.frenzy_ready",{dice:s.frenzyDice}),"muted"));
   if(!tracking)return p;
   const own=q.phase==="own_turn";
   const restoration=s.profile.editionId==="2024"&&list(s.classes).some(x=>x.id==="monk"&&Number(x.level)>=10)?list(s.personalConditions).filter(id=>["charmed","frightened","poisoned"].includes(id)):[];
@@ -460,6 +461,7 @@ function weaponDialog(s,w){
     checkField("ui.close_enemy","closeEnemy"),
     inputField("roll.target_ac_optional","targetAc"),checkField("ui.confirm_external","confirmed")];
   if(s.recklessAvailable)fields.push(checkField("catalog.reckless_attack","reckless"),node("p",t("catalog.reckless_hint"),"muted"));
+  if(s.frenzyDice){fields.push(node("p",t("catalog.frenzy_hint",{dice:s.frenzyDice}),"muted"));if(s.turn.mode==="untracked")fields.push(checkField("catalog.frenzy_confirm","frenzy"));}
   const rogue=list(s.classes).find(c=>c.id==="rogue");
   if(rogue&&(has("finesse")||w.kind==="ranged")){
     if(s.turn.sneakAttackUsed)fields.push(node("p",t("catalog.sneak_attack_used"),"muted"));
@@ -493,7 +495,7 @@ function weaponDialog(s,w){
     const payload={confirmed:true,itemId:w.itemId,mode:formValue(f,"mode"),hands:small(f,"hands",1,2),distance:small(f,"distance",0,1000000),advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),
       ...(target?{targetAc:decimal(target)}:{}),...(formValue(f,"ammo")?{ammunitionItemId:formValue(f,"ammo")}:{})};
     for(const key of ["stat","otherItemId","attackId"])if(formValue(f,key))payload[key]=formValue(f,key);
-    for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly","reckless"])if(checked(f,key))payload[key]=true;
+    for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly","reckless","frenzy"])if(checked(f,key))payload[key]=true;
     if(rogue)Object.assign(payload,cunningStrikePayload(s.profile,Number(rogue.level),f));
     const v=await controller.preview(payload);
     const notes=[...(v.attackName?[node("h3",v.attackName)]:[]),node("p",t("ui.attack_bonus")+": "+sign(v.attackBonus)),
@@ -1445,6 +1447,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     const bonus=a.flat+(a.ability?Number(s.modifiers[a.ability.toUpperCase()]??s.modifiers[a.ability]??0):0)+(a.proficiency?Number(s.proficiency):0);
     if(a.mode==="attack")fields.push(node("p",t("ui.attack_bonus")+": "+sign(bonus)),inputField("inventory.action_target_ac","targetAc"),checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),inputField("ui.d20_faces","attackFaces"));
     if(a.mode==="attack"&&s.recklessAvailable)fields.push(checkField("catalog.reckless_attack","reckless"),node("p",t("catalog.reckless_hint"),"muted"));
+    if(a.mode==="attack"&&a.ability==="str"&&s.frenzyDice){fields.push(node("p",t("catalog.frenzy_hint",{dice:s.frenzyDice}),"muted"));if(s.turn.mode==="untracked")fields.push(checkField("catalog.frenzy_confirm","frenzy"));}
     if(a.mode==="save")fields.push(node("p",term(s,"ability",a.saveStat,a.saveStat)+" · "+t("inventory.action_dc")+": "+(8+bonus)),inputField("inventory.action_save_outcome","saveResult","unresolved",{choices:["unresolved","failure","success"].map(value=>({value,label:t("inventory.action_outcome_"+value)}))}));
     if(a.damage?.length)fields.push(node("p",a.damage.map(c=>damagePropertyText(s,c)).join(" + ")),inputField("inventory.action_damage_faces","damageFaces"));
     for(const [key,def] of [["healing",a.healing],["temporary",a.temporary]])if(def)fields.push(node("p",t("inventory.action_"+key)+": "+(def.dice?def.dice.count+"d"+def.dice.sides+" + ":"")+def.flat+(def.ability?" + "+term(s,"ability",def.ability.stat,def.ability.stat):"")),inputField("inventory.action_"+key+"_faces",key+"Faces"));
@@ -1463,6 +1466,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     if(!a)return confirmed(kind,{...identity,...extra});
     const roll={};
     if(a.mode==="attack"&&s.recklessAvailable&&checked(f,"reckless"))roll.reckless=true;
+    if(a.mode==="attack"&&checked(f,"frenzy"))roll.frenzy=true;
     if(a.mode==="attack"){const ac=String(formValue(f,"targetAc")).trim();if(ac)roll.targetAc=integer(ac,0,100);roll.advantage=checked(f,"advantage");roll.disadvantage=checked(f,"disadvantage");}
     if(a.mode==="save")roll.saveResult=formValue(f,"saveResult");
     for(const [key,present,max] of [["attackFaces",a.mode==="attack",20],["damageFaces",a.damage?.length,100],["healingFaces",a.healing,100],["temporaryFaces",a.temporary,100]])if(present){const faces=parseFaces(String(formValue(f,key)),max);if(faces)roll[key]=faces;}
