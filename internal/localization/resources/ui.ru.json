@@ -1051,6 +1051,7 @@
     "ui.end_spell_effect": "Завершить эффект",
     "ui.equipped": "Экипировано",
   "ui.set_exhaustion": "Изменить истощение",
+  "ui.exhaustion_penalty": "Штраф истощения",
   "ui.exhaustion_level": "Уровень истощения (0–6)",
   "ui.exhaustion_terminal_warning": "Уровень 6 приводит к смерти. Снятие истощения не восстанавливает потерянные хиты.",
   "ui.rest_ate": "Ел во время отдыха",

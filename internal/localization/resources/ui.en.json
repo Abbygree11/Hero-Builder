@@ -1051,6 +1051,7 @@
     "ui.end_spell_effect": "End spell effect",
     "ui.equipped": "Equipped",
   "ui.set_exhaustion": "Change exhaustion",
+  "ui.exhaustion_penalty": "Exhaustion penalty",
   "ui.exhaustion_level": "Exhaustion level (0–6)",
   "ui.exhaustion_terminal_warning": "Level 6 is fatal. Reducing exhaustion does not restore lost hit points.",
   "ui.rest_ate": "Ate food during the rest",
