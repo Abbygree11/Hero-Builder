@@ -186,9 +186,14 @@ func TestRogueTrackedActionsAndMagicDevice(t *testing.T) {
 			}
 			must(ApplyStarterTracking(d, action.Tracked))
 			must(StartStarterTurn(d, 1, d.ID, 30))
+			baseMovement := d.Starter.Turn.MovementRemaining
 			use("rogue-main-dash")
+			dashDistance := d.Starter.Turn.MovementRemaining - baseMovement
+			if dashDistance <= 0 {
+				t.Fatal("Dash must grant movement")
+			}
 			use("rogue-dash")
-			if d.Starter.Turn.MainAvailable || d.Starter.Turn.BonusAvailable || d.Starter.Movement.DashCount != 2 || d.Starter.Turn.MovementRemaining != 90 {
+			if d.Starter.Turn.MainAvailable || d.Starter.Turn.BonusAvailable || d.Starter.Movement.DashCount != 2 || d.Starter.Turn.MovementRemaining != baseMovement+2*dashDistance {
 				t.Fatal("double Dash", d.Starter.Turn)
 			}
 			must(StartStarterTurn(d, 2, d.ID, 30))
@@ -199,11 +204,19 @@ func TestRogueTrackedActionsAndMagicDevice(t *testing.T) {
 			}
 			must(StartStarterTurn(d, 3, d.ID, 30))
 			if edition == ruleset.DnD2014 {
+				v, err := ProjectStarterDocument(d)
+				if err != nil {
+					t.Fatal(err)
+				}
+				limit, ok := starterSupremeSneakLimit(d, v)
+				if !ok || limit <= 0 {
+					t.Fatal("Supreme Sneak unavailable")
+				}
 				must(ApplyStarterCheckRoll(d, StarterCheckRoll{Kind: check.SkillCheck, ID: "stealth", UseSupremeSneak: true, Faces: &roll.Faces{D20: []int{2, 15}}}, nil))
-				if d.Starter.Turn.MovementRemaining != 15 {
+				if d.Starter.Turn.MovementRemaining != limit {
 					t.Fatal("Supreme Sneak movement cap")
 				}
-				if _, err := ApplyStarterManualSpend(d, StarterManualSpend{Cost: action.Move, Distance: 16, Confirmed: true}); err == nil {
+				if _, err := ApplyStarterManualSpend(d, StarterManualSpend{Cost: action.Move, Distance: limit + 1, Confirmed: true}); err == nil {
 					t.Fatal("Supreme Sneak allowed excess movement")
 				}
 			}

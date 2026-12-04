@@ -138,22 +138,22 @@ edition	class	subclass	feature_id	class_level	status	evidence_path	follow_up	not
 2014	ranger	hunter	manual-hunter-superior-hunters-defense	15	review	internal/rules/progression/feature_schedule.go	HB-CLS-06	listed acquisition; verify personal execution
 2014	ranger	-	manual-ranger-feral-senses	18	review	internal/rules/progression/feature_schedule.go	HB-CLS-06	listed acquisition; verify personal execution
 2014	ranger	-	manual-ranger-foe-slayer	20	review	internal/rules/progression/feature_schedule.go	HB-CLS-06	listed acquisition; verify personal execution
-2014	rogue	-	manual-rogue-expertise	1	partial-evidence	internal/character/starter_skill_features_test.go	HB-CLS-04	choice chronology or check
-2014	rogue	-	manual-rogue-thieves-cant	1	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
-2014	rogue	-	manual-rogue-cunning-action	2	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
-2014	rogue	thief	manual-thief-fast-hands	3	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-04	action or personal projection
-2014	rogue	thief	manual-thief-second-story-work	3	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
-2014	rogue	-	manual-rogue-uncanny-dodge	5	partial-evidence	internal/character/starter_class_defense_test.go	HB-CLS-04	damage reduction by edition
-2014	rogue	-	manual-rogue-expertise	6	partial-evidence	internal/character/starter_skill_features_test.go	HB-CLS-04	choice chronology or check
-2014	rogue	-	manual-rogue-evasion	7	partial-evidence	internal/character/starter_class_defense_test.go	HB-CLS-04	damage reduction by edition
-2014	rogue	thief	manual-thief-supreme-sneak	9	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
-2014	rogue	-	manual-rogue-reliable-talent	11	partial-evidence	internal/character/starter_skill_features_test.go	HB-CLS-04	choice chronology or check
-2014	rogue	thief	manual-thief-use-magic-device	13	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
-2014	rogue	-	manual-rogue-blindsense	14	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
-2014	rogue	-	manual-rogue-slippery-mind	15	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
-2014	rogue	thief	manual-thief-thiefs-reflexes	17	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
-2014	rogue	-	manual-rogue-elusive	18	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
-2014	rogue	-	manual-rogue-stroke-of-luck	20	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
+2014	rogue	-	manual-rogue-expertise	1	personal-reviewed	internal/character/starter_skill_features_test.go	HB-CLS-04	chronological expertise choices and proficiency ranks
+2014	rogue	-	manual-rogue-thieves-cant	1	personal-reviewed	internal/character/starter_rogue_acceptance_test.go	HB-CLS-04	automatic cant grant; communication external
+2014	rogue	-	manual-rogue-cunning-action	2	personal-reviewed	internal/character/starter_rogue_acceptance_test.go	HB-CLS-04	main and bonus Dash consume distinct action budgets; Hide and Disengage confirmed
+2014	rogue	thief	manual-thief-fast-hands	3	personal-reviewed	internal/character/starter_rogue_acceptance_test.go	HB-CLS-04	bonus-action skill check; lock/trap and object interactions confirmed externally
+2014	rogue	thief	manual-thief-second-story-work	3	personal-reviewed	internal/character/starter_rogue_acceptance_test.go	HB-CLS-04	edition-specific climb speed or no extra climb cost and jump stat projected; geometry external
+2014	rogue	-	manual-rogue-uncanny-dodge	5	personal-reviewed	internal/character/starter_class_defense_test.go	HB-CLS-04	reaction or save-dependent damage reduction by edition
+2014	rogue	-	manual-rogue-expertise	6	personal-reviewed	internal/character/starter_skill_features_test.go	HB-CLS-04	chronological expertise choices and proficiency ranks
+2014	rogue	-	manual-rogue-evasion	7	personal-reviewed	internal/character/starter_class_defense_test.go	HB-CLS-04	reaction or save-dependent damage reduction by edition
+2014	rogue	thief	manual-thief-supreme-sneak	9	personal-reviewed	internal/character/starter_rogue_acceptance_test.go	HB-CLS-04	Stealth advantage, half-speed movement cap for tracked turn
+2014	rogue	-	manual-rogue-reliable-talent	11	personal-reviewed	internal/character/starter_skill_features_test.go	HB-CLS-04	proficient checks and edition-specific minimum d20 threshold
+2014	rogue	thief	manual-thief-use-magic-device	13	reference-only	internal/character/starter_rogue_features.go	HB-CLS-04	ignore class/race/level prerequisites; unsupported item restrictions and external adjudication remain manual
+2014	rogue	-	manual-rogue-blindsense	14	reference-only	internal/character/starter_rogue_features.go	HB-CLS-04	10-foot awareness projected; hidden creatures and map positions external
+2014	rogue	-	manual-rogue-slippery-mind	15	personal-reviewed	internal/character/starter_skill_features_test.go	HB-CLS-04	saving throw proficiency by edition and level
+2014	rogue	thief	manual-thief-thiefs-reflexes	17	reference-only	internal/character/starter_rogue_features.go	HB-CLS-04	first-round second turn eligibility projected; encounter order and surprise confirmed externally
+2014	rogue	-	manual-rogue-elusive	18	reference-only	internal/character/starter_rogue_features.go	HB-CLS-04	no enemy attack advantage when not incapacitated; enemy rolls external
+2014	rogue	-	manual-rogue-stroke-of-luck	20	personal-reviewed	internal/character/starter_rogue_acceptance_test.go	HB-CLS-04	single shared resource, short/long rest, confirmed missed attack or failed check; original roll immutable
 2014	sorcerer	draconic-bloodline	manual-draconic-bloodline-draconic-resilience	1	partial-evidence	internal/character/starter_catalog_defense_test.go	HB-CLS-10	base AC; HP separately in progression
 2014	sorcerer	draconic-bloodline	manual-draconic-bloodline-dragon-ancestor	1	review	internal/rules/progression/feature_schedule.go	HB-CLS-10	listed acquisition; verify personal execution
 2014	sorcerer	-	manual-sorcerer-spellcasting	1	partial-evidence	internal/rules/magic/class_preparation_test.go	HB-CLS-10	class preparation and access tests; special grants separate
@@ -316,27 +316,27 @@ edition	class	subclass	feature_id	class_level	status	evidence_path	follow_up	not
 2024	ranger	-	manual-ranger-precise-hunter	17	review	internal/rules/progression/feature_schedule.go	HB-CLS-06	listed acquisition; verify personal execution
 2024	ranger	-	manual-ranger-feral-senses	18	review	internal/rules/progression/feature_schedule.go	HB-CLS-06	listed acquisition; verify personal execution
 2024	ranger	-	manual-ranger-foe-slayer	20	review	internal/rules/progression/feature_schedule.go	HB-CLS-06	listed acquisition; verify personal execution
-2024	rogue	-	manual-rogue-expertise	1	partial-evidence	internal/character/starter_skill_features_test.go	HB-CLS-04	choice chronology or check
-2024	rogue	-	manual-rogue-sneak-attack	1	partial-evidence	internal/character/starter_sneak_attack_test.go	HB-CLS-04	damage and use ledger
-2024	rogue	-	manual-rogue-thieves-cant	1	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
-2024	rogue	-	manual-rogue-weapon-mastery	1	partial-evidence	internal/rules/progression/class_mastery_test.go	HB-CLS-04	class-level quotas; eligible weapons; independent multiclass and rest choices
-2024	rogue	-	manual-rogue-cunning-action	2	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
-2024	rogue	-	manual-rogue-steady-aim	3	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
-2024	rogue	thief	manual-rogue-thief-fast-hands	3	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-04	action or personal projection
-2024	rogue	thief	manual-rogue-thief-second-story-work	3	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
-2024	rogue	-	manual-rogue-cunning-strike	5	partial-evidence	internal/character/starter_cunning_strike_test.go	HB-CLS-04	cunning strike resolution sample
-2024	rogue	-	manual-rogue-uncanny-dodge	5	partial-evidence	internal/character/starter_class_defense_test.go	HB-CLS-04	damage reduction by edition
-2024	rogue	-	manual-rogue-expertise	6	partial-evidence	internal/character/starter_skill_features_test.go	HB-CLS-04	choice chronology or check
-2024	rogue	-	manual-rogue-evasion	7	partial-evidence	internal/character/starter_class_defense_test.go	HB-CLS-04	damage reduction by edition
-2024	rogue	-	manual-rogue-reliable-talent	7	partial-evidence	internal/character/starter_skill_features_test.go	HB-CLS-04	choice chronology or check
-2024	rogue	thief	manual-rogue-thief-supreme-sneak	9	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
-2024	rogue	-	manual-rogue-improved-cunning-strike	11	partial-evidence	internal/character/starter_cunning_strike_test.go	HB-CLS-04	cunning strike resolution sample
-2024	rogue	thief	manual-rogue-thief-use-magic-device	13	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
-2024	rogue	-	manual-rogue-devious-strikes	14	partial-evidence	internal/character/starter_cunning_strike_test.go	HB-CLS-04	cunning strike resolution sample
-2024	rogue	-	manual-rogue-slippery-mind	15	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
-2024	rogue	thief	manual-rogue-thief-thiefs-reflexes	17	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
-2024	rogue	-	manual-rogue-elusive	18	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
-2024	rogue	-	manual-rogue-stroke-of-luck	20	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
+2024	rogue	-	manual-rogue-expertise	1	personal-reviewed	internal/character/starter_skill_features_test.go	HB-CLS-04	chronological expertise choices and proficiency ranks
+2024	rogue	-	manual-rogue-sneak-attack	1	personal-reviewed	internal/character/starter_sneak_attack_test.go	HB-CLS-04	damage scaling and once-per-turn ledger including reaction attack; target facts confirmed
+2024	rogue	-	manual-rogue-thieves-cant	1	personal-reviewed	internal/character/starter_rogue_acceptance_test.go	HB-CLS-04	automatic cant and additional persisted language choice; communication external
+2024	rogue	-	manual-rogue-weapon-mastery	1	personal-reviewed	internal/rules/progression/class_mastery_test.go	HB-CLS-04	class-level quotas; eligible weapons; independent multiclass and rest choices
+2024	rogue	-	manual-rogue-cunning-action	2	personal-reviewed	internal/character/starter_rogue_acceptance_test.go	HB-CLS-04	main and bonus Dash consume distinct action budgets; Hide and Disengage confirmed
+2024	rogue	-	manual-rogue-steady-aim	3	personal-reviewed	internal/character/starter_rogue_acceptance_test.go	HB-CLS-04	bonus action locks movement; next attack consumes advantage or explicit external confirmation
+2024	rogue	thief	manual-rogue-thief-fast-hands	3	personal-reviewed	internal/character/starter_rogue_acceptance_test.go	HB-CLS-04	bonus-action skill check and supported charged magic-item use; other interactions external
+2024	rogue	thief	manual-rogue-thief-second-story-work	3	personal-reviewed	internal/character/starter_rogue_acceptance_test.go	HB-CLS-04	edition-specific climb speed or no extra climb cost and jump stat projected; geometry external
+2024	rogue	-	manual-rogue-cunning-strike	5	personal-reviewed	internal/character/starter_cunning_strike_test.go	HB-CLS-04	candidate costs, level gating, target saves and turn use; effects external
+2024	rogue	-	manual-rogue-uncanny-dodge	5	personal-reviewed	internal/character/starter_class_defense_test.go	HB-CLS-04	reaction or save-dependent damage reduction by edition
+2024	rogue	-	manual-rogue-expertise	6	personal-reviewed	internal/character/starter_skill_features_test.go	HB-CLS-04	chronological expertise choices and proficiency ranks
+2024	rogue	-	manual-rogue-evasion	7	personal-reviewed	internal/character/starter_class_defense_test.go	HB-CLS-04	reaction or save-dependent damage reduction by edition
+2024	rogue	-	manual-rogue-reliable-talent	7	personal-reviewed	internal/character/starter_skill_features_test.go	HB-CLS-04	proficient checks and edition-specific minimum d20 threshold
+2024	rogue	thief	manual-rogue-thief-supreme-sneak	9	personal-reviewed	internal/character/starter_rogue_acceptance_test.go	HB-CLS-04	Stealth Attack costs one Sneak Attack die; Hide invisibility and cover confirmed externally
+2024	rogue	-	manual-rogue-improved-cunning-strike	11	personal-reviewed	internal/character/starter_cunning_strike_test.go	HB-CLS-04	candidate costs, level gating, target saves and turn use; effects external
+2024	rogue	thief	manual-rogue-thief-use-magic-device	13	personal-reviewed	internal/character/starter_rogue_acceptance_test.go	HB-CLS-04	fourth attunement slot, spell scroll Arcana checks and charge-preservation die
+2024	rogue	-	manual-rogue-devious-strikes	14	personal-reviewed	internal/character/starter_cunning_strike_test.go	HB-CLS-04	candidate costs, level gating, target saves and turn use; effects external
+2024	rogue	-	manual-rogue-slippery-mind	15	personal-reviewed	internal/character/starter_skill_features_test.go	HB-CLS-04	saving throw proficiency by edition and level
+2024	rogue	thief	manual-rogue-thief-thiefs-reflexes	17	reference-only	internal/character/starter_rogue_features.go	HB-CLS-04	first-round second turn eligibility projected; encounter order and surprise confirmed externally
+2024	rogue	-	manual-rogue-elusive	18	reference-only	internal/character/starter_rogue_features.go	HB-CLS-04	no enemy attack advantage when not incapacitated; enemy rolls external
+2024	rogue	-	manual-rogue-stroke-of-luck	20	personal-reviewed	internal/character/starter_rogue_acceptance_test.go	HB-CLS-04	single shared resource, short/long rest, confirmed missed attack or failed check; original roll immutable
 2024	sorcerer	-	manual-sorcerer-innate-sorcery	1	partial-evidence	internal/character/starter_innate_sorcery_test.go	HB-CLS-10	activation, gate, reload and expiry
 2024	sorcerer	-	manual-sorcerer-spellcasting	1	partial-evidence	internal/rules/magic/class_preparation_test.go	HB-CLS-10	class preparation and access tests; special grants separate
 2024	sorcerer	-	manual-sorcerer-font-of-magic	2	partial-evidence	internal/rules/progression/expanded_resources_test.go	HB-CLS-10	pool capacity/recovery sample; execution separate
