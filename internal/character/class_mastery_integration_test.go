@@ -56,7 +56,7 @@ func TestMulticlassMasteryRestRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c := StarterWeaponChange{ItemID: id, Mode: weapon.Melee, Hands: 1, Distance: 5, Eligible: true}
+	c := StarterWeaponChange{ItemID: id, Mode: weapon.Melee, Hands: 1, Distance: 5, Eligible: true, Choice: WeaponResolutionChoice{UseMastery: true}}
 	before, err := ProjectStarterWeapon(d, 1, c)
 	if err != nil || before.Mastery != weapon.Nick {
 		t.Fatal("acquired mastery", before, err)
@@ -68,6 +68,14 @@ func TestMulticlassMasteryRestRoundTrip(t *testing.T) {
 	d, err = ApplyStarterWeaponAttack(d, attack)
 	if err != nil {
 		t.Fatal(err)
+	}
+	digital := c
+	digital.Target = attack.Target
+	d, err = ApplyStarterDigitalWeaponAttack(d, digital, func(sides int) (int, error) {
+		return sides, nil
+	})
+	if err != nil {
+		t.Fatal("digital mastery attack", err)
 	}
 	history := d.Starter.RollHistory
 	seq := d.Starter.Lifecycle.Sequence + 1
@@ -119,6 +127,10 @@ func TestMulticlassMasteryRestRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, err := ProjectStarterWeapon(next, 3, c); err == nil {
+		t.Fatal("mastery was accepted after removing last source")
+	}
+	c.Choice.UseMastery = false
 	after, err = ProjectStarterWeapon(next, 3, c)
 	if err != nil || after.Mastery != "" || !reflect.DeepEqual(history, next.Starter.RollHistory) {
 		t.Fatal("last source removed or history changed", after, err)
