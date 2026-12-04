@@ -65,6 +65,8 @@ type State struct {
 	StunningStrikeUsed      bool `json:"StunningStrikeUsed,omitempty"`
 	MonkStepUsed            bool `json:"MonkStepUsed,omitempty"`
 	MonkSuperiorDefenseUsed bool `json:"MonkSuperiorDefenseUsed,omitempty"`
+	MonkOpenHandReady       bool `json:"MonkOpenHandReady,omitempty"`
+	MonkPalmReady           bool `json:"MonkPalmReady,omitempty"`
 }
 
 func validID(s string) bool {
@@ -131,6 +133,9 @@ func (s State) Validate() error {
 	}
 	if (s.MonkStepUsed || s.MonkSuperiorDefenseUsed) && (s.Profile.Edition != ruleset.DnD2024 || s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor) {
 		return fmt.Errorf("invalid monk turn feature usage")
+	}
+	if (s.MonkOpenHandReady || s.MonkPalmReady) && (s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor) {
+		return fmt.Errorf("invalid Open Hand hit state")
 	}
 	if s.MonkStepUsed && s.BonusAvailable {
 		return fmt.Errorf("invalid Step of the Wind usage")

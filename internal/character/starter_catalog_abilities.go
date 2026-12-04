@@ -220,6 +220,26 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 			add("monk-disengage", "Patient Defense: Disengage", "", action.Bonus, 0, nil, false, 0)
 			add("monk-dash", "Step of the Wind: Dash", "", action.Bonus, 0, nil, true, 0)
 		}
+		if level >= 3 && subclasses["monk"] == "open-hand" {
+			add("monk-open-hand-topple", "Open Hand Technique: Topple", "", action.Free, 0,
+				&StarterActionResolution{Mode: "save", Ability: damage.WIS, Proficiency: true, SaveStat: damage.DEX}, false, 0)
+			add("monk-open-hand-push", "Open Hand Technique: Push", "", action.Free, 0,
+				&StarterActionResolution{Mode: "save", Ability: damage.WIS, Proficiency: true, SaveStat: damage.STR}, false, 0)
+			add("monk-open-hand-addle", "Open Hand Technique: Addle", "", action.Free, 0, nil, false, 0)
+			if level >= 17 {
+				cost, sides, kind := 3, 10, damage.Necrotic
+				if modern {
+					cost, sides, kind = 4, 12, damage.Force
+				}
+				add("monk-palm-mark", "Quivering Palm: Mark", pool, action.Free, cost, nil, false, 0)
+				resolution := &StarterActionResolution{Mode: "save", Ability: damage.WIS, Proficiency: true, SaveStat: damage.CON, HalfOnSave: modern, Damage: damage.Formula{{Type: kind, Dice: &dice.Pool{Count: 10, Sides: sides}}}}
+				add("monk-palm-end", "Quivering Palm: End vibrations", "", action.Main, 0, resolution, false, 0)
+				if modern {
+					add("monk-palm-attack", "Quivering Palm: Replace attack", "", action.AttackPart, 0, resolution, false, 0)
+				}
+				add("monk-palm-dismiss", "Quivering Palm: Dismiss harmlessly", "", action.Free, 0, nil, false, 0)
+			}
+		}
 		if modern && level >= 11 && subclasses["monk"] == "open-hand" {
 			add("monk-fleet-step", "Fleet Step: Dash", "", action.Free, 0, nil, true, 0)
 			add("monk-fleet-step-focus", "Fleet Step: Step of the Wind", pool, action.Free, 1, nil, true, 0)
@@ -584,11 +604,36 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 			return Document{}, err
 		}
 	}
+	if (def.ID == "monk-palm-end" || def.ID == "monk-palm-attack") && (use.Roll == nil || use.Roll.SaveResult != "success" && use.Roll.SaveResult != "failure") {
+		return Document{}, fmt.Errorf("confirm the external Constitution save")
+	}
 	if def.ID == "monk-empty-body" || def.ID == "monk-superior-defense" {
 		def.Action = starterMonkDefenseAction(def.Action)
 	}
 	if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, use.Roll, rng); err != nil {
 		return Document{}, err
+	}
+	if starterOwnTrackedTurn(s) && starterCatalogSubclass(p.Preview, "monk", "open-hand", 3) && starterUnarmedAction(def.ID) {
+		hit := false
+		for _, entry := range s.RollHistory {
+			if entry.Sequence > beforeSequence && entry.Free != nil && entry.Free.ActionPhase == "attack" {
+				hit = entry.Free.ActionOutcome != "miss"
+			}
+		}
+		s.Turn.MonkOpenHandReady = hit && starterFlurryStrike(def.ID)
+		s.Turn.MonkPalmReady = hit && starterClassLevels(p.Preview)["monk"] >= 17
+	}
+	if strings.HasPrefix(def.ID, "monk-open-hand-") {
+		s.Turn.MonkOpenHandReady = false
+	}
+	switch def.ID {
+	case "monk-palm-mark":
+		s.Turn.MonkPalmReady = false
+		starterMarkQuiveringPalm(s, starterClassLevels(p.Preview)["monk"])
+	case "monk-palm-end", "monk-palm-attack", "monk-palm-dismiss":
+		if err := advanceStarterEffect(s, lifecycle.ManualEnd, starterQuiveringPalmID, 0); err != nil {
+			return Document{}, err
+		}
 	}
 	if def.ID == "barbarian-rage-end" {
 		if err := advanceStarterEffect(s, lifecycle.ManualEnd, starterRageEffectID, 0); err != nil {
@@ -769,6 +814,7 @@ func validStarterCatalogAbilityID(id string) bool {
 		"fighter-action-surge", "fighter-tactical-shift", "fighter-remarkable-athlete", "barbarian-rage", "barbarian-rage-end", "barbarian-frenzy-unarmed", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
 		"monk-fleet-step", "monk-fleet-step-focus", "monk-superior-defense", "monk-empty-body", "monk-astral-projection",
+		"monk-open-hand-topple", "monk-open-hand-push", "monk-open-hand-addle", "monk-palm-mark", "monk-palm-end", "monk-palm-attack", "monk-palm-dismiss",
 		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead", "sorcerer-innate", "sorcerer-incarnate", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master", "warlock-dark-blessing", "monk-stillness-charmed", "monk-stillness-frightened", "rogue-fast-hands", "ranger-tireless", "paladin-divine-sense-2014", "paladin-divine-sense-2024", "feat-grappler-pin", "feat-boon-fate", "feat-boon-night", "feat-boon-travel",
 		"barbarian-intimidating-presence", "barbarian-intimidating-extend", "barbarian-intimidating-presence-2024", "barbarian-intimidating-restore", "paladin-turn-unholy", "paladin-abjure-foes",
 		"monk-stunning-strike", "barbarian-retaliation", "barbarian-retaliation-unarmed", "bard-countercharm", "ranger-vanish", "warlock-dark-luck", "paladin-cleansing-touch", "goliath-cloud", "goliath-fire", "goliath-frost", "goliath-hill", "goliath-stone", "goliath-storm", "goliath-large", "dragonborn-flight":

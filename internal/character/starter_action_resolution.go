@@ -429,6 +429,9 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 		}
 		half = outcome == "success" && a.HalfOnSave
 		doDamage = outcome != "success" || half
+		if def.ID == "monk-palm-end" && d.Profile.Edition == ruleset.DnD2014 {
+			doDamage = outcome == "success" // failure reduces the external target to zero HP
+		}
 		q := roll.Request{Terms: []roll.Term{{ID: "action-save-dc", Name: string(a.SaveStat), Flat: int64(8 + bonus)}}}
 		if _, err := starterActionRoll(s, def.Name, "save", outcome, q, []int{}, nil); err != nil {
 			return err

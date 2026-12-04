@@ -55,6 +55,12 @@ func starterMonkActionBlocked(p ProgressionPreview, s *StarterState, id string) 
 	own := s.Turn.Mode == action.Tracked && s.Turn.TurnOwner == s.Turn.Actor
 	afterAttack := s.Turn.AttackActionsStarted > 0 && s.Turn.AttacksRemaining == 0
 	switch {
+	case strings.HasPrefix(id, "monk-open-hand-"):
+		return s.Turn.Mode == action.Tracked && (!own || !s.Turn.MonkOpenHandReady)
+	case id == "monk-palm-mark":
+		return starterQuiveringPalmActive(s) || s.Turn.Mode == action.Tracked && (!own || !s.Turn.MonkPalmReady)
+	case id == "monk-palm-end" || id == "monk-palm-attack" || id == "monk-palm-dismiss":
+		return !starterQuiveringPalmActive(s)
 	case id == "monk-fleet-step" || id == "monk-fleet-step-focus":
 		return !modern || s.Turn.Mode == action.Tracked && (!own || s.Turn.BonusAvailable || s.Turn.MonkStepUsed)
 	case id == "monk-superior-defense":
