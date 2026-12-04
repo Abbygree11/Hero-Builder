@@ -161,6 +161,7 @@ function checkLabel(s,c){
   return term(s,"ability",c.stat||c.id,c.id)+" · "+t(c.kind==="save"?"sheet.saves":"ui.ability_mode");
 }
 function contributionName(s,c){
+  if(c.id==="class:fighter:tactical-mind")return t("catalog.reroll_fighter-tactical-mind");
   if(c.id==="exhaustion")return t("ui.exhaustion_penalty");
   if(c.id==="ability")return term(s,"ability",c.name,c.name);
   if(c.id==="proficiency")return t("sheet.proficiency");
@@ -1070,17 +1071,26 @@ function saveRerollControls(s){
     return confirmed("reroll_save",{sequence:e.sequence,feature:id,...(faces?{faces}:{})});
   }),blocked())));
 }
+function tacticalMindControls(s){
+  const e=list(s.rollHistory).at(-1);
+  if(!s.tacticalMindAvailable||!e||e.kind!=="check"||!["ability","skill"].includes(e.checkKind)||e.conditionReason||e.rerollFeature)return null;
+  return button("catalog.reroll_fighter-tactical-mind",()=>openDialog("catalog.reroll_fighter-tactical-mind",[node("p",t("catalog.tactical_mind_hint",{total:number(e.total)})),numField("inventory.action_dc","dc","10"),inputField("catalog.tactical_mind_face","face")],f=>{
+    const dc=small(f,"dc",1,100),face=String(formValue(f,"face")).trim();
+    return confirmed("tactical_mind",{sequence:e.sequence,dc,...(face?{face:integer(face,1,10)}:{})});
+  }),blocked());
+}
 function historyPanel(s){
   const p=panel("nav.history");
   const pending=weaponConfirmationControls(s);if(pending)p.append(pending);
   const reroll=saveRerollControls(s);if(reroll)p.append(reroll);
+  const tacticalMind=tacticalMindControls(s);if(tacticalMind)p.append(tacticalMind);
   const superseded=new Set(list(s.rollHistory).filter(x=>x.rerollFeature).map(x=>x.rerollOf));
   for(const e of [...list(s.rollHistory)].reverse()){
     const label=e.effectSave?e.effectSave.name+" · "+t("inventory.effect_save"):e.actionName?(e.catalogAbilityId?t("catalog.ability."+e.catalogAbilityId):e.actionName)+" · "+t("inventory.action_phase_"+e.actionPhase):e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?((e.weaponName||weaponName(s,e.weaponId))+(e.attackName?" · "+e.attackName:"")):t("roll."+e.kind);
     const desc=[list(e.d20).join(", "),e.effectiveD20?t("roll.reliable_talent_applied",{from:number(e.natural),to:number(e.effectiveD20)}):"",Number(e.minimumTotalAdjustment)>0?t("roll.indomitable_might_applied",{value:number(e.minimumTotalAdjustment)}):"",(e.relentlessRageDc||e.concentrationDc)?t("roll.concentration_dc",{dc:number(e.relentlessRageDc||e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
     const damage=e.damage?.byType?Object.entries(e.damage.byType).map(([type,value])=>number(value)+" "+term(s,"damage",type,type)).join(" · "):
       e.damage?number(e.damage.total)+" "+term(s,"damage",e.damage.type,e.damage.type):"";
-    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[]),...list(e.cunningStrikes).map(c=>node("p",cunningStrikeText(s,c))),...list(e.brutalStrikes).map(id=>node("p",t("catalog.brutal_"+id)+" · "+t("catalog.brutal_detail_"+id))),...(e.rerollFeature?[node("p",t("catalog.reroll_"+e.rerollFeature))]:[]),...(e.defyDeath&&Number(e.natural)>=18?[node("p",t("catalog.defy_death_applied"))]:[]),...(superseded.has(e.sequence)?[node("small",t("catalog.reroll_replaced"),"muted")]:[])));
+    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[]),...list(e.cunningStrikes).map(c=>node("p",cunningStrikeText(s,c))),...list(e.brutalStrikes).map(id=>node("p",t("catalog.brutal_"+id)+" · "+t("catalog.brutal_detail_"+id))),...(e.rerollFeature?[node("p",t("catalog.reroll_"+e.rerollFeature))]:[]),...(e.tacticalMindDc?[node("p",t("catalog.tactical_mind_result",{dc:e.tacticalMindDc,outcome:t(Number(e.total)>=e.tacticalMindDc?"inventory.effect_save_success":"inventory.effect_save_failure")}))]:[]),...(e.defyDeath&&Number(e.natural)>=18?[node("p",t("catalog.defy_death_applied"))]:[]),...(superseded.has(e.sequence)?[node("small",t("catalog.reroll_replaced"),"muted")]:[])));
   }
   if(!list(s.rollHistory).length)p.append(node("p",t("ui.no_history"),"muted"));
   return p;

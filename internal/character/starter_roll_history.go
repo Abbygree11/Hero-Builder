@@ -30,6 +30,8 @@ type StarterFreeRoll struct {
 	Faces   roll.Faces
 	Result  roll.Result
 
+	TacticalMind *StarterTacticalMindEvidence `json:",omitempty"`
+
 	RelentlessRageDC int64 `json:",omitempty"`
 
 	CheckKind        check.Kind                 `json:"CheckKind,omitempty"`
@@ -78,6 +80,9 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 		switch {
 		case e.Free != nil:
 			f := e.Free
+			if err := validateStarterTacticalMind(profile, entries, i); err != nil {
+				return err
+			}
 			if err := validateStarterSaveReroll(profile, entries, i); err != nil {
 				return err
 			}

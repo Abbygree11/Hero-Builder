@@ -579,6 +579,18 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 			return Result{}, err
 		}
 		return s.ExecuteStarterAdvancementForVerification(ctx, owner, id, StarterAdvancementCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, Change: change})
+	case "tactical_mind":
+		p = previewPayload(c.Payload, "confirmed", "sequence", "dc", "face")
+		p.confirm()
+		input := character.StarterTacticalMindUse{Sequence: p.decimal("sequence"), DC: p.integer("dc")}
+		if p.has("face") {
+			face := p.integer("face")
+			input.Face = &face
+		}
+		if p.err != nil || input.Sequence < 1 {
+			return Result{}, ErrInvalid
+		}
+		return s.executeStarterPersonal(ctx, owner, id, starterPersonalCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, TacticalMind: &input}, roll.RandomFace)
 	case "reroll_save":
 		p = previewPayload(c.Payload, "confirmed", "sequence", "feature", "faces")
 		p.confirm()
