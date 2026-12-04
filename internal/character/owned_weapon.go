@@ -198,14 +198,17 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 			return ownedWeaponPlan{}, fmt.Errorf("unknown custom weapon attack")
 		}
 	}
+	martialArts := starterMonkWeapon(p, w, c.Equipment.ArmorID, c.Equipment.ShieldID)
 	if c.OtherItemID != "" {
 		other, exists := byID[c.OtherItemID]
 		if !exists || c.ItemID == c.OtherItemID {
 			return ownedWeaponPlan{}, fmt.Errorf("other held weapon not owned or not distinct")
 		}
-		if _, err := ownedStarterWeapon(p.Progression.Profile, items[other]); err != nil {
+		otherWeapon, err := ownedStarterWeapon(p.Progression.Profile, items[other])
+		if err != nil {
 			return ownedWeaponPlan{}, err
 		}
+		martialArts = martialArts && starterMonkWeapon(p, otherWeapon, c.Equipment.ArmorID, c.Equipment.ShieldID)
 	}
 	dis := c.Disadvantage
 	if c.Equipment.ArmorID != "" {
@@ -236,7 +239,7 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 	}
 	dis = dis || x.Impact.AttackDisadvantage
 	q := WeaponAttackRequest{WeaponID: w.ID, Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
-		OtherWeapon: c.OtherItemID != "", Shield: c.Equipment.ShieldID != "", CloseEnemy: c.CloseEnemy, Advantage: c.Advantage, Disadvantage: dis, recklessAdvantage: c.recklessAdvantage}
+		OtherWeapon: c.OtherItemID != "", Shield: c.Equipment.ShieldID != "", CloseEnemy: c.CloseEnemy, Advantage: c.Advantage, Disadvantage: dis, recklessAdvantage: c.recklessAdvantage, martialArts: martialArts}
 	if local, ok := s.weaponProperties[c.ItemID]; ok {
 		numeric, err := effect.ResolveNumeric(p.Snapshot.Level, []effect.Source{local.source}, nil)
 		if err != nil {

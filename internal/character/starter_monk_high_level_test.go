@@ -5,7 +5,10 @@ import (
 	"testing"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/weapon"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -142,5 +145,49 @@ func TestMonkQuiveringPalmLifecycleAndEditionDamage(t *testing.T) {
 				t.Fatal("vibration expiration", err)
 			}
 		})
+	}
+}
+
+func TestMonkWeaponMartialArts(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		d := testMonkDocumentWithVisit(t, edition, 17, nil)
+		v, err := ProjectStarterDocument(d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := v.Build.Preview.Starter.Preview
+		w, err := weapon.Lookup(d.Profile, weapon.StarterCatalogID, weapon.StarterVersion, "quarterstaff")
+		if err != nil || !starterMonkWeapon(p, w, "", "") || starterMonkWeapon(p, w, "armor", "") || starterMonkWeapon(p, w, "", "shield") {
+			t.Fatal("martial arts equipment gate", err)
+		}
+		q := WeaponAttackRequest{WeaponID: w.ID, Mode: weapon.Melee, Hands: 1, Stat: check.DEX, Distance: 5, martialArts: true}
+		a, err := previewWeaponAttack(p, q)
+		if err != nil || a.Damage[0].Dice.Sides != starterMartialArtsDie(edition == ruleset.DnD2024, 17) {
+			t.Fatal("martial arts weapon damage", err, a)
+		}
+		q.martialArts = false
+		if _, err := previewWeaponAttack(p, q); err == nil {
+			t.Fatal("non-finesse weapon accepted Dexterity without Martial Arts")
+		}
+	}
+}
+
+func TestMonkTranquilityAfterLongRest(t *testing.T) {
+	d := testMonkDocumentWithVisit(t, ruleset.DnD2014, 11, nil)
+	d, err := ApplyStarterRest(d, ConfirmedStarterRest{Event: resource.LongRest}, d.Starter.Lifecycle.Sequence+1, 28800)
+	if err != nil || !starterTranquilityActive(d.Starter) {
+		t.Fatal("long rest sanctuary", err)
+	}
+	s, err := ProjectStarterSheet(d, 1)
+	if err != nil || s.MonkTranquilityDC <= 0 {
+		t.Fatal("sanctuary DC", err)
+	}
+	next := useMonkAbility(t, d, "monk-unarmed-dex", &StarterActionRollInput{AttackFaces: []int{1}})
+	if starterTranquilityActive(next.Starter) {
+		t.Fatal("attack must end sanctuary")
+	}
+	next = useMonkAbility(t, d, "monk-tranquility-end", nil)
+	if starterTranquilityActive(next.Starter) {
+		t.Fatal("explicit end")
 	}
 }
