@@ -896,6 +896,8 @@
     "roll.disadvantage": "Помеха",
     "roll.reliable_talent_minimum": "Надёжный талант: минимум на к20 — {value}",
     "roll.reliable_talent_applied": "Надёжный талант: {from} → {to}",
+    "roll.indomitable_might_minimum": "Неукротимая мощь: минимальный итог {value}",
+    "roll.indomitable_might_applied": "Неукротимая мощь: +{value} к итогу",
     "roll.free": "Свободный бросок",
     "roll.hit": "Попадание",
     "roll.manual": "Ввести значения кубиков",

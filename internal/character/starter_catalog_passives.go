@@ -153,3 +153,20 @@ func starterCatalogCheckMinimum(p ProgressionPreview, q check.Request, r check.R
 	}
 	return 0
 }
+
+// Indomitable Might replaces the final total, not the selected die. Use the
+// resolved ability (including Primal Knowledge) and physical form.
+func starterCatalogCheckTotalMinimum(p ProgressionPreview, s *StarterState, q check.Request, r check.Result, initiative bool) int {
+	if initiative || r.Stat != check.STR || starterClassLevels(p)["barbarian"] < 18 {
+		return 0
+	}
+	if q.Kind != check.AbilityCheck && q.Kind != check.SkillCheck && !(q.Kind == check.SavingThrow && p.Progression.Profile.Edition == ruleset.DnD2024) {
+		return 0
+	}
+	if s.WildShape.Active != "" {
+		if b, err := starterActiveBeast(p.Progression.Profile, s); err == nil {
+			return b.Scores[0]
+		}
+	}
+	return p.Snapshot.Abilities.Scores.STR
+}
