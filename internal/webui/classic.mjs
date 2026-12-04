@@ -1428,6 +1428,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     if(creation.length)fields.push(inputField("catalog.created_slot_choice","slotLevel",String(creation[0].level),{choices:creation.map(slot=>({
       value:String(slot.level),label:t("catalog.created_slot_cost",{level:number(slot.level),cost:number(slot.cost)})
     }))}));
+    if(catalog.pounceLimit>0)fields.push(node("p",t("catalog.pounce_hint",{distance:number(catalog.pounceLimit)}),"muted"),numField("catalog.pounce_distance","pounceDistance","0"));
     if(catalog.dieSides)fields.push(node("p",(catalog.dieCount||1)+"d"+catalog.dieSides));
     if(catalog.rollDie)fields.push(inputField("ui.extra_dice_faces","featureFaces"));
     if(catalog.variable)fields.push(numField("catalog.healing_amount","amount","1"),node("p",t("catalog.remaining",{amount:number(catalog.remaining)})));
@@ -1445,6 +1446,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
   }
   openDialog("inventory.custom_ability_use",fields,f=>{
     const extra={};
+    if(catalog?.pounceLimit>0)extra.pounceDistance=small(f,"pounceDistance",0,Number(catalog.pounceLimit));
     if(list(catalog?.slotOptions).length)extra.slotPoolId=formValue(f,"slotPoolId");
     if(list(catalog?.slotCreation).length)extra.slotLevel=small(f,"slotLevel",1,5);
     if(catalog?.variable)extra.amount=small(f,"amount",cleanse.length?0:1,Number(catalog.remaining));

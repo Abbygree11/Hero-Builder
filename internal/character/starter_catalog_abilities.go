@@ -24,6 +24,8 @@ import (
 // canonical pools. Only the ID and external roll facts come from the client.
 // No second resource balance or mutable grant is stored.
 type SheetCatalogAbility struct {
+	PounceLimit int `json:"pounceLimit,omitempty"`
+
 	ID              string              `json:"id"`
 	PoolID          string              `json:"poolId,omitempty"`
 	Remaining       wireDecimal         `json:"remaining"`
@@ -41,6 +43,8 @@ type SheetCatalogAbility struct {
 }
 
 type StarterCatalogAbilityUse struct {
+	PounceDistance int `json:",omitempty"`
+
 	ID           string                  `json:"ID"`
 	SlotPoolID   string                  `json:",omitempty"`
 	SlotLevel    int                     `json:",omitempty"`
@@ -453,6 +457,9 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	}
 	def := defs[i]
 	s := next.Starter
+	if use.PounceDistance < 0 || use.PounceDistance > 0 && (def.ID != "barbarian-rage" || use.PounceDistance > starterInstinctivePounceLimit(next, v)) {
+		return Document{}, fmt.Errorf("Instinctive Pounce unavailable or distance exceeds half speed")
+	}
 	if starterWildShapeCatalogBlocked(s, def.ID) {
 		return Document{}, fmt.Errorf("use beast actions while transformed")
 	}
@@ -547,6 +554,12 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if def.ID == "barbarian-rage" {
 		if err := starterMindlessRageEndConditions(p.Preview, s); err != nil {
 			return Document{}, err
+		}
+		if use.PounceDistance > 0 {
+			q := roll.Request{Terms: []roll.Term{{ID: "feature-movement", Name: "Instinctive Pounce", Flat: int64(use.PounceDistance)}}}
+			if _, err := starterActionRoll(s, def.Action.Name, "feature_movement", "", q, []int{}, nil); err != nil {
+				return Document{}, err
+			}
 		}
 	}
 	if stillnessUsed {

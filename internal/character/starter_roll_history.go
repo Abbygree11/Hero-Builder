@@ -78,6 +78,9 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 			if f.CatalogAbilityID != "" && (f.ActionName == "" || !validStarterCatalogAbilityID(f.CatalogAbilityID)) {
 				return fmt.Errorf("invalid catalog action evidence")
 			}
+			if f.ActionPhase == "feature_movement" && (profile.Edition != ruleset.DnD2024 || f.CatalogAbilityID != "barbarian-rage") {
+				return fmt.Errorf("invalid Instinctive Pounce evidence")
+			}
 			if err := validateStarterActionRollHistory(f); err != nil {
 				return err
 			}

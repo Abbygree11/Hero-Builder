@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
@@ -105,6 +106,52 @@ func TestIndomitableMightUsesClassLevelEditionAndResolvedStat(t *testing.T) {
 		if starterCatalogCheckTotalMinimum(p, s, q, check.Result{Stat: check.DEX}, false) != 0 ||
 			starterCatalogCheckTotalMinimum(p, s, q, r, true) != 0 {
 			t.Fatal("wrong stat or initiative")
+		}
+	}
+}
+
+func TestInstinctivePounceAtomicWithRage(t *testing.T) {
+	d := testBarbarianDocument(t, ruleset.DnD2024, 7)
+	sheet, err := ProjectStarterSheet(d, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := findTestCatalogAbility(t, sheet, "barbarian-rage")
+	if entry.PounceLimit != int(*sheet.EffectiveSpeed)/2 || entry.PounceLimit != 20 {
+		t.Fatal("half effective speed", entry)
+	}
+	d, err = ApplyStarterTracking(d, action.Tracked)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err = StartStarterTurn(d, 1, d.ID, int(*sheet.EffectiveSpeed))
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := d.Starter.Turn.MovementRemaining
+	if _, err := ApplyStarterCatalogAbility(d, StarterCatalogAbilityUse{ID: entry.ID, PounceDistance: entry.PounceLimit + 1}, nil); err == nil {
+		t.Fatal("excess pounce")
+	}
+	next, err := ApplyStarterCatalogAbility(d, StarterCatalogAbilityUse{ID: entry.ID, PounceDistance: entry.PounceLimit}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := next.Starter.RollHistory[len(next.Starter.RollHistory)-1].Free
+	if last.ActionPhase != "feature_movement" || last.Result.Total != int64(entry.PounceLimit) ||
+		next.Starter.Turn.MovementRemaining != before || next.Starter.Turn.BonusAvailable ||
+		next.Starter.Remaining[entry.PoolID] != int64(entry.Remaining)-1 || starterRageActive(d.Starter) {
+		t.Fatal("pounce and rage must share one bonus action", last)
+	}
+	if _, err := ApplyStarterCatalogAbility(next, StarterCatalogAbilityUse{ID: entry.ID, PounceDistance: 1}, nil); err == nil {
+		t.Fatal("repeat pounce")
+	}
+	for _, tc := range []struct {
+		edition ruleset.EditionID
+		level   int
+	}{{ruleset.DnD2014, 7}, {ruleset.DnD2024, 6}} {
+		old := testBarbarianDocument(t, tc.edition, tc.level)
+		if _, err := ApplyStarterCatalogAbility(old, StarterCatalogAbilityUse{ID: entry.ID, PounceDistance: 1}, nil); err == nil {
+			t.Fatal("wrong edition or early pounce", tc)
 		}
 	}
 }
