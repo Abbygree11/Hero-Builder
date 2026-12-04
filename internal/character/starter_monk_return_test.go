@@ -127,3 +127,78 @@ func TestMonkReturnUsesOneReactionAndExistingPool(t *testing.T) {
 		})
 	}
 }
+
+func TestStunningStrikeTrackedTurnLimitByEdition(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		t.Run(string(edition), func(t *testing.T) {
+			d := completeStarterDocument(t, edition)
+			d.Draft.Progression.Steps[0] = BuilderLevel{ClassID: "monk", HPMode: health.First, ToolGrants: []string{"lute"}}
+			d.Draft.Choices.Skills = []check.Skill{check.Acrobatics, check.Stealth}
+			catalog, err := ProjectCreatorCatalog(d.Profile)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, class := range catalog.Classes {
+				if class.ID != "monk" {
+					continue
+				}
+				if edition == ruleset.DnD2014 {
+					d.Draft.Choices.Equipment = &StarterEquipmentChoices{ClassPackage: "gold", GoldRolls: make([]int, class.GoldDice)}
+					for i := range d.Draft.Choices.Equipment.GoldRolls {
+						d.Draft.Choices.Equipment.GoldRolls[i] = 4
+					}
+				} else {
+					d.Draft.Choices.Equipment = &StarterEquipmentChoices{ClassPackage: class.GoldPackage}
+				}
+			}
+			d, err = InitializeStarterDocument(d)
+			if err != nil {
+				t.Fatal(err)
+			}
+			d = advanceTestClassResourceCaster(t, d, "monk", "open-hand", 5)
+			d, err = ApplyStarterTracking(d, action.Tracked)
+			if err != nil {
+				t.Fatal(err)
+			}
+			d, err = StartStarterTurn(d, 1, d.ID, 25)
+			if err != nil {
+				t.Fatal(err)
+			}
+			modern := edition == ruleset.DnD2024
+			pool := "class:monk:ki"
+			if modern {
+				pool = "class:monk:focus"
+			}
+			before := d.Starter.Remaining[pool]
+			use := StarterCatalogAbilityUse{ID: "monk-stunning-strike", Roll: &StarterActionRollInput{SaveResult: "failure"}}
+			out, err := ApplyStarterCatalogAbility(d, use, nil)
+			if err != nil || out.Starter.Remaining[pool] != before-1 || out.Starter.Turn.StunningStrikeUsed != modern {
+				t.Fatal("first strike", err)
+			}
+			b, err := EncodeDocument(out)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out, err = DecodeDocument(b)
+			if err != nil || out.Starter.Turn.StunningStrikeUsed != modern {
+				t.Fatal("round-trip", err)
+			}
+			again, err := ApplyStarterCatalogAbility(out, use, nil)
+			if modern {
+				if err == nil || out.Starter.Remaining[pool] != before-1 {
+					t.Fatal("repeat strike must be blocked atomically")
+				}
+			} else if err != nil || again.Starter.Remaining[pool] != before-2 {
+				t.Fatal("2014 permits repeated strike", err)
+			}
+			out, err = StartStarterTurn(out, 2, "other", 0)
+			if err != nil || out.Starter.Turn.StunningStrikeUsed {
+				t.Fatal("new actual turn must reset limit", err)
+			}
+			out, err = ApplyStarterCatalogAbility(out, use, nil)
+			if err != nil || out.Starter.Remaining[pool] != before-2 || out.Starter.Turn.StunningStrikeUsed != modern {
+				t.Fatal("strike on another creature's turn", err)
+			}
+		})
+	}
+}

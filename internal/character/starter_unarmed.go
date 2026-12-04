@@ -52,6 +52,8 @@ func starterMonkActionBlocked(p ProgressionPreview, s *StarterState, id string) 
 	own := s.Turn.Mode == action.Tracked && s.Turn.TurnOwner == s.Turn.Actor
 	afterAttack := s.Turn.AttackActionsStarted > 0 && s.Turn.AttacksRemaining == 0
 	switch {
+	case id == "monk-stunning-strike":
+		return modern && s.Turn.StunningStrikeUsed
 	case id == "monk-flurry":
 		return !own || !modern && !afterAttack
 	case starterFlurryStrike(id):
