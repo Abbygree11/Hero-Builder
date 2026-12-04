@@ -1061,6 +1061,7 @@
     "ui.manual_attack_help": "Leave all faces empty for digital dice. For a known hit, enter the required damage faces; for a miss, omit damage. With unknown AC, manual damage is optional.",
     "ui.manual_confirm": "Confirm manual entry",
     "ui.manual_resource": "Remaining uses",
+    "ui.mastery_rest_limit": "You can exchange up to {count} weapon choices from this class. Leave both fields empty to keep a choice.",
     "ui.mastery_from": "Current mastered weapon",
     "ui.mastery_to": "New mastered weapon",
     "ui.media_pending": "Image operation result unknown. Retry the same operation before changing images or switching character.",

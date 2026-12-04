@@ -176,3 +176,23 @@ test("legacy tool expertise occupies one advancement choice",()=>{
   assert.deepEqual(advancementLevel(s,o,f),{confirmed:true,level:{classId:"rogue",hpMode:"fixed",hpRaw:0,expertise:["stealth"],toolExpertise:["thieves-tools"]}});
   f.set("expertise-1","on");assert.throws(()=>advancementLevel(s,o,f));
 });
+
+test("rest mastery choices preserve class ownership and class quotas",()=>{
+  const s=fixture("2024");
+  s.development={masteryClasses:[
+    {classId:"fighter",mastered:["dagger","longbow"],options:["mace","rapier"],maxReplacements:1},
+    {classId:"rogue",mastered:["dagger","shortbow"],options:["mace","shortsword"],maxReplacements:2}
+  ]};
+  const f=form({"mastery-from-0-0":"longbow","mastery-to-0-0":"mace","mastery-from-1-0":"dagger","mastery-to-1-0":"shortsword","mastery-from-1-1":"shortbow","mastery-to-1-1":"mace"});
+  assert.deepEqual(restChoicePayload(s,"long_rest",f),{masteryChanges:[
+    {classId:"fighter",from:"longbow",to:"mace"},
+    {classId:"rogue",from:"dagger",to:"shortsword"},
+    {classId:"rogue",from:"shortbow",to:"mace"}
+  ]});
+  assert.throws(()=>restChoicePayload(s,"short_rest",f));
+  f.set("mastery-to-1-1","shortsword");
+  assert.throws(()=>restChoicePayload(s,"long_rest",f));
+  f.set("mastery-to-1-1","mace");f.set("mastery-from-1-1","dagger");
+  assert.throws(()=>restChoicePayload(s,"long_rest",f));
+  assert.deepEqual(restChoicePayload(s,"long_rest",form({})),{});
+});

@@ -201,7 +201,7 @@ function classOptions(){
   if(klass.manual)p.append(n("p",t("creator.manual_class"),"muted"));
   p.append(n("h3",t("creator.received")),gainCard(t("sheet.hit_points"),"d"+klass.hitDie),...list(klass.features).map(id=>gainCard(localized("srd-progression","v1","feature",id),t("creator.first_level"))));
   if(list(klass.styles).length)p.append(gainCard(t("creator.style"),t("creator.choose")),cards(t("creator.style"),klass.styles.map(id=>[id,localized("srd-progression","v1","style",id),""]),d().style,id=>edit(x=>x.style=id)));
-  if(klass.masteryCount)p.append(gainCard(t("creator.mastery"),String(klass.masteryCount)),checks(t("creator.mastery"),list(c().masteryWeapons).map(w=>[w.id,localized("srd-weapons","v1","weapon",w.id,w.name)+" · "+term("mastery",w.mastery)]),d().mastery,klass.masteryCount,(x,v)=>x.mastery=v));
+  if(klass.masteryCount)p.append(gainCard(t("creator.mastery"),String(klass.masteryCount)),checks(t("creator.mastery"),list(c().masteryWeapons).filter(w=>list(klass.masteryOptions).includes(w.id)).map(w=>[w.id,localized("srd-weapons","v1","weapon",w.id,w.name)+" · "+term("mastery",w.mastery)]),d().mastery,klass.masteryCount,(x,v)=>x.mastery=v));
   const limits=wizardLimits(c(),d());
   if(limits){
     p.append(spellPicks(t("creator.cantrips"),"cantrips",spellChoices("wizard",0),limits.cantrips),spellPicks(t("creator.spellbook"),"book",spellChoices("wizard",1),limits.book));

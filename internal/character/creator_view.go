@@ -85,6 +85,7 @@ type CreatorClass struct {
 	ToolExpertiseOptions  []string                 `json:"toolExpertiseOptions,omitempty"`
 	Styles                []string                 `json:"styles"`
 	MasteryCount          int                      `json:"masteryCount"`
+	MasteryOptions        []string                 `json:"masteryOptions,omitempty"`
 	Features              []string                 `json:"features"`
 	Wizard                *CreatorWizardLimits     `json:"wizard,omitempty"`
 	ClassMagic            *CreatorClassMagicLimits `json:"classMagic,omitempty"`
@@ -300,7 +301,11 @@ func ProjectCreatorCatalog(profile ruleset.Ref) (CreatorCatalog, error) {
 			for _, style := range styles {
 				row.Styles = append(row.Styles, style.ID)
 			}
-			row.MasteryCount = first.WeaponMastery.Limit
+		}
+		row.MasteryCount = first.WeaponMastery.Limit
+		row.MasteryOptions, err = progression.MasteryOptions(first, def.ID)
+		if err != nil {
+			return CreatorCatalog{}, err
 		}
 		out.Classes = append(out.Classes, row)
 	}

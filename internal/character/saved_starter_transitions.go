@@ -185,14 +185,15 @@ func CastSavedStarterSpell(saved SavedStarterBuild, turn action.State, accessID,
 	return SavedStarterCastResult{Build: build, Turn: next, Option: option}, nil
 }
 
-// WeaponMasteryReplacement selects one acquired weapon kind to exchange.
+// WeaponMasteryReplacement selects an acquired weapon kind in a class.
 type WeaponMasteryReplacement struct {
-	From string
-	To   string
+	ClassID string
+	From    string
+	To      string
 }
 
-// ConfirmedStarterRest allows at most one mastery replacement per confirmed
-// rest. Eligibility, drills and protection against replay belong to the caller.
+// ConfirmedStarterRest validates class-specific mastery replacements together.
+// Rest eligibility, drills and protection against replay belong to the caller.
 type ConfirmedStarterRest struct {
 	Event                resource.Event
 	Rolls                []rest.HitDieRoll
@@ -201,6 +202,7 @@ type ConfirmedStarterRest struct {
 	Preparation          *magic.WizardPreparation
 	ClassPreparation     []magic.ClassPreparation
 	Mastery              *WeaponMasteryReplacement
+	MasteryChanges       []WeaponMasteryReplacement
 	SorcerousRestoration bool
 }
 
@@ -241,15 +243,28 @@ func CompleteSavedStarterRest(saved SavedStarterBuild, completed ConfirmedStarte
 			return SavedStarterRestResult{}, err
 		}
 	}
-	if completed.Mastery != nil {
-		if completed.Event != resource.LongRest {
-			return SavedStarterRestResult{}, fmt.Errorf("weapon mastery replacement requires long rest")
+	if completed.Mastery != nil || len(completed.MasteryChanges) != 0 {
+		if completed.Event != resource.LongRest || completed.Mastery != nil && len(completed.MasteryChanges) != 0 {
+			return SavedStarterRestResult{}, fmt.Errorf("invalid weapon mastery rest choices")
 		}
-		d.Progression.MasteryChanges = append(slices.Clone(d.Progression.MasteryChanges), progression.MasteryChange{
-			AfterLevel: len(d.Progression.Steps),
-			From:       completed.Mastery.From,
-			To:         completed.Mastery.To,
-		})
+		replacements := completed.MasteryChanges
+		if completed.Mastery != nil {
+			replacements = []WeaponMasteryReplacement{*completed.Mastery}
+		}
+		changes := make([]progression.MasteryChange, 0, len(replacements))
+		for _, change := range replacements {
+			changes = append(changes, progression.MasteryChange{
+				AfterLevel: len(d.Progression.Steps),
+				ClassID:    change.ClassID,
+				From:       change.From,
+				To:         change.To,
+			})
+		}
+		changes, err = progression.ValidateMasteryRestChanges(view.Preview.Starter.Preview.Progression, changes)
+		if err != nil {
+			return SavedStarterRestResult{}, err
+		}
+		d.Progression.MasteryChanges = append(slices.Clone(d.Progression.MasteryChanges), changes...)
 		if _, err := PreviewBuilderDraft(d); err != nil {
 			return SavedStarterRestResult{}, err
 		}

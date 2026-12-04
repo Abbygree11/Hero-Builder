@@ -65,6 +65,7 @@ func testBarbarianDocument(t *testing.T, edition ruleset.EditionID, target int) 
 			}
 			d.Draft.Choices.Equipment = &StarterEquipmentChoices{ClassPackage: "gold", GoldRolls: faces}
 		} else {
+			d.Draft.Progression.Steps[0].WeaponMastery = []string{"dagger", "greataxe"}
 			d.Draft.Origin.Selection.SpeciesID = "orc"
 			d.Draft.Origin.Selection.Choices["acolyte"]["equipment"] = []string{"gold"}
 			d.Draft.Choices.Equipment = &StarterEquipmentChoices{ClassPackage: klass.GoldPackage}
@@ -86,6 +87,14 @@ func testBarbarianDocument(t *testing.T, edition ruleset.EditionID, target int) 
 			step.ASI = []BuilderIncrease{{Stat: effect.STR, Amount: 2}}
 		case 12, 16, 19:
 			step.ASI = []BuilderIncrease{{Stat: effect.CON, Amount: 2}}
+		}
+		if edition == ruleset.DnD2024 {
+			switch level {
+			case 4:
+				step.WeaponMastery = []string{"longsword"}
+			case 10:
+				step.WeaponMastery = []string{"mace"}
+			}
 		}
 		plan, err := ProjectStarterAdvancementPlan(d, step)
 		if err != nil {
