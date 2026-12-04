@@ -20,6 +20,8 @@ const (
 )
 
 type StarterFreeRoll struct {
+	HeroicReroll *StarterHeroicRerollEvidence `json:",omitempty"`
+
 	StudiedAttack     bool `json:",omitempty"`
 	CriticalThreshold int  `json:",omitempty"`
 
@@ -88,6 +90,9 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 			}
 			if f.CriticalThreshold != 0 && (f.ActionOutcome == "critical") != (f.Result.Natural >= f.CriticalThreshold) {
 				return fmt.Errorf("inconsistent action critical evidence")
+			}
+			if err := validateStarterHeroicReroll(profile, entries, i); err != nil {
+				return err
 			}
 			if err := validateStarterTacticalMind(profile, entries, i); err != nil {
 				return err

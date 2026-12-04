@@ -38,6 +38,9 @@ type SheetSpellEffect struct {
 // storage document, an editable builder draft, or proof of ruleset readiness.
 // All int64 values use decimal strings on the wire, including revision.
 type StarterSheet struct {
+	HeroicInspiration bool `json:"heroicInspiration,omitempty"`
+	HeroicWarrior     bool `json:"heroicWarrior,omitempty"`
+
 	StudiedAttacksAvailable bool `json:"studiedAttacksAvailable,omitempty"`
 
 	TacticalMindAvailable bool `json:"tacticalMindAvailable,omitempty"`
@@ -481,6 +484,9 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 			out.BrutalStrikes = e.Free.BrutalStrikes
 		}
 		out.CatalogAbilityID = e.Free.CatalogAbilityID
+		if e.Free.HeroicReroll != nil {
+			out.RerollOf, out.RerollFeature = wireDecimal(e.Free.HeroicReroll.Sequence), "heroic-inspiration"
+		}
 		if e.Free.TacticalMind != nil {
 			out.TacticalMindDC = e.Free.TacticalMind.DC
 			out.RerollOf, out.RerollFeature = wireDecimal(e.Free.TacticalMind.Sequence), "fighter-tactical-mind"
@@ -520,6 +526,7 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 		return out
 	case e.Weapon != nil:
 		w := e.Weapon
+		out.StudiedAttack = w.Input.StudiedAttack
 		out.Kind, out.WeaponID, out.Outcome, r = "weapon", w.Evidence.WeaponID, string(w.Outcome.Kind), w.Outcome.Roll
 		out.WeaponName = w.Evidence.WeaponName
 		out.AttackName = w.Evidence.AttackName
@@ -602,6 +609,8 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
 		RollHistory: wireSlice(s.RollHistory, sheetRoll), PendingWeaponConfirmation: wireDecimal(pendingStarterWeaponSequence(s)),
 	}
+	out.HeroicInspiration = s.HeroicInspiration
+	out.HeroicWarrior = starterHeroicWarrior(calc)
 	out.StudiedAttacksAvailable = starterStudiedAttacksAcquired(calc)
 	out.TacticalMindAvailable = starterTacticalMindAvailable(next.Profile, calc, s)
 	out.TacticalShiftLimit = starterTacticalShiftLimit(next, v)

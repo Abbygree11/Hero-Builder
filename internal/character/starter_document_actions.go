@@ -211,6 +211,13 @@ func StartStarterTurn(d Document, sequence int64, owner string, movement int) (D
 	if err != nil || owner != next.ID {
 		return next, err
 	}
+	v, err := ProjectStarterDocument(next)
+	if err != nil {
+		return Document{}, err
+	}
+	if starterHeroicWarrior(v.Build.Preview.Starter.Preview) {
+		next.Starter.HeroicInspiration = true
+	}
 	return applyStarterChampionRally(next)
 }
 

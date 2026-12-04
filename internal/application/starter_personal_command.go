@@ -22,6 +22,8 @@ type starterTextChange struct {
 }
 
 type starterPersonalCommand struct {
+	HeroicInspiration *character.StarterHeroicInspirationUse `json:",omitempty"`
+
 	TacticalMind *character.StarterTacticalMindUse `json:",omitempty"`
 
 	OperationID      string
@@ -35,7 +37,7 @@ type starterPersonalCommand struct {
 
 func (s *Service) executeStarterPersonal(ctx context.Context, owner, id string, c starterPersonalCommand, rng roll.RNG) (Result, error) {
 	count := 0
-	for _, present := range []bool{c.Check != nil, c.Correction != nil, c.Text != nil, c.SaveReroll != nil, c.TacticalMind != nil} {
+	for _, present := range []bool{c.Check != nil, c.Correction != nil, c.Text != nil, c.SaveReroll != nil, c.TacticalMind != nil, c.HeroicInspiration != nil} {
 		if present {
 			count++
 		}
@@ -63,6 +65,8 @@ func (s *Service) executeStarterPersonal(ctx context.Context, owner, id string, 
 		var next character.Document
 		if command.Check != nil {
 			next, err = character.ApplyStarterCheckRoll(d, *command.Check, rng)
+		} else if command.HeroicInspiration != nil {
+			next, err = character.ApplyStarterHeroicInspiration(d, *command.HeroicInspiration, rng)
 		} else if command.TacticalMind != nil {
 			next, err = character.ApplyStarterTacticalMind(d, *command.TacticalMind, rng)
 		} else if command.SaveReroll != nil {

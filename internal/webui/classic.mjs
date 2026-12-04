@@ -400,6 +400,8 @@ function healthPanel(s){
 function turnPanel(s){
   const q=s.turn, tracking=q.mode==="tracked";
   const p=panel("ui.turn_counts",row(node("strong",term(s,"phase",q.phase,q.phase)),button(tracking?"sheet.untrack":"sheet.track",()=>confirmed("tracking",{mode:tracking?"untracked":"tracked"}),blocked())));
+  if(s.profile.editionId==="2024")p.append(row(node("span",t(s.heroicInspiration?"catalog.heroic_held":"catalog.heroic_empty")),button(s.heroicInspiration?"catalog.heroic_spend":"catalog.heroic_grant",()=>openDialog("catalog.heroic_title",[node("p",t(s.heroicInspiration?"catalog.heroic_external_hint":"catalog.heroic_grant_hint"),"muted"),checkField("ui.confirm_external","confirmed")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("heroic_inspiration",{operation:s.heroicInspiration?"spend":"grant"});}),blocked())));
+  if(s.heroicWarrior)p.append(node("p",t("catalog.heroic_warrior_hint"),"muted"));
   if(s.recklessActive)p.append(node("p",t("catalog.reckless_active"),"muted"));
   if(s.legacyFrenzyActive)p.append(node("p",t("catalog.legacy_frenzy_active"),"muted"));
   if(s.frenzyReady)p.append(node("p",t("catalog.frenzy_ready",{dice:s.frenzyDice}),"muted"));
@@ -1080,11 +1082,22 @@ function tacticalMindControls(s){
     return confirmed("tactical_mind",{sequence:e.sequence,dc,...(face?{face:integer(face,1,10)}:{})});
   }),blocked());
 }
+function heroicRerollControls(s){
+  const e=list(s.rollHistory).at(-1);
+  if(!s.heroicInspiration||!e||!["check","free"].includes(e.kind)||e.actionPhase||e.conditionReason||e.effectSave||e.rerollFeature)return null;
+  const choices=[...list(e.d20).map((face,index)=>({value:"d20:"+index,label:"d20 · "+number(index+1)+": "+number(face),termId:"",index,sides:20})),...list(e.terms).flatMap(term=>list(term.faces).map((face,index)=>({value:term.id+":"+index,label:contributionName(s,term)+" · d"+term.sides+" · "+number(index+1)+": "+number(face),termId:term.id,index,sides:Number(term.sides)})))];
+  if(!choices.length)return null;
+  return button("catalog.reroll_heroic-inspiration",()=>openDialog("catalog.reroll_heroic-inspiration",[node("p",t("catalog.heroic_reroll_hint")),inputField("catalog.heroic_die","die",choices[0].value,{choices}),inputField("catalog.heroic_face","face")],f=>{
+    const die=choices.find(x=>x.value===formValue(f,"die"));if(!die)throw new APIError("invalid_request",400);
+    const face=String(formValue(f,"face")).trim();return confirmed("heroic_inspiration",{operation:"reroll",sequence:e.sequence,termId:die.termId,index:die.index,...(face?{face:integer(face,1,die.sides)}:{})});
+  }),blocked());
+}
 function historyPanel(s){
   const p=panel("nav.history");
   const pending=weaponConfirmationControls(s);if(pending)p.append(pending);
   const reroll=saveRerollControls(s);if(reroll)p.append(reroll);
   const tacticalMind=tacticalMindControls(s);if(tacticalMind)p.append(tacticalMind);
+  const heroic=heroicRerollControls(s);if(heroic)p.append(heroic);
   const superseded=new Set(list(s.rollHistory).filter(x=>x.rerollFeature).map(x=>x.rerollOf));
   for(const e of [...list(s.rollHistory)].reverse()){
     const label=e.effectSave?e.effectSave.name+" · "+t("inventory.effect_save"):e.actionName?(e.catalogAbilityId?t("catalog.ability."+e.catalogAbilityId):e.actionName)+" · "+t("inventory.action_phase_"+e.actionPhase):e.kind==="check"?checkLabel(s,{kind:e.checkKind,id:e.checkId}):e.kind==="weapon"?((e.weaponName||weaponName(s,e.weaponId))+(e.attackName?" · "+e.attackName:"")):t("roll."+e.kind);
