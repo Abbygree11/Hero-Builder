@@ -165,6 +165,16 @@ func TestMonkWeaponMartialArts(t *testing.T) {
 		if err != nil || a.Damage[0].Dice.Sides != starterMartialArtsDie(edition == ruleset.DnD2024, 17) {
 			t.Fatal("martial arts weapon damage", err, a)
 		}
+		q.monkDamageDie = "native"
+		a, err = previewWeaponAttack(p, q)
+		if err != nil || a.Damage[0].Dice.Sides != w.Dice.Sides {
+			t.Fatal("native weapon die", err, a)
+		}
+		q.monkDamageDie = "martial"
+		a, err = previewWeaponAttack(p, q)
+		if err != nil || a.Damage[0].Dice.Sides != starterMartialArtsDie(edition == ruleset.DnD2024, 17) {
+			t.Fatal("explicit Martial Arts die", err, a)
+		}
 		q.martialArts = false
 		if _, err := previewWeaponAttack(p, q); err == nil {
 			t.Fatal("non-finesse weapon accepted Dexterity without Martial Arts")

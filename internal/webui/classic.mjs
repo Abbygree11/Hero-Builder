@@ -506,6 +506,7 @@ function weaponDialog(s,w){
   const variants=list(list(s.items).find(i=>i.id===w.itemId)?.details.attacks);
   if(variants.length)fields.unshift(inputField("inventory.custom_attack_select","attackId","",{choices:[{value:"",label:t("inventory.custom_attack_default")},...variants.map(a=>({value:a.id,label:a.name}))]}));
   if(has("finesse")||w.martialArts)fields.push(inputField("ui.attack_ability","stat","",{choices:[{value:"",label:t("ui.default_ability")},{value:"str",label:term(s,"ability","str")},{value:"dex",label:term(s,"ability","dex")}]}));
+  if(w.martialArts&&w.catalogId==="srd-weapons"&&list(s.items).find(i=>i.id===w.itemId)?.origin)fields.push(inputField("catalog.monk_damage_die","monkDamageDie","",{choices:[{value:"",label:t("catalog.monk_die_auto")},{value:"native",label:t("catalog.monk_die_native")},{value:"martial",label:t("catalog.monk_die_martial")}]}));
   if(has("light")){
     const other=list(s.weapons).filter(i=>i.itemId!==w.itemId&&list(i.properties).includes("light"));
     fields.push(inputField("ui.other_weapon","otherItemId","",{choices:[{value:"",label:t("app.none")},...other.map(i=>({value:i.itemId,label:ownedWeaponName(s,i)}))]}),checkField("ui.light_extra","lightExtra"));
@@ -518,7 +519,7 @@ function weaponDialog(s,w){
     const target=String(formValue(f,"targetAc")).trim();
     const payload={confirmed:true,itemId:w.itemId,mode:formValue(f,"mode"),hands:small(f,"hands",1,2),distance:small(f,"distance",0,1000000),advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),
       ...(target?{targetAc:decimal(target)}:{}),...(formValue(f,"ammo")?{ammunitionItemId:formValue(f,"ammo")}:{})};
-    for(const key of ["stat","otherItemId","attackId"])if(formValue(f,key))payload[key]=formValue(f,key);
+    for(const key of ["stat","otherItemId","attackId","monkDamageDie"])if(formValue(f,key))payload[key]=formValue(f,key);
     for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly","reckless","frenzy","legacyFrenzyAttack","retaliation","studiedAttack"])if(checked(f,key))payload[key]=true;
     const brutal=brutalStrikeChoices(s,f);if(brutal.length)payload.brutalStrikes=brutal;
     if(rogue)Object.assign(payload,cunningStrikePayload(s.profile,Number(rogue.level),f));

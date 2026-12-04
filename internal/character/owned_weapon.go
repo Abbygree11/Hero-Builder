@@ -90,6 +90,7 @@ type OwnedWeaponContext struct {
 	brutalStrikeLevel  int
 	legacyFrenzyAttack bool
 	retaliation        bool
+	monkDamageDie      string
 
 	Items               []inventory.Instance
 	Equipment           inventory.Equipment
@@ -239,7 +240,7 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 	}
 	dis = dis || x.Impact.AttackDisadvantage
 	q := WeaponAttackRequest{WeaponID: w.ID, Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
-		OtherWeapon: c.OtherItemID != "", Shield: c.Equipment.ShieldID != "", CloseEnemy: c.CloseEnemy, Advantage: c.Advantage, Disadvantage: dis, recklessAdvantage: c.recklessAdvantage, martialArts: martialArts}
+		OtherWeapon: c.OtherItemID != "", Shield: c.Equipment.ShieldID != "", CloseEnemy: c.CloseEnemy, Advantage: c.Advantage, Disadvantage: dis, recklessAdvantage: c.recklessAdvantage, martialArts: martialArts, monkDamageDie: c.monkDamageDie}
 	if local, ok := s.weaponProperties[c.ItemID]; ok {
 		numeric, err := effect.ResolveNumeric(p.Snapshot.Level, []effect.Source{local.source}, nil)
 		if err != nil {
@@ -253,6 +254,9 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 			}
 			p.Snapshot.itemDamage.Weapon = append(p.Snapshot.itemDamage.Weapon, resolved...)
 		}
+	}
+	if c.monkDamageDie != "" && items[at].Origin == nil && (selected != nil && selected.Mode == inventory.OverrideDamage || starterCustomWeaponDamageMode(items[at].Details) != "") {
+		return ownedWeaponPlan{}, fmt.Errorf("explicit custom weapon damage does not support Martial Arts die substitution")
 	}
 	preview, err := previewWeaponAttack(p, q)
 	if err != nil {
