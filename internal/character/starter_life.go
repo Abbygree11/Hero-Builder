@@ -283,7 +283,12 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 		if defyDeath {
 			input.Request.Advantage = true
 		}
-		input.Request.Terms = slices.Clone(input.Request.Terms)
+		x, err := starterExhaustion(next.Profile, s.Conditions)
+		if err != nil {
+			return Document{}, err
+		}
+		input.Request.Disadvantage = input.Request.Disadvantage || x.Impact.SaveDisadvantage
+		input.Request.Terms = appendStarterExhaustionTerm(slices.Clone(input.Request.Terms), x)
 		for _, item := range s.Items {
 			if !slices.Contains(s.ActiveMagicItemIDs, item.ID) {
 				continue

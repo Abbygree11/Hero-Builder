@@ -544,6 +544,10 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		return StarterSheet{}, err
 	}
 	s := next.Starter
+	x, err := starterExhaustion(next.Profile, s.Conditions)
+	if err != nil {
+		return StarterSheet{}, err
+	}
 	p := v.Build.Preview
 	calc := p.Starter.Preview
 	snap := calc.Snapshot
@@ -765,7 +769,11 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		if starterSpeedBlocked(s) {
 			speed = 0
 		}
-		effective := wireInt(speed)
+		reduced, err := x.SpeedAfterExhaustion(int64(speed))
+		if err != nil {
+			return StarterSheet{}, err
+		}
+		effective := wireInt(reduced)
 		out.EffectiveSpeed = &effective
 	}
 	out.Acquisitions, err = starterAcquisitionRows(next.Profile)
@@ -825,7 +833,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		if result.Stat != stat {
 			return StarterSheet{}, fmt.Errorf("sheet check identity differs from calculated snapshot")
 		}
-		conditionDisadvantage := starterConditionCheckDisadvantage(s, q)
+		conditionDisadvantage := starterConditionCheckDisadvantage(s, q) || starterExhaustionCheckDisadvantage(x, q.Kind)
 		adv, dis := starterCustomCheckModes(s, q, result.Stat, false)
 		adv = adv || starterCatalogCheckAdvantage(calc, s, q, false)
 		row := sheetCheck(q, applyStarterArmorCheck(v.Armor, q, result, adv, conditionDisadvantage || dis))

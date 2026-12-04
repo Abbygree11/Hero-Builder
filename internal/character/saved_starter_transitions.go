@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/exhaustion"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/progression"
@@ -119,7 +120,7 @@ func UseSavedStarterSecondWind(saved SavedStarterBuild, turn action.State, face 
 		return SavedStarterSecondWindResult{}, err
 	}
 	d := saved.Draft
-	next, err := useStarterSecondWind(builderInput(d.Base), d.Origin, d.Progression.selection(), view.Preview.Starter.Session, turn, face, eligible && view.Conditions.Status == health.ActiveLife, saved.itemSources)
+	next, err := useStarterSecondWind(builderInput(d.Base), d.Origin, d.Progression.selection(), view.Preview.Starter.Session, turn, face, eligible && view.Conditions.Status == health.ActiveLife, saved.itemSources, view.Conditions)
 	if err != nil {
 		return SavedStarterSecondWindResult{}, err
 	}
@@ -204,6 +205,8 @@ type ConfirmedStarterRest struct {
 	Mastery              *WeaponMasteryReplacement
 	MasteryChanges       []WeaponMasteryReplacement
 	SorcerousRestoration bool
+	Ate                  bool
+	Drank                bool
 }
 
 type SavedStarterRestResult struct {
@@ -288,6 +291,35 @@ func CompleteSavedStarterRest(saved SavedStarterBuild, completed ConfirmedStarte
 		}
 	}
 	conditions := view.Conditions
+	if completed.Event != resource.LongRest && (completed.Ate || completed.Drank) {
+		return SavedStarterRestResult{}, fmt.Errorf("food and drink confirmation requires a long rest")
+	}
+	if completed.Event == resource.LongRest && conditions.Exhaustion > 0 {
+		ep, err := exhaustion.PolicyForProfile(d.Progression.Profile)
+		if err != nil {
+			return SavedStarterRestResult{}, err
+		}
+		x, err := exhaustion.AfterLongRest(ep, conditions.Exhaustion, completed.Ate, completed.Drank)
+		if err != nil {
+			return SavedStarterRestResult{}, err
+		}
+		if x.Level != conditions.Exhaustion {
+			conditions.Exhaustion = x.Level
+			p, err := PreviewBuilderDraft(d)
+			if err != nil {
+				return SavedStarterRestResult{}, err
+			}
+			if err := applyStarterRuntimeItemEffects(&p.Starter, saved.itemSources); err != nil {
+				return SavedStarterRestResult{}, err
+			}
+			if err := applyStarterExhaustion(&p.Starter, conditions); err != nil {
+				return SavedStarterRestResult{}, err
+			}
+			next.HP.Maximum = p.Starter.Session.HP.Maximum
+			next.HP.Current = next.HP.Maximum
+			plan.View.AfterHP = next.HP
+		}
+	}
 	if next.HP.Current > 0 {
 		conditions.Status = health.ActiveLife
 		conditions.Successes, conditions.Failures = 0, 0
