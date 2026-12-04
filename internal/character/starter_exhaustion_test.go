@@ -45,3 +45,35 @@ func TestStarterExhaustionCheckpoint(t *testing.T) {
 		}
 	}
 }
+
+func TestStarterExhaustionTransition(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		d := scrollWizard(t, edition)
+		initial := d.Starter.CurrentHP
+		changed, err := SetStarterExhaustion(d, 4)
+		if err != nil {
+			t.Fatal(edition, err)
+		}
+		want := initial
+		if edition == ruleset.DnD2014 {
+			want = max(int64(1), initial/2)
+		}
+		if changed.Starter.CurrentHP != want || d.Starter.Conditions.Exhaustion != 0 || d.Starter.CurrentHP != initial {
+			t.Fatal("exhaustion clamp or atomicity")
+		}
+		restored, err := SetStarterExhaustion(changed, 0)
+		if err != nil || restored.Starter.CurrentHP != want {
+			t.Fatal("removing exhaustion must not heal", err)
+		}
+		dead, err := SetStarterExhaustion(changed, 6)
+		if err != nil || dead.Starter.Conditions.Status != health.TerminalLife || dead.Starter.CurrentHP != 0 {
+			t.Fatal("terminal exhaustion", err)
+		}
+		if _, err := SetStarterExhaustion(dead, 5); err == nil {
+			t.Fatal("ordinary exhaustion correction revived terminal character")
+		}
+		if _, err := SetStarterExhaustion(d, 7); err == nil {
+			t.Fatal("out of range exhaustion")
+		}
+	}
+}

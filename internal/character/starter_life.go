@@ -331,16 +331,8 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 	}
 	reconcileStarterMovement(next)
 	if life.Status == health.TerminalLife {
-		s.AttunedItemIDs = nil
-		s.ActiveMagicItemIDs = nil
-		s.Incapacitated = false
-		s.PersonalConditions = nil
-		for _, e := range s.Lifecycle.Active {
-			if _, ok := s.CustomEffects[e.ID]; ok || e.ID == starterInnateSorceryEffectID {
-				if err := advanceStarterEffect(s, lifecycle.ManualEnd, e.ID, 0); err != nil {
-					return Document{}, err
-				}
-			}
+		if err := cleanupStarterTerminalLife(s); err != nil {
+			return Document{}, err
 		}
 	}
 	if err := clampStarterItemHealth(next); err != nil {
@@ -358,4 +350,20 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 		return Document{}, err
 	}
 	return DecodeDocument(b)
+}
+
+// Shared death cleanup for damage, death saves, and terminal exhaustion.
+func cleanupStarterTerminalLife(s *StarterState) error {
+	s.AttunedItemIDs = nil
+	s.ActiveMagicItemIDs = nil
+	s.Incapacitated = false
+	s.PersonalConditions = nil
+	for _, e := range s.Lifecycle.Active {
+		if _, ok := s.CustomEffects[e.ID]; ok || e.ID == starterInnateSorceryEffectID {
+			if err := advanceStarterEffect(s, lifecycle.ManualEnd, e.ID, 0); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }

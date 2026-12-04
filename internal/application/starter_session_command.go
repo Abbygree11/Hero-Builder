@@ -34,6 +34,7 @@ type StarterSessionCommand struct {
 	EndEffect       *string                                   `json:",omitempty"`
 	Incapacitated   *bool                                     `json:",omitempty"`
 	Condition       *character.StarterPersonalConditionChange `json:",omitempty"`
+	Exhaustion      *int                                      `json:",omitempty"`
 	EffectSave      *character.StarterEffectSaveUse           `json:",omitempty"`
 	PersonalAbility *character.StarterPersonalAbilityChange   `json:",omitempty"`
 	CatalogAbility  *character.StarterCatalogAbilityUse       `json:",omitempty"`
@@ -73,7 +74,7 @@ func (c StarterSessionCommand) validate() error {
 		return ErrInvalid
 	}
 	count := 0
-	for _, present := range []bool{c.Tracking != nil, c.Turn != nil, c.Time != nil, c.Rest != nil, c.Stonecunning != nil, c.Cast != nil, c.EndTurn != nil, c.ManualSpend != nil, c.EndEffect != nil, c.Incapacitated != nil, c.Condition != nil, c.EffectSave != nil, c.PersonalAbility != nil, c.CatalogAbility != nil, c.WildShape != nil} {
+	for _, present := range []bool{c.Tracking != nil, c.Turn != nil, c.Time != nil, c.Rest != nil, c.Stonecunning != nil, c.Cast != nil, c.EndTurn != nil, c.ManualSpend != nil, c.EndEffect != nil, c.Incapacitated != nil, c.Condition != nil, c.Exhaustion != nil, c.EffectSave != nil, c.PersonalAbility != nil, c.CatalogAbility != nil, c.WildShape != nil} {
 		if present {
 			count++
 		}
@@ -149,6 +150,8 @@ func (s *Service) ExecuteStarterSessionForVerification(ctx context.Context, owne
 			next, err = character.EndStarterSpellEffect(d, *command.EndEffect)
 		case command.Incapacitated != nil:
 			next, err = character.SetStarterIncapacitated(d, *command.Incapacitated)
+		case command.Exhaustion != nil:
+			next, err = character.SetStarterExhaustion(d, *command.Exhaustion)
 		case command.Condition != nil:
 			next, err = character.SetStarterPersonalCondition(d, *command.Condition)
 		case command.EffectSave != nil:

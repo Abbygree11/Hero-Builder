@@ -62,11 +62,17 @@ func (p *previewFields) balances(key string) map[string]int64 {
 }
 
 func previewRest(raw json.RawMessage) (*StarterRestCommand, error) {
-	p := previewPayload(raw, "confirmed", "event", "sequence", "seconds", "hitDice", "recoveryInputs", "allocation", "preparation", "classPreparation", "mastery", "masteryChanges", "sorcerousRestoration")
+	p := previewPayload(raw, "confirmed", "event", "sequence", "seconds", "hitDice", "recoveryInputs", "allocation", "preparation", "classPreparation", "mastery", "masteryChanges", "sorcerousRestoration", "ate", "drank")
 	p.confirm()
 	c := &StarterRestCommand{Sequence: p.decimal("sequence"), Seconds: p.decimal("seconds")}
 	c.Completed.Event = resource.Event(p.str("event"))
 	c.Completed.Allocation = p.balances("allocation")
+	if p.has("ate") {
+		c.Completed.Ate = p.boolean("ate")
+	}
+	if p.has("drank") {
+		c.Completed.Drank = p.boolean("drank")
+	}
 	if p.has("sorcerousRestoration") {
 		c.Completed.SorcerousRestoration = p.boolean("sorcerousRestoration")
 	}

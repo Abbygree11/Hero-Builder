@@ -54,3 +54,33 @@ func appendStarterExhaustionTerm(terms []roll.Term, x exhaustion.Result) []roll.
 	}
 	return append(terms, roll.Term{ID: "exhaustion", Name: "Exhaustion", Flat: x.Impact.D20Penalty})
 }
+
+// SetStarterExhaustion records a player-confirmed change. Reducing the
+// penalty does not heal, and reaching six uses the shared terminal cleanup.
+func SetStarterExhaustion(d Document, level int) (Document, error) {
+	next, err := copyInitializedStarter(d)
+	if err != nil {
+		return Document{}, err
+	}
+	s := next.Starter
+	if level < 0 || level > 6 || level == s.Conditions.Exhaustion || s.Conditions.Status == health.TerminalLife {
+		return Document{}, fmt.Errorf("invalid exhaustion change")
+	}
+	s.Conditions.Exhaustion = level
+	if level == 6 {
+		s.CurrentHP, s.TemporaryHP = 0, 0
+		s.Conditions.Status = health.TerminalLife
+		s.Conditions.Successes, s.Conditions.Failures = 0, 0
+		reconcileStarterWildShape(s)
+		if err := reconcileStarterConcentration(s); err != nil {
+			return Document{}, err
+		}
+		if err := cleanupStarterTerminalLife(s); err != nil {
+			return Document{}, err
+		}
+	}
+	if err := clampStarterItemHealth(next); err != nil {
+		return Document{}, err
+	}
+	return validatedStarterCandidate(next)
+}

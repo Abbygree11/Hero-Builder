@@ -102,9 +102,9 @@ type StarterSheet struct {
 	AttunementLimit wireInt     `json:"attunementLimit"`
 	InventoryWeight SheetWeight `json:"inventoryWeight"`
 
-	ArmorConsequences StarterArmorConsequences `json:"armorConsequences"`
-	EffectiveSpeed    *wireInt                 `json:"effectiveSpeed,omitempty"`
-	MovementBeforeExhaustion *wireInt          `json:"movementBeforeExhaustion,omitempty"`
+	ArmorConsequences        StarterArmorConsequences `json:"armorConsequences"`
+	EffectiveSpeed           *wireInt                 `json:"effectiveSpeed,omitempty"`
+	MovementBeforeExhaustion *wireInt                 `json:"movementBeforeExhaustion,omitempty"`
 
 	ActiveMagicItemIDs      []string `json:"activeMagicItemIds"`
 	ActivatableMagicItemIDs []string `json:"activatableMagicItemIds"`
