@@ -55,6 +55,6 @@ func starterFrenzyPotential(p ProgressionPreview, s *StarterState) int {
 }
 
 func pendingStarterFeatureAttack(s *StarterState) bool {
-	return s.FrenzyPending != 0 || pendingStarterWeaponSequence(s) != 0 && s.LastWeaponAttack != nil &&
-		(s.LastWeaponAttack.Input.SneakAttack || s.LastWeaponAttack.Evidence.FrenzyDice > 0)
+	return s.FeatureAttackPending != 0 || pendingStarterWeaponSequence(s) != 0 && s.LastWeaponAttack != nil &&
+		(s.LastWeaponAttack.Input.SneakAttack || s.LastWeaponAttack.Evidence.FrenzyDice > 0 || s.LastWeaponAttack.Evidence.BrutalStrikeLevel > 0)
 }

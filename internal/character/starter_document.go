@@ -25,8 +25,9 @@ type StarterState struct {
 	RecklessAttackActive bool `json:"recklessAttackActive,omitempty"`
 	FirstAttackRolled    bool `json:"firstAttackRolled,omitempty"`
 	FrenzyReady          bool `json:"frenzyReady,omitempty"`
+	BrutalStrikeUsed     bool `json:"brutalStrikeUsed,omitempty"`
 
-	FrenzyPending int64 `json:"frenzyPending,omitempty"`
+	FeatureAttackPending int64 `json:"featureAttackPending,omitempty"`
 
 	RelentlessRageDC int64 `json:"relentlessRageDc,omitempty"`
 
@@ -245,8 +246,11 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if s.FrenzyReady && (d.Profile.Edition != ruleset.DnD2024 || !starterOwnTrackedTurn(s) || !s.RecklessAttackActive || !starterCatalogSubclass(p, "barbarian", "berserker", 3)) {
 		return StarterDocumentView{}, fmt.Errorf("invalid Frenzy state")
 	}
-	if s.FrenzyPending != 0 && (!validStarterFrenzyPending(d.Profile, s) || !starterCatalogSubclass(p, "barbarian", "berserker", 3)) {
-		return StarterDocumentView{}, fmt.Errorf("invalid pending Frenzy attack")
+	if s.BrutalStrikeUsed && (d.Profile.Edition != ruleset.DnD2024 || !starterOwnTrackedTurn(s) || !s.RecklessAttackActive || starterClassLevels(p)["barbarian"] < 9) {
+		return StarterDocumentView{}, fmt.Errorf("invalid Brutal Strike state")
+	}
+	if s.FeatureAttackPending != 0 && !validStarterFeaturePending(p, s) {
+		return StarterDocumentView{}, fmt.Errorf("invalid pending feature attack")
 	}
 	if s.RelentlessRageDC != 0 && (starterClassLevels(p)["barbarian"] < 11 || !validRelentlessRageDC(s.RelentlessRageDC) || s.RelentlessRageDC < 15) {
 		return StarterDocumentView{}, fmt.Errorf("invalid Relentless Rage DC")

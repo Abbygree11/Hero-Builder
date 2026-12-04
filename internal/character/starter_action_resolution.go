@@ -2,9 +2,11 @@ package character
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/dice"
@@ -40,6 +42,8 @@ type StarterActionAmount struct {
 type StarterActionRollInput struct {
 	Reckless bool `json:",omitempty"`
 	Frenzy   bool `json:",omitempty"`
+
+	BrutalStrikes []string `json:",omitempty"`
 
 	TargetAC        *int
 	SaveResult      string
@@ -294,7 +298,7 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 	if input == nil {
 		input = &StarterActionRollInput{}
 	}
-	if a.Mode != "attack" && (input.TargetAC != nil || input.Advantage || input.Disadvantage || input.AttackFaces != nil || input.Reckless || input.Frenzy) ||
+	if a.Mode != "attack" && (input.TargetAC != nil || input.Advantage || input.Disadvantage || input.AttackFaces != nil || input.Reckless || input.Frenzy || len(input.BrutalStrikes) != 0) ||
 		a.Mode != "save" && input.SaveResult != "" ||
 		len(a.Damage) == 0 && input.DamageFaces != nil || a.Healing == nil && input.HealingFaces != nil ||
 		a.Temporary == nil && (input.TemporaryFaces != nil || input.TemporaryChoice != "") {
@@ -346,6 +350,16 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 			frenzy = 0
 		}
 		q := roll.Request{D20: true, Advantage: input.Advantage || reckless && starterRecklessAttackEligible(d.Profile.Edition, check.Stat(a.Ability), legacyMelee), Disadvantage: input.Disadvantage || starterConditionAttackDisadvantage(s), Terms: []roll.Term{{ID: "action-bonus", Name: def.Name, Flat: int64(bonus)}}}
+		brutalLevel, err := starterBrutalStrikeSelection(v.Build.Preview.Starter.Preview, s, reckless, input.BrutalStrikes)
+		if err != nil {
+			return err
+		}
+		if brutalLevel != 0 && len(formula) == 0 {
+			return fmt.Errorf("Brutal Strike requires a damage attack")
+		}
+		if err := applyStarterBrutalStrikeRoll(&q, check.Stat(a.Ability), brutalLevel); err != nil {
+			return err
+		}
 		var result roll.Result
 		if input.AttackFaces == nil {
 			result, err = roll.Digital(q, rng)
@@ -368,8 +382,19 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 				outcome = "hit"
 			}
 		}
-		if err := appendStarterRoll(s, StarterRollEntry{Free: &StarterFreeRoll{Request: q, Faces: roll.RecordedFaces(result), Result: result, ActionName: def.Name, ActionPhase: "attack", ActionOutcome: outcome, Reckless: input.Reckless, FrenzyDice: frenzy}}); err != nil {
+		if err := appendStarterRoll(s, StarterRollEntry{Free: &StarterFreeRoll{Request: q, Faces: roll.RecordedFaces(result), Result: result, ActionName: def.Name, ActionPhase: "attack", ActionOutcome: outcome, Reckless: input.Reckless, FrenzyDice: frenzy, BrutalStrikeLevel: brutalLevel, BrutalStrikes: slices.Clone(input.BrutalStrikes)}}); err != nil {
 			return err
+		}
+		if brutalLevel > 0 {
+			if s.Turn.Mode == action.Tracked {
+				s.BrutalStrikeUsed = true
+			}
+			if doDamage {
+				formula = appendStarterBrutalStrikeDamage(formula, brutalLevel)
+				if outcome == "unresolved" {
+					pendingFrenzy = s.RollHistory[len(s.RollHistory)-1].Sequence
+				}
+			}
 		}
 		if frenzy > 0 && doDamage {
 			formula = appendStarterFrenzyDamage(formula, frenzy)
@@ -407,7 +432,7 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 			return err
 		}
 		if pendingFrenzy != 0 {
-			s.FrenzyPending = pendingFrenzy
+			s.FeatureAttackPending = pendingFrenzy
 		}
 	} else if !doDamage && input.DamageFaces != nil {
 		return fmt.Errorf("damage dice not applicable on this outcome")

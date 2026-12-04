@@ -87,6 +87,7 @@ type OwnedWeaponContext struct {
 	recklessAdvantage bool
 	frenzyDice        int
 	frenzyRequired    bool
+	brutalStrikeLevel  int
 
 	Items               []inventory.Instance
 	Equipment           inventory.Equipment
@@ -270,12 +271,16 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 		}
 	}
 	preview.Damage[0].Flat += starterRageWeaponBonus(p.Progression.Profile, s.raging, starterClassLevels(p)["barbarian"], preview.Stat, preview.Mode == weapon.Melee)
+	if err := applyStarterBrutalStrikeRoll(&preview.Roll, preview.Stat, c.brutalStrikeLevel); err != nil {
+		return ownedWeaponPlan{}, err
+	}
 	if err := addStarterSneakAttack(p, turn, &preview, c.SneakAttack, c.SneakAttackAlly); err != nil {
 		return ownedWeaponPlan{}, err
 	}
 	if err := applyStarterCunningStrikes(p, &preview, c); err != nil {
 		return ownedWeaponPlan{}, err
 	}
+	preview.Damage = appendStarterBrutalStrikeDamage(preview.Damage, c.brutalStrikeLevel)
 	if c.frenzyRequired && preview.Stat != check.STR {
 		return ownedWeaponPlan{}, fmt.Errorf("Frenzy requires a Strength attack")
 	}
