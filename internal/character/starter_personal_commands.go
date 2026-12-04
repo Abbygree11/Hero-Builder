@@ -82,6 +82,7 @@ type StarterCheckRoll struct {
 	ToolID               string `json:",omitempty"`
 	UsePrimalKnowledge   bool   `json:",omitempty"`
 	UseUncannyMetabolism bool   `json:",omitempty"`
+	UsePersistentRage    bool   `json:",omitempty"`
 	MetabolismFaces      []int  `json:",omitempty"`
 }
 
@@ -104,7 +105,7 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		if !initiative && (request.Kind != c.Kind || id != c.ID) {
 			continue
 		}
-		if !initiative && (c.UseUncannyMetabolism || c.MetabolismFaces != nil) || !c.UseUncannyMetabolism && c.MetabolismFaces != nil {
+		if !initiative && (c.UseUncannyMetabolism || c.MetabolismFaces != nil || c.UsePersistentRage) || !c.UseUncannyMetabolism && c.MetabolismFaces != nil {
 			return Document{}, fmt.Errorf("invalid initiative recovery context")
 		}
 		if c.AgainstCondition != "" && (request.Kind != check.SavingThrow || !validStarterPersonalCondition(c.AgainstCondition) && c.AgainstCondition != "incapacitated") || c.Sense != "" && (initiative || request.Kind == check.SavingThrow || c.Sense != "sight" && c.Sense != "hearing") {

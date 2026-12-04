@@ -88,6 +88,7 @@ function resourceName(s,pool){
   if(d.id==="class:fighter:indomitable")return t("catalog.reroll_fighter-indomitable");
   if(d.id==="class:monk:uncanny-metabolism")return t("catalog.ability.monk-uncanny-metabolism");
   if(d.id==="class:sorcerer:sorcerous-restoration")return t("catalog.sorcerous_restoration");
+  if(d.id==="class:barbarian:persistent-rage")return t("catalog.persistent_rage");
   if(d.id==="class:barbarian:intimidating-presence")return t("catalog.ability.barbarian-intimidating-presence-2024");
   if(d.id==="class:ranger:tireless")return t("catalog.ability.ranger-tireless");
   if(d.id==="class:paladin:divine-sense")return t("catalog.ability.paladin-divine-sense-2014");
@@ -195,11 +196,13 @@ function openCheck(c){
   }
   const primal=c.kind==="skill"&&["acrobatics","intimidation","perception","stealth","survival"].includes(c.id)&&s.profile.editionId==="2024"&&list(s.classes).some(x=>x.id==="barbarian"&&Number(x.level)>=3)&&list(s.customEffects).some(x=>x.group==="barbarian-rage");
   if(primal)context.push(checkField("catalog.primal_knowledge","primalKnowledge"),node("small",t("catalog.primal_knowledge_hint"),"muted"));
+  const persistentRage=c.kind==="initiative"&&s.profile.editionId==="2024"&&BigInt(list(s.session.resources).find(x=>x.pool.definition.id==="class:barbarian:persistent-rage")?.pool.state.remaining||0)>0n;
+  if(persistentRage)context.push(checkField("catalog.persistent_rage","persistentRage"),node("small",t("catalog.persistent_rage_hint"),"muted"));
   const metabolism=c.kind==="initiative"&&s.profile.editionId==="2024"&&BigInt(list(s.session.resources).find(x=>x.pool.definition.id==="class:monk:uncanny-metabolism")?.pool.state.remaining||0)>0n;
   if(metabolism)context.push(checkField("catalog.ability.monk-uncanny-metabolism","uncannyMetabolism"),node("small",t("catalog.metabolism_hint"),"muted"),inputField("catalog.metabolism_face","metabolismFaces"));
   if(c.kind==="save")context.push(inputField("ui.save_against_condition","againstCondition","",{choices:[{value:"",label:t("app.none")},...["incapacitated",...personalConditionIDs].map(value=>({value,label:t("condition."+value)}))]}));
   if(c.kind!=="save"&&c.kind!=="initiative")context.push(inputField("ui.check_sense","sense","",{choices:["","sight","hearing"].map(value=>({value,label:t("ui.sense_"+(value||"none"))}))}));
-  openDialog(c.kind==="initiative"?"sheet.initiative":"ui.roll_mode",[explanation,...context,...rollFields()],f=>{const sense=formValue(f,"sense"),againstCondition=formValue(f,"againstCondition"),toolId=formValue(f,"toolId");const useMetabolism=metabolism&&checked(f,"uncannyMetabolism"),metabolismFaces=metabolism?parseFaces(String(formValue(f,"metabolismFaces")),12):null;if(metabolismFaces&&!useMetabolism)throw new APIError("invalid_request",400);return command("check_roll",{...identity,...rollPayload(f),...(sense?{sense}:{}),...(toolId?{toolId}:{}),...(primal&&checked(f,"primalKnowledge")?{primalKnowledge:true}:{}),...(againstCondition?{againstCondition}:{}),...(useMetabolism?{uncannyMetabolism:true}:{}),...(metabolismFaces?{metabolismFaces}:{})});});
+  openDialog(c.kind==="initiative"?"sheet.initiative":"ui.roll_mode",[explanation,...context,...rollFields()],f=>{const sense=formValue(f,"sense"),againstCondition=formValue(f,"againstCondition"),toolId=formValue(f,"toolId");const useMetabolism=metabolism&&checked(f,"uncannyMetabolism"),metabolismFaces=metabolism?parseFaces(String(formValue(f,"metabolismFaces")),12):null;if(metabolismFaces&&!useMetabolism)throw new APIError("invalid_request",400);return command("check_roll",{...identity,...rollPayload(f),...(sense?{sense}:{}),...(toolId?{toolId}:{}),...(primal&&checked(f,"primalKnowledge")?{primalKnowledge:true}:{}),...(againstCondition?{againstCondition}:{}),...(useMetabolism?{uncannyMetabolism:true}:{}),...(persistentRage&&checked(f,"persistentRage")?{persistentRage:true}:{}),...(metabolismFaces?{metabolismFaces}:{})});});
 
 }
 function freeRoll(){

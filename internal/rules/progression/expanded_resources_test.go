@@ -22,6 +22,7 @@ func TestExpandedClassResourceRecovery(t *testing.T) {
 		{ruleset.DnD2024, "monk", 5, "focus", 5, resource.FullRecovery},
 		{ruleset.DnD2024, "monk", 2, "uncanny-metabolism", 1, ""},
 		{ruleset.DnD2024, "barbarian", 6, "rage", 4, resource.FixedRecovery},
+		{ruleset.DnD2024, "barbarian", 15, "persistent-rage", 1, ""},
 		{ruleset.DnD2014, "barbarian", 1, "rage", 2, ""},
 		{ruleset.DnD2014, "barbarian", 19, "rage", 6, ""},
 		{ruleset.DnD2014, "druid", 2, "wild-shape", 2, resource.FullRecovery},
@@ -103,6 +104,26 @@ func TestDarkLuckPoolByEdition(t *testing.T) {
 		}
 		if !found {
 			t.Fatal("missing dark luck")
+		}
+	}
+}
+
+func TestPersistentRagePoolAcquisition(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		for _, level := range []int{14, 15, 20} {
+			r := Result{Profile: starter(edition).Profile}
+			found := false
+			for _, p := range expandedClassPools(r, magic.ClassLevel{ClassID: "barbarian", Level: level}) {
+				if p.Pool.Definition.ID == "class:barbarian:persistent-rage" {
+					found = true
+					if p.Pool.State.Capacity != 1 || len(p.Rules) != 1 || p.Rules[0].Event != resource.LongRest || p.Rules[0].Mode != resource.FullRecovery {
+						t.Fatal("wrong recovery", p)
+					}
+				}
+			}
+			if found != (edition == ruleset.DnD2024 && level >= 15) {
+				t.Fatal("wrong edition or level", edition, level)
+			}
 		}
 	}
 }
