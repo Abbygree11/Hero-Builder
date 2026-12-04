@@ -64,3 +64,35 @@ func TestPersonalFeatureCoverageMatrix(t *testing.T) {
 		t.Fatal("unclassified scheduled features", expected)
 	}
 }
+
+// SRD 5.2.1 / 2024 Basic Rules: Deflect Attacks is acquired at level 3,
+// Stunning Strike at level 5. The 2014 Deflect Missiles entry is distinct.
+func TestMonkDeflectAndStunningFeatureLevels(t *testing.T) {
+	for _, tc := range []struct {
+		features []featureAt
+		deflect  string
+	}{
+		{schedule2014, "manual-monk-deflect-missiles"},
+		{schedule2024, "manual-monk-deflect-attacks"},
+	} {
+		counts := map[string]int{}
+		for _, f := range tc.features {
+			if f.classID != "monk" {
+				continue
+			}
+			if f.id == tc.deflect || f.id == "manual-monk-stunning-strike" {
+				want := 5
+				if f.id == tc.deflect {
+					want = 3
+				}
+				if f.level != want {
+					t.Fatalf("%s: level %d, want %d", f.id, f.level, want)
+				}
+				counts[f.id]++
+			}
+		}
+		if counts[tc.deflect] != 1 || counts["manual-monk-stunning-strike"] != 1 {
+			t.Fatalf("missing or duplicate monk feature: %v", counts)
+		}
+	}
+}

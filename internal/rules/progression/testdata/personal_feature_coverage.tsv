@@ -263,7 +263,7 @@ edition	class	subclass	feature_id	class_level	status	evidence_path	follow_up	not
 2024	monk	-	manual-monk-monks-focus	2	partial-evidence	internal/rules/progression/expanded_resources_test.go	HB-CLS-03	pool capacity/recovery sample; execution separate
 2024	monk	-	manual-monk-unarmored-movement	2	partial-evidence	internal/character/starter_movement_test.go	HB-CLS-03	walking speed, equipment
 2024	monk	-	manual-monk-uncanny-metabolism	2	partial-evidence	internal/rules/progression/expanded_resources_test.go	HB-CLS-03	pool capacity/recovery sample; execution separate
-2024	monk	-	manual-monk-stunning-strike	3	confirmed-gap	internal/rules/progression/feature_schedule.go	HB-CLS-03	source mismatch: level 3 is Deflect Attacks; Stunning Strike level 5
+2024	monk	-	manual-monk-deflect-attacks	3	partial-evidence	internal/character/starter_monk_defense_test.go	HB-CLS-03	corrected acquisition; deflect reaction
 2024	monk	open-hand	manual-monk-warrior-of-the-open-hand-open-hand-technique	3	review	internal/rules/progression/feature_schedule.go	HB-CLS-03	listed acquisition; verify personal execution
 2024	monk	-	manual-monk-slow-fall	4	partial-evidence	internal/character/starter_monk_defense_test.go	HB-CLS-03	damage reduction and reaction
 2024	monk	-	manual-monk-stunning-strike	5	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-03	personal projection / action; other limits review
