@@ -112,6 +112,9 @@ func TestRoguePersonalAcceptanceAllLevels(t *testing.T) {
 				if err != nil {
 					t.Fatal(level, err)
 				}
+				if !slices.Contains(s.Languages, "thieves-cant") {
+					t.Fatal("missing Thieves Cant", level)
+				}
 				if len(s.Classes) != 1 || int(s.Level) != level || (s.Classes[0].SubclassID == "thief") != (level >= 3) || starterSneakAttackDice(p) != (level+1)/2 {
 					t.Fatal("class progression", level, s.Classes)
 				}

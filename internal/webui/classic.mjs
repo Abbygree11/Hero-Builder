@@ -1672,7 +1672,7 @@ function secondary(s){
   const p=panel("nav.features");
   for(const f of list(s.features)){
     const header=row(node("span",feature(s,f.id)),node("small",t("sheet.level",{level:number(f.characterLevel)})));
-    if(f.classId==="barbarian"&&(f.id.startsWith("manual-barbarian-")||f.id.startsWith("manual-path-of-the-berserker-"))||f.classId==="fighter"&&(f.id.startsWith("manual-fighter-")||f.id.startsWith("manual-champion-"))||f.classId==="rogue"&&(f.id.startsWith("manual-rogue-")||f.id.startsWith("manual-thief-"))){
+    if(f.classId==="barbarian"&&(f.id.startsWith("manual-barbarian-")||f.id.startsWith("manual-path-of-the-berserker-"))||f.classId==="fighter"&&(f.id.startsWith("manual-fighter-")||f.id.startsWith("manual-champion-"))||f.classId==="monk"&&(f.id.startsWith("manual-monk-")||f.id.startsWith("manual-way-of-the-open-hand-"))||f.classId==="rogue"&&(f.id.startsWith("manual-rogue-")||f.id.startsWith("manual-thief-"))){
       p.append(append(node("div","","stack"),header,node("small",loc.content(s.profile,"srd-progression","v1","feature",f.id,"description"),"muted")));
     }else p.append(header);
   }
