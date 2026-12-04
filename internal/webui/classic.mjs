@@ -401,6 +401,11 @@ function turnPanel(s){
   const q=s.turn, tracking=q.mode==="tracked";
   const p=panel("ui.turn_counts",row(node("strong",term(s,"phase",q.phase,q.phase)),button(tracking?"sheet.untrack":"sheet.track",()=>confirmed("tracking",{mode:tracking?"untracked":"tracked"}),blocked())));
   if(s.profile.editionId==="2024")p.append(row(node("span",t(s.heroicInspiration?"catalog.heroic_held":"catalog.heroic_empty")),button(s.heroicInspiration?"catalog.heroic_spend":"catalog.heroic_grant",()=>openDialog("catalog.heroic_title",[node("p",t(s.heroicInspiration?"catalog.heroic_external_hint":"catalog.heroic_grant_hint"),"muted"),checkField("ui.confirm_external","confirmed")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("heroic_inspiration",{operation:s.heroicInspiration?"spend":"grant"});}),blocked())));
+  if(s.rogueElusive)p.append(node("p",t("catalog.rogue_elusive"),"muted"));
+  if(s.rogueBlindsense)p.append(node("p",t("catalog.rogue_blindsense",{distance:s.rogueBlindsense}),"muted"));
+  if(s.thiefLegacyClimb)p.append(node("p",t("catalog.thief_legacy_climb",{bonus:sign(s.thiefJumpBonus||0)}),"muted"));
+  if(s.thiefDexJump)p.append(node("p",t("catalog.thief_modern_climb",{distance:s.thiefClimbSpeed??0}),"muted"));
+  if(s.thiefReflexes)p.append(node("p",t(s.profile.editionId==="2014"?"catalog.thief_reflexes_legacy":"catalog.thief_reflexes"),"muted"));
   if(s.championLongJumpBonus)p.append(node("p",t("catalog.champion_jump",{bonus:sign(s.championLongJumpBonus)}),"muted"));
   if(s.championCriticalMoveLimit)p.append(button("catalog.ability.fighter-remarkable-athlete",()=>openDialog("catalog.ability.fighter-remarkable-athlete",[node("p",t("catalog.champion_move_hint",{distance:s.championCriticalMoveLimit})),numField("catalog.tactical_shift_distance","distance","1")],f=>confirmed("champion_critical_move",{sequence:s.championCriticalSequence,distance:small(f,"distance",1,s.championCriticalMoveLimit)})),blocked()));
   if(s.heroicWarrior)p.append(node("p",t("catalog.heroic_warrior_hint"),"muted"));
@@ -1478,6 +1483,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
   if(catalog){
     fields.push(node("p",t("catalog.hint."+catalog.id),"muted"));
     if(catalog.magicalDamage)fields.push(node("p",t("catalog.monk_magical_strike"),"muted"));
+    if(catalog.skillCheck)fields.push(checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),inputField("ui.d20_faces","attackFaces"));
     if(catalog.athleticsContest)fields.push(node("p",t("catalog.monk_athletics_contest"),"muted"),checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),inputField("ui.d20_faces","attackFaces"));
     if(catalog.id==="barbarian-rage"&&s.profile.editionId==="2014"&&list(s.classes).some(x=>x.id==="barbarian"&&Number(x.level)>=7))fields.push(node("p",t("catalog.feral_instinct_2014"),"muted"));
     const slots=list(catalog.slotOptions);
@@ -1525,7 +1531,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     if(catalog?.allocationLimit){const limit=Number(catalog.allocationLimit);extra.amount=small(f,"amount",0,limit);extra.otherAmount=small(f,"otherAmount",0,limit-extra.amount);if(extra.amount+extra.otherAmount===0)throw new APIError("invalid_request",400);}
     if(cleanse.length){const selected=cleanse.filter(id=>checked(f,"cleanse-"+id));if(selected.length)extra.cleanse=selected;}
     if(catalog?.rollDie){const faces=parseFaces(String(formValue(f,"featureFaces")),catalog.dieSides);if(faces)extra.featureFaces=faces;}
-    if(catalog?.athleticsContest){const faces=parseFaces(String(formValue(f,"attackFaces")),20);return confirmed(kind,{...identity,...extra,roll:{advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),...(faces?{attackFaces:faces}:{})}});}
+    if(catalog?.athleticsContest||catalog?.skillCheck){const faces=parseFaces(String(formValue(f,"attackFaces")),20);return confirmed(kind,{...identity,...extra,roll:{advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),...(faces?{attackFaces:faces}:{})}});}
     if(!a)return confirmed(kind,{...identity,...extra});
     const roll={};
     if(a.mode==="attack"&&s.studiedAttacksAvailable&&checked(f,"studiedAttack"))roll.studiedAttack=true;
@@ -1666,7 +1672,7 @@ function secondary(s){
   const p=panel("nav.features");
   for(const f of list(s.features)){
     const header=row(node("span",feature(s,f.id)),node("small",t("sheet.level",{level:number(f.characterLevel)})));
-    if(f.classId==="barbarian"&&(f.id.startsWith("manual-barbarian-")||f.id.startsWith("manual-path-of-the-berserker-"))||f.classId==="fighter"&&(f.id.startsWith("manual-fighter-")||f.id.startsWith("manual-champion-"))){
+    if(f.classId==="barbarian"&&(f.id.startsWith("manual-barbarian-")||f.id.startsWith("manual-path-of-the-berserker-"))||f.classId==="fighter"&&(f.id.startsWith("manual-fighter-")||f.id.startsWith("manual-champion-"))||f.classId==="rogue"&&(f.id.startsWith("manual-rogue-")||f.id.startsWith("manual-thief-"))){
       p.append(append(node("div","","stack"),header,node("small",loc.content(s.profile,"srd-progression","v1","feature",f.id,"description"),"muted")));
     }else p.append(header);
   }

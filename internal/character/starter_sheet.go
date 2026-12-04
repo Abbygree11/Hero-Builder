@@ -40,6 +40,14 @@ type SheetSpellEffect struct {
 type StarterSheet struct {
 	MonkTranquilityDC int `json:"monkTranquilityDc,omitempty"`
 
+	RogueElusive     bool `json:"rogueElusive,omitempty"`
+	RogueBlindsense  int `json:"rogueBlindsense,omitempty"`
+	ThiefClimbSpeed  *wireInt `json:"thiefClimbSpeed,omitempty"`
+	ThiefJumpBonus   int `json:"thiefJumpBonus,omitempty"`
+	ThiefDexJump     bool `json:"thiefDexJump,omitempty"`
+	ThiefLegacyClimb bool `json:"thiefLegacyClimb,omitempty"`
+	ThiefReflexes    bool `json:"thiefReflexes,omitempty"`
+
 	ChampionCriticalMoveLimit int         `json:"championCriticalMoveLimit,omitempty"`
 	ChampionCriticalSequence  wireDecimal `json:"championCriticalSequence,omitempty"`
 	ChampionLongJumpBonus     int         `json:"championLongJumpBonus,omitempty"`
@@ -619,6 +627,18 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
 		RollHistory: wireSlice(s.RollHistory, sheetRoll), PendingWeaponConfirmation: wireDecimal(pendingStarterWeaponSequence(s)),
 	}
+	out.RogueElusive = starterClassLevels(calc)["rogue"] >= 18 && starterCanAct(s)
+	if next.Profile.Edition == ruleset.DnD2014 && starterClassLevels(calc)["rogue"] >= 14 && !starterHasCondition(s, "deafened") {
+		out.RogueBlindsense = 10
+	}
+	if starterCatalogSubclass(calc, "rogue", "thief", 3) {
+		if next.Profile.Edition == ruleset.DnD2014 {
+			out.ThiefJumpBonus, out.ThiefLegacyClimb = mods.DEX, true
+		} else {
+			out.ThiefDexJump = true
+		}
+	}
+	out.ThiefReflexes = starterCatalogSubclass(calc, "rogue", "thief", 17)
 	if starterTranquilityActive(s) {
 		out.MonkTranquilityDC = 8 + snap.Proficiency + mods.WIS
 	}
@@ -847,6 +867,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		out.MovementBeforeExhaustion = &before
 		effective := wireInt(starterExhaustedSpeed(next, speed))
 		out.EffectiveSpeed = &effective
+		if out.ThiefDexJump {
+			out.ThiefClimbSpeed = &effective
+		}
 	}
 	out.Acquisitions, err = starterAcquisitionRows(next.Profile)
 	if err != nil {
