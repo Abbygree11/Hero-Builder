@@ -188,7 +188,7 @@ edition	class	subclass	feature_id	class_level	status	evidence_path	follow_up	not
 2014	wizard	-	manual-wizard-signature-spells	20	review	internal/rules/progression/feature_schedule.go	HB-CLS-12	listed acquisition; verify personal execution
 2024	barbarian	-	manual-barbarian-rage	1	partial-evidence	internal/character/starter_rage_test.go	HB-CLS-01	damage / check / condition gating
 2024	barbarian	-	manual-barbarian-unarmored-defense	1	partial-evidence	internal/character/starter_catalog_defense_test.go	HB-CLS-01	base AC; HP separately in progression
-2024	barbarian	-	manual-barbarian-weapon-mastery	1	partial-evidence	internal/rules/progression/mastery_rest_test.go	HB-CLS-01	mastery changes; class-specific gate still review
+2024	barbarian	-	manual-barbarian-weapon-mastery	1	partial-evidence	internal/rules/progression/class_mastery_test.go	HB-CLS-01	class-level quotas; eligible weapons; independent multiclass and rest choices
 2024	barbarian	-	manual-barbarian-danger-sense	2	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-01	visibility and condition gates by edition
 2024	barbarian	-	manual-barbarian-reckless-attack	2	partial-evidence	internal/character/starter_reckless_test.go	HB-CLS-01	first attack and turn lifecycle, Strength gates; external attacks adjudicated
 2024	barbarian	-	manual-barbarian-primal-knowledge	3	partial-evidence	internal/character/starter_rage_test.go	HB-CLS-01	damage / check / condition gating
@@ -282,7 +282,7 @@ edition	class	subclass	feature_id	class_level	status	evidence_path	follow_up	not
 2024	monk	-	manual-monk-body-and-mind	20	review	internal/rules/progression/feature_schedule.go	HB-CLS-03	listed acquisition; verify personal execution
 2024	paladin	-	manual-paladin-lay-on-hands	1	partial-evidence	internal/rules/progression/expanded_resources_test.go	HB-CLS-05	pool capacity/recovery sample; execution separate
 2024	paladin	-	manual-paladin-spellcasting	1	partial-evidence	internal/rules/magic/class_preparation_test.go	HB-CLS-05	class preparation and access tests; special grants separate
-2024	paladin	-	manual-paladin-weapon-mastery	1	partial-evidence	internal/rules/progression/mastery_rest_test.go	HB-CLS-05	mastery changes; class-specific gate still review
+2024	paladin	-	manual-paladin-weapon-mastery	1	partial-evidence	internal/rules/progression/class_mastery_test.go	HB-CLS-05	class-level quotas; eligible weapons; independent multiclass and rest choices
 2024	paladin	-	manual-paladin-fighting-style	2	partial-evidence	internal/rules/progression/fighting_styles_test.go	HB-CLS-05	choice and progression
 2024	paladin	-	manual-paladin-paladins-smite	2	review	internal/rules/progression/feature_schedule.go	HB-CLS-05	listed acquisition; verify personal execution
 2024	paladin	-	manual-paladin-channel-divinity	3	review	internal/rules/progression/feature_schedule.go	HB-CLS-05	listed acquisition; verify personal execution
@@ -300,7 +300,7 @@ edition	class	subclass	feature_id	class_level	status	evidence_path	follow_up	not
 2024	paladin	devotion	manual-paladin-oath-of-devotion-holy-nimbus	20	review	internal/rules/progression/feature_schedule.go	HB-CLS-05	listed acquisition; verify personal execution
 2024	ranger	-	manual-ranger-favored-enemy	1	review	internal/rules/progression/feature_schedule.go	HB-CLS-06	listed acquisition; verify personal execution
 2024	ranger	-	manual-ranger-spellcasting	1	partial-evidence	internal/rules/magic/class_preparation_test.go	HB-CLS-06	class preparation and access tests; special grants separate
-2024	ranger	-	manual-ranger-weapon-mastery	1	partial-evidence	internal/rules/progression/mastery_rest_test.go	HB-CLS-06	mastery changes; class-specific gate still review
+2024	ranger	-	manual-ranger-weapon-mastery	1	partial-evidence	internal/rules/progression/class_mastery_test.go	HB-CLS-06	class-level quotas; eligible weapons; independent multiclass and rest choices
 2024	ranger	-	manual-ranger-deft-explorer	2	review	internal/rules/progression/feature_schedule.go	HB-CLS-06	listed acquisition; verify personal execution
 2024	ranger	-	manual-ranger-fighting-style	2	partial-evidence	internal/rules/progression/fighting_styles_test.go	HB-CLS-06	choice and progression
 2024	ranger	hunter	manual-ranger-hunter-hunters-lore	3	review	internal/rules/progression/feature_schedule.go	HB-CLS-06	listed acquisition; verify personal execution
@@ -319,7 +319,7 @@ edition	class	subclass	feature_id	class_level	status	evidence_path	follow_up	not
 2024	rogue	-	manual-rogue-expertise	1	partial-evidence	internal/character/starter_skill_features_test.go	HB-CLS-04	choice chronology or check
 2024	rogue	-	manual-rogue-sneak-attack	1	partial-evidence	internal/character/starter_sneak_attack_test.go	HB-CLS-04	damage and use ledger
 2024	rogue	-	manual-rogue-thieves-cant	1	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
-2024	rogue	-	manual-rogue-weapon-mastery	1	partial-evidence	internal/rules/progression/mastery_rest_test.go	HB-CLS-04	mastery changes; class-specific gate still review
+2024	rogue	-	manual-rogue-weapon-mastery	1	partial-evidence	internal/rules/progression/class_mastery_test.go	HB-CLS-04	class-level quotas; eligible weapons; independent multiclass and rest choices
 2024	rogue	-	manual-rogue-cunning-action	2	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
 2024	rogue	-	manual-rogue-steady-aim	3	review	internal/rules/progression/feature_schedule.go	HB-CLS-04	listed acquisition; verify personal execution
 2024	rogue	thief	manual-rogue-thief-fast-hands	3	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-04	action or personal projection
