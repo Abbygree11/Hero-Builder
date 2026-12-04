@@ -658,9 +658,12 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		v.Kind, v.Value = StarterManualHP, p.decimal("value")
 	case "second_wind":
-		p = previewPayload(c.Payload, "confirmed", "face")
+		p = previewPayload(c.Payload, "confirmed", "face", "shiftDistance")
 		p.confirm()
 		v.Kind, v.Face, v.Eligible = StarterSecondWind, p.integer("face"), true
+		if p.has("shiftDistance") {
+			v.ShiftDistance = p.integer("shiftDistance")
+		}
 	case "tracking":
 		p = previewPayload(c.Payload, "confirmed", "mode")
 		p.confirm()

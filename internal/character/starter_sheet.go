@@ -38,6 +38,8 @@ type SheetSpellEffect struct {
 // storage document, an editable builder draft, or proof of ruleset readiness.
 // All int64 values use decimal strings on the wire, including revision.
 type StarterSheet struct {
+	TacticalShiftLimit int `json:"tacticalShiftLimit,omitempty"`
+
 	RecklessAvailable bool `json:"recklessAvailable,omitempty"`
 	RecklessActive    bool `json:"recklessActive,omitempty"`
 	FrenzyReady       bool `json:"frenzyReady,omitempty"`
@@ -587,6 +589,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
 		RollHistory: wireSlice(s.RollHistory, sheetRoll), PendingWeaponConfirmation: wireDecimal(pendingStarterWeaponSequence(s)),
 	}
+	out.TacticalShiftLimit = starterTacticalShiftLimit(next, v)
 	out.RecklessAvailable = starterRecklessAvailable(calc, s)
 	out.RecklessActive = s.RecklessAttackActive
 	out.LegacyFrenzyActive = s.LegacyFrenzyActive

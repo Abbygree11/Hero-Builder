@@ -216,7 +216,15 @@ func starterBrutalCriticalDice(profile ruleset.Ref, level int, mode weapon.Kind)
 // grant that can be banked or spent later. The table confirms the route.
 func starterInstinctivePounceLimit(d Document, v StarterDocumentView) int {
 	if d.Profile.Edition != ruleset.DnD2024 || starterClassLevels(v.Build.Preview.Starter.Preview)["barbarian"] < 7 ||
-		starterRageActive(d.Starter) || starterHeavyArmor(d.Starter) || starterSpeedBlocked(d.Starter) || !starterCanAct(d.Starter) {
+		starterRageActive(d.Starter) || starterHeavyArmor(d.Starter) {
+		return 0
+	}
+	return starterHalfSpeedMovement(d, v)
+}
+
+// Movement granted inside another action never increases the turn budget.
+func starterHalfSpeedMovement(d Document, v StarterDocumentView) int {
+	if starterSpeedBlocked(d.Starter) || !starterCanAct(d.Starter) {
 		return 0
 	}
 	walking, ok := starterWalkingSpeed(v.Build.Preview.Starter.Preview)

@@ -60,10 +60,33 @@ func ApplyStarterManualHP(d Document, value int64) (Document, error) {
 	return validatedStarterCandidate(next)
 }
 
+func starterTacticalShiftLimit(d Document, v StarterDocumentView) int {
+	if d.Profile.Edition != ruleset.DnD2024 || starterClassLevels(v.Build.Preview.Starter.Preview)["fighter"] < 5 {
+		return 0
+	}
+	return starterHalfSpeedMovement(d, v)
+}
+
 func ApplyStarterSecondWind(d Document, face int, eligible bool) (Document, error) {
+	return ApplyStarterSecondWindWithShift(d, face, eligible, 0)
+}
+
+func ApplyStarterSecondWindWithShift(d Document, face int, eligible bool, distance int) (Document, error) {
 	next, err := copyInitializedStarter(d)
 	if err != nil {
 		return Document{}, err
+	}
+	if distance < 0 {
+		return Document{}, fmt.Errorf("invalid Tactical Shift distance")
+	}
+	if distance > 0 {
+		v, err := ProjectStarterDocument(next)
+		if err != nil {
+			return Document{}, err
+		}
+		if distance > starterTacticalShiftLimit(next, v) {
+			return Document{}, fmt.Errorf("Tactical Shift unavailable or distance exceeds half speed")
+		}
 	}
 	r, err := UseSavedStarterSecondWind(next.savedStarter(), next.Starter.Turn, face, eligible && starterCanAct(next.Starter))
 	if err != nil {
@@ -74,6 +97,13 @@ func ApplyStarterSecondWind(d Document, face int, eligible bool) (Document, erro
 	next.Starter.Remaining = r.Build.Remaining
 	next.Starter.Conditions = r.Build.Conditions
 	next.Starter.Turn = r.Turn
+	if distance > 0 {
+		q := roll.Request{Terms: []roll.Term{{ID: "feature-movement", Name: "Tactical Shift", Flat: int64(distance)}}}
+		if _, err := starterActionRoll(next.Starter, "Tactical Shift", "feature_movement", "", q, []int{}, nil); err != nil {
+			return Document{}, err
+		}
+		next.Starter.RollHistory[len(next.Starter.RollHistory)-1].Free.CatalogAbilityID = "fighter-tactical-shift"
+	}
 	if err := next.Validate(); err != nil {
 		return Document{}, err
 	}

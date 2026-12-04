@@ -603,7 +603,7 @@ function actionPanel(s){
     p.append(row(node("span",ownedWeaponName(s,w)+" · "+w.baseDice.count+"d"+w.baseDice.sides),button("ui.preview_attack",()=>weaponDialog(s,w),blocked())));
   }
   if(!list(s.weapons).length)p.append(node("p",t("ui.no_weapons"),"muted"));
-  for(const f of list(s.features))if(f.id==="second-wind")p.append(row(node("span",feature(s,f.id)),button("ui.feature_second_wind",()=>openDialog("ui.feature_second_wind",[numField("ui.face","face","1")],x=>confirmed("second_wind",{face:small(x,"face",1,10)})),blocked())));
+  for(const f of list(s.features))if(f.id==="second-wind")p.append(row(node("span",feature(s,f.id)),button("ui.feature_second_wind",()=>openDialog("ui.feature_second_wind",[numField("ui.face","face","1"),...(s.tacticalShiftLimit?[node("p",t("catalog.tactical_shift_hint",{distance:s.tacticalShiftLimit})),numField("catalog.tactical_shift_distance","shiftDistance","0")]:[])],x=>confirmed("second_wind",{face:small(x,"face",1,10),...(s.tacticalShiftLimit?{shiftDistance:small(x,"shiftDistance",0,s.tacticalShiftLimit)}:{})})),blocked())));
   if(list(s.session.resources).some(x=>x.pool.definition.id==="origin:dwarf:stonecunning"))p.append(button("ui.stonecunning",()=>openDialog("ui.stonecunning",[checkField("ui.confirm_external","confirmed")],x=>{if(!checked(x,"confirmed"))throw new APIError("invalid_request",400);return confirmed("stonecunning");}),blocked()));
   return p;
 }

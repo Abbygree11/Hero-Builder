@@ -84,8 +84,8 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 			if f.CatalogAbilityID != "" && (f.ActionName == "" || !validStarterCatalogAbilityID(f.CatalogAbilityID)) {
 				return fmt.Errorf("invalid catalog action evidence")
 			}
-			if f.ActionPhase == "feature_movement" && (profile.Edition != ruleset.DnD2024 || f.CatalogAbilityID != "barbarian-rage") {
-				return fmt.Errorf("invalid Instinctive Pounce evidence")
+			if f.ActionPhase == "feature_movement" && (profile.Edition != ruleset.DnD2024 || f.CatalogAbilityID != "barbarian-rage" && f.CatalogAbilityID != "fighter-tactical-shift") {
+				return fmt.Errorf("invalid feature movement evidence")
 			}
 			if f.FrenzyDice != 0 && (profile.Edition != ruleset.DnD2024 || f.FrenzyDice < 2 || f.FrenzyDice > 4 || f.ActionPhase != "attack") {
 				return fmt.Errorf("invalid historical Frenzy action")
