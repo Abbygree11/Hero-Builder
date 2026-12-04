@@ -118,6 +118,10 @@ func expandedClassPools(r Result, c magic.ClassLevel) []resource.Recoverable {
 			}
 			add("wholeness-of-body", "Wholeness of Body", int64(capacity), 0)
 		}
+	case "rogue":
+		if c.Level >= 20 {
+			add("stroke-of-luck", "Stroke of Luck", 1, -1)
+		}
 	case "ranger":
 		if modern && c.Level >= 10 {
 			mod, _ := ability.Modifier(r.Scores.WIS)

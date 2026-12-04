@@ -60,7 +60,7 @@ function sourcePicker(parent,key,items,selectedID){
 function sourceName(item){return list(c()?.sources).find(s=>s.id===item.sourceId)?.name||"";}
 function cards(title,items,value,fn){const g=n("div","","creator-options");for(const [id,text,desc] of items){const button=b("",()=>fn(id),blocked(),value===id);button.dataset.choice=id;button.append(n("strong",text));if(desc)button.append(n("small",desc));g.append(button);}return a(n("div","","stack"),n("h3",title),g);}
 function checks(title,items,selected,limit,fn){const g=n("div","","creator-choice-list");g.append(n("h3",title+" · "+selected.length+"/"+limit));for(const [id,text] of items){const box=n("input");box.type="checkbox";box.value=id;box.checked=selected.includes(id);box.disabled=blocked()||(!box.checked&&selected.length>=limit);box.onchange=()=>run(()=>edit(x=>fn(x,box.checked?[...selected,id]:selected.filter(v=>v!==id))));g.append(a(n("label"),box,n("span",text)));}return g;}
-function resetClass(x){Object.assign(x,{subclassID:"",skills:[],expertise:[],toolExpertise:[],toolGrants:[],originSkilled:[],style:"",mastery:[],cantrips:[],book:[],prepared:[],equipment:"",goldFaces:"",gearChoice:"",legacyPicks:{},legacyPrayer:""});wizard=null;}
+function resetClass(x){Object.assign(x,{subclassID:"",skills:[],expertise:[],toolExpertise:[],toolGrants:[],rogueLanguage:"",originSkilled:[],style:"",mastery:[],cantrips:[],book:[],prepared:[],equipment:"",goldFaces:"",gearChoice:"",legacyPicks:{},legacyPrayer:""});wizard=null;}
 function selectOrigin(key,id){edit(x=>{
   if(x[key]===id)return;
   delete x.originChoices[x[key]];
@@ -179,6 +179,7 @@ function stats(){
       card.append(skills);grid.append(card);
     }
     p.append(n("h3",t("sheet.skills")+" · "+d().skills.length+"/"+(klass?.skillCount??0)),grid);
+    if(list(klass?.rogueLanguageOptions).length)p.append(select(t("ui.rogue_language"),d().rogueLanguage||"",list(klass.rogueLanguageOptions).filter(id=>id!=="common"&&!list(d().languages).includes(id)).map(id=>[id,term("language",id,id)]),(x,v)=>x.rogueLanguage=v));
     if(klass?.expertiseCount){const options=[...new Set([...fixed,...d().skills])].map(id=>[id,term("skill",id)]);for(const id of list(klass.toolExpertiseOptions))options.push(["tool:"+id,term("tool",id,id)]);p.append(checks(t("ui.expertise"),options,[...list(d().expertise),...list(d().toolExpertise).map(id=>"tool:"+id)],klass.expertiseCount,(x,v)=>{x.expertise=v.filter(id=>!id.startsWith("tool:"));x.toolExpertise=v.filter(id=>id.startsWith("tool:")).map(id=>id.slice(5));}));}
   }
   if(d().edition==="2014"&&(d().classID==="wizard"||selectedClass(c(),d())?.classMagic&&!selectedClass(c(),d()).classMagic.known))p.append(n("p",t("creator.preparation_hint"),"muted"));

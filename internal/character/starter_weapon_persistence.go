@@ -26,6 +26,7 @@ type StarterWeaponChange struct {
 
 	LegacyFrenzyAttack bool `json:",omitempty"`
 	Retaliation        bool `json:",omitempty"`
+	ReactionAttack     bool `json:",omitempty"`
 
 	StudiedAttack bool `json:",omitempty"`
 
@@ -76,8 +77,9 @@ type StarterAttackEvidence struct {
 	TacticalMaster     bool
 	AbilityModifier    int
 	CharacterPB        int
-	CunningRogueLevel  int `json:",omitempty"`
-	CunningDexModifier int `json:",omitempty"`
+	CunningRogueLevel  int  `json:",omitempty"`
+	CunningDexModifier int  `json:",omitempty"`
+	CunningThief       bool `json:",omitempty"`
 }
 
 // StarterAttackRecord is historical evidence for a committed weapon roll.
@@ -117,6 +119,9 @@ func validateStarterAttack(profile ruleset.Ref, actor string, r *StarterAttackRe
 	if r.Input.StudiedAttack && profile.Edition != ruleset.DnD2024 {
 		return fmt.Errorf("invalid historical Studied Attacks context")
 	}
+	if r.Input.ReactionAttack && (r.Input.Retaliation || r.Input.LegacyFrenzyAttack || r.Input.LightExtra || r.Input.UseNick) {
+		return fmt.Errorf("invalid stored reaction attack")
+	}
 	if r.Input.Retaliation && (r.Input.LegacyFrenzyAttack || r.Input.Mode != weapon.Melee || r.Input.Distance > 5 || r.Input.LightExtra || r.Input.UseNick) {
 		return fmt.Errorf("invalid stored Retaliation attack")
 	}
@@ -140,7 +145,7 @@ func validateStarterAttack(profile ruleset.Ref, actor string, r *StarterAttackRe
 		return fmt.Errorf("invalid historical attack evidence")
 	}
 	p := WeaponAttackPreview{Profile: profile, Weapon: w, Mode: r.Input.Mode, SavageAttacks: e.SavageAttacks, BrutalCriticalDice: e.BrutalCriticalDice, Roll: e.Roll, Damage: e.Damage, DiceRule: e.DiceRule, CriticalThreshold: e.CriticalThreshold, Mastery: e.Mastery, TacticalMaster: e.TacticalMaster, AbilityModifier: e.AbilityModifier, CharacterPB: e.CharacterPB}
-	p.CunningStrikes, err = starterCunningStrikeCandidates(profile, e.CunningRogueLevel, e.CharacterPB, e.CunningDexModifier, r.Input.CunningStrikes, r.Input.SneakAttack, r.Input.CunningPoisonKit, r.Input.CunningTripEligible)
+	p.CunningStrikes, err = starterCunningStrikeCandidates(profile, e.CunningRogueLevel, e.CharacterPB, e.CunningDexModifier, r.Input.CunningStrikes, r.Input.SneakAttack, r.Input.CunningPoisonKit, r.Input.CunningTripEligible, e.CunningThief)
 	if err != nil {
 		return err
 	}
@@ -229,12 +234,13 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 		brutalStrikeLevel:  brutalLevel,
 		legacyFrenzyAttack: c.LegacyFrenzyAttack,
 		retaliation:        c.Retaliation,
+		reactionAttack:     c.ReactionAttack,
 		monkDamageDie:      c.MonkDamageDie,
 
 		Items: s.Items, Equipment: v.Equipment,
 		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
 		Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
-		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage || adv || c.StudiedAttack, Disadvantage: c.Disadvantage || dis || starterConditionAttackDisadvantage(s),
+		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage || adv || c.StudiedAttack || starterSteadyAimReady(s), Disadvantage: c.Disadvantage || dis || starterConditionAttackDisadvantage(s),
 		Eligible: c.Eligible, LightExtra: c.LightExtra, UseNick: c.UseNick, SneakAttack: c.SneakAttack, SneakAttackAlly: c.SneakAttackAlly,
 		CunningStrikes: c.CunningStrikes, CunningPoisonKit: c.CunningPoisonKit, CunningTripEligible: c.CunningTripEligible,
 	}
@@ -275,7 +281,8 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 		}
 	}
 	s.Turn, s.Items = plan.turn, plan.items
-	if d.Profile.Edition == ruleset.DnD2014 && starterOwnTrackedTurn(s) && !c.LightExtra && !c.LegacyFrenzyAttack && !c.Retaliation && starterMonkWeapon(v.Build.Preview.Starter.Preview, p.Weapon, s.ArmorID, s.ShieldID) {
+	consumeStarterSteadyAim(s)
+	if d.Profile.Edition == ruleset.DnD2014 && starterOwnTrackedTurn(s) && !c.LightExtra && !c.LegacyFrenzyAttack && !c.Retaliation && !c.ReactionAttack && starterMonkWeapon(v.Build.Preview.Starter.Preview, p.Weapon, s.ArmorID, s.ShieldID) {
 		s.Turn.MonkMartialAttackUsed = true
 	}
 	if brutalLevel > 0 && s.Turn.Mode == action.Tracked {
@@ -313,7 +320,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 			WeaponID: p.Weapon.ID, WeaponName: customName, AttackName: plan.view.AttackName, Roll: p.Roll, Damage: p.Damage, DiceRule: p.DiceRule,
 			CriticalThreshold: p.CriticalThreshold, SavageAttacks: p.SavageAttacks, BrutalCriticalDice: p.BrutalCriticalDice, Mastery: p.Mastery, TacticalMaster: p.TacticalMaster,
 			AbilityModifier: p.AbilityModifier, CharacterPB: p.CharacterPB,
-			CunningRogueLevel: p.CunningRogueLevel, CunningDexModifier: p.CunningDexModifier, FrenzyDice: plan.frenzyDice, BrutalStrikeLevel: brutalLevel,
+			CunningRogueLevel: p.CunningRogueLevel, CunningDexModifier: p.CunningDexModifier, CunningThief: p.CunningThief, FrenzyDice: plan.frenzyDice, BrutalStrikeLevel: brutalLevel,
 		},
 	}
 	if err := appendStarterRoll(s, StarterRollEntry{Weapon: s.LastWeaponAttack}); err != nil {
@@ -340,6 +347,9 @@ func validateStarterFeatureWeaponCost(p ProgressionPreview, s *StarterState, c S
 	}
 	if c.LegacyFrenzyAttack && !starterLegacyFrenzyAvailable(s) {
 		return fmt.Errorf("legacy Frenzy attack unavailable")
+	}
+	if c.ReactionAttack && (starterClassLevels(p)["rogue"] < 1 || c.Retaliation || c.LegacyFrenzyAttack || c.LightExtra || c.UseNick || s.Turn.Mode == action.Tracked && (s.Turn.Sequence == 0 || !s.Turn.ReactionAvailable)) {
+		return fmt.Errorf("reaction attack unavailable")
 	}
 	if c.Retaliation && (!starterRetaliationAvailable(p, s) || c.LegacyFrenzyAttack || c.Mode != weapon.Melee || c.Distance > 5 || c.LightExtra || c.UseNick) {
 		return fmt.Errorf("Retaliation requires an available reaction and a confirmed melee target within 5 feet")

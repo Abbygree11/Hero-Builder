@@ -26,8 +26,9 @@ import (
 type SheetCatalogAbility struct {
 	PounceLimit int `json:"pounceLimit,omitempty"`
 
-	MagicalDamage    bool `json:"magicalDamage,omitempty"`
-	AthleticsContest bool `json:"athleticsContest,omitempty"`
+	MagicalDamage    bool        `json:"magicalDamage,omitempty"`
+	AthleticsContest bool        `json:"athleticsContest,omitempty"`
+	SkillCheck       check.Skill `json:"skillCheck,omitempty"`
 
 	ID              string              `json:"id"`
 	PoolID          string              `json:"poolId,omitempty"`
@@ -188,12 +189,25 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		}
 	}
 	if levels["rogue"] >= 2 {
+		add("rogue-main-dash", "Dash", "", action.Main, 0, nil, true, 0)
 		add("rogue-dash", "Cunning Action: Dash", "", action.Bonus, 0, nil, true, 0)
 		add("rogue-disengage", "Cunning Action: Disengage", "", action.Bonus, 0, nil, false, 0)
 		add("rogue-hide", "Cunning Action: Hide", "", action.Bonus, 0, nil, false, 0)
 	}
+	if modern && levels["rogue"] >= 3 {
+		add("rogue-steady-aim", "Steady Aim", "", action.Bonus, 0, nil, false, 0)
+		add("rogue-steady-aim-external", "Steady Aim: resolve external attack", "", action.Free, 0, nil, false, 0)
+	}
+	if levels["rogue"] >= 20 {
+		add("rogue-stroke-of-luck", "Stroke of Luck", "class:rogue:stroke-of-luck", action.Free, 1, nil, false, 0)
+		if !modern {
+			add("rogue-stroke-hit", "Stroke of Luck: confirmed hit", "class:rogue:stroke-of-luck", action.Free, 1, nil, false, 0)
+		}
+	}
 	if levels["rogue"] >= 3 && subclasses["rogue"] == "thief" {
 		add("rogue-fast-hands", "Fast Hands", "", action.Bonus, 0, nil, false, 0)
+		add("rogue-fast-hands-sleight", "Fast Hands: Sleight of Hand", "", action.Bonus, 0, nil, false, 0)
+		out[len(out)-1].SkillCheck = check.SleightOfHand
 	}
 	if modern && levels["ranger"] >= 10 {
 		add("ranger-tireless", "Tireless", "class:ranger:tireless", action.Main, 1,
@@ -561,6 +575,9 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if starterClericMagicBlocked(s.Turn, def.ID) {
 		return Document{}, fmt.Errorf("Magic action unavailable")
 	}
+	if starterRogueActionBlocked(s, def.ID) {
+		return Document{}, fmt.Errorf("rogue action unavailable")
+	}
 	if starterMonkActionBlocked(p.Preview, s, def.ID) {
 		return Document{}, fmt.Errorf("monk action unavailable")
 	}
@@ -646,18 +663,22 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if def.ID == "monk-empty-body" || def.ID == "monk-superior-defense" {
 		def.Action = starterMonkDefenseAction(def.Action)
 	}
-	if def.AthleticsContest {
+	if def.AthleticsContest || def.SkillCheck != "" {
 		input := use.Roll
 		if input == nil {
 			input = &StarterActionRollInput{}
 		}
 		if input.TargetAC != nil || input.SaveResult != "" || input.SaveStat != "" || input.Reckless || input.Frenzy || input.StudiedAttack || len(input.BrutalStrikes) != 0 || input.DamageFaces != nil || input.HealingFaces != nil || input.TemporaryFaces != nil || input.TemporaryChoice != "" {
-			return Document{}, fmt.Errorf("invalid Athletics contest inputs")
+			return Document{}, fmt.Errorf("invalid feature skill check inputs")
 		}
 		if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, nil, rng); err != nil {
 			return Document{}, err
 		}
-		c := StarterCheckRoll{Kind: check.SkillCheck, ID: "athletics", Advantage: input.Advantage, Disadvantage: input.Disadvantage}
+		skill := def.SkillCheck
+		if def.AthleticsContest {
+			skill = check.Athletics
+		}
+		c := StarterCheckRoll{Kind: check.SkillCheck, ID: string(skill), Advantage: input.Advantage, Disadvantage: input.Disadvantage}
 		if input.AttackFaces != nil {
 			c.Faces = &roll.Faces{D20: input.AttackFaces}
 		}
@@ -833,6 +854,24 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if def.ID == "dragonborn-breath" && def.Action.Cost == action.AttackPart && s.Movement != nil {
 		s.Movement.AttackReplacementUsed = true
 	}
+	switch def.ID {
+	case "rogue-steady-aim":
+		s.Movement.SteadyAimLocked, s.Movement.SteadyAimReady = true, true
+	case "rogue-steady-aim-external":
+		s.Movement.SteadyAimReady = false
+	case "rogue-stroke-of-luck", "rogue-stroke-hit":
+		// The player confirms a qualifying failed external test. Keep the
+		// original roll immutable; this records the replacement face.
+		value := int64(20)
+		if def.ID == "rogue-stroke-hit" {
+			value = 1 // a hit confirmation, not a natural 20 or critical hit
+		}
+		q := roll.Request{Terms: []roll.Term{{ID: "feature-amount", Name: def.Action.Name, Flat: value}}}
+		if _, err := starterActionRoll(s, def.Action.Name, "feature_amount", "", q, []int{}, nil); err != nil {
+			return Document{}, err
+		}
+		s.RollHistory[len(s.RollHistory)-1].Free.CatalogAbilityID = def.ID
+	}
 	if def.Dash && s.Movement != nil && !starterSpeedBlocked(s) {
 		walking, found := starterWalkingSpeed(p.Preview)
 		if found {
@@ -883,7 +922,7 @@ func validStarterCatalogAbilityID(id string) bool {
 	switch id {
 	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-end", "monk-flurry-str", "monk-flurry-dex",
 		"unarmed-str-force", "monk-unarmed-str-force", "monk-unarmed-dex-force", "monk-bonus-str-force", "monk-bonus-dex-force", "monk-flurry-str-force", "monk-flurry-dex-force",
-		"fighter-action-surge", "fighter-tactical-shift", "fighter-remarkable-athlete", "barbarian-rage", "barbarian-rage-end", "barbarian-frenzy-unarmed", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
+		"fighter-action-surge", "fighter-tactical-shift", "fighter-remarkable-athlete", "barbarian-rage", "barbarian-rage-end", "barbarian-frenzy-unarmed", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-main-dash", "rogue-steady-aim", "rogue-steady-aim-external", "rogue-stroke-of-luck", "rogue-stroke-hit", "rogue-fast-hands-sleight", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
 		"monk-fleet-step", "monk-fleet-step-focus", "monk-superior-defense", "monk-empty-body", "monk-astral-projection",
 		"monk-open-hand-topple", "monk-open-hand-push", "monk-open-hand-addle", "monk-palm-mark", "monk-palm-end", "monk-palm-attack", "monk-palm-dismiss", "monk-tranquility-end",

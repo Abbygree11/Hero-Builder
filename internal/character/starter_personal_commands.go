@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/origin"
@@ -84,6 +85,7 @@ type StarterCheckRoll struct {
 	UseUncannyMetabolism bool   `json:",omitempty"`
 	UsePersistentRage    bool   `json:",omitempty"`
 	VisibleDexThreat     bool   `json:",omitempty"`
+	UseSupremeSneak      bool   `json:",omitempty"`
 	MetabolismFaces      []int  `json:",omitempty"`
 }
 
@@ -118,6 +120,14 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		}
 		if c.VisibleDexThreat && (initiative || d.Profile.Edition != ruleset.DnD2014 || request.Kind != check.SavingThrow || request.Stat != check.DEX || starterClassLevels(v.Build.Preview.Starter.Preview)["barbarian"] < 2) {
 			return Document{}, fmt.Errorf("visible threat confirmation unavailable")
+		}
+		sneakLimit := 0
+		if c.UseSupremeSneak {
+			var available bool
+			sneakLimit, available = starterSupremeSneakLimit(d, v)
+			if !available || initiative || request.Kind != check.SkillCheck || request.Skill != check.Stealth {
+				return Document{}, fmt.Errorf("Supreme Sneak unavailable")
+			}
 		}
 		if c.ToolID != "" {
 			if initiative || request.Kind == check.SavingThrow || !slices.ContainsFunc(starterTrainedTools(v.Build.Preview), func(t SheetToolTraining) bool { return t.ID == c.ToolID }) {
@@ -163,7 +173,7 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		calc := v.Build.Preview.Starter.Preview
 		adv = adv || starterCatalogCheckAdvantage(calc, d.Starter, request, initiative) || initiative && d.Profile.Edition == ruleset.DnD2024 && starterHasCondition(d.Starter, "invisible") || c.AgainstCondition != "" && slices.Contains(starterCatalogSaveAdvantages(calc, d.Starter), c.AgainstCondition)
 		adv = adv || c.VisibleDexThreat && starterDangerSenseAdvantage(calc, d.Starter, request, true)
-		result = applyStarterArmorCheck(v.Armor, request, result, c.Advantage || adv, disadvantage || dis)
+		result = applyStarterArmorCheck(v.Armor, request, result, c.Advantage || adv || c.UseSupremeSneak, disadvantage || dis)
 		terms = appendStarterExhaustionTerm(terms, x)
 		q, err := roll.FromCheck(result, terms)
 		if err != nil {
@@ -176,8 +186,15 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 			checkRNG = nil
 		}
 		next, err := applyStarterRecordedRoll(d, q, c.Faces, checkRNG, c.Kind, c.ID)
-		if err != nil || !initiative {
+		if err != nil {
 			return next, err
+		}
+		if c.UseSupremeSneak && next.Starter.Turn.Mode == action.Tracked {
+			next.Starter.Movement.SupremeSneakLimit = &sneakLimit
+			return validatedStarterCandidate(next)
+		}
+		if !initiative {
+			return next, nil
 		}
 		return applyStarterInitiativeRecovery(next, c, rng)
 	}

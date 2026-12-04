@@ -502,7 +502,7 @@ func previewFreeRoll(raw json.RawMessage) (roll.Request, *roll.Faces, error) {
 }
 
 func previewWeapon(raw json.RawMessage) (character.StarterWeaponChange, bool, error) {
-	p := previewPayload(raw, "confirmed", "itemId", "attackId", "otherItemId", "ammunitionItemId", "mode", "hands", "stat", "monkDamageDie", "distance", "closeEnemy", "advantage", "disadvantage", "lightExtra", "useNick", "applyStyle", "useMastery", "tacticalReplace", "sneakAttack", "sneakAttackAlly", "reckless", "frenzy", "legacyFrenzyAttack", "retaliation", "studiedAttack", "brutalStrikes", "cunningStrikes", "cunningPoisonKit", "cunningTripEligible", "targetAc", "attackFaces", "damageFaces", "rerolls", "extraDamageFaces")
+	p := previewPayload(raw, "confirmed", "itemId", "attackId", "otherItemId", "ammunitionItemId", "mode", "hands", "stat", "monkDamageDie", "distance", "closeEnemy", "advantage", "disadvantage", "lightExtra", "useNick", "applyStyle", "useMastery", "tacticalReplace", "sneakAttack", "sneakAttackAlly", "reckless", "frenzy", "legacyFrenzyAttack", "retaliation", "reactionAttack", "studiedAttack", "brutalStrikes", "cunningStrikes", "cunningPoisonKit", "cunningTripEligible", "targetAc", "attackFaces", "damageFaces", "rerolls", "extraDamageFaces")
 	p.confirm()
 	c := character.StarterWeaponChange{
 		ItemID: p.str("itemId"), Mode: weapon.Kind(p.str("mode")), Hands: p.integer("hands"),
@@ -514,7 +514,7 @@ func previewWeapon(raw json.RawMessage) (character.StarterWeaponChange, bool, er
 			*dst = p.str(key)
 		}
 	}
-	for key, dst := range map[string]*bool{"closeEnemy": &c.CloseEnemy, "lightExtra": &c.LightExtra, "useNick": &c.UseNick, "applyStyle": &c.Choice.ApplyStyle, "useMastery": &c.Choice.UseMastery, "sneakAttack": &c.SneakAttack, "sneakAttackAlly": &c.SneakAttackAlly, "reckless": &c.Reckless, "frenzy": &c.Frenzy, "legacyFrenzyAttack": &c.LegacyFrenzyAttack, "retaliation": &c.Retaliation, "studiedAttack": &c.StudiedAttack, "cunningPoisonKit": &c.CunningPoisonKit, "cunningTripEligible": &c.CunningTripEligible} {
+	for key, dst := range map[string]*bool{"closeEnemy": &c.CloseEnemy, "lightExtra": &c.LightExtra, "useNick": &c.UseNick, "applyStyle": &c.Choice.ApplyStyle, "useMastery": &c.Choice.UseMastery, "sneakAttack": &c.SneakAttack, "sneakAttackAlly": &c.SneakAttackAlly, "reckless": &c.Reckless, "frenzy": &c.Frenzy, "legacyFrenzyAttack": &c.LegacyFrenzyAttack, "retaliation": &c.Retaliation, "reactionAttack": &c.ReactionAttack, "studiedAttack": &c.StudiedAttack, "cunningPoisonKit": &c.CunningPoisonKit, "cunningTripEligible": &c.CunningTripEligible} {
 		if p.has(key) {
 			*dst = p.boolean(key)
 		}
@@ -641,7 +641,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		return s.executeStarterPersonal(ctx, owner, id, starterPersonalCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, SaveReroll: &input}, roll.RandomFace)
 	case "check_roll":
-		p = previewPayload(c.Payload, "checkKind", "checkId", "advantage", "disadvantage", "flat", "faces", "againstCondition", "sense", "toolId", "uncannyMetabolism", "metabolismFaces", "primalKnowledge", "persistentRage", "visibleDexThreat")
+		p = previewPayload(c.Payload, "checkKind", "checkId", "advantage", "disadvantage", "flat", "faces", "againstCondition", "sense", "toolId", "uncannyMetabolism", "metabolismFaces", "primalKnowledge", "persistentRage", "visibleDexThreat", "supremeSneak")
 		input := character.StarterCheckRoll{
 			Kind: check.Kind(p.str("checkKind")), ID: p.str("checkId"),
 			Advantage: p.boolean("advantage"), Disadvantage: p.boolean("disadvantage"), Flat: p.decimal("flat"),
@@ -660,6 +660,9 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		if p.has("primalKnowledge") {
 			input.UsePrimalKnowledge = p.boolean("primalKnowledge")
+		}
+		if p.has("supremeSneak") {
+			input.UseSupremeSneak = p.boolean("supremeSneak")
 		}
 		if p.has("visibleDexThreat") {
 			input.VisibleDexThreat = p.boolean("visibleDexThreat")
@@ -1058,12 +1061,19 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 			inv.Change.Unattune = &itemID
 		}
 	case "spend_item_charges":
-		p = previewPayload(c.Payload, "confirmed", "instanceId", "amount", "lastFace")
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "amount", "lastFace", "thiefFace", "fastHands")
 		p.confirm()
 		spend := character.StarterChargeSpend{InstanceID: p.str("instanceId"), Amount: p.integer("amount")}
 		if p.has("lastFace") {
 			face := p.integer("lastFace")
 			spend.LastFace = &face
+		}
+		if p.has("thiefFace") {
+			face := p.integer("thiefFace")
+			spend.ThiefFace = &face
+		}
+		if p.has("fastHands") {
+			spend.FastHands = p.boolean("fastHands")
 		}
 		inv.Change.SpendCharges = &spend
 	case "item_dawn":
@@ -1088,9 +1098,16 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		inv.Change.ItemDawn = &dawn
 	case "restore_item_slot":
-		p = previewPayload(c.Payload, "confirmed", "instanceId", "poolId")
+		p = previewPayload(c.Payload, "confirmed", "instanceId", "poolId", "thiefFace", "fastHands")
 		p.confirm()
 		inv.Change.RestoreSlot = &character.StarterSlotRestore{InstanceID: p.str("instanceId"), PoolID: p.str("poolId")}
+		if p.has("thiefFace") {
+			face := p.integer("thiefFace")
+			inv.Change.RestoreSlot.ThiefFace = &face
+		}
+		if p.has("fastHands") {
+			inv.Change.RestoreSlot.FastHands = p.boolean("fastHands")
+		}
 	case "cast_scroll":
 		p = previewPayload(c.Payload, "confirmed", "instanceId", "classId", "faces", "self", "effectFaces", "temporaryChoice")
 		p.confirm()

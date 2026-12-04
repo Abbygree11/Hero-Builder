@@ -179,7 +179,7 @@ function contributionName(s,c){
   return c.name||c.id;
 }
 function openCheck(c){
-  const s=controller.state.sheet, label=checkLabel(s,c);
+  const s=controller.state.sheet, label=checkLabel(s,c), supremeSneak=s.thiefSupremeSneak&&c.kind==="skill"&&c.id==="stealth";
   const explanation=append(node("section","","calculation"),row(node("strong",label),node("strong",sign(c.total))));
   for(const termRow of list(c.contributions))explanation.append(row(node("span",contributionName(s,termRow)),node("span",sign(termRow.value))));
   if(c.passive!==undefined&&c.passive!==null)explanation.append(row(node("span",t("ui.passive_check")),node("strong",number(c.passive))));
@@ -207,7 +207,7 @@ function openCheck(c){
   if(metabolism)context.push(checkField("catalog.ability.monk-uncanny-metabolism","uncannyMetabolism"),node("small",t("catalog.metabolism_hint"),"muted"),inputField("catalog.metabolism_face","metabolismFaces"));
   if(c.kind==="save")context.push(inputField("ui.save_against_condition","againstCondition","",{choices:[{value:"",label:t("app.none")},...["incapacitated",...personalConditionIDs].map(value=>({value,label:t("condition."+value)}))]}));
   if(c.kind!=="save"&&c.kind!=="initiative")context.push(inputField("ui.check_sense","sense","",{choices:["","sight","hearing"].map(value=>({value,label:t("ui.sense_"+(value||"none"))}))}));
-  openDialog(c.kind==="initiative"?"sheet.initiative":"ui.roll_mode",[explanation,...context,...rollFields()],f=>{const sense=formValue(f,"sense"),againstCondition=formValue(f,"againstCondition"),toolId=formValue(f,"toolId");const useMetabolism=metabolism&&checked(f,"uncannyMetabolism"),metabolismFaces=metabolism?parseFaces(String(formValue(f,"metabolismFaces")),12):null;if(metabolismFaces&&!useMetabolism)throw new APIError("invalid_request",400);return command("check_roll",{...identity,...rollPayload(f),...(sense?{sense}:{}),...(toolId?{toolId}:{}),...(primal&&checked(f,"primalKnowledge")?{primalKnowledge:true}:{}),...(againstCondition?{againstCondition}:{}),...(useMetabolism?{uncannyMetabolism:true}:{}),...(persistentRage&&checked(f,"persistentRage")?{persistentRage:true}:{}),...(dangerSense&&checked(f,"visibleDexThreat")?{visibleDexThreat:true}:{}),...(metabolismFaces?{metabolismFaces}:{})});});
+  openDialog(c.kind==="initiative"?"sheet.initiative":"ui.roll_mode",[explanation,...context,...(supremeSneak?[checkField("catalog.thief_supreme_sneak","supremeSneak"),node("p",t("catalog.thief_supreme_sneak_hint"),"muted")]:[]),...rollFields()],f=>{const sense=formValue(f,"sense"),againstCondition=formValue(f,"againstCondition"),toolId=formValue(f,"toolId");const useMetabolism=metabolism&&checked(f,"uncannyMetabolism"),metabolismFaces=metabolism?parseFaces(String(formValue(f,"metabolismFaces")),12):null;if(metabolismFaces&&!useMetabolism)throw new APIError("invalid_request",400);return command("check_roll",{...identity,...rollPayload(f),...(sense?{sense}:{}),...(toolId?{toolId}:{}),...(primal&&checked(f,"primalKnowledge")?{primalKnowledge:true}:{}),...(againstCondition?{againstCondition}:{}),...(useMetabolism?{uncannyMetabolism:true}:{}),...(persistentRage&&checked(f,"persistentRage")?{persistentRage:true}:{}),...(dangerSense&&checked(f,"visibleDexThreat")?{visibleDexThreat:true}:{}),...(supremeSneak&&checked(f,"supremeSneak")?{supremeSneak:true}:{}),...(metabolismFaces?{metabolismFaces}:{})});});
 
 }
 function freeRoll(){
@@ -401,6 +401,11 @@ function turnPanel(s){
   const q=s.turn, tracking=q.mode==="tracked";
   const p=panel("ui.turn_counts",row(node("strong",term(s,"phase",q.phase,q.phase)),button(tracking?"sheet.untrack":"sheet.track",()=>confirmed("tracking",{mode:tracking?"untracked":"tracked"}),blocked())));
   if(s.profile.editionId==="2024")p.append(row(node("span",t(s.heroicInspiration?"catalog.heroic_held":"catalog.heroic_empty")),button(s.heroicInspiration?"catalog.heroic_spend":"catalog.heroic_grant",()=>openDialog("catalog.heroic_title",[node("p",t(s.heroicInspiration?"catalog.heroic_external_hint":"catalog.heroic_grant_hint"),"muted"),checkField("ui.confirm_external","confirmed")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("heroic_inspiration",{operation:s.heroicInspiration?"spend":"grant"});}),blocked())));
+  if(s.rogueElusive)p.append(node("p",t("catalog.rogue_elusive"),"muted"));
+  if(s.rogueBlindsense)p.append(node("p",t("catalog.rogue_blindsense",{distance:s.rogueBlindsense}),"muted"));
+  if(s.thiefLegacyClimb)p.append(node("p",t("catalog.thief_legacy_climb",{bonus:sign(s.thiefJumpBonus||0)}),"muted"));
+  if(s.thiefDexJump)p.append(node("p",t("catalog.thief_modern_climb",{distance:s.thiefClimbSpeed??0}),"muted"));
+  if(s.thiefReflexes)p.append(node("p",t(s.profile.editionId==="2014"?"catalog.thief_reflexes_legacy":"catalog.thief_reflexes"),"muted"));
   if(s.championLongJumpBonus)p.append(node("p",t("catalog.champion_jump",{bonus:sign(s.championLongJumpBonus)}),"muted"));
   if(s.championCriticalMoveLimit)p.append(button("catalog.ability.fighter-remarkable-athlete",()=>openDialog("catalog.ability.fighter-remarkable-athlete",[node("p",t("catalog.champion_move_hint",{distance:s.championCriticalMoveLimit})),numField("catalog.tactical_shift_distance","distance","1")],f=>confirmed("champion_critical_move",{sequence:s.championCriticalSequence,distance:small(f,"distance",1,s.championCriticalMoveLimit)})),blocked()));
   if(s.heroicWarrior)p.append(node("p",t("catalog.heroic_warrior_hint"),"muted"));
@@ -487,11 +492,12 @@ function weaponDialog(s,w){
   if(s.frenzyDice){fields.push(node("p",t("catalog.frenzy_hint",{dice:s.frenzyDice}),"muted"));if(s.turn.mode==="untracked")fields.push(checkField("catalog.frenzy_confirm","frenzy"));}
   fields.push(...brutalStrikeFields(s));
   const rogue=list(s.classes).find(c=>c.id==="rogue");
+  if(rogue&&(s.turn.mode==="untracked"||s.turn.reactionAvailable))fields.push(checkField("catalog.rogue_reaction_attack","reactionAttack"),node("p",t("catalog.rogue_reaction_attack_hint"),"muted"));
   if(rogue&&(has("finesse")||w.kind==="ranged")){
     if(s.turn.sneakAttackUsed)fields.push(node("p",t("catalog.sneak_attack_used"),"muted"));
     else{
       fields.push(checkField("catalog.sneak_attack","sneakAttack"),checkField(s.profile.editionId==="2024"?"catalog.sneak_attack_ally_2024":"catalog.sneak_attack_ally","sneakAttackAlly"),node("p",t("catalog.sneak_attack_hint",{dice:Math.ceil(Number(rogue.level)/2)}),"muted"));
-      const options=cunningStrikeOptions(s.profile,Number(rogue.level));
+      const options=cunningStrikeOptions(s.profile,Number(rogue.level),rogue.subclassId==="thief");
       if(options.length){
         const section=node("fieldset","","advance-section");
         section.append(node("legend",t("catalog.cunning_strike")),node("p",t("catalog.cunning_hint",{count:Number(rogue.level)>=11?2:1,dice:Math.ceil(Number(rogue.level)/2)}),"muted"));
@@ -520,9 +526,9 @@ function weaponDialog(s,w){
     const payload={confirmed:true,itemId:w.itemId,mode:formValue(f,"mode"),hands:small(f,"hands",1,2),distance:small(f,"distance",0,1000000),advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),
       ...(target?{targetAc:decimal(target)}:{}),...(formValue(f,"ammo")?{ammunitionItemId:formValue(f,"ammo")}:{})};
     for(const key of ["stat","otherItemId","attackId","monkDamageDie"])if(formValue(f,key))payload[key]=formValue(f,key);
-    for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly","reckless","frenzy","legacyFrenzyAttack","retaliation","studiedAttack"])if(checked(f,key))payload[key]=true;
+    for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly","reckless","frenzy","legacyFrenzyAttack","retaliation","reactionAttack","studiedAttack"])if(checked(f,key))payload[key]=true;
     const brutal=brutalStrikeChoices(s,f);if(brutal.length)payload.brutalStrikes=brutal;
-    if(rogue)Object.assign(payload,cunningStrikePayload(s.profile,Number(rogue.level),f));
+    if(rogue)Object.assign(payload,cunningStrikePayload(s.profile,Number(rogue.level),f,rogue.subclassId==="thief"));
     const v=await controller.preview(payload);
     const notes=[...(v.attackName?[node("h3",v.attackName)]:[]),node("p",t("ui.attack_bonus")+": "+sign(v.attackBonus)),
       ...list(v.damage).slice(0,1).map(c=>node("p",damagePropertyText(s,c))),
@@ -916,6 +922,7 @@ function advancementOptions(s,option,back){
   select("ui.fighting_style","fightingStyle",option.styleOptions,"style",!option.styleRequired);
   select("ui.replace_style","replaceFightingStyle",option.replaceStyleOptions,"style",true);
   if(option.scholarRequired&&list(option.scholarOptions).length)fields.push(advanceCards(t("ui.scholar"),"scholar",option.scholarOptions.map(id=>({value:id,label:term(s,"skill",id,id)})),"__unselected__"));
+  if(list(option.rogueLanguageOptions).length)fields.push(advanceCards(t("ui.rogue_language"),"rogueLanguage",option.rogueLanguageOptions.map(id=>({value:id,label:term(s,"language",id,id)})),"__unselected__"));
   if(option.toolGrantCount)fields.push(advanceChecks(t("ui.class_tool_training"),list(option.toolGrantOptions).map(id=>({id})),"tool-grant-",option.toolGrantCount,x=>term(s,"tool",x.id,x.id)).group);
   let skillGrantGroup=null;
   if(option.skillGrantCount){skillGrantGroup=advanceChecks(t("ui.additional_skills"),list(option.skillGrantOptions).map(id=>({id})),"skill-grant-",option.skillGrantCount,x=>term(s,"skill",x.id));fields.push(skillGrantGroup.group);}
@@ -1477,6 +1484,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
   if(catalog){
     fields.push(node("p",t("catalog.hint."+catalog.id),"muted"));
     if(catalog.magicalDamage)fields.push(node("p",t("catalog.monk_magical_strike"),"muted"));
+    if(catalog.skillCheck)fields.push(checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),inputField("ui.d20_faces","attackFaces"));
     if(catalog.athleticsContest)fields.push(node("p",t("catalog.monk_athletics_contest"),"muted"),checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),inputField("ui.d20_faces","attackFaces"));
     if(catalog.id==="barbarian-rage"&&s.profile.editionId==="2014"&&list(s.classes).some(x=>x.id==="barbarian"&&Number(x.level)>=7))fields.push(node("p",t("catalog.feral_instinct_2014"),"muted"));
     const slots=list(catalog.slotOptions);
@@ -1524,7 +1532,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     if(catalog?.allocationLimit){const limit=Number(catalog.allocationLimit);extra.amount=small(f,"amount",0,limit);extra.otherAmount=small(f,"otherAmount",0,limit-extra.amount);if(extra.amount+extra.otherAmount===0)throw new APIError("invalid_request",400);}
     if(cleanse.length){const selected=cleanse.filter(id=>checked(f,"cleanse-"+id));if(selected.length)extra.cleanse=selected;}
     if(catalog?.rollDie){const faces=parseFaces(String(formValue(f,"featureFaces")),catalog.dieSides);if(faces)extra.featureFaces=faces;}
-    if(catalog?.athleticsContest){const faces=parseFaces(String(formValue(f,"attackFaces")),20);return confirmed(kind,{...identity,...extra,roll:{advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),...(faces?{attackFaces:faces}:{})}});}
+    if(catalog?.athleticsContest||catalog?.skillCheck){const faces=parseFaces(String(formValue(f,"attackFaces")),20);return confirmed(kind,{...identity,...extra,roll:{advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),...(faces?{attackFaces:faces}:{})}});}
     if(!a)return confirmed(kind,{...identity,...extra});
     const roll={};
     if(a.mode==="attack"&&s.studiedAttacksAvailable&&checked(f,"studiedAttack"))roll.studiedAttack=true;
@@ -1619,8 +1627,8 @@ function inventoryPanel(s){
       if(s.customItemCharges?.[item.id])itemRow.append(node("small",t("inventory.custom_charge_cost_"+charges.cost)+" · "+t("inventory.custom_charge_event_"+charges.recoveryEvent),"muted"));
       if(charges.slotRestorer){
         const options=list(charges.restoreSlots);
-        itemRow.append(button("inventory.restore_slot",()=>openDialog("inventory.restore_slot",[node("p",itemName(s,item)),node("p",t("inventory.restore_slot_confirm")),inputField("inventory.restore_slot","poolId",options[0].poolId,{choices:options.map(o=>({value:o.poolId,label:t("inventory.slot_choice",{level:o.level,kind:t(o.kind==="pact_slot"?"inventory.pact_slot":"inventory.ordinary_slot")})}))})],f=>confirmed("restore_item_slot",{instanceId:item.id,poolId:formValue(f,"poolId")})),blocked()||s.conditions.status!=="active"||charges.remaining===0||!bound||!options.length||s.turn.mode==="tracked"&&!(s.turn.phase==="own_turn"&&s.turn.mainAvailable)));
-      }else itemRow.append(button("inventory.spend_charges",()=>openDialog("inventory.spend_charges",[node("p",itemName(s,item)),node("p",t("inventory.spend_charges_confirm")),numField("inventory.charge_amount","amount","1"),...(charges.destroyOnEmpty?[inputField("inventory.last_charge_face","lastFace")]:[])],f=>{const amount=small(f,"amount",1,Math.min(charges.remaining,charges.maxSpend)),face=String(formValue(f,"lastFace")).trim();return confirmed("spend_item_charges",{instanceId:item.id,amount,...(face?{lastFace:integer(face,1,20)}:{})});}),blocked()||s.conditions.status!=="active"||charges.remaining===0||item.details.requiresAttunement&&!bound||!customChargeAvailable(s,charges)));
+        itemRow.append(button("inventory.restore_slot",()=>openDialog("inventory.restore_slot",[node("p",itemName(s,item)),node("p",t("inventory.restore_slot_confirm")),inputField("inventory.restore_slot","poolId",options[0].poolId,{choices:options.map(o=>({value:o.poolId,label:t("inventory.slot_choice",{level:o.level,kind:t(o.kind==="pact_slot"?"inventory.pact_slot":"inventory.ordinary_slot")})}))}),...thiefChargeFields(s,item),...fastHandsFields(s,item,charges)],f=>confirmed("restore_item_slot",{instanceId:item.id,poolId:formValue(f,"poolId"),...thiefChargePayload(f)})),blocked()||s.conditions.status!=="active"||charges.remaining===0||!bound||!options.length||s.turn.mode==="tracked"&&!(s.turn.phase==="own_turn"&&(s.turn.mainAvailable||fastHandsAvailable(s,item,charges)))));
+      }else itemRow.append(button("inventory.spend_charges",()=>openDialog("inventory.spend_charges",[node("p",itemName(s,item)),node("p",t("inventory.spend_charges_confirm")),numField("inventory.charge_amount","amount","1"),...(charges.destroyOnEmpty?[inputField("inventory.last_charge_face","lastFace")]:[]),...thiefChargeFields(s,item),...fastHandsFields(s,item,charges)],f=>{const amount=small(f,"amount",1,Math.min(charges.remaining,charges.maxSpend)),face=String(formValue(f,"lastFace")).trim();return confirmed("spend_item_charges",{instanceId:item.id,amount,...thiefChargePayload(f),...(face?{lastFace:integer(face,1,20)}:{})});}),blocked()||s.conditions.status!=="active"||charges.remaining===0||item.details.requiresAttunement&&!bound||!customChargeAvailable(s,charges)&&!fastHandsAvailable(s,item,charges)));
     }
     p.append(itemRow);
   }
@@ -1665,7 +1673,7 @@ function secondary(s){
   const p=panel("nav.features");
   for(const f of list(s.features)){
     const header=row(node("span",feature(s,f.id)),node("small",t("sheet.level",{level:number(f.characterLevel)})));
-    if(f.classId==="barbarian"&&(f.id.startsWith("manual-barbarian-")||f.id.startsWith("manual-path-of-the-berserker-"))||f.classId==="fighter"&&(f.id.startsWith("manual-fighter-")||f.id.startsWith("manual-champion-"))){
+    if(f.classId==="barbarian"&&(f.id.startsWith("manual-barbarian-")||f.id.startsWith("manual-path-of-the-berserker-"))||f.classId==="fighter"&&(f.id.startsWith("manual-fighter-")||f.id.startsWith("manual-champion-"))||f.classId==="monk"&&(f.id.startsWith("manual-monk-")||f.id.startsWith("manual-way-of-the-open-hand-"))||f.classId==="rogue"&&(f.id.startsWith("manual-rogue-")||f.id.startsWith("manual-thief-"))){
       p.append(append(node("div","","stack"),header,node("small",loc.content(s.profile,"srd-progression","v1","feature",f.id,"description"),"muted")));
     }else p.append(header);
   }
@@ -1878,3 +1886,18 @@ async function boot(){
   }catch{ $("feedback").textContent="Language resources unavailable / Языковые ресурсы недоступны"; }
 }
 boot();
+
+function thiefChargeFields(s,item){
+  return s.profile.editionId==="2024"&&item.origin&&list(s.classes).some(c=>c.id==="rogue"&&c.subclassId==="thief"&&Number(c.level)>=13)?[node("p",t("catalog.thief_charge_hint"),"muted"),inputField("catalog.thief_charge_face","thiefFace")]:[];
+}
+function thiefChargePayload(f){
+  const face=String(formValue(f,"thiefFace")||"").trim();
+  return {...(face?{thiefFace:integer(face,1,6)}:{}),...(checked(f,"fastHands")?{fastHands:true}:{})};
+}
+
+function fastHandsAvailable(s,item,charges){
+  return s.profile.editionId==="2024"&&!!item.origin&&charges.cost==="action"&&list(s.classes).some(c=>c.id==="rogue"&&c.subclassId==="thief"&&Number(c.level)>=3)&&(s.turn.mode==="untracked"||s.turn.phase==="own_turn"&&s.turn.bonusAvailable);
+}
+function fastHandsFields(s,item,charges){
+  return fastHandsAvailable(s,item,charges)?[checkField("catalog.fast_hands_magic","fastHands")]:[];
+}

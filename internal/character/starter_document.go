@@ -295,6 +295,12 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if s.Turn.WildResurgenceUsed && starterClassLevels(p)["druid"] < 5 {
 		return StarterDocumentView{}, fmt.Errorf("wild resurgence not acquired")
 	}
+	if s.Movement != nil && s.Movement.SupremeSneakLimit != nil && !starterCatalogSubclass(p, "rogue", "thief", 9) {
+		return StarterDocumentView{}, fmt.Errorf("Supreme Sneak not acquired")
+	}
+	if s.Movement != nil && s.Movement.SteadyAimLocked && starterClassLevels(p)["rogue"] < 3 {
+		return StarterDocumentView{}, fmt.Errorf("Steady Aim not acquired")
+	}
 	if s.Turn.SneakAttackUsed && starterClassLevels(p)["rogue"] < 1 {
 		return StarterDocumentView{}, fmt.Errorf("sneak attack not acquired")
 	}
@@ -403,7 +409,7 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if customCount != len(s.CustomItemModifiers) {
 		return StarterDocumentView{}, fmt.Errorf("custom item modifier ownership mismatch")
 	}
-	if err := validateStarterAttunement(s); err != nil {
+	if err := validateStarterAttunement(s, starterAttunementLimitFor(p)); err != nil {
 		return StarterDocumentView{}, err
 	}
 	if err := validateActiveStarterMagic(d.Profile, s); err != nil {

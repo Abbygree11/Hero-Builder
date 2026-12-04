@@ -34,6 +34,8 @@ func TestExpandedClassResourceRecovery(t *testing.T) {
 		{ruleset.DnD2014, "paladin", 5, "lay-on-hands", 25, ""},
 		{ruleset.DnD2014, "paladin", 1, "divine-sense", 4, ""},
 		{ruleset.DnD2024, "ranger", 10, "tireless", 3, ""},
+		{ruleset.DnD2014, "rogue", 20, "stroke-of-luck", 1, resource.FullRecovery},
+		{ruleset.DnD2024, "rogue", 20, "stroke-of-luck", 1, resource.FullRecovery},
 		{ruleset.DnD2024, "sorcerer", 4, "sorcery-points", 4, ""},
 		{ruleset.DnD2024, "sorcerer", 5, "sorcerous-restoration", 1, ""},
 		{ruleset.DnD2014, "sorcerer", 19, "sorcery-points", 19, ""},
