@@ -36,6 +36,7 @@ type Request struct {
 	Disadvantage bool   `json:"disadvantage"`
 	Terms        []Term `json:"terms,omitempty"`
 	MinimumD20   int    `json:"minimumD20,omitempty"`
+	MinimumTotal int    `json:"minimumTotal,omitempty"`
 }
 type Faces struct {
 	D20   []int            `json:"d20,omitempty"`
@@ -51,15 +52,16 @@ type TermResult struct {
 	Value    int64  `json:"value"`
 }
 type Result struct {
-	Source       Source       `json:"source"`
-	Advantage    bool         `json:"advantage"`
-	Disadvantage bool         `json:"disadvantage"`
-	D20          []int        `json:"d20,omitempty"`
-	Selected     int          `json:"selected"`
-	Natural      int          `json:"natural,omitempty"`
-	EffectiveD20 int          `json:"effectiveD20,omitempty"`
-	Terms        []TermResult `json:"terms,omitempty"`
-	Total        int64        `json:"total"`
+	Source                 Source       `json:"source"`
+	Advantage              bool         `json:"advantage"`
+	Disadvantage           bool         `json:"disadvantage"`
+	D20                    []int        `json:"d20,omitempty"`
+	Selected               int          `json:"selected"`
+	Natural                int          `json:"natural,omitempty"`
+	EffectiveD20           int          `json:"effectiveD20,omitempty"`
+	MinimumTotalAdjustment int64        `json:"minimumTotalAdjustment,omitempty"`
+	Terms                  []TermResult `json:"terms,omitempty"`
+	Total                  int64        `json:"total"`
 }
 
 func (q Request) d20Count() int {
@@ -74,6 +76,9 @@ func (q Request) d20Count() int {
 func (q Request) Validate() error {
 	if q.MinimumD20 < 0 || q.MinimumD20 > 20 || q.MinimumD20 != 0 && !q.D20 {
 		return fmt.Errorf("invalid d20 minimum")
+	}
+	if q.MinimumTotal < 0 || q.MinimumTotal > MaxFlat || q.MinimumTotal != 0 && !q.D20 {
+		return fmt.Errorf("invalid total minimum")
 	}
 	if (!q.D20 && (q.Advantage || q.Disadvantage || len(q.Terms) == 0)) || len(q.Terms) > MaxTerms {
 		return fmt.Errorf("invalid roll request")
@@ -180,6 +185,10 @@ func resolve(q Request, f Faces, source Source) (Result, error) {
 	}
 	if used != len(f.Terms) {
 		return Result{}, fmt.Errorf("unexpected dice term")
+	}
+	if q.MinimumTotal > 0 && r.Total < int64(q.MinimumTotal) {
+		r.MinimumTotalAdjustment = int64(q.MinimumTotal) - r.Total
+		r.Total = int64(q.MinimumTotal)
 	}
 	return r, nil
 }

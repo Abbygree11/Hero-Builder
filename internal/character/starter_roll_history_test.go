@@ -62,3 +62,14 @@ func TestStarterFreeRollEvidence(t *testing.T) {
 		}
 	}
 }
+
+func TestFreeRollRejectsTotalMinimum(t *testing.T) {
+	d, err := InitializeStarterDocument(completeStarterDocument(t, ruleset.DnD2024))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := roll.Faces{D20: []int{1}}
+	if _, err := ApplyStarterFreeRoll(d, roll.Request{D20: true, MinimumTotal: 20}, &f, nil); err == nil {
+		t.Fatal("caller supplied class minimum")
+	}
+}

@@ -896,6 +896,8 @@
     "roll.disadvantage": "Disadvantage",
     "roll.reliable_talent_minimum": "Reliable Talent: minimum d20 result {value}",
     "roll.reliable_talent_applied": "Reliable Talent: {from} → {to}",
+    "roll.indomitable_might_minimum": "Indomitable Might: minimum total {value}",
+    "roll.indomitable_might_applied": "Indomitable Might: +{value} to total",
     "roll.free": "Free roll",
     "roll.hit": "Hit",
     "roll.manual": "Enter dice results",

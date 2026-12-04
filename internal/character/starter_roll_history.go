@@ -85,6 +85,9 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 			if f.Request.MinimumD20 != 0 && (f.Request.MinimumD20 != 10 || f.CheckKind != check.SkillCheck && f.CheckKind != check.AbilityCheck) {
 				return fmt.Errorf("invalid historical check minimum")
 			}
+			if f.Request.MinimumTotal != 0 && !validStarterTotalMinimum(profile, f) {
+				return fmt.Errorf("invalid historical total minimum")
+			}
 			if f.CheckKind != "" || f.CheckID != "" {
 				if !f.Request.D20 || !validSheetCheckIdentity(f.CheckKind, f.CheckID) {
 					return fmt.Errorf("invalid historical check identity")
@@ -144,7 +147,7 @@ func appendStarterRoll(s *StarterState, e StarterRollEntry) error {
 // actions, spell slots, inventory, or the authoritative build. A nil faces
 // pointer means digital input; otherwise RNG must be absent.
 func ApplyStarterFreeRoll(d Document, q roll.Request, faces *roll.Faces, rng roll.RNG) (Document, error) {
-	if q.MinimumD20 != 0 {
+	if q.MinimumD20 != 0 || q.MinimumTotal != 0 {
 		return Document{}, fmt.Errorf("free rolls cannot assert a class minimum")
 	}
 	return applyStarterRecordedRoll(d, q, faces, rng, "", "")
@@ -215,4 +218,28 @@ func recordStarterForcedFailure(d Document, c StarterCheckRoll, reason string) (
 		return Document{}, err
 	}
 	return validatedStarterCandidate(next)
+}
+
+// Historical context is retained rather than recalculated at the current level.
+func validStarterTotalMinimum(profile ruleset.Ref, f *StarterFreeRoll) bool {
+	if f.Request.MinimumTotal < 1 || f.Request.MinimumTotal > 30 || f.ActionPhase != "" || f.ConcentrationDC != 0 {
+		return false
+	}
+	switch f.CheckKind {
+	case check.AbilityCheck:
+		return f.CheckID == string(check.STR)
+	case check.SavingThrow:
+		return profile.Edition == ruleset.DnD2024 && f.CheckID == string(check.STR)
+	case check.SkillCheck:
+		if f.CheckID == string(check.Athletics) {
+			return true
+		}
+		if profile.Edition == ruleset.DnD2024 {
+			switch check.Skill(f.CheckID) {
+			case check.Acrobatics, check.Intimidation, check.Perception, check.Stealth, check.Survival:
+				return true // Primal Knowledge uses Strength for these skills.
+			}
+		}
+	}
+	return false
 }

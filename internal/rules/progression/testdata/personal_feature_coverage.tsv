@@ -14,7 +14,7 @@ edition	class	subclass	feature_id	class_level	status	evidence_path	follow_up	not
 2014	barbarian	berserker	manual-path-of-the-berserker-retaliation	14	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-01	action projection / cost; external outcomes
 2014	barbarian	-	manual-barbarian-persistent-rage	15	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
 2014	barbarian	-	manual-barbarian-brutal-critical	17	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
-2014	barbarian	-	manual-barbarian-indomitable-might	18	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
+2014	barbarian	-	manual-barbarian-indomitable-might	18	partial-evidence	internal/character/starter_rage_test.go	HB-CLS-01	class level and effective stat; total floor; runtime history
 2014	barbarian	-	manual-barbarian-primal-champion	20	partial-evidence	internal/rules/progression/progression_test.go	HB-CLS-01	ability score scaling and cap
 2014	bard	-	manual-bard-bardic-inspiration	1	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-07	action / resource or check projection
 2014	bard	-	manual-bard-spellcasting	1	partial-evidence	internal/rules/magic/class_preparation_test.go	HB-CLS-07	class preparation and access tests; special grants separate
@@ -204,7 +204,7 @@ edition	class	subclass	feature_id	class_level	status	evidence_path	follow_up	not
 2024	barbarian	berserker	manual-path-of-the-berserker-intimidating-presence	14	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-01	action projection / cost; external outcomes
 2024	barbarian	-	manual-barbarian-persistent-rage	15	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
 2024	barbarian	-	manual-barbarian-improved-brutal-strike-enhanced	17	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
-2024	barbarian	-	manual-barbarian-indomitable-might	18	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
+2024	barbarian	-	manual-barbarian-indomitable-might	18	partial-evidence	internal/character/starter_rage_test.go	HB-CLS-01	class level and effective stat; total floor; runtime history
 2024	barbarian	-	manual-barbarian-primal-champion	20	partial-evidence	internal/rules/progression/progression_test.go	HB-CLS-01	ability score scaling and cap
 2024	bard	-	manual-bard-bardic-inspiration	1	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-07	action / resource or check projection
 2024	bard	-	manual-bard-spellcasting	1	partial-evidence	internal/rules/magic/class_preparation_test.go	HB-CLS-07	class preparation and access tests; special grants separate

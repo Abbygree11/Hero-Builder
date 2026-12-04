@@ -74,7 +74,7 @@ func validateStarterDeathSave(s *StarterState) error {
 	if record.DefyDeath && !record.Input.Request.Advantage {
 		return fmt.Errorf("invalid Defy Death evidence")
 	}
-	if !record.Input.Request.D20 || record.Input.Request.MinimumD20 != 0 {
+	if !record.Input.Request.D20 || record.Input.Request.MinimumD20 != 0 || record.Input.Request.MinimumTotal != 0 {
 		return fmt.Errorf("death save requires a d20")
 	}
 	r, err := roll.Replay(record.Input.Request, record.Input.Faces, record.Result.Source)
@@ -234,7 +234,7 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 			s.DeathSaveTurn = s.Turn.Sequence
 		}
 		input := *c.DeathSave
-		if input.Request.MinimumD20 != 0 {
+		if input.Request.MinimumD20 != 0 || input.Request.MinimumTotal != 0 {
 			return Document{}, fmt.Errorf("death save cannot assert a minimum")
 		}
 		defyDeath := starterChampionDefyDeath(v.Build.Preview.Starter.Preview)

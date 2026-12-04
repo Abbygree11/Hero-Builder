@@ -79,3 +79,32 @@ func TestMindlessRageConditionTerminationByEdition(t *testing.T) {
 		}
 	}
 }
+
+func TestIndomitableMightUsesClassLevelEditionAndResolvedStat(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		p := ProgressionPreview{Progression: progression.Result{Profile: ruleset.Ref{Edition: edition}, Classes: []magic.ClassLevel{{ClassID: "barbarian", Level: 17}, {ClassID: "fighter", Level: 2}}}, Snapshot: Snapshot{Abilities: effect.Result{Scores: ability.Scores{STR: 23}}}}
+		s := &StarterState{}
+		q := check.Request{Kind: check.SkillCheck, Skill: check.Athletics}
+		r := check.Result{Stat: check.STR}
+		if starterCatalogCheckTotalMinimum(p, s, q, r, false) != 0 {
+			t.Fatal("character level must not unlock Indomitable Might")
+		}
+		p.Progression.Classes[0].Level = 18
+		if starterCatalogCheckTotalMinimum(p, s, q, r, false) != 23 {
+			t.Fatal("effective Strength floor missing")
+		}
+		q.Kind = check.SavingThrow
+		want := 0
+		if edition == ruleset.DnD2024 {
+			want = 23
+		}
+		if starterCatalogCheckTotalMinimum(p, s, q, r, false) != want {
+			t.Fatal("edition save gate")
+		}
+		q.Kind, q.Skill = check.SkillCheck, check.Stealth
+		if starterCatalogCheckTotalMinimum(p, s, q, check.Result{Stat: check.DEX}, false) != 0 ||
+			starterCatalogCheckTotalMinimum(p, s, q, r, true) != 0 {
+			t.Fatal("wrong stat or initiative")
+		}
+	}
+}

@@ -203,6 +203,7 @@ type SheetCheck struct {
 	Contributions []SheetContribution `json:"contributions"`
 	ForcedFailure string              `json:"forcedFailure,omitempty"`
 	MinimumD20    int                 `json:"minimumD20,omitempty"`
+	MinimumTotal  int                 `json:"minimumTotal,omitempty"`
 }
 
 type SheetTurn struct {
@@ -320,6 +321,8 @@ type SheetRoll struct {
 	Terms            []SheetRollTerm          `json:"terms"`
 	Damage           *SheetRollDamage         `json:"damage,omitempty"`
 	CunningStrikes   []CunningStrikeCandidate `json:"cunningStrikes,omitempty"`
+
+	MinimumTotalAdjustment wireDecimal `json:"minimumTotalAdjustment,omitempty"`
 
 	CheckKind       check.Kind                 `json:"checkKind,omitempty"`
 	CheckID         string                     `json:"checkId,omitempty"`
@@ -486,6 +489,7 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 	}
 	out.Source, out.D20, out.Selected, out.Natural, out.Total = r.Source, r.D20, wireInt(r.Selected), wireInt(r.Natural), wireDecimal(r.Total)
 	out.EffectiveD20 = wireInt(r.EffectiveD20)
+	out.MinimumTotalAdjustment = wireDecimal(r.MinimumTotalAdjustment)
 	out.Advantage, out.Disadvantage = r.Advantage, r.Disadvantage
 	out.Terms = wireSlice(r.Terms, func(t roll.TermResult) SheetRollTerm {
 		return SheetRollTerm{ID: t.ID, Name: t.Name, Flat: wireDecimal(t.Flat), Sides: wireInt(t.Sides), Faces: t.Faces, Subtract: t.Subtract, Value: wireDecimal(t.Value)}
@@ -787,6 +791,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		row := sheetCheck(q, applyStarterArmorCheck(v.Armor, q, result, adv, conditionDisadvantage || dis))
 		row.ForcedFailure = starterConditionForcedFailure(s, q, "")
 		row.MinimumD20 = starterCatalogCheckMinimum(calc, q, result, false)
+		if row.ForcedFailure == "" {
+			row.MinimumTotal = starterCatalogCheckTotalMinimum(calc, s, q, result, false)
+		}
 		out.Checks = append(out.Checks, row)
 		if q.Kind == check.AbilityCheck && q.Stat == check.DEX {
 			adv, dis := starterCustomCheckModes(s, q, result.Stat, true)

@@ -159,6 +159,7 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 			return Document{}, err
 		}
 		q.MinimumD20 = starterCatalogCheckMinimum(calc, request, result, initiative)
+		q.MinimumTotal = starterCatalogCheckTotalMinimum(calc, d.Starter, request, result, initiative)
 		checkRNG := rng
 		if c.Faces != nil {
 			checkRNG = nil

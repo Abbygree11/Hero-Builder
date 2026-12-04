@@ -138,3 +138,29 @@ func TestMinimumD20PreservesRawFaces(t *testing.T) {
 		t.Fatal("invalid floor accepted")
 	}
 }
+
+func TestMinimumTotalAfterAllModifiers(t *testing.T) {
+	q := Request{D20: true, MinimumD20: 10, MinimumTotal: 20, Terms: []Term{{ID: "penalty", Name: "Penalty", Flat: -3}}}
+	f := Faces{D20: []int{2}}
+	r, err := Manual(q, f)
+	if err != nil || r.Natural != 2 || r.EffectiveD20 != 10 || r.Total != 20 || r.MinimumTotalAdjustment != 13 {
+		t.Fatal(r, err)
+	}
+	digital, err := Digital(q, func(int) (int, error) { return 2, nil })
+	if err != nil || digital.Total != r.Total || digital.MinimumTotalAdjustment != r.MinimumTotalAdjustment {
+		t.Fatal(digital, err)
+	}
+	replayed, err := Replay(q, RecordedFaces(r), ManualSource)
+	if err != nil || !reflect.DeepEqual(r, replayed) {
+		t.Fatal(replayed, err)
+	}
+	q.Terms[0].Flat = 5
+	r, err = Manual(q, Faces{D20: []int{19}})
+	if err != nil || r.Total != 24 || r.MinimumTotalAdjustment != 0 {
+		t.Fatal(r, err)
+	}
+	q.D20 = false
+	if _, err := Manual(q, Faces{}); err == nil {
+		t.Fatal("minimum without d20 accepted")
+	}
+}
