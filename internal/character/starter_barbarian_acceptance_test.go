@@ -177,6 +177,18 @@ func TestBarbarianRetaliationWeaponAndReactionBudget(t *testing.T) {
 		if err != nil || !next.Starter.LastWeaponAttack.Input.Retaliation || next.Starter.Turn.ReactionAvailable {
 			t.Fatal("reaction evidence round trip", err)
 		}
+		next, err = EndStarterOwnTurn(next)
+		if err != nil {
+			t.Fatal(err)
+		}
+		next, err = StartStarterTurn(next, 2, next.ID, 30)
+		if err != nil {
+			t.Fatal(err)
+		}
+		next, err = ApplyStarterCatalogAbility(next, StarterCatalogAbilityUse{ID: "barbarian-retaliation-unarmed", Roll: &StarterActionRollInput{AttackFaces: []int{1}}}, nil)
+		if err != nil || next.Starter.Turn.ReactionAvailable || !next.Starter.Turn.MainAvailable || !next.Starter.Turn.BonusAvailable {
+			t.Fatal("unarmed reaction cost", err)
+		}
 	}
 }
 

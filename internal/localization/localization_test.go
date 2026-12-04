@@ -194,7 +194,7 @@ func TestBarbarianFeatureDescriptions(t *testing.T) {
 		}
 		count++
 	}
-	if count != 34 {
+	if count != 35 {
 		t.Fatal("unexpected distinct barbarian feature identities", count)
 	}
 }

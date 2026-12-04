@@ -230,3 +230,13 @@ func TestStarterPreviewHTTP(t *testing.T) {
 		check(call("GET", sheet, "", "", first), 200, `"revision":"18"`)
 	}
 }
+
+func TestStarterRetaliationPayload(t *testing.T) {
+	input, _, err := previewWeapon(json.RawMessage(`{"confirmed":true,"itemId":"x","mode":"melee","hands":1,"distance":5,"advantage":false,"disadvantage":false,"retaliation":true}`))
+	if err != nil || !input.Retaliation || input.LegacyFrenzyAttack {
+		t.Fatal("Retaliation selection lost in transport", input, err)
+	}
+	if _, _, err := previewWeapon(json.RawMessage(`{"confirmed":true,"itemId":"x","mode":"melee","hands":1,"distance":5,"advantage":false,"disadvantage":false,"retaliation":"true"}`)); err == nil {
+		t.Fatal("accepted non-boolean Retaliation")
+	}
+}
