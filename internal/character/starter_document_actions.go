@@ -99,7 +99,8 @@ func ApplyStarterTracking(d Document, mode action.Mode) (Document, error) {
 	next.Starter.RecklessAttackActive = false
 	next.Starter.FirstAttackRolled = false
 	next.Starter.FrenzyReady = false
-	next.Starter.FrenzyPending = 0
+	next.Starter.FeatureAttackPending = 0
+	next.Starter.BrutalStrikeUsed = false
 	if err != nil {
 		return Document{}, err
 	}
@@ -154,7 +155,8 @@ func StartStarterTurn(d Document, sequence int64, owner string, movement int) (D
 	}
 	next.Starter.FirstAttackRolled = false
 	next.Starter.FrenzyReady = false
-	next.Starter.FrenzyPending = 0
+	next.Starter.FeatureAttackPending = 0
+	next.Starter.BrutalStrikeUsed = false
 	if owner == next.ID {
 		next.Starter.RecklessAttackActive = false
 	}
@@ -188,7 +190,8 @@ func EndStarterOwnTurnWithRestoration(d Document, cleanse string) (Document, err
 	next.Starter.Turn, err = action.EndOwnTurn(next.Starter.Turn)
 	next.Starter.FirstAttackRolled = false
 	next.Starter.FrenzyReady = false
-	next.Starter.FrenzyPending = 0
+	next.Starter.FeatureAttackPending = 0
+	next.Starter.BrutalStrikeUsed = false
 	next.Starter.Movement = nil
 	if err != nil {
 		return Document{}, err

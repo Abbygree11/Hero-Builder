@@ -22,7 +22,9 @@ const (
 type StarterFreeRoll struct {
 	Reckless bool `json:",omitempty"`
 
-	FrenzyDice int `json:",omitempty"`
+	FrenzyDice        int      `json:",omitempty"`
+	BrutalStrikeLevel int      `json:",omitempty"`
+	BrutalStrikes     []string `json:",omitempty"`
 
 	Request roll.Request
 	Faces   roll.Faces
@@ -88,6 +90,9 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 			if f.FrenzyDice != 0 && (profile.Edition != ruleset.DnD2024 || f.FrenzyDice < 2 || f.FrenzyDice > 4 || f.ActionPhase != "attack") {
 				return fmt.Errorf("invalid historical Frenzy action")
 			}
+			if !validStarterBrutalStrikeChoices(profile, f.BrutalStrikeLevel, f.BrutalStrikes) || f.BrutalStrikeLevel > 0 && (f.ActionPhase != "attack" || f.Request.Advantage || f.Request.Disadvantage) {
+				return fmt.Errorf("invalid historical Brutal Strike action")
+			}
 			if err := validateStarterActionRollHistory(f); err != nil {
 				return err
 			}
@@ -148,8 +153,8 @@ func appendStarterRoll(s *StarterState, e StarterRollEntry) error {
 			return err
 		}
 		if len(b) <= StarterRollHistoryBytes {
-			if s.FrenzyPending != 0 && h[0].Sequence > s.FrenzyPending {
-				return fmt.Errorf("confirm pending Frenzy before evicting its history")
+			if s.FeatureAttackPending != 0 && h[0].Sequence > s.FeatureAttackPending {
+				return fmt.Errorf("confirm pending feature attack before evicting its history")
 			}
 			s.RollHistory = h
 			if starterOwnTrackedTurn(s) && (e.Weapon != nil || e.Free != nil && e.Free.ActionPhase == "attack") {

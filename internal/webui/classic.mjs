@@ -447,6 +447,11 @@ function cunningStrikeText(s,c){
   details.push(t("catalog.cunning_detail_"+c.id));
   return details.join(" · ");
 }
+function brutalStrikeFields(s){
+  if(!list(s.brutalStrikeOptions).length)return [];
+  return [node("p",t("catalog.brutal_strike_hint",{dice:s.brutalStrikeDice,count:s.brutalStrikeDice}),"muted"),...s.brutalStrikeOptions.flatMap(id=>[checkField("catalog.brutal_"+id,"brutal-"+id),node("small",t("catalog.brutal_detail_"+id),"muted")])];
+}
+function brutalStrikeChoices(s,f){return list(s.brutalStrikeOptions).filter(id=>checked(f,"brutal-"+id));}
 function weaponDialog(s,w){
   const ammo=list(s.items).filter(i=>i.origin?.id===w.ammunitionId);
   const properties=list(w.properties), has=x=>properties.includes(x);
@@ -462,6 +467,7 @@ function weaponDialog(s,w){
     inputField("roll.target_ac_optional","targetAc"),checkField("ui.confirm_external","confirmed")];
   if(s.recklessAvailable)fields.push(checkField("catalog.reckless_attack","reckless"),node("p",t("catalog.reckless_hint"),"muted"));
   if(s.frenzyDice){fields.push(node("p",t("catalog.frenzy_hint",{dice:s.frenzyDice}),"muted"));if(s.turn.mode==="untracked")fields.push(checkField("catalog.frenzy_confirm","frenzy"));}
+  fields.push(...brutalStrikeFields(s));
   const rogue=list(s.classes).find(c=>c.id==="rogue");
   if(rogue&&(has("finesse")||w.kind==="ranged")){
     if(s.turn.sneakAttackUsed)fields.push(node("p",t("catalog.sneak_attack_used"),"muted"));
@@ -496,6 +502,7 @@ function weaponDialog(s,w){
       ...(target?{targetAc:decimal(target)}:{}),...(formValue(f,"ammo")?{ammunitionItemId:formValue(f,"ammo")}:{})};
     for(const key of ["stat","otherItemId","attackId"])if(formValue(f,key))payload[key]=formValue(f,key);
     for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly","reckless","frenzy"])if(checked(f,key))payload[key]=true;
+    const brutal=brutalStrikeChoices(s,f);if(brutal.length)payload.brutalStrikes=brutal;
     if(rogue)Object.assign(payload,cunningStrikePayload(s.profile,Number(rogue.level),f));
     const v=await controller.preview(payload);
     const notes=[...(v.attackName?[node("h3",v.attackName)]:[]),node("p",t("ui.attack_bonus")+": "+sign(v.attackBonus)),
@@ -1060,7 +1067,7 @@ function historyPanel(s){
     const desc=[list(e.d20).join(", "),e.effectiveD20?t("roll.reliable_talent_applied",{from:number(e.natural),to:number(e.effectiveD20)}):"",Number(e.minimumTotalAdjustment)>0?t("roll.indomitable_might_applied",{value:number(e.minimumTotalAdjustment)}):"",(e.relentlessRageDc||e.concentrationDc)?t("roll.concentration_dc",{dc:number(e.relentlessRageDc||e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
     const damage=e.damage?.byType?Object.entries(e.damage.byType).map(([type,value])=>number(value)+" "+term(s,"damage",type,type)).join(" · "):
       e.damage?number(e.damage.total)+" "+term(s,"damage",e.damage.type,e.damage.type):"";
-    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[]),...list(e.cunningStrikes).map(c=>node("p",cunningStrikeText(s,c))),...(e.rerollFeature?[node("p",t("catalog.reroll_"+e.rerollFeature))]:[]),...(e.defyDeath&&Number(e.natural)>=18?[node("p",t("catalog.defy_death_applied"))]:[]),...(superseded.has(e.sequence)?[node("small",t("catalog.reroll_replaced"),"muted")]:[])));
+    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[]),...list(e.cunningStrikes).map(c=>node("p",cunningStrikeText(s,c))),...list(e.brutalStrikes).map(id=>node("p",t("catalog.brutal_"+id)+" · "+t("catalog.brutal_detail_"+id))),...(e.rerollFeature?[node("p",t("catalog.reroll_"+e.rerollFeature))]:[]),...(e.defyDeath&&Number(e.natural)>=18?[node("p",t("catalog.defy_death_applied"))]:[]),...(superseded.has(e.sequence)?[node("small",t("catalog.reroll_replaced"),"muted")]:[])));
   }
   if(!list(s.rollHistory).length)p.append(node("p",t("ui.no_history"),"muted"));
   return p;
@@ -1448,6 +1455,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     if(a.mode==="attack")fields.push(node("p",t("ui.attack_bonus")+": "+sign(bonus)),inputField("inventory.action_target_ac","targetAc"),checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),inputField("ui.d20_faces","attackFaces"));
     if(a.mode==="attack"&&s.recklessAvailable)fields.push(checkField("catalog.reckless_attack","reckless"),node("p",t("catalog.reckless_hint"),"muted"));
     if(a.mode==="attack"&&a.ability==="str"&&s.frenzyDice){fields.push(node("p",t("catalog.frenzy_hint",{dice:s.frenzyDice}),"muted"));if(s.turn.mode==="untracked")fields.push(checkField("catalog.frenzy_confirm","frenzy"));}
+    if(a.mode==="attack"&&a.ability==="str")fields.push(...brutalStrikeFields(s));
     if(a.mode==="save")fields.push(node("p",term(s,"ability",a.saveStat,a.saveStat)+" · "+t("inventory.action_dc")+": "+(8+bonus)),inputField("inventory.action_save_outcome","saveResult","unresolved",{choices:["unresolved","failure","success"].map(value=>({value,label:t("inventory.action_outcome_"+value)}))}));
     if(a.damage?.length)fields.push(node("p",a.damage.map(c=>damagePropertyText(s,c)).join(" + ")),inputField("inventory.action_damage_faces","damageFaces"));
     for(const [key,def] of [["healing",a.healing],["temporary",a.temporary]])if(def)fields.push(node("p",t("inventory.action_"+key)+": "+(def.dice?def.dice.count+"d"+def.dice.sides+" + ":"")+def.flat+(def.ability?" + "+term(s,"ability",def.ability.stat,def.ability.stat):"")),inputField("inventory.action_"+key+"_faces",key+"Faces"));
@@ -1467,6 +1475,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     const roll={};
     if(a.mode==="attack"&&s.recklessAvailable&&checked(f,"reckless"))roll.reckless=true;
     if(a.mode==="attack"&&checked(f,"frenzy"))roll.frenzy=true;
+    if(a.mode==="attack"&&a.ability==="str"){const brutal=brutalStrikeChoices(s,f);if(brutal.length)roll.brutalStrikes=brutal;}
     if(a.mode==="attack"){const ac=String(formValue(f,"targetAc")).trim();if(ac)roll.targetAc=integer(ac,0,100);roll.advantage=checked(f,"advantage");roll.disadvantage=checked(f,"disadvantage");}
     if(a.mode==="save")roll.saveResult=formValue(f,"saveResult");
     for(const [key,present,max] of [["attackFaces",a.mode==="attack",20],["damageFaces",a.damage?.length,100],["healingFaces",a.healing,100],["temporaryFaces",a.temporary,100]])if(present){const faces=parseFaces(String(formValue(f,key)),max);if(faces)roll[key]=faces;}

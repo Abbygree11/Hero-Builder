@@ -22,6 +22,8 @@ type StarterWeaponChange struct {
 	Reckless bool `json:",omitempty"`
 	Frenzy   bool `json:",omitempty"`
 
+	BrutalStrikes []string `json:",omitempty"`
+
 	ItemID              string
 	AttackID            string `json:",omitempty"`
 	OtherItemID         string
@@ -51,7 +53,8 @@ type StarterWeaponChange struct {
 // StarterAttackEvidence contains the historical numerical inputs to a roll.
 // These are not a current character snapshot or source of future bonuses.
 type StarterAttackEvidence struct {
-	FrenzyDice int `json:",omitempty"`
+	FrenzyDice        int `json:",omitempty"`
+	BrutalStrikeLevel int `json:",omitempty"`
 
 	WeaponID           string
 	WeaponName         string `json:",omitempty"`
@@ -105,6 +108,9 @@ func validateStarterAttack(profile ruleset.Ref, actor string, r *StarterAttackRe
 		return fmt.Errorf("invalid stored attack identity")
 	}
 	e := r.Evidence
+	if !validStarterBrutalStrikeEvidence(profile, e.BrutalStrikeLevel, r.Input.BrutalStrikes, e.Roll, e.Damage, e.FrenzyDice) {
+		return fmt.Errorf("invalid historical Brutal Strike evidence")
+	}
 	if e.FrenzyDice != 0 && !validStarterFrenzyEvidence(profile, e.Damage, e.FrenzyDice) {
 		return fmt.Errorf("invalid historical Frenzy damage")
 	}
@@ -135,7 +141,7 @@ func validateStarterAttack(profile ruleset.Ref, actor string, r *StarterAttackRe
 		}
 		resolved.Roll.Source = roll.DigitalSource
 	}
-	if r.ConfirmedOutcome != "" && (!starterWeaponTarget(r.Input).UnknownAC || resolved.Kind != inventory.AttackUnresolved || r.ConfirmedOutcome != inventory.AttackHit && r.ConfirmedOutcome != inventory.AttackMiss || r.ConfirmedOutcome == inventory.AttackHit && (r.Input.SneakAttack || e.FrenzyDice > 0) && resolved.Damage == nil) {
+	if r.ConfirmedOutcome != "" && (!starterWeaponTarget(r.Input).UnknownAC || resolved.Kind != inventory.AttackUnresolved || r.ConfirmedOutcome != inventory.AttackHit && r.ConfirmedOutcome != inventory.AttackMiss || r.ConfirmedOutcome == inventory.AttackHit && (r.Input.SneakAttack || e.FrenzyDice > 0 || e.BrutalStrikeLevel > 0) && resolved.Damage == nil) {
 		return fmt.Errorf("invalid manual attack confirmation")
 	}
 	var expectedCunning []CunningStrikeCandidate
@@ -195,11 +201,16 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 	if err != nil {
 		return Document{}, err
 	}
+	brutalLevel, err := starterBrutalStrikeSelection(v.Build.Preview.Starter.Preview, s, reckless, c.BrutalStrikes)
+	if err != nil {
+		return Document{}, err
+	}
 	adv, dis := starterCustomWeaponModes(s, c.ItemID)
 	ctx := OwnedWeaponContext{
 		recklessAdvantage: reckless,
 		frenzyDice:        frenzyDice,
 		frenzyRequired:    c.Frenzy,
+		brutalStrikeLevel: brutalLevel,
 
 		Items: s.Items, Equipment: v.Equipment,
 		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
@@ -230,7 +241,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 			c.Damage = &WeaponDamageFaces{Initial: out.Damage.Initial, Rerolls: out.Damage.Rerolls, Extra: out.Damage.Extra}
 		}
 	}
-	if (c.SneakAttack || plan.frenzyDice > 0) && out.Kind != inventory.AttackMiss && out.Damage == nil {
+	if (c.SneakAttack || plan.frenzyDice > 0 || brutalLevel > 0) && out.Kind != inventory.AttackMiss && out.Damage == nil {
 		return Document{}, fmt.Errorf("feature attack requires damage dice")
 	}
 	plan.turn, err = finishStarterSneakAttack(plan.turn, c.SneakAttack, out)
@@ -245,6 +256,9 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 		}
 	}
 	s.Turn, s.Items = plan.turn, plan.items
+	if brutalLevel > 0 && s.Turn.Mode == action.Tracked {
+		s.BrutalStrikeUsed = true
+	}
 	if plan.frenzyDice > 0 && (out.Kind == inventory.AttackHit || out.Kind == inventory.AttackCritical) {
 		s.FrenzyReady = false
 	}
@@ -277,7 +291,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 			WeaponID: p.Weapon.ID, WeaponName: customName, AttackName: plan.view.AttackName, Roll: p.Roll, Damage: p.Damage, DiceRule: p.DiceRule,
 			CriticalThreshold: p.CriticalThreshold, SavageAttacks: p.SavageAttacks, BrutalCriticalDice: p.BrutalCriticalDice, Mastery: p.Mastery, TacticalMaster: p.TacticalMaster,
 			AbilityModifier: p.AbilityModifier, CharacterPB: p.CharacterPB,
-			CunningRogueLevel: p.CunningRogueLevel, CunningDexModifier: p.CunningDexModifier, FrenzyDice: plan.frenzyDice,
+			CunningRogueLevel: p.CunningRogueLevel, CunningDexModifier: p.CunningDexModifier, FrenzyDice: plan.frenzyDice, BrutalStrikeLevel: brutalLevel,
 		},
 	}
 	if err := appendStarterRoll(s, StarterRollEntry{Weapon: s.LastWeaponAttack}); err != nil {

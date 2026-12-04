@@ -114,7 +114,7 @@ func TestFrenzySharedUnarmedAndWeapon(t *testing.T) {
 	}
 	use := StarterCatalogAbilityUse{ID: "unarmed-str", Roll: &StarterActionRollInput{Reckless: true, AttackFaces: []int{13, 14}, DamageFaces: []int{4, 5}}}
 	d, err = ApplyStarterCatalogAbility(d, use, nil)
-	if err != nil || d.Starter.FrenzyPending == 0 || !d.Starter.FrenzyReady {
+	if err != nil || d.Starter.FeatureAttackPending == 0 || !d.Starter.FrenzyReady {
 		t.Fatal("pending unarmed hit", err)
 	}
 	c := StarterWeaponChange{ItemID: id, Mode: weapon.Melee, Hands: 1, Stat: check.STR, Distance: 5, Eligible: true}
@@ -129,9 +129,9 @@ func TestFrenzySharedUnarmedAndWeapon(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	seq := d.Starter.FrenzyPending
+	seq := d.Starter.FeatureAttackPending
 	d, err = ApplyStarterWeaponConfirmation(d, StarterWeaponConfirmation{Sequence: seq, Hit: true})
-	if err != nil || d.Starter.FrenzyReady || d.Starter.FrenzyPending != 0 {
+	if err != nil || d.Starter.FrenzyReady || d.Starter.FeatureAttackPending != 0 {
 		t.Fatal("shared Frenzy entitlement not spent", err)
 	}
 	if _, err := ApplyStarterWeaponConfirmation(d, StarterWeaponConfirmation{Sequence: seq, Hit: true}); err == nil {
@@ -159,7 +159,7 @@ func TestFrenzyUntrackedManualSelection(t *testing.T) {
 			}
 			continue
 		}
-		if err != nil || next.Starter.FrenzyReady || next.Starter.FrenzyPending != 0 {
+		if err != nil || next.Starter.FrenzyReady || next.Starter.FeatureAttackPending != 0 {
 			t.Fatal("untracked Frenzy must not create tracked state", err)
 		}
 		h := next.Starter.RollHistory

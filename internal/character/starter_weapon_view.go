@@ -60,11 +60,16 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 	if err != nil {
 		return StarterWeaponView{}, err
 	}
+	brutalLevel, err := starterBrutalStrikeSelection(v.Build.Preview.Starter.Preview, next.Starter, reckless, c.BrutalStrikes)
+	if err != nil {
+		return StarterWeaponView{}, err
+	}
 	adv, dis := starterCustomWeaponModes(next.Starter, c.ItemID)
 	ctx := OwnedWeaponContext{
 		recklessAdvantage: reckless,
 		frenzyDice:        frenzyDice,
 		frenzyRequired:    c.Frenzy,
+		brutalStrikeLevel: brutalLevel,
 
 		Items: next.Starter.Items, Equipment: v.Equipment,
 		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
