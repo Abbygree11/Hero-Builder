@@ -461,6 +461,49 @@ try{
     }
     console.log("New creator browser flow "+edition+" passed");
   }
+  // Monk uses real persisted fixtures, no mock combat sheet or resource balance.
+  await js("document.querySelector('#language').value='en';document.querySelector('#language').dispatchEvent(new Event('change'))");
+  for(const edition of ["2014","2024"]){
+    const hero="browser-monk-"+edition, modern=edition==="2024";
+    await call("Emulation.setDeviceMetricsOverride",modern?{width:390,height:844,deviceScaleFactor:1,mobile:true}:{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    await js(`document.querySelector('#character-id').value=${JSON.stringify(hero)};document.querySelector('#open').requestSubmit()`);
+    await wait("document.querySelector('#sheet h1')?.textContent.startsWith('Browser Monk')&&document.querySelector('.play')","monk live sheet");
+    const feature=async name=>{
+      await js(`(()=>{const label=[...document.querySelectorAll('.play strong')].find(x=>x.textContent===${JSON.stringify(name)});const b=label?.parentElement?.parentElement?.querySelector('button');if(!b||b.disabled)throw Error('feature unavailable '+${JSON.stringify(name)});b.click();})()`);
+    };
+    const pool=modern?"class:monk:focus":"class:monk:ki";
+    const remaining=s=>Number(s.session.resources.find(x=>x.pool.definition.id===pool).pool.state.remaining);
+    const start=await api(hero);
+    assert.equal(start.level,3);assert.equal(remaining(start),3);
+    await click("Preview attack");await fill("confirmed",true);await fill("stat","dex");await fill("monkDamageDie","native");await submit();
+    await wait("document.querySelector('#fields [name=attackFaces]')!==null","monk native die preview");
+    await fill("attackFaces","1");await submit();await closed();
+    await click("Track actions");await wait("document.querySelector('.play')?.textContent.includes('Start my turn')","monk tracking");
+    await click("Start my turn");await submit();await closed();
+    if(!modern){
+      await feature("Attack: Grapple (STR)");await fill("attackFaces","15");await submit();await closed();
+      assert.equal((await api(hero)).rollHistory.at(-1).checkId,"athletics");
+    }
+    await feature("Flurry of Blows");await submit();await closed();
+    let sheet=await api(hero);
+    assert.equal(remaining(sheet),2);assert.equal(sheet.turn.flurryRemaining,2);
+    if(modern){
+      await feature("Flurry: Grapple (DEX)");await fill("saveStat","dex");await fill("saveResult","failure");await submit();await closed();
+      sheet=await api(hero);assert.equal(sheet.turn.flurryRemaining,1);assert.equal(sheet.rollHistory.at(-1).catalogAbilityId,"monk-maneuver-flurry-grapple-dex");
+    }
+    await feature("Flurry: Strike (DEX)");await fill("targetAc","5");await fill("attackFaces","15");await fill("damageFaces","3");await submit();await closed();
+    await feature("Open Hand Technique: Topple");await fill("saveResult","failure");await submit();await closed();
+    sheet=await api(hero);assert.equal(remaining(sheet),2);assert.equal(sheet.rollHistory.at(-1).catalogAbilityId,"monk-open-hand-topple");assert.equal(sheet.rollHistory.at(-1).actionOutcome,"failure");
+    assert.ok(sheet.catalogAbilities.find(x=>x.id==="monk-open-hand-push").usedThisTurn);
+    if(!modern){
+      await feature("End Flurry of Blows");await submit();await closed();
+    }
+    await click("End my turn");await wait("document.querySelector('.play')?.textContent.includes('Between turns')","monk end turn");
+    await click("Stop tracking");await wait("document.querySelector('.play')?.textContent.includes('Track actions')","monk stop tracking");
+    assert.equal(remaining(await api(hero)),2);
+    console.log("Monk browser flow "+edition+" passed");
+  }
+  await call("Emulation.setDeviceMetricsOverride",{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
   // Exercise actual IndexedDB transactions and LRU using a tiny budget,
   // then leave one disposable cached entry to verify logout cleanup.
   await js(`(async()=>{

@@ -244,6 +244,11 @@ func executeStarterActionCore(d Document, source string, def StarterCustomAction
 	if err != nil {
 		return err
 	}
+	if def.Resolution != nil && def.Resolution.Mode == "attack" {
+		if err := endStarterTranquility(s); err != nil {
+			return err
+		}
+	}
 	if err := resolveStarterCustomActionContext(d, def, input, rng, strings.HasPrefix(source, "catalog:") && starterUnarmedAction(strings.TrimPrefix(source, "catalog:"))); err != nil {
 		return err
 	}

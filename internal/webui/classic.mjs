@@ -378,7 +378,7 @@ function healthPanel(s){
     status.append(row(append(node("div"),node("strong",name),node("p",details.join(" · "),"muted")),end));
   }
   for(const effect of list(s.customEffects)){
-    const effectName=effect.id==="custom-effect:catalog:barbarian-rage:barbarian-rage"?t("catalog.ability.barbarian-rage"):effect.name;
+    const catalogEffect=effect.id.match(/^custom-effect:catalog:(barbarian-rage|monk-empty-body|monk-superior-defense|monk-patient-defense):/);const effectName=catalogEffect?t("catalog.ability."+catalogEffect[1]):effect.name;
     const end=button("ui.end_spell_effect",()=>openDialog("ui.end_spell_effect",[node("p",effectName)],()=>confirmed("end_custom_item_effect",{effectId:effect.id})),blocked());
     const details=list(effect.triggers).map(tr=>t("inventory.expiration_trigger_"+tr.kind,{count:number(tr.remaining),condition:tr.kind==="condition_ended"?customConditionLabel(tr.key):""}));
     const controls=row(end);
@@ -505,7 +505,8 @@ function weaponDialog(s,w){
   }
   const variants=list(list(s.items).find(i=>i.id===w.itemId)?.details.attacks);
   if(variants.length)fields.unshift(inputField("inventory.custom_attack_select","attackId","",{choices:[{value:"",label:t("inventory.custom_attack_default")},...variants.map(a=>({value:a.id,label:a.name}))]}));
-  if(has("finesse"))fields.push(inputField("ui.attack_ability","stat","",{choices:[{value:"",label:t("ui.default_ability")},{value:"str",label:term(s,"ability","str")},{value:"dex",label:term(s,"ability","dex")}]}));
+  if(has("finesse")||w.martialArts)fields.push(inputField("ui.attack_ability","stat","",{choices:[{value:"",label:t("ui.default_ability")},{value:"str",label:term(s,"ability","str")},{value:"dex",label:term(s,"ability","dex")}]}));
+  if(w.martialArts&&w.catalogId==="srd-weapons"&&list(s.items).find(i=>i.id===w.itemId)?.origin)fields.push(inputField("catalog.monk_damage_die","monkDamageDie","",{choices:[{value:"",label:t("catalog.monk_die_auto")},{value:"native",label:t("catalog.monk_die_native")},{value:"martial",label:t("catalog.monk_die_martial")}]}));
   if(has("light")){
     const other=list(s.weapons).filter(i=>i.itemId!==w.itemId&&list(i.properties).includes("light"));
     fields.push(inputField("ui.other_weapon","otherItemId","",{choices:[{value:"",label:t("app.none")},...other.map(i=>({value:i.itemId,label:ownedWeaponName(s,i)}))]}),checkField("ui.light_extra","lightExtra"));
@@ -518,7 +519,7 @@ function weaponDialog(s,w){
     const target=String(formValue(f,"targetAc")).trim();
     const payload={confirmed:true,itemId:w.itemId,mode:formValue(f,"mode"),hands:small(f,"hands",1,2),distance:small(f,"distance",0,1000000),advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),
       ...(target?{targetAc:decimal(target)}:{}),...(formValue(f,"ammo")?{ammunitionItemId:formValue(f,"ammo")}:{})};
-    for(const key of ["stat","otherItemId","attackId"])if(formValue(f,key))payload[key]=formValue(f,key);
+    for(const key of ["stat","otherItemId","attackId","monkDamageDie"])if(formValue(f,key))payload[key]=formValue(f,key);
     for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly","reckless","frenzy","legacyFrenzyAttack","retaliation","studiedAttack"])if(checked(f,key))payload[key]=true;
     const brutal=brutalStrikeChoices(s,f);if(brutal.length)payload.brutalStrikes=brutal;
     if(rogue)Object.assign(payload,cunningStrikePayload(s.profile,Number(rogue.level),f));
@@ -599,8 +600,9 @@ function wildShapePanel(s){
 function actionPanel(s){
   const p=panel("sheet.attacks",button("roll.free",freeRoll,blocked()));
   const shape=wildShapePanel(s);if(shape)p.append(shape);
+  if(s.monkTranquilityDc)p.append(node("p",t("catalog.monk_tranquility_active",{dc:s.monkTranquilityDc}),"muted"));
   for(const entry of list(s.catalogAbilities)){
-    const a=entry.action,details=[t("inventory.custom_charge_cost_"+a.cost),entry.poolId?t("catalog.remaining",{amount:number(entry.remaining)}):"",entry.dieSides?"d"+entry.dieSides:""].filter(Boolean);
+    const a=entry.action,details=[t("inventory.custom_charge_cost_"+a.cost),entry.poolId?t("catalog.remaining",{amount:number(entry.remaining)}):"",entry.dieSides?"d"+entry.dieSides:"",entry.magicalDamage?t("catalog.monk_magical_strike"):""].filter(Boolean);
     const label=append(node("div"),node("strong",t("catalog.ability."+entry.id)),node("small",details.join(" · "),"muted"));
     p.append(row(label,button("catalog.use",()=>customActionUseDialog(s,null,a,false,entry),blocked()||s.cannotAct||entry.usedThisTurn||Number(entry.remaining)<a.charges||!customChargeAvailable(s,a))));
   }
@@ -1106,7 +1108,7 @@ function historyPanel(s){
     const desc=[list(e.d20).join(", "),e.effectiveD20?t("roll.reliable_talent_applied",{from:number(e.natural),to:number(e.effectiveD20)}):"",Number(e.minimumTotalAdjustment)>0?t("roll.indomitable_might_applied",{value:number(e.minimumTotalAdjustment)}):"",(e.relentlessRageDc||e.concentrationDc)?t("roll.concentration_dc",{dc:number(e.relentlessRageDc||e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
     const damage=e.damage?.byType?Object.entries(e.damage.byType).map(([type,value])=>number(value)+" "+term(s,"damage",type,type)).join(" · "):
       e.damage?number(e.damage.total)+" "+term(s,"damage",e.damage.type,e.damage.type):"";
-    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[]),...list(e.cunningStrikes).map(c=>node("p",cunningStrikeText(s,c))),...list(e.brutalStrikes).map(id=>node("p",t("catalog.brutal_"+id)+" · "+t("catalog.brutal_detail_"+id))),...(e.studiedAttack?[node("p",t("catalog.studied_attack"))]:[]),...(e.rerollFeature?[node("p",t("catalog.reroll_"+e.rerollFeature))]:[]),...(e.tacticalMindDc?[node("p",t("catalog.tactical_mind_result",{dc:e.tacticalMindDc,outcome:t(Number(e.total)>=e.tacticalMindDc?"inventory.effect_save_success":"inventory.effect_save_failure")}))]:[]),...(e.defyDeath&&Number(e.natural)>=18?[node("p",t("catalog.defy_death_applied"))]:[]),...(superseded.has(e.sequence)?[node("small",t("catalog.reroll_replaced"),"muted")]:[])));
+    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[]),...list(e.cunningStrikes).map(c=>node("p",cunningStrikeText(s,c))),...list(e.brutalStrikes).map(id=>node("p",t("catalog.brutal_"+id)+" · "+t("catalog.brutal_detail_"+id))),...(e.magicalDamage?[node("p",t("catalog.monk_magical_strike"))]:[]),...(e.studiedAttack?[node("p",t("catalog.studied_attack"))]:[]),...(e.rerollFeature?[node("p",t("catalog.reroll_"+e.rerollFeature))]:[]),...(e.tacticalMindDc?[node("p",t("catalog.tactical_mind_result",{dc:e.tacticalMindDc,outcome:t(Number(e.total)>=e.tacticalMindDc?"inventory.effect_save_success":"inventory.effect_save_failure")}))]:[]),...(e.defyDeath&&Number(e.natural)>=18?[node("p",t("catalog.defy_death_applied"))]:[]),...(superseded.has(e.sequence)?[node("small",t("catalog.reroll_replaced"),"muted")]:[])));
   }
   if(!list(s.rollHistory).length)p.append(node("p",t("ui.no_history"),"muted"));
   return p;
@@ -1474,6 +1476,8 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
   const cleanse=catalog?list(catalog.cleanse).filter(id=>catalog.id!=="paladin-lay-on-hands-self"||id==="disease"||list(s.personalConditions).includes(id)):[];
   if(catalog){
     fields.push(node("p",t("catalog.hint."+catalog.id),"muted"));
+    if(catalog.magicalDamage)fields.push(node("p",t("catalog.monk_magical_strike"),"muted"));
+    if(catalog.athleticsContest)fields.push(node("p",t("catalog.monk_athletics_contest"),"muted"),checkField("roll.advantage","advantage"),checkField("roll.disadvantage","disadvantage"),inputField("ui.d20_faces","attackFaces"));
     if(catalog.id==="barbarian-rage"&&s.profile.editionId==="2014"&&list(s.classes).some(x=>x.id==="barbarian"&&Number(x.level)>=7))fields.push(node("p",t("catalog.feral_instinct_2014"),"muted"));
     const slots=list(catalog.slotOptions);
     if(slots.length)fields.push(inputField("catalog.conversion_slot","slotPoolId",slots[0].poolId,{choices:slots.map(slot=>({
@@ -1498,7 +1502,13 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     if(a.mode==="attack"&&s.recklessAvailable)fields.push(checkField("catalog.reckless_attack","reckless"),node("p",t("catalog.reckless_hint"),"muted"));
     if(a.mode==="attack"&&a.ability==="str"&&s.frenzyDice){fields.push(node("p",t("catalog.frenzy_hint",{dice:s.frenzyDice}),"muted"));if(s.turn.mode==="untracked")fields.push(checkField("catalog.frenzy_confirm","frenzy"));}
     if(a.mode==="attack"&&a.ability==="str")fields.push(...brutalStrikeFields(s));
-    if(a.mode==="save")fields.push(node("p",term(s,"ability",a.saveStat,a.saveStat)+" · "+t("inventory.action_dc")+": "+(8+bonus)),inputField("inventory.action_save_outcome","saveResult","unresolved",{choices:["unresolved","failure","success"].map(value=>({value,label:t("inventory.action_outcome_"+value)}))}));
+    if(a.mode==="save"){
+      const maneuver=catalog?.id.startsWith("monk-maneuver-");
+      fields.push(node("p",(maneuver?[term(s,"ability","str"),term(s,"ability","dex")].join(" / "):term(s,"ability",a.saveStat,a.saveStat))+" · "+t("inventory.action_dc")+": "+(8+bonus)));
+      if(maneuver)fields.push(inputField("catalog.monk_target_save","saveStat","str",{choices:["str","dex"].map(value=>({value,label:term(s,"ability",value,value)}))}));
+      const outcomes=maneuver?["failure","success"]:["unresolved","failure","success"];
+      fields.push(inputField("inventory.action_save_outcome","saveResult",outcomes[0],{choices:outcomes.map(value=>({value,label:t("inventory.action_outcome_"+value)}))}));
+    }
     if(a.damage?.length)fields.push(node("p",a.damage.map(c=>damagePropertyText(s,c)).join(" + ")),inputField("inventory.action_damage_faces","damageFaces"));
     for(const [key,def] of [["healing",a.healing],["temporary",a.temporary]])if(def)fields.push(node("p",t("inventory.action_"+key)+": "+(def.dice?def.dice.count+"d"+def.dice.sides+" + ":"")+def.flat+(def.ability?" + "+term(s,"ability",def.ability.stat,def.ability.stat):"")),inputField("inventory.action_"+key+"_faces",key+"Faces"));
     if(a.temporary)fields.push(inputField("inventory.action_temporary_choice","temporaryChoice","",{choices:[{value:"",label:t("inventory.action_keep_highest")},{value:"keep",label:t("inventory.action_keep")},{value:"replace",label:t("inventory.action_replace")}]}));
@@ -1514,6 +1524,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     if(catalog?.allocationLimit){const limit=Number(catalog.allocationLimit);extra.amount=small(f,"amount",0,limit);extra.otherAmount=small(f,"otherAmount",0,limit-extra.amount);if(extra.amount+extra.otherAmount===0)throw new APIError("invalid_request",400);}
     if(cleanse.length){const selected=cleanse.filter(id=>checked(f,"cleanse-"+id));if(selected.length)extra.cleanse=selected;}
     if(catalog?.rollDie){const faces=parseFaces(String(formValue(f,"featureFaces")),catalog.dieSides);if(faces)extra.featureFaces=faces;}
+    if(catalog?.athleticsContest){const faces=parseFaces(String(formValue(f,"attackFaces")),20);return confirmed(kind,{...identity,...extra,roll:{advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),...(faces?{attackFaces:faces}:{})}});}
     if(!a)return confirmed(kind,{...identity,...extra});
     const roll={};
     if(a.mode==="attack"&&s.studiedAttacksAvailable&&checked(f,"studiedAttack"))roll.studiedAttack=true;
@@ -1521,7 +1532,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     if(a.mode==="attack"&&checked(f,"frenzy"))roll.frenzy=true;
     if(a.mode==="attack"&&a.ability==="str"){const brutal=brutalStrikeChoices(s,f);if(brutal.length)roll.brutalStrikes=brutal;}
     if(a.mode==="attack"){const ac=String(formValue(f,"targetAc")).trim();if(ac)roll.targetAc=integer(ac,0,100);roll.advantage=checked(f,"advantage");roll.disadvantage=checked(f,"disadvantage");}
-    if(a.mode==="save")roll.saveResult=formValue(f,"saveResult");
+    if(a.mode==="save"){roll.saveResult=formValue(f,"saveResult");if(catalog?.id.startsWith("monk-maneuver-"))roll.saveStat=formValue(f,"saveStat");}
     for(const [key,present,max] of [["attackFaces",a.mode==="attack",20],["damageFaces",a.damage?.length,100],["healingFaces",a.healing,100],["temporaryFaces",a.temporary,100]])if(present){const faces=parseFaces(String(formValue(f,key)),max);if(faces)roll[key]=faces;}
     if(a.temporary){const choice=formValue(f,"temporaryChoice");if(choice)roll.temporaryChoice=choice;}
     return confirmed(kind,{...identity,...extra,roll});

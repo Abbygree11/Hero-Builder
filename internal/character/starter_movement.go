@@ -115,7 +115,7 @@ func reconcileStarterMovement(d Document) {
 func validateStarterMovement(d Document) error {
 	s := d.Starter
 	if m := s.Movement; m != nil {
-		if s.Turn.TurnOwner != d.ID || m.Base < -1000000 || m.Base > 1000000 || m.Spent < 0 || m.Spent > 1000000 || m.DashBase < 0 || m.DashBase > 1000000 || m.DashCount < 0 || m.DashCount > 1 || m.DashCount == 0 && m.DashBase != 0 ||
+		if s.Turn.TurnOwner != d.ID || m.Base < -1000000 || m.Base > 1000000 || m.Spent < 0 || m.Spent > 1000000 || m.DashBase < 0 || m.DashBase > 1000000 || m.DashCount < 0 || m.DashCount > 2 || m.DashCount == 2 && !s.Turn.MonkStepUsed || m.DashCount == 0 && m.DashBase != 0 ||
 			s.Turn.MovementRemaining != starterRemainingMovement(d) {
 			return fmt.Errorf("invalid personal movement ledger")
 		}

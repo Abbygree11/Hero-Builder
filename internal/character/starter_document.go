@@ -277,6 +277,12 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, fmt.Errorf("wild shape must end")
 	}
 	monkLevel := starterClassLevels(p)["monk"]
+	if s.Turn.MonkStepUsed && monkLevel < 2 || s.Turn.MonkSuperiorDefenseUsed && monkLevel < 18 || s.Turn.MonkOpenHandReady && !starterCatalogSubclass(p, "monk", "open-hand", 3) || s.Turn.MonkPalmReady && !starterCatalogSubclass(p, "monk", "open-hand", 17) {
+		return StarterDocumentView{}, fmt.Errorf("monk feature not acquired")
+	}
+	if s.Turn.MonkMartialAttackUsed && monkLevel < 1 {
+		return StarterDocumentView{}, fmt.Errorf("Martial Arts not acquired")
+	}
 	if s.Turn.StunningStrikeUsed && monkLevel < 5 {
 		return StarterDocumentView{}, fmt.Errorf("stunning strike not acquired")
 	}
@@ -312,6 +318,18 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	}
 	concentrating := 0
 	for _, e := range s.Lifecycle.Active {
+		if e.ID == starterTranquilityID {
+			if d.Profile.Edition != ruleset.DnD2014 || !starterCatalogSubclass(p, "monk", "open-hand", 11) || s.Conditions.Status == health.TerminalLife || !validStarterTranquility(e) {
+				return StarterDocumentView{}, fmt.Errorf("invalid Tranquility state")
+			}
+			continue
+		}
+		if e.ID == starterQuiveringPalmID {
+			if !starterCatalogSubclass(p, "monk", "open-hand", 17) || s.Conditions.Status == health.TerminalLife || !validStarterQuiveringPalm(e, monkLevel) {
+				return StarterDocumentView{}, fmt.Errorf("invalid Quivering Palm state")
+			}
+			continue
+		}
 		if e.ID == starterInnateSorceryEffectID {
 			if err := validateStarterInnateSorcery(p, s, e); err != nil {
 				return StarterDocumentView{}, err

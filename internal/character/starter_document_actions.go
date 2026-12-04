@@ -122,6 +122,11 @@ func ApplyStarterTracking(d Document, mode action.Mode) (Document, error) {
 	}
 	// Keep journal evidence, but an unresolved roll from another tracking
 	// epoch must not become eligible in a new turn with the same sequence.
+	if starterMonkDefenseActive(next.Starter, "monk-patient-defense") {
+		if err := advanceStarterEffect(next.Starter, lifecycle.ManualEnd, starterMonkDefenseEffectID("monk-patient-defense"), 0); err != nil {
+			return Document{}, err
+		}
+	}
 	next.Starter.LastWeaponAttack = nil
 	next.Starter.LegacyFrenzyStart = 0
 	next.Starter.Turn, err = action.NewState(next.Profile, mode, next.ID)
@@ -141,6 +146,9 @@ func ApplyStarterTracking(d Document, mode action.Mode) (Document, error) {
 
 func validatedStarterCandidate(d Document) (Document, error) {
 	if err := reconcileStarterRage(d); err != nil {
+		return Document{}, err
+	}
+	if err := reconcileStarterMonkDefense(d); err != nil {
 		return Document{}, err
 	}
 	if err := reconcileStarterLegacyFrenzy(d); err != nil {
@@ -427,6 +435,15 @@ func ApplyStarterRest(d Document, completed ConfirmedStarterRest, sequence, seco
 		applyStarterLifecycleResult(next.Starter, elapsed)
 	}
 	applyStarterLifecycleResult(next.Starter, ended)
+	if completed.Event == resource.LongRest && next.Profile.Edition == ruleset.DnD2014 {
+		p, err := ProjectStarterDocument(next)
+		if err != nil {
+			return Document{}, err
+		}
+		if starterCatalogSubclass(p.Build.Preview.Starter.Preview, "monk", "open-hand", 11) {
+			startStarterTranquility(next.Starter)
+		}
+	}
 	next.Starter.WildShape, err = next.Starter.WildShape.Advance(seconds)
 	if err != nil {
 		return Document{}, err

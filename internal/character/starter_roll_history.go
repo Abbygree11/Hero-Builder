@@ -20,6 +20,8 @@ const (
 )
 
 type StarterFreeRoll struct {
+	MagicalDamage bool `json:",omitempty"`
+
 	HeroicReroll *StarterHeroicRerollEvidence `json:",omitempty"`
 
 	StudiedAttack     bool `json:",omitempty"`
@@ -85,6 +87,9 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 		switch {
 		case e.Free != nil:
 			f := e.Free
+			if f.MagicalDamage && (profile.Edition != ruleset.DnD2014 || !starterUnarmedAction(f.CatalogAbilityID) || f.ActionPhase != "attack" && f.ActionPhase != "damage") {
+				return fmt.Errorf("invalid Ki-Empowered Strikes evidence")
+			}
 			if f.StudiedAttack && (profile.Edition != ruleset.DnD2024 || f.ActionPhase != "attack") || f.CriticalThreshold != 0 && (f.ActionPhase != "attack" || f.CriticalThreshold < 18 || f.CriticalThreshold > 20 || profile.Edition != ruleset.DnD2024 && f.CriticalThreshold != 20) {
 				return fmt.Errorf("invalid fighter attack evidence")
 			}

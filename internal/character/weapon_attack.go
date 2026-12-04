@@ -21,6 +21,8 @@ import (
 // of the other hand. An empty Stat selects the ordinary weapon ability.
 type WeaponAttackRequest struct {
 	recklessAdvantage bool
+	martialArts       bool
+	monkDamageDie     string
 
 	WeaponID     string
 	Mode         weapon.Kind
@@ -164,7 +166,7 @@ func previewWeaponAttack(p ProgressionPreview, q WeaponAttackRequest) (WeaponAtt
 		stat = check.DEX
 	}
 	if q.Stat != "" {
-		if q.Stat != stat && (!w.Has(weapon.Finesse) || q.Stat != check.STR && q.Stat != check.DEX) {
+		if q.Stat != stat && ((!w.Has(weapon.Finesse) && !q.martialArts) || q.Stat != check.STR && q.Stat != check.DEX) {
 			return WeaponAttackPreview{}, fmt.Errorf("unsupported attack ability")
 		}
 		stat = q.Stat
@@ -247,6 +249,19 @@ func previewWeaponAttack(p ProgressionPreview, q WeaponAttackRequest) (WeaponAtt
 	dice := w.Dice
 	if q.Mode == weapon.Melee && q.Hands == 2 && w.Has(weapon.Versatile) {
 		dice.Sides = w.VersatileSides
+	}
+	if q.monkDamageDie != "" && (!q.martialArts || dice.Count != 1 || q.monkDamageDie != "native" && q.monkDamageDie != "martial") {
+		return WeaponAttackPreview{}, fmt.Errorf("invalid Martial Arts damage die choice")
+	}
+	if q.martialArts && dice.Count == 1 {
+		martialDie := starterMartialArtsDie(profile.Edition == ruleset.DnD2024, starterClassLevels(p)["monk"])
+		switch q.monkDamageDie {
+		case "native":
+		case "martial":
+			dice.Sides = martialDie
+		default:
+			dice.Sides = max(dice.Sides, martialDie)
+		}
 	}
 	out.Damage = damage.Formula{{Type: w.DamageType, Dice: &dice, Flat: mod + out.StyleDamageBonus + int(p.Snapshot.Numeric.Total(effect.Target{Kind: effect.WeaponDamage}))}}
 	out.Damage = append(out.Damage, p.Snapshot.itemDamage.Weapon...)

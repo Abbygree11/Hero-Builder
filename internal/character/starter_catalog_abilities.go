@@ -26,6 +26,9 @@ import (
 type SheetCatalogAbility struct {
 	PounceLimit int `json:"pounceLimit,omitempty"`
 
+	MagicalDamage    bool `json:"magicalDamage,omitempty"`
+	AthleticsContest bool `json:"athleticsContest,omitempty"`
+
 	ID              string              `json:"id"`
 	PoolID          string              `json:"poolId,omitempty"`
 	Remaining       wireDecimal         `json:"remaining"`
@@ -196,12 +199,38 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		add("ranger-tireless", "Tireless", "class:ranger:tireless", action.Main, 1,
 			&StarterActionResolution{Mode: "automatic", Temporary: &StarterActionAmount{Dice: &dice.Pool{Count: 1, Sides: 8}, Ability: &damage.AbilityTerm{Stat: damage.WIS, Coefficient: 1}, Minimum: 1}}, false, 0)
 	}
-	add("unarmed-str", "Unarmed Strike", "", action.AttackPart, 0, starterUnarmedResolution(damage.STR, 0), false, 0)
+	// Empowered Strikes is an optional damage type, not an extra action.
+	addUnarmed := func(id, name string, cost action.Cost, stat damage.Stat, die int) {
+		add(id, name, "", cost, 0, starterUnarmedResolution(stat, die), false, 0)
+		if modern && levels["monk"] >= 6 {
+			res := starterUnarmedResolution(stat, die)
+			res.Damage[0].Type = damage.Force
+			add(id+"-force", name+": Force", "", cost, 0, res, false, 0)
+		}
+	}
+	addUnarmed("unarmed-str", "Unarmed Strike", action.AttackPart, damage.STR, 0)
 	if level := levels["monk"]; level > 0 {
 		die := starterMartialArtsDie(modern, level)
 		for _, stat := range []damage.Stat{damage.STR, damage.DEX} {
-			add("monk-unarmed-"+string(stat), "Martial Arts: Unarmed Strike", "", action.AttackPart, 0, starterUnarmedResolution(stat, die), false, 0)
-			add("monk-bonus-"+string(stat), "Martial Arts: Bonus Strike", "", action.Bonus, 0, starterUnarmedResolution(stat, die), false, 0)
+			addUnarmed("monk-unarmed-"+string(stat), "Martial Arts: Unarmed Strike", action.AttackPart, stat, die)
+			addUnarmed("monk-bonus-"+string(stat), "Martial Arts: Bonus Strike", action.Bonus, stat, die)
+		}
+	}
+	if levels["monk"] > 0 {
+		for _, maneuver := range []string{"grapple", "shove"} {
+			if !modern {
+				add("monk-maneuver-attack-"+maneuver+"-str", "Monk: "+maneuver, "", action.AttackPart, 0, nil, false, 0)
+				out[len(out)-1].AthleticsContest = true
+				continue
+			}
+			for _, stat := range []damage.Stat{damage.STR, damage.DEX} {
+				res := &StarterActionResolution{Mode: "save", Ability: stat, Proficiency: true, SaveStat: damage.STR}
+				add("monk-maneuver-attack-"+maneuver+"-"+string(stat), "Monk: "+maneuver, "", action.AttackPart, 0, res, false, 0)
+				add("monk-maneuver-bonus-"+maneuver+"-"+string(stat), "Monk: "+maneuver, "", action.Bonus, 0, res, false, 0)
+				if levels["monk"] >= 2 {
+					add("monk-maneuver-flurry-"+maneuver+"-"+string(stat), "Monk: "+maneuver, "", action.Free, 0, res, false, 0)
+				}
+			}
 		}
 	}
 	if level := levels["monk"]; level >= 2 {
@@ -211,13 +240,49 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 			add("monk-disengage", "Patient Defense: Disengage", "", action.Bonus, 0, nil, false, 0)
 			add("monk-dash", "Step of the Wind: Dash", "", action.Bonus, 0, nil, true, 0)
 		}
+		if level >= 3 && subclasses["monk"] == "open-hand" {
+			add("monk-open-hand-topple", "Open Hand Technique: Topple", "", action.Free, 0,
+				&StarterActionResolution{Mode: "save", Ability: damage.WIS, Proficiency: true, SaveStat: damage.DEX}, false, 0)
+			add("monk-open-hand-push", "Open Hand Technique: Push", "", action.Free, 0,
+				&StarterActionResolution{Mode: "save", Ability: damage.WIS, Proficiency: true, SaveStat: damage.STR}, false, 0)
+			add("monk-open-hand-addle", "Open Hand Technique: Addle", "", action.Free, 0, nil, false, 0)
+			if level >= 17 {
+				cost, sides, kind := 3, 10, damage.Necrotic
+				if modern {
+					cost, sides, kind = 4, 12, damage.Force
+				}
+				add("monk-palm-mark", "Quivering Palm: Mark", pool, action.Free, cost, nil, false, 0)
+				resolution := &StarterActionResolution{Mode: "save", Ability: damage.WIS, Proficiency: true, SaveStat: damage.CON, HalfOnSave: modern, Damage: damage.Formula{{Type: kind, Dice: &dice.Pool{Count: 10, Sides: sides}}}}
+				add("monk-palm-end", "Quivering Palm: End vibrations", "", action.Main, 0, resolution, false, 0)
+				if modern {
+					add("monk-palm-attack", "Quivering Palm: Replace attack", "", action.AttackPart, 0, resolution, false, 0)
+				}
+				add("monk-palm-dismiss", "Quivering Palm: Dismiss harmlessly", "", action.Free, 0, nil, false, 0)
+			}
+		}
+		if !modern && level >= 11 && subclasses["monk"] == "open-hand" {
+			add("monk-tranquility-end", "Tranquility: End protection", "", action.Free, 0, nil, false, 0)
+		}
+		if modern && level >= 11 && subclasses["monk"] == "open-hand" {
+			add("monk-fleet-step", "Fleet Step: Dash", "", action.Free, 0, nil, true, 0)
+			add("monk-fleet-step-focus", "Fleet Step: Step of the Wind", pool, action.Free, 1, nil, true, 0)
+		}
+		if level >= 18 {
+			if modern {
+				add("monk-superior-defense", "Superior Defense", pool, action.Free, 3, nil, false, 0)
+			} else {
+				add("monk-empty-body", "Empty Body", pool, action.Main, 4, nil, false, 0)
+				add("monk-astral-projection", "Empty Body: Astral Projection", pool, action.Free, 8, nil, false, 0)
+			}
+		}
 		if level >= 5 {
 			add("monk-stunning-strike", "Stunning Strike", pool, action.Free, 1,
 				&StarterActionResolution{Mode: "save", Ability: damage.WIS, Proficiency: true, SaveStat: damage.CON}, false, 0)
 		}
 		add("monk-flurry", "Flurry of Blows", pool, action.Bonus, 1, nil, false, 0)
+		add("monk-flurry-end", "End Flurry of Blows", "", action.Free, 0, nil, false, 0)
 		for _, stat := range []damage.Stat{damage.STR, damage.DEX} {
-			add("monk-flurry-"+string(stat), "Flurry of Blows: Strike", "", action.Free, 0, starterUnarmedResolution(stat, starterMartialArtsDie(modern, level)), false, 0)
+			addUnarmed("monk-flurry-"+string(stat), "Flurry of Blows: Strike", action.Free, stat, starterMartialArtsDie(modern, level))
 		}
 		var defense *StarterActionResolution
 		if modern && level >= 10 {
@@ -563,12 +628,87 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 			return Document{}, err
 		}
 	}
-	if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, use.Roll, rng); err != nil {
+	if (def.ID == "monk-palm-end" || def.ID == "monk-palm-attack") && (use.Roll == nil || use.Roll.SaveResult != "success" && use.Roll.SaveResult != "failure") {
+		return Document{}, fmt.Errorf("confirm the external Constitution save")
+	}
+	if starterMonkManeuver(def.ID) {
+		if d.Profile.Edition == ruleset.DnD2024 && (use.Roll == nil || use.Roll.SaveResult != "success" && use.Roll.SaveResult != "failure" || use.Roll.SaveStat != damage.STR && use.Roll.SaveStat != damage.DEX) {
+			return Document{}, fmt.Errorf("confirm target's chosen Strength or Dexterity save")
+		}
+		if err := endStarterTranquility(s); err != nil {
+			return Document{}, err
+		}
+		s.Turn.MonkOpenHandReady, s.Turn.MonkPalmReady = false, false
+	}
+	if def.ID == "monk-patient-defense" {
+		def.Action = starterMonkPatientDefenseAction(def.Action, s.Turn.Mode == action.Tracked)
+	}
+	if def.ID == "monk-empty-body" || def.ID == "monk-superior-defense" {
+		def.Action = starterMonkDefenseAction(def.Action)
+	}
+	if def.AthleticsContest {
+		input := use.Roll
+		if input == nil {
+			input = &StarterActionRollInput{}
+		}
+		if input.TargetAC != nil || input.SaveResult != "" || input.SaveStat != "" || input.Reckless || input.Frenzy || input.StudiedAttack || len(input.BrutalStrikes) != 0 || input.DamageFaces != nil || input.HealingFaces != nil || input.TemporaryFaces != nil || input.TemporaryChoice != "" {
+			return Document{}, fmt.Errorf("invalid Athletics contest inputs")
+		}
+		if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, nil, rng); err != nil {
+			return Document{}, err
+		}
+		c := StarterCheckRoll{Kind: check.SkillCheck, ID: "athletics", Advantage: input.Advantage, Disadvantage: input.Disadvantage}
+		if input.AttackFaces != nil {
+			c.Faces = &roll.Faces{D20: input.AttackFaces}
+		}
+		next, err = ApplyStarterCheckRoll(next, c, rng)
+		if err != nil {
+			return Document{}, err
+		}
+		s = next.Starter
+	} else if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, use.Roll, rng); err != nil {
 		return Document{}, err
+	}
+	if d.Profile.Edition == ruleset.DnD2014 && starterOwnTrackedTurn(s) && starterClassLevels(p.Preview)["monk"] > 0 && def.Action.Cost == action.AttackPart && starterUnarmedAction(def.ID) {
+		s.Turn.MonkMartialAttackUsed = true
+	}
+	if (starterOwnTrackedTurn(s) || s.Turn.Mode == action.Untracked) && starterCatalogSubclass(p.Preview, "monk", "open-hand", 3) && starterUnarmedAction(def.ID) {
+		hit := false
+		for _, entry := range s.RollHistory {
+			if entry.Sequence > beforeSequence && entry.Free != nil && entry.Free.ActionPhase == "attack" {
+				hit = entry.Free.ActionOutcome != "miss"
+			}
+		}
+		s.Turn.MonkOpenHandReady = hit && starterFlurryStrike(def.ID)
+		s.Turn.MonkPalmReady = starterOwnTrackedTurn(s) && hit && starterClassLevels(p.Preview)["monk"] >= 17
+	}
+	if strings.HasPrefix(def.ID, "monk-open-hand-") {
+		s.Turn.MonkOpenHandReady = false
+	}
+	switch def.ID {
+	case "monk-tranquility-end":
+		if err := endStarterTranquility(s); err != nil {
+			return Document{}, err
+		}
+	case "monk-palm-mark":
+		s.Turn.MonkPalmReady = false
+		starterMarkQuiveringPalm(s, starterClassLevels(p.Preview)["monk"])
+	case "monk-palm-end", "monk-palm-attack", "monk-palm-dismiss":
+		if err := advanceStarterEffect(s, lifecycle.ManualEnd, starterQuiveringPalmID, 0); err != nil {
+			return Document{}, err
+		}
 	}
 	if def.ID == "barbarian-rage-end" {
 		if err := advanceStarterEffect(s, lifecycle.ManualEnd, starterRageEffectID, 0); err != nil {
 			return Document{}, err
+		}
+	}
+	if next.Profile.Edition == ruleset.DnD2024 && s.Turn.Mode == action.Tracked && s.Turn.TurnOwner == s.Turn.Actor {
+		switch def.ID {
+		case "monk-dash", "monk-wind-dash", "monk-fleet-step", "monk-fleet-step-focus":
+			s.Turn.MonkStepUsed = true
+		case "monk-superior-defense":
+			s.Turn.MonkSuperiorDefenseUsed = true
 		}
 	}
 	if def.ID == "monk-stunning-strike" && next.Profile.Edition == ruleset.DnD2024 && s.Turn.Mode == action.Tracked && s.Turn.TurnOwner != "" {
@@ -627,13 +767,18 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 		pool, amount := starterPactRecovery(p.Preview, p.Session.Resources, starterClassLevels(p.Preview)["warlock"])
 		s.Remaining[pool] += amount
 	}
+	if def.ID == "monk-flurry-end" {
+		s.Turn.FlurryRemaining = 0
+		s.Turn.MonkOpenHandReady = false
+	}
 	if def.ID == "monk-flurry" {
+		s.Turn.MonkOpenHandReady = false
 		s.Turn, err = action.GrantFlurry(s.Turn, starterFlurryCount(d.Profile.Edition == ruleset.DnD2024, starterClassLevels(p.Preview)["monk"]))
 		if err != nil {
 			return Document{}, err
 		}
 	}
-	if starterFlurryStrike(def.ID) {
+	if starterFlurryStrike(def.ID) || starterMonkManeuverFlurry(def.ID) {
 		s.Turn, err = action.SpendFlurryStrike(s.Turn)
 		if err != nil {
 			return Document{}, err
@@ -664,8 +809,9 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 		}
 	}
 	for i := range s.RollHistory {
-		if s.RollHistory[i].Sequence > beforeSequence && s.RollHistory[i].Free != nil {
+		if s.RollHistory[i].Sequence > beforeSequence && s.RollHistory[i].Free != nil && s.RollHistory[i].Free.ActionPhase != "" {
 			s.RollHistory[i].Free.CatalogAbilityID = def.ID
+			s.RollHistory[i].Free.MagicalDamage = def.MagicalDamage && (s.RollHistory[i].Free.ActionPhase == "attack" || s.RollHistory[i].Free.ActionPhase == "damage")
 		}
 	}
 	if def.Action.Charges > 0 {
@@ -731,10 +877,16 @@ func validateStarterLayOnHands(def SheetCatalogAbility, use StarterCatalogAbilit
 }
 
 func validStarterCatalogAbilityID(id string) bool {
+	if starterMonkManeuver(id) {
+		return true
+	}
 	switch id {
-	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-str", "monk-flurry-dex",
+	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-end", "monk-flurry-str", "monk-flurry-dex",
+		"unarmed-str-force", "monk-unarmed-str-force", "monk-unarmed-dex-force", "monk-bonus-str-force", "monk-bonus-dex-force", "monk-flurry-str-force", "monk-flurry-dex-force",
 		"fighter-action-surge", "fighter-tactical-shift", "fighter-remarkable-athlete", "barbarian-rage", "barbarian-rage-end", "barbarian-frenzy-unarmed", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
+		"monk-fleet-step", "monk-fleet-step-focus", "monk-superior-defense", "monk-empty-body", "monk-astral-projection",
+		"monk-open-hand-topple", "monk-open-hand-push", "monk-open-hand-addle", "monk-palm-mark", "monk-palm-end", "monk-palm-attack", "monk-palm-dismiss", "monk-tranquility-end",
 		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead", "sorcerer-innate", "sorcerer-incarnate", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master", "warlock-dark-blessing", "monk-stillness-charmed", "monk-stillness-frightened", "rogue-fast-hands", "ranger-tireless", "paladin-divine-sense-2014", "paladin-divine-sense-2024", "feat-grappler-pin", "feat-boon-fate", "feat-boon-night", "feat-boon-travel",
 		"barbarian-intimidating-presence", "barbarian-intimidating-extend", "barbarian-intimidating-presence-2024", "barbarian-intimidating-restore", "paladin-turn-unholy", "paladin-abjure-foes",
 		"monk-stunning-strike", "barbarian-retaliation", "barbarian-retaliation-unarmed", "bard-countercharm", "ranger-vanish", "warlock-dark-luck", "paladin-cleansing-touch", "goliath-cloud", "goliath-fire", "goliath-frost", "goliath-hill", "goliath-stone", "goliath-storm", "goliath-large", "dragonborn-flight":

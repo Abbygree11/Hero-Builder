@@ -38,6 +38,8 @@ type SheetSpellEffect struct {
 // storage document, an editable builder draft, or proof of ruleset readiness.
 // All int64 values use decimal strings on the wire, including revision.
 type StarterSheet struct {
+	MonkTranquilityDC int `json:"monkTranquilityDc,omitempty"`
+
 	ChampionCriticalMoveLimit int         `json:"championCriticalMoveLimit,omitempty"`
 	ChampionCriticalSequence  wireDecimal `json:"championCriticalSequence,omitempty"`
 	ChampionLongJumpBonus     int         `json:"championLongJumpBonus,omitempty"`
@@ -254,6 +256,7 @@ type SheetTurn struct {
 // Weapon rows identify actual owned instances and pinned catalog entries.
 // Attack mode, grip, distance, context, ammo and dice must be resolved at use.
 type SheetWeapon struct {
+	MartialArts    bool              `json:"martialArts,omitempty"`
 	ItemID         string            `json:"itemId"`
 	CatalogID      string            `json:"catalogId"`
 	CatalogVersion string            `json:"catalogVersion"`
@@ -330,6 +333,8 @@ type SheetSpellFormula struct {
 }
 
 type SheetRoll struct {
+	MagicalDamage bool `json:"magicalDamage,omitempty"`
+
 	StudiedAttack bool `json:"studiedAttack,omitempty"`
 
 	TacticalMindDC int `json:"tacticalMindDc,omitempty"`
@@ -482,6 +487,7 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 	switch {
 	case e.Free != nil:
 		out.Kind, r = "free", e.Free.Result
+		out.MagicalDamage = e.Free.MagicalDamage
 		out.StudiedAttack = e.Free.StudiedAttack
 		out.ActionName, out.ActionPhase, out.ActionOutcome = e.Free.ActionName, e.Free.ActionPhase, e.Free.ActionOutcome
 		if e.Free.ActionOutcome == "hit" || e.Free.ActionOutcome == "critical" {
@@ -612,6 +618,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Equipment:          toWireEquipment(v.Equipment), CoinsCP: wireDecimal(s.CoinsCP), FocusItemID: s.FocusItemID,
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
 		RollHistory: wireSlice(s.RollHistory, sheetRoll), PendingWeaponConfirmation: wireDecimal(pendingStarterWeaponSequence(s)),
+	}
+	if starterTranquilityActive(s) {
+		out.MonkTranquilityDC = 8 + snap.Proficiency + mods.WIS
 	}
 	out.ChampionCriticalMoveLimit = starterChampionCriticalMoveLimit(next, v)
 	out.ChampionCriticalSequence = wireDecimal(s.ChampionCriticalPending)
@@ -944,7 +953,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		}
 		out.Weapons = append(out.Weapons, SheetWeapon{
 			ItemID: item.ID, CatalogID: weapon.StarterCatalogID, CatalogVersion: weapon.StarterVersion,
-			WeaponID: w.ID, Name: name, Kind: w.Kind, BaseDice: toWireDice(w.Dice),
+			WeaponID: w.ID, Name: name, Kind: w.Kind, BaseDice: toWireDice(w.Dice), MartialArts: starterMonkWeapon(calc, w, s.ArmorID, s.ShieldID),
 			DamageType: string(w.DamageType), Mastery: mastery, AmmunitionID: ammunitionKind(w),
 			Properties: w.Properties, VersatileSides: wireInt(w.VersatileSides), NormalRange: wireInt(w.NormalRange), LongRange: wireInt(w.LongRange),
 		})

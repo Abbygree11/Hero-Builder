@@ -54,15 +54,20 @@ type State struct {
 	Casts             []magic.TurnCast
 	WeaponAttacks     []WeaponAttackRecord
 
-	BetweenTurns         bool `json:"BetweenTurns,omitempty"`
-	SurgeGranted         bool `json:"SurgeGranted,omitempty"`
-	SurgeAvailable       bool `json:"SurgeAvailable,omitempty"`
-	AttackActionsStarted int  `json:"AttackActionsStarted,omitempty"`
-	FlurryRemaining      int  `json:"FlurryRemaining,omitempty"`
-	SneakAttackUsed      bool `json:"SneakAttackUsed,omitempty"`
-	WildResurgenceUsed   bool `json:"WildResurgenceUsed,omitempty"`
-	FreeMetamagicUsed    bool `json:"FreeMetamagicUsed,omitempty"`
-	StunningStrikeUsed   bool `json:"StunningStrikeUsed,omitempty"`
+	BetweenTurns            bool `json:"BetweenTurns,omitempty"`
+	SurgeGranted            bool `json:"SurgeGranted,omitempty"`
+	SurgeAvailable          bool `json:"SurgeAvailable,omitempty"`
+	AttackActionsStarted    int  `json:"AttackActionsStarted,omitempty"`
+	FlurryRemaining         int  `json:"FlurryRemaining,omitempty"`
+	SneakAttackUsed         bool `json:"SneakAttackUsed,omitempty"`
+	WildResurgenceUsed      bool `json:"WildResurgenceUsed,omitempty"`
+	FreeMetamagicUsed       bool `json:"FreeMetamagicUsed,omitempty"`
+	StunningStrikeUsed      bool `json:"StunningStrikeUsed,omitempty"`
+	MonkStepUsed            bool `json:"MonkStepUsed,omitempty"`
+	MonkSuperiorDefenseUsed bool `json:"MonkSuperiorDefenseUsed,omitempty"`
+	MonkOpenHandReady       bool `json:"MonkOpenHandReady,omitempty"`
+	MonkPalmReady           bool `json:"MonkPalmReady,omitempty"`
+	MonkMartialAttackUsed   bool `json:"MonkMartialAttackUsed,omitempty"`
 }
 
 func validID(s string) bool {
@@ -112,7 +117,7 @@ func (s State) Validate() error {
 		s.AttackActionsStarted == 0 && s.AttacksRemaining != 0 {
 		return fmt.Errorf("invalid additional action or attack budget")
 	}
-	if s.FlurryRemaining < 0 || s.FlurryRemaining > 3 || s.FlurryRemaining > 0 && (s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor || s.BonusAvailable) {
+	if s.FlurryRemaining < 0 || s.FlurryRemaining > 3 || s.FlurryRemaining > 0 && s.Mode == Tracked && (s.Sequence == 0 || s.TurnOwner != s.Actor || s.BonusAvailable) {
 		return fmt.Errorf("invalid flurry budget")
 	}
 	if s.SneakAttackUsed && (s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor || len(s.WeaponAttacks) == 0) {
@@ -126,6 +131,18 @@ func (s State) Validate() error {
 	}
 	if s.StunningStrikeUsed && (s.Profile.Edition != ruleset.DnD2024 || s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner == "") {
 		return fmt.Errorf("invalid stunning strike usage")
+	}
+	if (s.MonkStepUsed || s.MonkSuperiorDefenseUsed) && (s.Profile.Edition != ruleset.DnD2024 || s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor) {
+		return fmt.Errorf("invalid monk turn feature usage")
+	}
+	if s.MonkPalmReady && s.Mode != Tracked || (s.MonkOpenHandReady || s.MonkPalmReady) && s.Mode == Tracked && (s.Sequence == 0 || s.TurnOwner != s.Actor) {
+		return fmt.Errorf("invalid Open Hand hit state")
+	}
+	if s.MonkMartialAttackUsed && (s.Profile.Edition != ruleset.DnD2014 || s.Mode != Tracked || s.TurnOwner != s.Actor || s.AttackActionsStarted == 0) {
+		return fmt.Errorf("invalid Martial Arts attack trigger")
+	}
+	if s.MonkStepUsed && s.BonusAvailable {
+		return fmt.Errorf("invalid Step of the Wind usage")
 	}
 	if s.BetweenTurns && (s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != "") {
 		return fmt.Errorf("invalid personal between-turn state")
@@ -260,7 +277,7 @@ func GrantFlurry(s State, count int) (State, error) {
 	if err := s.Validate(); err != nil {
 		return State{}, err
 	}
-	if s.Mode != Tracked || s.TurnOwner != s.Actor || s.BonusAvailable || s.FlurryRemaining != 0 || count < 2 || count > 3 {
+	if s.Mode == Tracked && (s.TurnOwner != s.Actor || s.BonusAvailable) || s.FlurryRemaining != 0 || count < 2 || count > 3 {
 		return State{}, BlockIneligible
 	}
 	s.FlurryRemaining = count

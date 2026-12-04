@@ -57,3 +57,23 @@ Tactical Mind добавляет 1d10 к последней проваленно
 2014: бонус к неподготовленным STR/DEX/CON checks уже рассчитывается, дополнительное расстояние прыжка в длину с разбега показывается отдельно как STR modifier. 2024: преимущество инициативы и Athletics сохраняется; после собственного критического попадания из оружейного/личного resolver сохраняется одно подтверждение перемещения до половины эффективной скорости без провоцирования атак, без расхода обычного бюджета. Повторный расход, другой бросок атаки, смена хода/режима и отдых удаляют старое подтверждение. Внешние атаки и маршрут разрешаются за столом.
 
 Action Surge в ручном режиме списывает канонический ресурс после подтверждения дополнительного действия за столом; в tracked режиме выделяет дополнительное действие только один раз за свой ход. Ограничение действия Magic 2024 проверяется существующим action ledger; при ручном режиме соблюдение вида и лимита подтверждает игрок.
+
+### Empowered Strikes (2024)
+
+С уровня монаха 6 обычный безоружный удар, удары Martial Arts и отдельные удары Flurry имеют вариант с силовым уроном вместо дробящего. Вариант разрешается сервером из профиля и классового уровня, использует те же затраты действия, лимит Flurry, правила экипировки и формулу броска. Выбор сохраняется в идентификаторе каталожного действия и типе урона истории. В 2014 силовой вариант не предоставляется. Источник: SRD 5.2.1 / Monk, Empowered Strikes.
+
+### Body and Mind (2024)
+
+На классовом уровне монаха 20 постоянный источник прогрессии дает +4 Ловкости и Мудрости с пределом 25 для каждого свойства. Он воспроизводится из истории уровней, не записывается вторым изменением базовых характеристик и не зависит от временных бонусов экипировки. В редакции 2014 источник отсутствует.
+
+### Monk: high-level personal actions
+
+Fleet Step (2024 Open Hand 11+) follows a different bonus action and shares the normal Step of the Wind turn marker; the free and paid versions grant Dash without a second bonus action. Empty Body (2014, monk 18+) spends four Ki and an action, grants invisibility and all non-Force resistances for 60 game seconds. Superior Defense (2024, monk 18+) spends three Focus Points at the start of the turn, grants the same resistances (not invisibility), and ends on incapacitation or after 60 game seconds. Untracked use relies on the table's timing confirmation. The 2014 self-only Astral Projection option spends eight Ki outside tracked combat; casting and the external planar state remain table-confirmed.
+
+Open Hand Technique consumes one opportunity per recent Flurry hit in a tracked turn (unknown target AC remains explicitly table-confirmed). The target's movement, prone condition, and reaction restrictions are external. Quivering Palm uses one persisted personal vibration marker with duration in game seconds equal to Monk level in days, no external creature object. Marking spends 3 Ki or 4 Focus Points; ending it consumes an action or, in 2024, an attack. 2014 failed saves reduce the external target to zero HP, successful saves roll 10d10 Necrotic; 2024 rolls 10d12 Force with half on success. A marker can be harmlessly dismissed. The target and external saving throw are confirmed at the table.
+
+2014 Ki-Empowered Strikes mark personal unarmed attacks and damage history as magical starting at Monk 6; the external target determines resistance or immunity. 2014 Tranquility starts automatically on a completed long rest at Open Hand 11+, projects the Wisdom save DC, ends on known weapon and catalog/custom attacks or explicit confirmation of hostile external spell/damage, and refreshes on the next long rest. No new spell slot, resource, or enemy state is stored.
+
+### Monk: final personal acceptance (2014/2024)
+
+Martial Arts eligible weapons allow native die, Martial Arts die, or automatic larger die; the server checks equipment, edition and class level. Legacy bonus Martial Arts requires a qualifying Attack action with an unarmed strike or monk weapon; a grapple alone does not qualify. Legacy grapple/shove consumes an attack and resolves Athletics in the same transaction. Modern grapple/shove computes STR/DEX DC, accepts target STR/DEX save confirmation, deals no damage, and shares the normal attack, bonus or Flurry budget. Patient Defense persists Dodge and Dexterity save advantage until the next own turn (six game seconds in manual mode), ending early on incapacitation or zero speed. Heightened Focus resolves temporary HP. Target size, free hand, contest result, jump geometry, opportunity attacks and ally movement remain table-confirmed. The personal matrix distinguishes 37 implemented personal rows and 3 external reference-only rows; it does not claim encounter simulation.
