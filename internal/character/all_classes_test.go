@@ -30,7 +30,7 @@ func TestNewCoreClassCreators(t *testing.T) {
 			}
 			t.Run(string(edition)+"/"+klass.ID, func(t *testing.T) {
 				d := completeStarterDocument(t, edition)
-				d.Draft.Progression.Steps[0] = BuilderLevel{ClassID: klass.ID, HPMode: health.First}
+				d.Draft.Progression.Steps[0] = BuilderLevel{ClassID: klass.ID, HPMode: health.First, WeaponMastery: slices.Clone(klass.MasteryOptions[:klass.MasteryCount])}
 				if klass.ToolGrantCount > 0 {
 					d.Draft.Progression.Steps[0].ToolGrants = slices.Clone(klass.ToolGrantOptions[:klass.ToolGrantCount])
 				}

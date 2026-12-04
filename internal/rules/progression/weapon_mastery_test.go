@@ -49,7 +49,7 @@ func TestWeaponMasteryQuotaAndClassLevels(t *testing.T) {
 	s.Steps = s.Steps[:4]
 	s.Steps[0].WeaponMastery = []string{"dagger"}
 	r, err = Resolve(scores(), s)
-	if err != nil || !reflect.DeepEqual(r.WeaponMastery.Missing, []MasteryGap{{FighterLevel: 1, Missing: 2}}) {
+	if err != nil || !reflect.DeepEqual(r.WeaponMastery.Missing, []MasteryGap{{ClassID: "fighter", ClassLevel: 1, Missing: 2}}) {
 		t.Fatal(r, err)
 	}
 	s.Steps[3].WeaponMastery = []string{"dagger"}

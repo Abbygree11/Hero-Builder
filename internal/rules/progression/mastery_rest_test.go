@@ -74,7 +74,7 @@ func TestInvalidMasteryChangeHistory(t *testing.T) {
 	s.Steps[0].WeaponMastery = []string{"dagger"}
 	s.MasteryChanges = []MasteryChange{{AfterLevel: 1, From: "dagger", To: "mace"}}
 	r, err := Resolve(scores(), s)
-	if err != nil || !reflect.DeepEqual(r.WeaponMastery.Missing, []MasteryGap{{FighterLevel: 1, Missing: 2}, {FighterLevel: 4, Missing: 1}}) || !reflect.DeepEqual(r.WeaponMastery.Weapons, []string{"mace"}) {
+	if err != nil || !reflect.DeepEqual(r.WeaponMastery.Missing, []MasteryGap{{ClassID: "fighter", ClassLevel: 1, Missing: 2}, {ClassID: "fighter", ClassLevel: 4, Missing: 1}}) || !reflect.DeepEqual(r.WeaponMastery.Weapons, []string{"mace"}) {
 		t.Fatal("replacement changed quota or filled gaps", r, err)
 	}
 }
