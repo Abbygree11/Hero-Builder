@@ -40,14 +40,14 @@ func advanceStarterSession(in Input, d OriginDraft, actual progression.Selection
 	if err := applyStarterRuntimeItemEffects(&before, sources); err != nil {
 		return StarterAdvancement{}, err
 	}
+	if err := applyStarterExhaustion(&before, conditions); err != nil {
+		return StarterAdvancement{}, err
+	}
 	if err := validateStarterSession(current, before.Session); err != nil {
 		return StarterAdvancement{}, err
 	}
 	if err := conditions.Validate(current.HP); err != nil {
 		return StarterAdvancement{}, err
-	}
-	if conditions.Exhaustion != 0 {
-		return StarterAdvancement{}, fmt.Errorf("starter advancement does not resolve exhaustion")
 	}
 	next := actual
 	next.MasteryChanges = slices.Clone(actual.MasteryChanges)
@@ -64,6 +64,9 @@ func advanceStarterSession(in Input, d OriginDraft, actual progression.Selection
 		return StarterAdvancement{}, err
 	}
 	if err := applyStarterRuntimeItemEffects(&after, sources); err != nil {
+		return StarterAdvancement{}, err
+	}
+	if err := applyStarterExhaustion(&after, conditions); err != nil {
 		return StarterAdvancement{}, err
 	}
 	// Seed only newly acquired pools; reconcile existing pools with their actual

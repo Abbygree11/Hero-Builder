@@ -90,7 +90,7 @@ func TestSavedStarterBuildRejectsInvalidState(t *testing.T) {
 			case "life":
 				s.Conditions.Status = health.UnstableLife
 			case "exhaustion":
-				s.Conditions.Exhaustion = 1
+				s.Conditions.Exhaustion = 7
 			case "version":
 				s.Version++
 			}

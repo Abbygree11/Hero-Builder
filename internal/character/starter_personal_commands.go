@@ -92,6 +92,10 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 	if err != nil {
 		return Document{}, err
 	}
+	x, err := starterExhaustion(d.Profile, d.Starter.Conditions)
+	if err != nil {
+		return Document{}, err
+	}
 	requests := builderInput(d.Draft.Base).Checks
 	results := v.Build.Preview.Starter.Preview.Snapshot.Checks
 	if len(requests) != len(results) {
@@ -153,13 +157,14 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		if initiative {
 			result = starterInitiativeResult(v.Build.Preview.Starter.Preview, result)
 		}
-		disadvantage := c.Disadvantage || starterConditionCheckDisadvantage(d.Starter, request) ||
+		disadvantage := c.Disadvantage || starterExhaustionCheckDisadvantage(x, request.Kind) || starterConditionCheckDisadvantage(d.Starter, request) ||
 			initiative && starterHasCondition(d.Starter, "incapacitated") && d.Profile.Edition == ruleset.DnD2024
 		adv, dis := starterCustomCheckModes(d.Starter, request, result.Stat, initiative)
 		calc := v.Build.Preview.Starter.Preview
 		adv = adv || starterCatalogCheckAdvantage(calc, d.Starter, request, initiative) || initiative && d.Profile.Edition == ruleset.DnD2024 && starterHasCondition(d.Starter, "invisible") || c.AgainstCondition != "" && slices.Contains(starterCatalogSaveAdvantages(calc, d.Starter), c.AgainstCondition)
 		adv = adv || c.VisibleDexThreat && starterDangerSenseAdvantage(calc, d.Starter, request, true)
 		result = applyStarterArmorCheck(v.Armor, request, result, c.Advantage || adv, disadvantage || dis)
+		terms = appendStarterExhaustionTerm(terms, x)
 		q, err := roll.FromCheck(result, terms)
 		if err != nil {
 			return Document{}, err

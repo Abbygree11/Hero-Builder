@@ -350,6 +350,12 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 			frenzy = 0
 		}
 		q := roll.Request{D20: true, Advantage: input.Advantage || reckless && starterRecklessAttackEligible(d.Profile.Edition, check.Stat(a.Ability), legacyMelee), Disadvantage: input.Disadvantage || starterConditionAttackDisadvantage(s), Terms: []roll.Term{{ID: "action-bonus", Name: def.Name, Flat: int64(bonus)}}}
+		x, err := starterExhaustion(d.Profile, s.Conditions)
+		if err != nil {
+			return err
+		}
+		q.Disadvantage = q.Disadvantage || x.Impact.AttackDisadvantage
+		q.Terms = appendStarterExhaustionTerm(q.Terms, x)
 		brutalLevel, err := starterBrutalStrikeSelection(v.Build.Preview.Starter.Preview, s, reckless, input.BrutalStrikes)
 		if err != nil {
 			return err
