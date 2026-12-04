@@ -161,6 +161,7 @@ function checkLabel(s,c){
   return term(s,"ability",c.stat||c.id,c.id)+" · "+t(c.kind==="save"?"sheet.saves":"ui.ability_mode");
 }
 function contributionName(s,c){
+  if(c.id==="exhaustion")return t("ui.exhaustion_penalty");
   if(c.id==="ability")return term(s,"ability",c.name,c.name);
   if(c.id==="proficiency")return t("sheet.proficiency");
   if(c.id?.startsWith("tool:"))return term(s,"tool",c.id.slice(5),c.name||c.id);

@@ -404,6 +404,15 @@ func sheetCheck(q check.Request, r check.Result) SheetCheck {
 	}
 }
 
+// A d20 penalty changes the displayed roll modifier, not the passive score.
+func sheetExhaustionCheck(row SheetCheck, penalty int64) SheetCheck {
+	if penalty != 0 {
+		row.Total += wireDecimal(penalty)
+		row.Contributions = append(row.Contributions, SheetContribution{ID: "exhaustion", Name: "Exhaustion", Value: wireDecimal(penalty)})
+	}
+	return row
+}
+
 func sheetSpell(p ruleset.Ref, v magic.SpellView, selection magic.SpellSelection) SheetSpell {
 	d := v.Definition
 	catalogID, version := selection.CatalogID, selection.Version
@@ -837,7 +846,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		conditionDisadvantage := starterConditionCheckDisadvantage(s, q) || starterExhaustionCheckDisadvantage(x, q.Kind)
 		adv, dis := starterCustomCheckModes(s, q, result.Stat, false)
 		adv = adv || starterCatalogCheckAdvantage(calc, s, q, false)
-		row := sheetCheck(q, applyStarterArmorCheck(v.Armor, q, result, adv, conditionDisadvantage || dis))
+		row := sheetExhaustionCheck(sheetCheck(q, applyStarterArmorCheck(v.Armor, q, result, adv, conditionDisadvantage || dis)), x.Impact.D20Penalty)
 		row.ForcedFailure = starterConditionForcedFailure(s, q, "")
 		row.MinimumD20 = starterCatalogCheckMinimum(calc, q, result, false)
 		if row.ForcedFailure == "" {
@@ -847,7 +856,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		if q.Kind == check.AbilityCheck && q.Stat == check.DEX {
 			adv, dis := starterCustomCheckModes(s, q, result.Stat, true)
 			adv = adv || starterCatalogCheckAdvantage(calc, s, q, true) || next.Profile.Edition == ruleset.DnD2024 && starterHasCondition(s, "invisible")
-			row = sheetCheck(q, applyStarterArmorCheck(v.Armor, q, starterInitiativeResult(calc, result), adv, dis || conditionDisadvantage || starterHasCondition(s, "incapacitated") && next.Profile.Edition == ruleset.DnD2024))
+			row = sheetExhaustionCheck(sheetCheck(q, applyStarterArmorCheck(v.Armor, q, starterInitiativeResult(calc, result), adv, dis || conditionDisadvantage || starterHasCondition(s, "incapacitated") && next.Profile.Edition == ruleset.DnD2024)), x.Impact.D20Penalty)
 			row.Kind, row.ID, row.Passive = starterInitiativeKind, "initiative", nil
 			out.Initiative = row
 		}
