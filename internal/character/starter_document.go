@@ -22,6 +22,8 @@ const StarterStateVersion = 1
 // choices remain in Document.Draft. No derived maximum, AC, proficiency, pool
 // definition or initial equipment entitlement is stored a second time.
 type StarterState struct {
+	RelentlessRageDC int64 `json:"relentlessRageDc,omitempty"`
+
 	Version            int                     `json:"version"`
 	CurrentHP          int64                   `json:"currentHp"`
 	TemporaryHP        int64                   `json:"temporaryHp"`
@@ -231,6 +233,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, fmt.Errorf("incomplete skill features")
 	}
 	p := v.Preview.Starter.Preview
+	if s.RelentlessRageDC != 0 && (starterClassLevels(p)["barbarian"] < 11 || !validRelentlessRageDC(s.RelentlessRageDC) || s.RelentlessRageDC < 15) {
+		return StarterDocumentView{}, fmt.Errorf("invalid Relentless Rage DC")
+	}
 	if err := s.WildShape.Validate(d.Profile, starterClassLevels(p)["druid"]); err != nil {
 		return StarterDocumentView{}, err
 	}

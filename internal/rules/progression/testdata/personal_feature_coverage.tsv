@@ -9,7 +9,7 @@ edition	class	subclass	feature_id	class_level	status	evidence_path	follow_up	not
 2014	barbarian	-	manual-barbarian-feral-instinct	7	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-01	personal projection and gates
 2014	barbarian	-	manual-barbarian-brutal-critical	9	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
 2014	barbarian	berserker	manual-path-of-the-berserker-intimidating-presence	10	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-01	action projection / cost; external outcomes
-2014	barbarian	-	manual-barbarian-relentless-rage	11	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
+2014	barbarian	-	manual-barbarian-relentless-rage	11	partial-evidence	internal/character/starter_relentless_rage_test.go	HB-CLS-01	zero HP eligibility; edition HP; escalating DC; damage workflow
 2014	barbarian	-	manual-barbarian-brutal-critical	13	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
 2014	barbarian	berserker	manual-path-of-the-berserker-retaliation	14	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-01	action projection / cost; external outcomes
 2014	barbarian	-	manual-barbarian-persistent-rage	15	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
@@ -199,7 +199,7 @@ edition	class	subclass	feature_id	class_level	status	evidence_path	follow_up	not
 2024	barbarian	-	manual-barbarian-instinctive-pounce	7	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
 2024	barbarian	-	manual-barbarian-brutal-strike	9	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
 2024	barbarian	berserker	manual-path-of-the-berserker-retaliation	10	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-01	action projection / cost; external outcomes
-2024	barbarian	-	manual-barbarian-relentless-rage	11	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
+2024	barbarian	-	manual-barbarian-relentless-rage	11	partial-evidence	internal/character/starter_relentless_rage_test.go	HB-CLS-01	zero HP eligibility; edition HP; escalating DC; damage workflow
 2024	barbarian	-	manual-barbarian-improved-brutal-strike	13	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
 2024	barbarian	berserker	manual-path-of-the-berserker-intimidating-presence	14	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-01	action projection / cost; external outcomes
 2024	barbarian	-	manual-barbarian-persistent-rage	15	partial-evidence	internal/character/starter_initiative_recovery_test.go	HB-CLS-01	optional initiative refill; long-rest resource; duration separately

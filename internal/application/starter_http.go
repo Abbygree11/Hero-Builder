@@ -790,9 +790,36 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		session.Condition = &character.StarterPersonalConditionChange{ID: p.str("id"), Enabled: p.boolean("enabled")}
 	case "damage":
-		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance", "damageType", "magicMissile", "concentrationFaces", "concentrationAdvantage", "concentrationDisadvantage", "concentrationRerollFeature", "concentrationRerollFaces", "uncannyDodge", "dexSaveHalf", "monkDefense", "monkDefenseFaces", "monkReturn", "monkReturnDistance", "monkReturnDie", "monkReturnAC", "monkReturnSave", "monkReturnAttackFaces", "monkReturnDamageFaces")
+		p = previewPayload(c.Payload, "confirmed", "amount", "critical", "useRelentlessEndurance", "damageType", "magicMissile", "concentrationFaces", "concentrationAdvantage", "concentrationDisadvantage", "concentrationRerollFeature", "concentrationRerollFaces", "uncannyDodge", "dexSaveHalf", "monkDefense", "monkDefenseFaces", "monkReturn", "monkReturnDistance", "monkReturnDie", "monkReturnAC", "monkReturnSave", "monkReturnAttackFaces", "monkReturnDamageFaces", "relentlessRage", "relentlessRageFaces", "relentlessRageAdvantage", "relentlessRageDisadvantage", "relentlessRageRerollFeature", "relentlessRageRerollFaces")
 		p.confirm()
 		input := &character.StarterDamage{Amount: p.decimal("amount"), Critical: p.boolean("critical")}
+		if p.has("relentlessRage") && p.boolean("relentlessRage") {
+			a := &character.StarterRelentlessRage{}
+			if p.has("relentlessRageFaces") {
+				a.Faces = p.faces("relentlessRageFaces")
+				if len(a.Faces) == 0 {
+					p.err = ErrInvalid
+				}
+			}
+			if p.has("relentlessRageAdvantage") {
+				a.Advantage = p.boolean("relentlessRageAdvantage")
+			}
+			if p.has("relentlessRageDisadvantage") {
+				a.Disadvantage = p.boolean("relentlessRageDisadvantage")
+			}
+			if p.has("relentlessRageRerollFeature") {
+				a.RerollFeature = p.str("relentlessRageRerollFeature")
+			}
+			if p.has("relentlessRageRerollFaces") {
+				a.RerollFaces = p.faces("relentlessRageRerollFaces")
+				if len(a.RerollFaces) == 0 || a.RerollFeature == "" {
+					p.err = ErrInvalid
+				}
+			}
+			input.RelentlessRage = a
+		} else if p.has("relentlessRageFaces") || p.has("relentlessRageAdvantage") || p.has("relentlessRageDisadvantage") || p.has("relentlessRageRerollFeature") || p.has("relentlessRageRerollFaces") {
+			p.err = ErrInvalid
+		}
 		if p.has("useRelentlessEndurance") {
 			input.UseRelentlessEndurance = p.boolean("useRelentlessEndurance")
 		}

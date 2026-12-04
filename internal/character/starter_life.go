@@ -26,6 +26,8 @@ type StarterLifeChange struct {
 }
 
 type StarterDamage struct {
+	RelentlessRage *StarterRelentlessRage `json:",omitempty"`
+
 	Amount                 int64
 	Critical               bool
 	UseRelentlessEndurance bool               `json:"UseRelentlessEndurance,omitempty"`
@@ -157,7 +159,47 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 		if e != nil {
 			return Document{}, e
 		}
-		if c.Damage.UseRelentlessEndurance {
+		if attempt := c.Damage.RelentlessRage; attempt != nil {
+			level := starterClassLevels(v.Build.Preview.Starter.Preview)["barbarian"]
+			if !starterRelentlessRageEligible(level, s, life, r.Life) {
+				return Document{}, fmt.Errorf("Relentless Rage unavailable for this damage")
+			}
+			if attempt.RerollFeature == "" && attempt.RerollFaces != nil {
+				return Document{}, fmt.Errorf("Relentless Rage reroll dice require a feature")
+			}
+			dc := starterRelentlessRageDC(s)
+			if dc > 1<<62 {
+				return Document{}, fmt.Errorf("Relentless Rage DC overflow")
+			}
+			save := StarterCheckRoll{Kind: check.SavingThrow, ID: string(check.CON), Advantage: attempt.Advantage, Disadvantage: attempt.Disadvantage}
+			if attempt.Faces != nil {
+				save.Faces = &roll.Faces{D20: attempt.Faces}
+			}
+			next, err = ApplyStarterCheckRoll(next, save, rng)
+			if err != nil {
+				return Document{}, err
+			}
+			s = next.Starter
+			entry := s.RollHistory[len(s.RollHistory)-1]
+			if entry.Free == nil {
+				return Document{}, fmt.Errorf("Relentless Rage requires a Constitution saving throw")
+			}
+			entry.Free.RelentlessRageDC = dc
+			result := entry.Free.Result.Total
+			if result < dc && attempt.RerollFeature != "" {
+				use := StarterSaveReroll{Sequence: entry.Sequence, Feature: attempt.RerollFeature, Faces: attempt.RerollFaces}
+				if err := rerollStarterSave(next.Profile, s, v.Build.Preview.Starter.Preview, entry, use, rng); err != nil {
+					return Document{}, err
+				}
+				result = s.RollHistory[len(s.RollHistory)-1].Free.Result.Total
+			}
+			s.RelentlessRageDC = dc + 5
+			if result >= dc {
+				r.Life.HP.Current = starterRelentlessRageHP(next.Profile, level, r.Life.HP.Maximum)
+				r.Life.Status = health.ActiveLife
+			}
+		}
+		if c.Damage.UseRelentlessEndurance && !(c.Damage.RelentlessRage != nil && r.Life.Status == health.ActiveLife) {
 			// Optional, only on an otherwise nonfatal transition from
 			// positive HP to zero. Never negate instant death or spend a
 			// resource on damage fully absorbed by temporary HP.

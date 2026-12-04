@@ -38,6 +38,8 @@ type SheetSpellEffect struct {
 // storage document, an editable builder draft, or proof of ruleset readiness.
 // All int64 values use decimal strings on the wire, including revision.
 type StarterSheet struct {
+	RelentlessRageDC wireDecimal `json:"relentlessRageDc,omitempty"`
+
 	WildShape *SheetWildShape `json:"wildShape,omitempty"`
 
 	LastMetamagic *StarterMetamagicRecord `json:"lastMetamagic,omitempty"`
@@ -324,6 +326,8 @@ type SheetRoll struct {
 
 	MinimumTotalAdjustment wireDecimal `json:"minimumTotalAdjustment,omitempty"`
 
+	RelentlessRageDC wireDecimal `json:"relentlessRageDc,omitempty"`
+
 	CheckKind       check.Kind                 `json:"checkKind,omitempty"`
 	CheckID         string                     `json:"checkId,omitempty"`
 	ConcentrationDC wireDecimal                `json:"concentrationDc,omitempty"`
@@ -450,6 +454,14 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 		if e.Free.CheckKind != "" {
 			out.Kind, out.CheckKind, out.CheckID = "check", e.Free.CheckKind, e.Free.CheckID
 		}
+		if e.Free.RelentlessRageDC != 0 {
+			out.Kind = "relentless_rage"
+			out.RelentlessRageDC = wireDecimal(e.Free.RelentlessRageDC)
+			out.Outcome = "relentless_rage_success"
+			if r.Total < e.Free.RelentlessRageDC {
+				out.Outcome = "relentless_rage_failure"
+			}
+		}
 		if e.Free.ConcentrationDC != 0 {
 			out.Kind = "concentration"
 			out.ConcentrationDC = wireDecimal(e.Free.ConcentrationDC)
@@ -539,9 +551,12 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
 		RollHistory: wireSlice(s.RollHistory, sheetRoll), PendingWeaponConfirmation: wireDecimal(pendingStarterWeaponSequence(s)),
 	}
+	if starterClassLevels(calc)["barbarian"] >= 11 && starterRageBenefits(s) {
+		out.RelentlessRageDC = wireDecimal(starterRelentlessRageDC(s))
+	}
 	for i := 1; i < len(out.RollHistory); i++ {
 		current, previous := out.RollHistory[i], &out.RollHistory[i-1]
-		if current.ConcentrationDC != 0 && current.RerollOf == previous.Sequence {
+		if (current.ConcentrationDC != 0 || current.RelentlessRageDC != 0) && current.RerollOf == previous.Sequence {
 			previous.Outcome = ""
 		}
 	}

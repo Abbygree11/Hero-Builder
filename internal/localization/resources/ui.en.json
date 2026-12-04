@@ -1153,6 +1153,10 @@
     "ui.unknown_stat": "Not provided by this preview",
     "ui.use_mastery": "Use weapon mastery",
     "ui.use_nick": "Use Nick mastery",
+    "ui.use_relentless_rage": "Use Relentless Rage (Constitution save if reduced to 0 HP, not instant death)",
+    "roll.relentless_rage": "Relentless Rage",
+    "roll.relentless_rage_success": "Relentless Rage succeeded",
+    "roll.relentless_rage_failure": "Relentless Rage failed",
     "ui.use_relentless_endurance": "Use Relentless Endurance if this damage would drop you to 0 HP (not instant death)",
     "ui.weapon_mastery": "Weapon mastery",
     "ui.wizard_preparation": "Wizard spell preparation"
