@@ -80,17 +80,17 @@ edition	class	subclass	feature_id	class_level	status	evidence_path	follow_up	not
 2014	fighter	-	manual-fighter-indomitable	17	personal-reviewed	internal/character/starter_save_reroll_test.go	HB-CLS-02	edition reroll bonus and concentration, canonical capacities at 9/13/17
 2014	fighter	champion	manual-champion-survivor	18	personal-reviewed	internal/character/starter_fighter_acceptance_test.go	HB-CLS-02	start-of-turn healing and 2024 Defy Death, boundary and level gate
 2014	monk	-	manual-monk-unarmored-defense	1	personal-reviewed	internal/character/starter_monk_acceptance_test.go	HB-CLS-03	AC at all levels; no armor/shield
-2014	monk	-	manual-monk-ki	2	partial-evidence	internal/character/starter_monk_high_level_test.go	HB-CLS-03	canonical Ki and Flurry; external triggers require confirmation
+2014	monk	-	manual-monk-ki	2	personal-reviewed	internal/character/starter_monk_high_level_test.go	HB-CLS-03	shared Ki costs, Flurry, Dodge, movement and rest recovery; external triggers confirmed
 2014	monk	-	manual-monk-deflect-missiles	3	personal-reviewed	internal/character/starter_monk_return_test.go	HB-CLS-03	reaction, reduction and return attack
-2014	monk	open-hand	manual-way-of-the-open-hand-open-hand-technique	3	partial-evidence	internal/character/starter_catalog_abilities.go	HB-CLS-03	three outcomes, hit-dependent selection; targeted regression still needed
+2014	monk	open-hand	manual-way-of-the-open-hand-open-hand-technique	3	personal-reviewed	internal/character/starter_monk_high_level_test.go	HB-CLS-03	one hit-dependent choice, duplicate rejection and browser flow; target effects confirmed externally
 2014	monk	-	manual-monk-slow-fall	4	personal-reviewed	internal/character/starter_monk_defense_test.go	HB-CLS-03	reaction and damage reduction
-2014	monk	-	manual-monk-stunning-strike	5	partial-evidence	internal/character/starter_monk_return_test.go	HB-CLS-03	resource and save; external hit confirmation
-2014	monk	-	manual-monk-ki-empowered-strikes	6	partial-evidence	internal/character/starter_unarmed.go	HB-CLS-03	magical damage flag on unarmed strike; history test pending
-2014	monk	open-hand	manual-way-of-the-open-hand-wholeness-of-body	6	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-03	edition-specific heal and usage
+2014	monk	-	manual-monk-stunning-strike	5	personal-reviewed	internal/character/starter_monk_return_test.go	HB-CLS-03	resource, Constitution save and edition turn limit; hit and target effects confirmed
+2014	monk	-	manual-monk-ki-empowered-strikes	6	personal-reviewed	internal/character/starter_monk_high_level_test.go	HB-CLS-03	magical unarmed damage flag and persisted attack history
+2014	monk	open-hand	manual-way-of-the-open-hand-wholeness-of-body	6	personal-reviewed	internal/character/starter_monk_high_level_test.go	HB-CLS-03	edition-specific healing, charge expenditure and long rest recovery
 2014	monk	-	manual-monk-evasion	7	personal-reviewed	internal/character/starter_class_defense_test.go	HB-CLS-03	save-dependent damage
-2014	monk	-	manual-monk-stillness-of-mind	7	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-03	condition removal by action
-2014	monk	-	manual-monk-purity-of-body	10	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-03	poison immunity; disease external
-2014	monk	open-hand	manual-way-of-the-open-hand-tranquility	11	partial-evidence	internal/character/starter_monk_high_level_test.go	HB-CLS-03	long-rest protection and known attack termination; CI pending
+2014	monk	-	manual-monk-stillness-of-mind	7	personal-reviewed	internal/character/starter_monk_high_level_test.go	HB-CLS-03	action removes selected personal condition
+2014	monk	-	manual-monk-purity-of-body	10	personal-reviewed	internal/character/starter_monk_high_level_test.go	HB-CLS-03	poison damage and condition immunity; disease external
+2014	monk	open-hand	manual-way-of-the-open-hand-tranquility	11	personal-reviewed	internal/character/starter_monk_high_level_test.go	HB-CLS-03	long-rest protection and known attack termination
 2014	monk	-	manual-monk-tongue-of-the-sun-and-moon	13	reference-only	internal/character/starter_monk_acceptance_test.go	HB-CLS-03	external spoken language comprehension and conversation
 2014	monk	-	manual-monk-diamond-soul	14	personal-reviewed	internal/character/starter_save_reroll_test.go	HB-CLS-03	save proficiency and Ki reroll
 2014	monk	-	manual-monk-timeless-body	15	reference-only	internal/character/starter_monk_acceptance_test.go	HB-CLS-03	external aging and food/water tracking
@@ -258,20 +258,20 @@ edition	class	subclass	feature_id	class_level	status	evidence_path	follow_up	not
 2024	fighter	-	manual-fighter-action-surge	17	personal-reviewed	internal/character/starter_fighter_acceptance_test.go	HB-CLS-02	canonical uses 2/17, tracked extra action once per turn, untracked confirmed spend, rest
 2024	fighter	-	manual-fighter-indomitable	17	personal-reviewed	internal/character/starter_save_reroll_test.go	HB-CLS-02	edition reroll bonus and concentration, canonical capacities at 9/13/17
 2024	fighter	champion	manual-fighter-champion-survivor	18	personal-reviewed	internal/character/starter_fighter_acceptance_test.go	HB-CLS-02	start-of-turn healing and 2024 Defy Death, boundary and level gate
-2024	monk	-	manual-monk-martial-arts	1	partial-evidence	internal/character/starter_monk_high_level_test.go	HB-CLS-03	unarmed and weapon die, DEX; grapple/shove remain external
+2024	monk	-	manual-monk-martial-arts	1	personal-reviewed	internal/character/starter_monk_high_level_test.go	HB-CLS-03	weapon die selection, Dexterity, unarmed modes and grapple/shove budgets
 2024	monk	-	manual-monk-unarmored-defense	1	personal-reviewed	internal/character/starter_monk_acceptance_test.go	HB-CLS-03	AC at all levels; no armor/shield
-2024	monk	-	manual-monk-monks-focus	2	partial-evidence	internal/character/starter_monk_high_level_test.go	HB-CLS-03	canonical Focus and Flurry; external triggers require confirmation
+2024	monk	-	manual-monk-monks-focus	2	personal-reviewed	internal/character/starter_monk_high_level_test.go	HB-CLS-03	shared Focus costs, Flurry, Dodge, movement and rest recovery
 2024	monk	-	manual-monk-unarmored-movement	2	personal-reviewed	internal/character/starter_monk_acceptance_test.go	HB-CLS-03	speed by level and edition
 2024	monk	-	manual-monk-uncanny-metabolism	2	personal-reviewed	internal/character/starter_initiative_recovery_test.go	HB-CLS-03	initiative recovery and healing
 2024	monk	-	manual-monk-deflect-attacks	3	personal-reviewed	internal/character/starter_monk_return_test.go	HB-CLS-03	reaction, physical damage reduction and redirect
-2024	monk	open-hand	manual-monk-warrior-of-the-open-hand-open-hand-technique	3	partial-evidence	internal/character/starter_catalog_abilities.go	HB-CLS-03	three outcomes, hit-dependent selection; targeted regression still needed
+2024	monk	open-hand	manual-monk-warrior-of-the-open-hand-open-hand-technique	3	personal-reviewed	internal/character/starter_monk_high_level_test.go	HB-CLS-03	one hit-dependent choice, duplicate rejection and browser flow; target effects confirmed externally
 2024	monk	-	manual-monk-slow-fall	4	personal-reviewed	internal/character/starter_monk_defense_test.go	HB-CLS-03	reaction and damage reduction
-2024	monk	-	manual-monk-stunning-strike	5	partial-evidence	internal/character/starter_monk_return_test.go	HB-CLS-03	resource and save; external hit confirmation
+2024	monk	-	manual-monk-stunning-strike	5	personal-reviewed	internal/character/starter_monk_return_test.go	HB-CLS-03	resource, Constitution save and edition turn limit; hit and target effects confirmed
 2024	monk	-	manual-monk-empowered-strikes	6	personal-reviewed	internal/character/starter_monk_acceptance_test.go	HB-CLS-03	force variants by level
-2024	monk	open-hand	manual-monk-warrior-of-the-open-hand-wholeness-of-body	6	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-03	edition-specific heal and usage
+2024	monk	open-hand	manual-monk-warrior-of-the-open-hand-wholeness-of-body	6	personal-reviewed	internal/character/starter_monk_high_level_test.go	HB-CLS-03	edition-specific healing, charge expenditure and long rest recovery
 2024	monk	-	manual-monk-evasion	7	personal-reviewed	internal/character/starter_class_defense_test.go	HB-CLS-03	save-dependent damage
 2024	monk	-	manual-monk-acrobatic-movement	9	reference-only	internal/character/starter_monk_acceptance_test.go	HB-CLS-03	external walls, liquids and end-of-turn geometry
-2024	monk	-	manual-monk-heightened-focus	10	partial-evidence	internal/character/starter_monk_high_level_test.go	HB-CLS-03	three Flurry strikes; defensive temp HP and external ally movement
+2024	monk	-	manual-monk-heightened-focus	10	personal-reviewed	internal/character/starter_monk_high_level_test.go	HB-CLS-03	three Flurry strikes, defensive temporary HP; external ally movement
 2024	monk	-	manual-monk-self-restoration	10	personal-reviewed	internal/character/starter_monk_restoration_test.go	HB-CLS-03	own-turn condition removal; food/water external
 2024	monk	open-hand	manual-monk-warrior-of-the-open-hand-fleet-step	11	personal-reviewed	internal/character/starter_monk_high_level_test.go	HB-CLS-03	extra Step of Wind after another bonus action
 2024	monk	-	manual-monk-deflect-energy	13	personal-reviewed	internal/character/starter_monk_defense_test.go	HB-CLS-03	damage type gate and reduction
