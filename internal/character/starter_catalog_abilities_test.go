@@ -377,3 +377,31 @@ func TestModernIntimidatingPresenceProjection(t *testing.T) {
 		}
 	}
 }
+
+func TestDangerSenseEditionVisibilityAndConditions(t *testing.T) {
+	q := check.Request{Kind: check.SavingThrow, Stat: check.DEX}
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		p := ProgressionPreview{Progression: progression.Result{Profile: ruleset.Ref{Edition: edition}, Classes: []magic.ClassLevel{{ClassID: "barbarian", Level: 1}, {ClassID: "fighter", Level: 3}}}}
+		s := &StarterState{}
+		if starterDangerSenseAdvantage(p, s, q, true) {
+			t.Fatal("early class acquisition")
+		}
+		p.Progression.Classes[0].Level = 2
+		modern := edition == ruleset.DnD2024
+		if starterDangerSenseAdvantage(p, s, q, false) != modern || !starterDangerSenseAdvantage(p, s, q, true) {
+			t.Fatal("visibility gate", edition)
+		}
+		for _, condition := range []string{"blinded", "deafened", "incapacitated"} {
+			s.PersonalConditions = []string{condition}
+			want := modern && condition != "incapacitated"
+			if starterDangerSenseAdvantage(p, s, q, true) != want {
+				t.Fatal("condition gate", edition, condition)
+			}
+		}
+		s.PersonalConditions = nil
+		if starterDangerSenseAdvantage(p, s, check.Request{Kind: check.AbilityCheck, Stat: check.DEX}, true) ||
+			starterDangerSenseAdvantage(p, s, check.Request{Kind: check.SavingThrow, Stat: check.STR}, true) {
+			t.Fatal("unrelated roll")
+		}
+	}
+}

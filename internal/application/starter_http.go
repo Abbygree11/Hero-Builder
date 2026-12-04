@@ -582,7 +582,7 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		return s.executeStarterPersonal(ctx, owner, id, starterPersonalCommand{OperationID: c.OperationID, ExpectedRevision: c.Revision, Profile: c.Profile, SaveReroll: &input}, roll.RandomFace)
 	case "check_roll":
-		p = previewPayload(c.Payload, "checkKind", "checkId", "advantage", "disadvantage", "flat", "faces", "againstCondition", "sense", "toolId", "uncannyMetabolism", "metabolismFaces", "primalKnowledge", "persistentRage")
+		p = previewPayload(c.Payload, "checkKind", "checkId", "advantage", "disadvantage", "flat", "faces", "againstCondition", "sense", "toolId", "uncannyMetabolism", "metabolismFaces", "primalKnowledge", "persistentRage", "visibleDexThreat")
 		input := character.StarterCheckRoll{
 			Kind: check.Kind(p.str("checkKind")), ID: p.str("checkId"),
 			Advantage: p.boolean("advantage"), Disadvantage: p.boolean("disadvantage"), Flat: p.decimal("flat"),
@@ -601,6 +601,9 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		if p.has("primalKnowledge") {
 			input.UsePrimalKnowledge = p.boolean("primalKnowledge")
+		}
+		if p.has("visibleDexThreat") {
+			input.VisibleDexThreat = p.boolean("visibleDexThreat")
 		}
 		if p.has("persistentRage") {
 			input.UsePersistentRage = p.boolean("persistentRage")

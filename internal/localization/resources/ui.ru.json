@@ -511,6 +511,8 @@
     "catalog.deflect_face": "к10 отражения (необязательно, пусто = электронный бросок)",
     "catalog.ability.monk-deflect": "Отражение снарядов / атак",
     "catalog.ability.monk-slow-fall": "Замедленное падение",
+    "catalog.danger_sense_visible": "Чувство опасности: видимая угроза",
+    "catalog.danger_sense_hint": "2014: преимущество на спасбросок Ловкости против видимого эффекта, если персонаж не ослеплён, не оглох и не недееспособен.",
     "catalog.persistent_rage": "Непрекращающаяся ярость",
     "catalog.persistent_rage_hint": "Один раз за продолжительный отдых при броске инициативы: восстановить все применения ярости.",
     "catalog.ability.monk-uncanny-metabolism": "Необычайный метаболизм",

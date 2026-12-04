@@ -511,6 +511,8 @@
     "catalog.deflect_face": "Deflect d10 (optional, blank = digital)",
     "catalog.ability.monk-deflect": "Deflect Missiles / Attacks",
     "catalog.ability.monk-slow-fall": "Slow Fall",
+    "catalog.danger_sense_visible": "Danger Sense: visible threat",
+    "catalog.danger_sense_hint": "2014: Dexterity save advantage against a visible effect, unless blinded, deafened or incapacitated.",
     "catalog.persistent_rage": "Persistent Rage",
     "catalog.persistent_rage_hint": "Once per long rest when rolling Initiative: restore all Rage uses.",
     "catalog.ability.monk-uncanny-metabolism": "Uncanny Metabolism",
