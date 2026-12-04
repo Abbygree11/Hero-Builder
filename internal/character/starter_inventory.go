@@ -127,7 +127,7 @@ func ApplyStarterInventoryWithRNG(d Document, change StarterInventoryChange, acq
 		return useStarterCustomAction(next, *change.UseCustom, rng)
 	}
 	if change.RestoreSlot != nil {
-		return restoreStarterItemSlot(next, *change.RestoreSlot)
+		return restoreStarterItemSlot(next, *change.RestoreSlot, rng)
 	}
 	if change.CastScroll != nil {
 		return castStarterScroll(next, *change.CastScroll, rng)

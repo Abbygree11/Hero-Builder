@@ -164,6 +164,23 @@ func scrollCheck(d Document, v StarterDocumentView, stat check.Stat) (check.Resu
 	return check.Result{}, fmt.Errorf("missing casting ability check")
 }
 
+// A 2024 Thief uses Intelligence (Arcana) for higher-level scrolls,
+// including actual skill proficiency and Reliable Talent.
+func thiefScrollCheck(d Document, v StarterDocumentView) (check.Result, int, error) {
+	p := v.Build.Preview.Starter.Preview
+	for i, q := range builderInput(d.Draft.Base).Checks {
+		if q.Kind != check.SkillCheck || q.Skill != check.Arcana {
+			continue
+		}
+		r := applyStarterMagicCheck(d.Profile, d.Starter, q, p.Snapshot.Checks[i], p.Snapshot.Numeric)
+		r = starterCatalogCheck(p, d.Starter, q, r)
+		adv, dis := starterCustomCheckModes(d.Starter, q, r.Stat, false)
+		r = applyStarterArmorCheck(v.Armor, q, r, adv, dis || starterConditionCheckDisadvantage(d.Starter, q))
+		return r, starterCatalogCheckMinimum(p, q, r, false), nil
+	}
+	return check.Result{}, 0, fmt.Errorf("missing Arcana check")
+}
+
 func projectStarterScroll(d Document, v StarterDocumentView, itemID string, spell magic.SpellDefinition) (SheetScroll, error) {
 	stats := starterScrollStats(spell.Level)
 	out := SheetScroll{ItemID: itemID, SpellID: spell.ID, Level: spell.Level, Timing: spell.Timing, CastingTime: spell.CastingTime, SaveDC: stats.dc, AttackBonus: stats.attack}
@@ -185,6 +202,17 @@ func projectStarterScroll(d Document, v StarterDocumentView, itemID string, spel
 		}
 		if spell.Level > maxLevel {
 			r, err := scrollCheck(d, v, access.Ability)
+			if err != nil {
+				return SheetScroll{}, err
+			}
+			m.CheckDC, m.CheckModifier = 10+spell.Level, wireDecimal(r.Total)
+		}
+		out.Modes = append(out.Modes, m)
+	}
+	if d.Profile.Edition == ruleset.DnD2024 && starterCatalogSubclass(v.Build.Preview.Starter.Preview, "rogue", "thief", 13) {
+		m := SheetScrollMode{ClassID: "rogue", Ability: check.INT}
+		if spell.Level >= 2 {
+			r, _, err := thiefScrollCheck(d, v)
 			if err != nil {
 				return SheetScroll{}, err
 			}
@@ -236,7 +264,13 @@ func castStarterScroll(next Document, use StarterScrollUse, rng roll.RNG) (Docum
 	}
 	record := StarterScrollRecord{SpellID: spell.ID, ClassID: m.ClassID, DC: m.CheckDC}
 	if m.CheckDC > 0 {
-		checkResult, err := scrollCheck(next, v, m.Ability)
+		var checkResult check.Result
+		var minimum int
+		if m.ClassID == "rogue" {
+			checkResult, minimum, err = thiefScrollCheck(next, v)
+		} else {
+			checkResult, err = scrollCheck(next, v, m.Ability)
+		}
 		if err != nil {
 			return Document{}, err
 		}
@@ -244,6 +278,7 @@ func castStarterScroll(next Document, use StarterScrollUse, rng roll.RNG) (Docum
 		if err != nil {
 			return Document{}, err
 		}
+		q.MinimumD20 = minimum
 		var result roll.Result
 		if use.Faces != nil {
 			result, err = roll.Manual(q, roll.Faces{D20: use.Faces})
@@ -254,6 +289,9 @@ func castStarterScroll(next Document, use StarterScrollUse, rng roll.RNG) (Docum
 			return Document{}, err
 		}
 		record.Check = &StarterFreeRoll{Request: q, Faces: roll.RecordedFaces(result), Result: result}
+		if m.ClassID == "rogue" {
+			record.Check.CheckKind, record.Check.CheckID = check.SkillCheck, string(check.Arcana)
+		}
 		if err := appendStarterRoll(s, StarterRollEntry{Free: record.Check}); err != nil {
 			return Document{}, err
 		}
@@ -297,12 +335,13 @@ func validateStarterScrollRecord(p ruleset.Ref, r *StarterScrollRecord) error {
 		return err
 	}
 	d, ok := c.byID[r.SpellID]
-	if !ok || !slices.Contains(d.Classes, r.ClassID) || (r.Check == nil) != (r.DC == 0) {
+	thief := p.Edition == ruleset.DnD2024 && r.ClassID == "rogue"
+	if !ok || !thief && !slices.Contains(d.Classes, r.ClassID) || (r.Check == nil) != (r.DC == 0) || thief && (r.Check != nil) != (d.Level >= 2) {
 		return fmt.Errorf("invalid scroll record")
 	}
 	if r.Check != nil {
 		f := r.Check
-		if r.DC != 10+d.Level || d.Level == 0 || !f.Request.D20 || f.CheckKind != "" || f.CheckID != "" {
+		if r.DC != 10+d.Level || d.Level == 0 || !f.Request.D20 || thief && (f.CheckKind != check.SkillCheck || f.CheckID != string(check.Arcana)) || !thief && (f.CheckKind != "" || f.CheckID != "") {
 			return fmt.Errorf("invalid scroll check")
 		}
 		replayed, err := roll.Replay(f.Request, f.Faces, f.Result.Source)

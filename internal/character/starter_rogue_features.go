@@ -1,5 +1,13 @@
 package character
 
+import (
+	"fmt"
+
+	"github.com/Abbygree11/Hero-Builder/internal/inventory"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
 func starterSteadyAimReady(s *StarterState) bool {
 	return s.Movement != nil && s.Movement.SteadyAimReady
 }
@@ -21,4 +29,27 @@ func starterRogueActionBlocked(s *StarterState, id string) bool {
 	default:
 		return false
 	}
+}
+
+// Only actual charged magic item activations call this helper; ordinary
+// custom gear with a finite use counter is not automatically magical.
+func starterThiefPreserveCharge(d Document, item inventory.Instance, face *int, rng roll.RNG) (bool, error) {
+	if d.Profile.Edition != ruleset.DnD2024 || item.Origin == nil {
+		if face != nil {
+			return false, fmt.Errorf("unexpected Use Magic Device die")
+		}
+		return false, nil
+	}
+	v, err := ProjectStarterDocument(d)
+	if err != nil {
+		return false, err
+	}
+	if !starterCatalogSubclass(v.Build.Preview.Starter.Preview, "rogue", "thief", 13) {
+		if face != nil {
+			return false, fmt.Errorf("unexpected Use Magic Device die")
+		}
+		return false, nil
+	}
+	n, err := starterItemDie(d.Starter, item, "thief-magic-device", 6, 0, face, rng)
+	return n == 6, err
 }

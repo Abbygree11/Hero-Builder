@@ -16,6 +16,7 @@ type StarterChargeSpend struct {
 	InstanceID string
 	Amount     int
 	LastFace   *int
+	ThiefFace  *int
 }
 
 type StarterItemDawn struct {
@@ -159,7 +160,13 @@ func spendStarterItemCharges(next Document, spend StarterChargeSpend, rng roll.R
 	if err != nil {
 		return Document{}, err
 	}
-	remaining -= spend.Amount
+	preserved, err := starterThiefPreserveCharge(next, item, spend.ThiefFace, rng)
+	if err != nil {
+		return Document{}, err
+	}
+	if !preserved {
+		remaining -= spend.Amount
+	}
 	last := remaining == 0 && r.destroyOnEmpty
 	if !last && spend.LastFace != nil {
 		return Document{}, fmt.Errorf("unexpected last-charge die")

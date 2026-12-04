@@ -7,12 +7,14 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
 type StarterSlotRestore struct {
 	InstanceID string
 	PoolID     string
+	ThiefFace  *int
 }
 
 type SheetRestoreSlot struct {
@@ -37,7 +39,7 @@ func starterPearlSlots(s *StarterState, p ProgressionPreview) []SheetRestoreSlot
 	return out
 }
 
-func restoreStarterItemSlot(next Document, use StarterSlotRestore) (Document, error) {
+func restoreStarterItemSlot(next Document, use StarterSlotRestore, sources ...roll.RNG) (Document, error) {
 	s := next.Starter
 	if !starterCanAct(s) {
 		return Document{}, fmt.Errorf("inactive character cannot use pearl")
@@ -64,8 +66,18 @@ func restoreStarterItemSlot(next Document, use StarterSlotRestore) (Document, er
 	if err != nil {
 		return Document{}, err
 	}
+	var rng roll.RNG
+	if len(sources) > 0 {
+		rng = sources[0]
+	}
+	preserved, err := starterThiefPreserveCharge(next, item, use.ThiefFace, rng)
+	if err != nil {
+		return Document{}, err
+	}
 	s.Remaining[use.PoolID]++
-	s.ItemCharges[item.ID] = 0
+	if !preserved {
+		s.ItemCharges[item.ID] = 0
+	}
 	s.Turn = turn
 	return validatedStarterCandidate(next)
 }

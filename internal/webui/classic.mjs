@@ -1620,8 +1620,8 @@ function inventoryPanel(s){
       if(s.customItemCharges?.[item.id])itemRow.append(node("small",t("inventory.custom_charge_cost_"+charges.cost)+" · "+t("inventory.custom_charge_event_"+charges.recoveryEvent),"muted"));
       if(charges.slotRestorer){
         const options=list(charges.restoreSlots);
-        itemRow.append(button("inventory.restore_slot",()=>openDialog("inventory.restore_slot",[node("p",itemName(s,item)),node("p",t("inventory.restore_slot_confirm")),inputField("inventory.restore_slot","poolId",options[0].poolId,{choices:options.map(o=>({value:o.poolId,label:t("inventory.slot_choice",{level:o.level,kind:t(o.kind==="pact_slot"?"inventory.pact_slot":"inventory.ordinary_slot")})}))})],f=>confirmed("restore_item_slot",{instanceId:item.id,poolId:formValue(f,"poolId")})),blocked()||s.conditions.status!=="active"||charges.remaining===0||!bound||!options.length||s.turn.mode==="tracked"&&!(s.turn.phase==="own_turn"&&s.turn.mainAvailable)));
-      }else itemRow.append(button("inventory.spend_charges",()=>openDialog("inventory.spend_charges",[node("p",itemName(s,item)),node("p",t("inventory.spend_charges_confirm")),numField("inventory.charge_amount","amount","1"),...(charges.destroyOnEmpty?[inputField("inventory.last_charge_face","lastFace")]:[])],f=>{const amount=small(f,"amount",1,Math.min(charges.remaining,charges.maxSpend)),face=String(formValue(f,"lastFace")).trim();return confirmed("spend_item_charges",{instanceId:item.id,amount,...(face?{lastFace:integer(face,1,20)}:{})});}),blocked()||s.conditions.status!=="active"||charges.remaining===0||item.details.requiresAttunement&&!bound||!customChargeAvailable(s,charges)));
+        itemRow.append(button("inventory.restore_slot",()=>openDialog("inventory.restore_slot",[node("p",itemName(s,item)),node("p",t("inventory.restore_slot_confirm")),inputField("inventory.restore_slot","poolId",options[0].poolId,{choices:options.map(o=>({value:o.poolId,label:t("inventory.slot_choice",{level:o.level,kind:t(o.kind==="pact_slot"?"inventory.pact_slot":"inventory.ordinary_slot")})}))}),...thiefChargeFields(s,item)],f=>confirmed("restore_item_slot",{instanceId:item.id,poolId:formValue(f,"poolId"),...thiefChargePayload(f)})),blocked()||s.conditions.status!=="active"||charges.remaining===0||!bound||!options.length||s.turn.mode==="tracked"&&!(s.turn.phase==="own_turn"&&s.turn.mainAvailable)));
+      }else itemRow.append(button("inventory.spend_charges",()=>openDialog("inventory.spend_charges",[node("p",itemName(s,item)),node("p",t("inventory.spend_charges_confirm")),numField("inventory.charge_amount","amount","1"),...(charges.destroyOnEmpty?[inputField("inventory.last_charge_face","lastFace")]:[]),...thiefChargeFields(s,item)],f=>{const amount=small(f,"amount",1,Math.min(charges.remaining,charges.maxSpend)),face=String(formValue(f,"lastFace")).trim();return confirmed("spend_item_charges",{instanceId:item.id,amount,...thiefChargePayload(f),...(face?{lastFace:integer(face,1,20)}:{})});}),blocked()||s.conditions.status!=="active"||charges.remaining===0||item.details.requiresAttunement&&!bound||!customChargeAvailable(s,charges)));
     }
     p.append(itemRow);
   }
@@ -1879,3 +1879,11 @@ async function boot(){
   }catch{ $("feedback").textContent="Language resources unavailable / Языковые ресурсы недоступны"; }
 }
 boot();
+
+function thiefChargeFields(s,item){
+  return s.profile.editionId==="2024"&&item.origin&&list(s.classes).some(c=>c.id==="rogue"&&c.subclassId==="thief"&&Number(c.level)>=13)?[node("p",t("catalog.thief_charge_hint"),"muted"),inputField("catalog.thief_charge_face","thiefFace")]:[];
+}
+function thiefChargePayload(f){
+  const face=String(formValue(f,"thiefFace")||"").trim();
+  return face?{thiefFace:integer(face,1,6)}:{};
+}
