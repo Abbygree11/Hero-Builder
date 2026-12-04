@@ -492,7 +492,7 @@ function weaponDialog(s,w){
     if(s.turn.sneakAttackUsed)fields.push(node("p",t("catalog.sneak_attack_used"),"muted"));
     else{
       fields.push(checkField("catalog.sneak_attack","sneakAttack"),checkField(s.profile.editionId==="2024"?"catalog.sneak_attack_ally_2024":"catalog.sneak_attack_ally","sneakAttackAlly"),node("p",t("catalog.sneak_attack_hint",{dice:Math.ceil(Number(rogue.level)/2)}),"muted"));
-      const options=cunningStrikeOptions(s.profile,Number(rogue.level));
+      const options=cunningStrikeOptions(s.profile,Number(rogue.level),rogue.subclassId==="thief");
       if(options.length){
         const section=node("fieldset","","advance-section");
         section.append(node("legend",t("catalog.cunning_strike")),node("p",t("catalog.cunning_hint",{count:Number(rogue.level)>=11?2:1,dice:Math.ceil(Number(rogue.level)/2)}),"muted"));
@@ -523,7 +523,7 @@ function weaponDialog(s,w){
     for(const key of ["stat","otherItemId","attackId","monkDamageDie"])if(formValue(f,key))payload[key]=formValue(f,key);
     for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly","reckless","frenzy","legacyFrenzyAttack","retaliation","reactionAttack","studiedAttack"])if(checked(f,key))payload[key]=true;
     const brutal=brutalStrikeChoices(s,f);if(brutal.length)payload.brutalStrikes=brutal;
-    if(rogue)Object.assign(payload,cunningStrikePayload(s.profile,Number(rogue.level),f));
+    if(rogue)Object.assign(payload,cunningStrikePayload(s.profile,Number(rogue.level),f,rogue.subclassId==="thief"));
     const v=await controller.preview(payload);
     const notes=[...(v.attackName?[node("h3",v.attackName)]:[]),node("p",t("ui.attack_bonus")+": "+sign(v.attackBonus)),
       ...list(v.damage).slice(0,1).map(c=>node("p",damagePropertyText(s,c))),

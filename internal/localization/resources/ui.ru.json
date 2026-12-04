@@ -558,6 +558,8 @@
     "catalog.cunning_poison": "Отравление",
     "catalog.cunning_trip": "Подсечка",
     "catalog.cunning_withdraw": "Отход",
+  "catalog.cunning_stealth-attack": "Атака из скрытности",
+  "catalog.cunning_detail_stealth-attack": "При Невидимости от действия Засада попадание не снимает состояние, если завершить ход за укрытием на три четверти или полным укрытием. Подтвердите позицию вне листа.",
     "catalog.cunning_daze": "Ошеломление",
     "catalog.cunning_knock-out": "Нокаут",
     "catalog.cunning_obscure": "Ослепление",

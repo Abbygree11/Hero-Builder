@@ -558,6 +558,8 @@
     "catalog.cunning_poison": "Poison",
     "catalog.cunning_trip": "Trip",
     "catalog.cunning_withdraw": "Withdraw",
+  "catalog.cunning_stealth-attack": "Stealth Attack",
+  "catalog.cunning_detail_stealth-attack": "If you are Invisible from Hide, retain that condition on the hit if you end this turn behind three-quarters or total cover. Confirm position externally.",
     "catalog.cunning_daze": "Daze",
     "catalog.cunning_knock-out": "Knock Out",
     "catalog.cunning_obscure": "Obscure",

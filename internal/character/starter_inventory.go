@@ -280,10 +280,17 @@ func clampStarterItemHealth(d Document) error {
 
 const starterAttunementLimit = 3
 
+func starterAttunementLimitFor(p ProgressionPreview) int {
+	if p.Progression.Profile.Edition == ruleset.DnD2024 && starterCatalogSubclass(p, "rogue", "thief", 13) {
+		return 4
+	}
+	return starterAttunementLimit
+}
+
 // A personal sheet records a player/GM-confirmed completed attunement or
 // release, not an automatic rest or proof that a curse/prerequisite permits it.
-func validateStarterAttunement(s *StarterState) error {
-	if len(s.AttunedItemIDs) > starterAttunementLimit || (s.Conditions.Status == health.TerminalLife && len(s.AttunedItemIDs) != 0) {
+func validateStarterAttunement(s *StarterState, limit int) error {
+	if len(s.AttunedItemIDs) > limit || (s.Conditions.Status == health.TerminalLife && len(s.AttunedItemIDs) != 0) {
 		return fmt.Errorf("invalid attunement count or life state")
 	}
 	seen := map[inventory.Reference]bool{}

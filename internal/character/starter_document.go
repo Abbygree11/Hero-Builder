@@ -406,7 +406,7 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if customCount != len(s.CustomItemModifiers) {
 		return StarterDocumentView{}, fmt.Errorf("custom item modifier ownership mismatch")
 	}
-	if err := validateStarterAttunement(s); err != nil {
+	if err := validateStarterAttunement(s, starterAttunementLimitFor(p)); err != nil {
 		return StarterDocumentView{}, err
 	}
 	if err := validateActiveStarterMagic(d.Profile, s); err != nil {

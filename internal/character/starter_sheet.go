@@ -758,7 +758,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		return StarterSheet{}, err
 	}
 	out.AttunedItemIDs = append([]string(nil), s.AttunedItemIDs...)
-	out.AttunementLimit = starterAttunementLimit
+	out.AttunementLimit = wireInt(starterAttunementLimitFor(calc))
 	out.DamageResistances, out.MagicMissileImmune = starterDamageResistances(next.Profile, s, calc)
 	out.DamageImmunities = starterDamageImmunities(s, calc)
 	out.DamageVulnerabilities = starterCustomDefenseTypes(s, damage.Vulnerability)

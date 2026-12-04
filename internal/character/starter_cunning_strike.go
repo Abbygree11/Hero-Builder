@@ -26,7 +26,7 @@ type CunningStrikeCandidate struct {
 	NextTurnChoice  bool       `json:"nextTurnChoice,omitempty"`
 }
 
-func starterCunningStrikeCandidates(profile ruleset.Ref, level, pb, dex int, ids []string, selected, kit, trip bool) ([]CunningStrikeCandidate, error) {
+func starterCunningStrikeCandidates(profile ruleset.Ref, level, pb, dex int, ids []string, selected, kit, trip bool, thief ...bool) ([]CunningStrikeCandidate, error) {
 	if len(ids) == 0 {
 		if kit || trip {
 			return nil, fmt.Errorf("unexpected cunning strike confirmation")
@@ -57,6 +57,10 @@ func starterCunningStrikeCandidates(profile ruleset.Ref, level, pb, dex int, ids
 			c.SaveStat, c.Condition, c.DurationSeconds, c.RepeatEndTurn = check.CON, "poisoned", 60, true
 		case "trip":
 			c.SaveStat, c.Condition = check.DEX, "prone"
+		case "stealth-attack":
+			if level < 9 || len(thief) != 1 || !thief[0] {
+				return nil, fmt.Errorf("Stealth Attack requires a level 9 Thief")
+			}
 		case "withdraw":
 			c.HalfSpeed, c.NoOpportunity = true, true
 		case "daze", "knock-out", "obscure":
@@ -97,7 +101,7 @@ func applyStarterCunningStrikes(p ProgressionPreview, preview *WeaponAttackPrevi
 		return err
 	}
 	level := starterClassLevels(p)["rogue"]
-	rows, err := starterCunningStrikeCandidates(p.Progression.Profile, level, p.Snapshot.Proficiency, mods.DEX, c.CunningStrikes, c.SneakAttack, c.CunningPoisonKit, c.CunningTripEligible)
+	rows, err := starterCunningStrikeCandidates(p.Progression.Profile, level, p.Snapshot.Proficiency, mods.DEX, c.CunningStrikes, c.SneakAttack, c.CunningPoisonKit, c.CunningTripEligible, starterCatalogSubclass(p, "rogue", "thief", 9))
 	if err != nil {
 		return err
 	}
@@ -120,5 +124,6 @@ func applyStarterCunningStrikes(p ProgressionPreview, preview *WeaponAttackPrevi
 		preview.Damage[last].Dice = &dice
 	}
 	preview.CunningStrikes, preview.CunningRogueLevel, preview.CunningDexModifier = rows, level, mods.DEX
+	preview.CunningThief = starterCatalogSubclass(p, "rogue", "thief", 9)
 	return nil
 }

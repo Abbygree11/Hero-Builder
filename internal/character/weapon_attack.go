@@ -68,6 +68,7 @@ type WeaponAttackPreview struct {
 	CunningStrikes     []CunningStrikeCandidate
 	CunningRogueLevel  int
 	CunningDexModifier int
+	CunningThief       bool
 }
 
 // PreviewBuilderWeaponAttack reconstructs the numerical character from the

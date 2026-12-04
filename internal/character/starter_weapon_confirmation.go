@@ -74,7 +74,7 @@ func ApplyStarterWeaponConfirmation(d Document, c StarterWeaponConfirmation) (Do
 			return Document{}, fmt.Errorf("feature attack damage missing")
 		}
 		if w.Outcome.Damage != nil {
-			w.ConfirmedCunningStrikes, err = starterCunningStrikeCandidates(next.Profile, w.Evidence.CunningRogueLevel, w.Evidence.CharacterPB, w.Evidence.CunningDexModifier, w.Input.CunningStrikes, w.Input.SneakAttack, w.Input.CunningPoisonKit, w.Input.CunningTripEligible)
+			w.ConfirmedCunningStrikes, err = starterCunningStrikeCandidates(next.Profile, w.Evidence.CunningRogueLevel, w.Evidence.CharacterPB, w.Evidence.CunningDexModifier, w.Input.CunningStrikes, w.Input.SneakAttack, w.Input.CunningPoisonKit, w.Input.CunningTripEligible, w.Evidence.CunningThief)
 			if err != nil {
 				return Document{}, err
 			}

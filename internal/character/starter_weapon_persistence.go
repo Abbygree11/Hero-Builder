@@ -77,8 +77,9 @@ type StarterAttackEvidence struct {
 	TacticalMaster     bool
 	AbilityModifier    int
 	CharacterPB        int
-	CunningRogueLevel  int `json:",omitempty"`
-	CunningDexModifier int `json:",omitempty"`
+	CunningRogueLevel  int  `json:",omitempty"`
+	CunningDexModifier int  `json:",omitempty"`
+	CunningThief       bool `json:",omitempty"`
 }
 
 // StarterAttackRecord is historical evidence for a committed weapon roll.
@@ -144,7 +145,7 @@ func validateStarterAttack(profile ruleset.Ref, actor string, r *StarterAttackRe
 		return fmt.Errorf("invalid historical attack evidence")
 	}
 	p := WeaponAttackPreview{Profile: profile, Weapon: w, Mode: r.Input.Mode, SavageAttacks: e.SavageAttacks, BrutalCriticalDice: e.BrutalCriticalDice, Roll: e.Roll, Damage: e.Damage, DiceRule: e.DiceRule, CriticalThreshold: e.CriticalThreshold, Mastery: e.Mastery, TacticalMaster: e.TacticalMaster, AbilityModifier: e.AbilityModifier, CharacterPB: e.CharacterPB}
-	p.CunningStrikes, err = starterCunningStrikeCandidates(profile, e.CunningRogueLevel, e.CharacterPB, e.CunningDexModifier, r.Input.CunningStrikes, r.Input.SneakAttack, r.Input.CunningPoisonKit, r.Input.CunningTripEligible)
+	p.CunningStrikes, err = starterCunningStrikeCandidates(profile, e.CunningRogueLevel, e.CharacterPB, e.CunningDexModifier, r.Input.CunningStrikes, r.Input.SneakAttack, r.Input.CunningPoisonKit, r.Input.CunningTripEligible, e.CunningThief)
 	if err != nil {
 		return err
 	}
@@ -319,7 +320,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 			WeaponID: p.Weapon.ID, WeaponName: customName, AttackName: plan.view.AttackName, Roll: p.Roll, Damage: p.Damage, DiceRule: p.DiceRule,
 			CriticalThreshold: p.CriticalThreshold, SavageAttacks: p.SavageAttacks, BrutalCriticalDice: p.BrutalCriticalDice, Mastery: p.Mastery, TacticalMaster: p.TacticalMaster,
 			AbilityModifier: p.AbilityModifier, CharacterPB: p.CharacterPB,
-			CunningRogueLevel: p.CunningRogueLevel, CunningDexModifier: p.CunningDexModifier, FrenzyDice: plan.frenzyDice, BrutalStrikeLevel: brutalLevel,
+			CunningRogueLevel: p.CunningRogueLevel, CunningDexModifier: p.CunningDexModifier, CunningThief: p.CunningThief, FrenzyDice: plan.frenzyDice, BrutalStrikeLevel: brutalLevel,
 		},
 	}
 	if err := appendStarterRoll(s, StarterRollEntry{Weapon: s.LastWeaponAttack}); err != nil {
