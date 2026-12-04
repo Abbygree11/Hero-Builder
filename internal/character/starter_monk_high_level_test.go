@@ -217,3 +217,40 @@ func TestMonkManualFlurry(t *testing.T) {
 		}
 	}
 }
+
+func TestMonkOpenHandTechniqueOneOptionPerFlurryHit(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		d := testMonkDocumentWithVisit(t, edition, 3, nil)
+		d, err := ApplyStarterTracking(d, action.Tracked)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, err = StartStarterTurn(d, 1, d.ID, 30)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if edition == ruleset.DnD2014 {
+			d = useMonkAbility(t, d, "monk-unarmed-dex", &StarterActionRollInput{AttackFaces: []int{1}})
+		}
+		d = useMonkAbility(t, d, "monk-flurry", nil)
+		if _, err := ApplyStarterCatalogAbility(d, StarterCatalogAbilityUse{ID: "monk-open-hand-topple"}, nil); err == nil {
+			t.Fatal("effect before hit")
+		}
+		ac := 5
+		d = useMonkAbility(t, d, "monk-flurry-dex", &StarterActionRollInput{TargetAC: &ac, AttackFaces: []int{15}, DamageFaces: []int{3}})
+		if !d.Starter.Turn.MonkOpenHandReady {
+			t.Fatal("Flurry hit must grant option")
+		}
+		d = useMonkAbility(t, d, "monk-open-hand-topple", &StarterActionRollInput{SaveResult: "failure"})
+		if d.Starter.Turn.MonkOpenHandReady {
+			t.Fatal("option consumed")
+		}
+		if _, err := ApplyStarterCatalogAbility(d, StarterCatalogAbilityUse{ID: "monk-open-hand-push", Roll: &StarterActionRollInput{SaveResult: "failure"}}, nil); err == nil {
+			t.Fatal("second option for one hit")
+		}
+		d = useMonkAbility(t, d, "monk-flurry-dex", &StarterActionRollInput{AttackFaces: []int{1}})
+		if d.Starter.Turn.MonkOpenHandReady {
+			t.Fatal("miss grants no option")
+		}
+	}
+}
