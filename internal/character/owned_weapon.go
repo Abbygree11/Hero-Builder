@@ -87,7 +87,7 @@ type OwnedWeaponContext struct {
 	recklessAdvantage bool
 	frenzyDice        int
 	frenzyRequired    bool
-	brutalStrikeLevel  int
+	brutalStrikeLevel int
 
 	Items               []inventory.Instance
 	Equipment           inventory.Equipment
