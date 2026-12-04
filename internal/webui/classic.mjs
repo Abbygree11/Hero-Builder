@@ -401,6 +401,8 @@ function turnPanel(s){
   const q=s.turn, tracking=q.mode==="tracked";
   const p=panel("ui.turn_counts",row(node("strong",term(s,"phase",q.phase,q.phase)),button(tracking?"sheet.untrack":"sheet.track",()=>confirmed("tracking",{mode:tracking?"untracked":"tracked"}),blocked())));
   if(s.profile.editionId==="2024")p.append(row(node("span",t(s.heroicInspiration?"catalog.heroic_held":"catalog.heroic_empty")),button(s.heroicInspiration?"catalog.heroic_spend":"catalog.heroic_grant",()=>openDialog("catalog.heroic_title",[node("p",t(s.heroicInspiration?"catalog.heroic_external_hint":"catalog.heroic_grant_hint"),"muted"),checkField("ui.confirm_external","confirmed")],f=>{if(!checked(f,"confirmed"))throw new APIError("invalid_request",400);return confirmed("heroic_inspiration",{operation:s.heroicInspiration?"spend":"grant"});}),blocked())));
+  if(s.championLongJumpBonus)p.append(node("p",t("catalog.champion_jump",{bonus:sign(s.championLongJumpBonus)}),"muted"));
+  if(s.championCriticalMoveLimit)p.append(button("catalog.ability.fighter-remarkable-athlete",()=>openDialog("catalog.ability.fighter-remarkable-athlete",[node("p",t("catalog.champion_move_hint",{distance:s.championCriticalMoveLimit})),numField("catalog.tactical_shift_distance","distance","1")],f=>confirmed("champion_critical_move",{sequence:s.championCriticalSequence,distance:small(f,"distance",1,s.championCriticalMoveLimit)})),blocked()));
   if(s.heroicWarrior)p.append(node("p",t("catalog.heroic_warrior_hint"),"muted"));
   if(s.recklessActive)p.append(node("p",t("catalog.reckless_active"),"muted"));
   if(s.legacyFrenzyActive)p.append(node("p",t("catalog.legacy_frenzy_active"),"muted"));

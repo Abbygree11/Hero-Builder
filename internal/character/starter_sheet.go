@@ -38,6 +38,10 @@ type SheetSpellEffect struct {
 // storage document, an editable builder draft, or proof of ruleset readiness.
 // All int64 values use decimal strings on the wire, including revision.
 type StarterSheet struct {
+	ChampionCriticalMoveLimit int         `json:"championCriticalMoveLimit,omitempty"`
+	ChampionCriticalSequence  wireDecimal `json:"championCriticalSequence,omitempty"`
+	ChampionLongJumpBonus      int         `json:"championLongJumpBonus,omitempty"`
+
 	HeroicInspiration bool `json:"heroicInspiration,omitempty"`
 	HeroicWarrior     bool `json:"heroicWarrior,omitempty"`
 
@@ -608,6 +612,11 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Equipment:          toWireEquipment(v.Equipment), CoinsCP: wireDecimal(s.CoinsCP), FocusItemID: s.FocusItemID,
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
 		RollHistory: wireSlice(s.RollHistory, sheetRoll), PendingWeaponConfirmation: wireDecimal(pendingStarterWeaponSequence(s)),
+	}
+	out.ChampionCriticalMoveLimit = starterChampionCriticalMoveLimit(next, v)
+	out.ChampionCriticalSequence = wireDecimal(s.ChampionCriticalPending)
+	if next.Profile.Edition == ruleset.DnD2014 && starterCatalogSubclass(calc, "fighter", "champion", 7) {
+		out.ChampionLongJumpBonus = mods.STR
 	}
 	out.HeroicInspiration = s.HeroicInspiration
 	out.HeroicWarrior = starterHeroicWarrior(calc)

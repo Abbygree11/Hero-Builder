@@ -103,7 +103,7 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 			if f.CatalogAbilityID != "" && (f.ActionName == "" || !validStarterCatalogAbilityID(f.CatalogAbilityID)) {
 				return fmt.Errorf("invalid catalog action evidence")
 			}
-			if f.ActionPhase == "feature_movement" && (profile.Edition != ruleset.DnD2024 || f.CatalogAbilityID != "barbarian-rage" && f.CatalogAbilityID != "fighter-tactical-shift") {
+			if f.ActionPhase == "feature_movement" && (profile.Edition != ruleset.DnD2024 || f.CatalogAbilityID != "barbarian-rage" && f.CatalogAbilityID != "fighter-tactical-shift" && f.CatalogAbilityID != "fighter-remarkable-athlete") {
 				return fmt.Errorf("invalid feature movement evidence")
 			}
 			if f.FrenzyDice != 0 && (profile.Edition != ruleset.DnD2024 || f.FrenzyDice < 2 || f.FrenzyDice > 4 || f.ActionPhase != "attack") {
@@ -176,6 +176,9 @@ func appendStarterRoll(s *StarterState, e StarterRollEntry) error {
 				return fmt.Errorf("confirm pending feature attack before evicting its history")
 			}
 			s.RollHistory = h
+			if e.Weapon != nil || e.Free != nil && e.Free.ActionPhase == "attack" || s.ChampionCriticalPending != 0 && h[0].Sequence > s.ChampionCriticalPending {
+				s.ChampionCriticalPending = 0
+			}
 			if starterOwnTrackedTurn(s) && (e.Weapon != nil || e.Free != nil && e.Free.ActionPhase == "attack") {
 				s.FirstAttackRolled = true
 			}

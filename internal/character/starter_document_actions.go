@@ -129,6 +129,7 @@ func ApplyStarterTracking(d Document, mode action.Mode) (Document, error) {
 	next.Starter.DeathSaveTurn = 0
 	next.Starter.RecklessAttackActive = false
 	next.Starter.FirstAttackRolled = false
+	next.Starter.ChampionCriticalPending = 0
 	next.Starter.FrenzyReady = false
 	next.Starter.FeatureAttackPending = 0
 	next.Starter.BrutalStrikeUsed = false
@@ -193,6 +194,7 @@ func StartStarterTurn(d Document, sequence int64, owner string, movement int) (D
 		return Document{}, err
 	}
 	next.Starter.FirstAttackRolled = false
+	next.Starter.ChampionCriticalPending = 0
 	next.Starter.FrenzyReady = false
 	next.Starter.FeatureAttackPending = 0
 	next.Starter.BrutalStrikeUsed = false
@@ -244,6 +246,7 @@ func EndStarterOwnTurnWithContext(d Document, cleanse string, rageActivity bool)
 	}
 	next.Starter.Turn, err = action.EndOwnTurn(next.Starter.Turn)
 	next.Starter.FirstAttackRolled = false
+	next.Starter.ChampionCriticalPending = 0
 	next.Starter.FrenzyReady = false
 	next.Starter.FeatureAttackPending = 0
 	next.Starter.BrutalStrikeUsed = false
@@ -379,6 +382,7 @@ func ApplyStarterRest(d Document, completed ConfirmedStarterRest, sequence, seco
 	if next.Starter.Turn.Mode != action.Untracked || next.Starter.Conditions.Status != health.ActiveLife {
 		return Document{}, fmt.Errorf("rest requires active untracked character")
 	}
+	next.Starter.ChampionCriticalPending = 0
 	minimum := int64(3600)
 	kind := lifecycle.ShortRest
 	switch completed.Event {

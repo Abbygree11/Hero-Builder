@@ -22,6 +22,8 @@ type starterTextChange struct {
 }
 
 type starterPersonalCommand struct {
+	ChampionCriticalMove *character.StarterChampionCriticalMove `json:",omitempty"`
+
 	HeroicInspiration *character.StarterHeroicInspirationUse `json:",omitempty"`
 
 	TacticalMind *character.StarterTacticalMindUse `json:",omitempty"`
@@ -37,7 +39,7 @@ type starterPersonalCommand struct {
 
 func (s *Service) executeStarterPersonal(ctx context.Context, owner, id string, c starterPersonalCommand, rng roll.RNG) (Result, error) {
 	count := 0
-	for _, present := range []bool{c.Check != nil, c.Correction != nil, c.Text != nil, c.SaveReroll != nil, c.TacticalMind != nil, c.HeroicInspiration != nil} {
+	for _, present := range []bool{c.Check != nil, c.Correction != nil, c.Text != nil, c.SaveReroll != nil, c.TacticalMind != nil, c.HeroicInspiration != nil, c.ChampionCriticalMove != nil} {
 		if present {
 			count++
 		}
@@ -65,6 +67,8 @@ func (s *Service) executeStarterPersonal(ctx context.Context, owner, id string, 
 		var next character.Document
 		if command.Check != nil {
 			next, err = character.ApplyStarterCheckRoll(d, *command.Check, rng)
+		} else if command.ChampionCriticalMove != nil {
+			next, err = character.ApplyStarterChampionCriticalMove(d, *command.ChampionCriticalMove)
 		} else if command.HeroicInspiration != nil {
 			next, err = character.ApplyStarterHeroicInspiration(d, *command.HeroicInspiration, rng)
 		} else if command.TacticalMind != nil {

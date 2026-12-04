@@ -397,6 +397,9 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 		if err := appendStarterRoll(s, StarterRollEntry{Free: &StarterFreeRoll{Request: q, Faces: roll.RecordedFaces(result), Result: result, ActionName: def.Name, ActionPhase: "attack", ActionOutcome: outcome, Reckless: input.Reckless, StudiedAttack: input.StudiedAttack, CriticalThreshold: criticalThreshold, FrenzyDice: frenzy, BrutalStrikeLevel: brutalLevel, BrutalStrikes: slices.Clone(input.BrutalStrikes)}}); err != nil {
 			return err
 		}
+		if critical && starterRemarkableAthleteModern(v.Build.Preview.Starter.Preview) {
+			s.ChampionCriticalPending = s.RollHistory[len(s.RollHistory)-1].Sequence
+		}
 		if brutalLevel > 0 {
 			if s.Turn.Mode == action.Tracked {
 				s.BrutalStrikeUsed = true
