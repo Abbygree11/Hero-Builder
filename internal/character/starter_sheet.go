@@ -953,8 +953,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		}
 		out.Weapons = append(out.Weapons, SheetWeapon{
 			ItemID: item.ID, CatalogID: weapon.StarterCatalogID, CatalogVersion: weapon.StarterVersion,
-			WeaponID: w.ID, Name: name, Kind: w.Kind, BaseDice: toWireDice(w.Dice),
-			MartialArts: starterMonkWeapon(calc, w, s.ArmorID, s.ShieldID),
+			WeaponID: w.ID, Name: name, Kind: w.Kind, BaseDice: toWireDice(w.Dice), MartialArts: starterMonkWeapon(calc, w, s.ArmorID, s.ShieldID),
 			DamageType: string(w.DamageType), Mastery: mastery, AmmunitionID: ammunitionKind(w),
 			Properties: w.Properties, VersatileSides: wireInt(w.VersatileSides), NormalRange: wireInt(w.NormalRange), LongRange: wireInt(w.LongRange),
 		})
