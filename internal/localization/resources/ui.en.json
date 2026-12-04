@@ -485,6 +485,8 @@
     "catalog.pounce_distance": "Instinctive Pounce: distance (ft)",
     "catalog.pounce_hint": "Confirm movement as part of entering Rage, up to {distance} ft. This does not add movement to your ordinary turn budget.",
     "catalog.ability.fighter-tactical-shift": "Tactical Shift",
+    "catalog.studied_attack": "Studied Attacks",
+    "catalog.studied_attack_hint": "Confirm this is your next attack against the same creature after missing it, before the end of your next turn. The sheet applies Advantage; the table tracks creature identity and timing.",
     "catalog.reroll_fighter-tactical-mind": "Tactical Mind",
     "catalog.tactical_mind_hint": "After the failed check (total {total}), add 1d10. A Second Wind use is spent only if the confirmed DC is reached.",
     "catalog.tactical_mind_face": "d10 face (blank for digital)",

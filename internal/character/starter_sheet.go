@@ -38,6 +38,8 @@ type SheetSpellEffect struct {
 // storage document, an editable builder draft, or proof of ruleset readiness.
 // All int64 values use decimal strings on the wire, including revision.
 type StarterSheet struct {
+	StudiedAttacksAvailable bool `json:"studiedAttacksAvailable,omitempty"`
+
 	TacticalMindAvailable bool `json:"tacticalMindAvailable,omitempty"`
 
 	TacticalShiftLimit int `json:"tacticalShiftLimit,omitempty"`
@@ -321,6 +323,8 @@ type SheetSpellFormula struct {
 }
 
 type SheetRoll struct {
+	StudiedAttack bool `json:"studiedAttack,omitempty"`
+
 	TacticalMindDC int `json:"tacticalMindDc,omitempty"`
 
 	BrutalStrikes []string `json:"brutalStrikes,omitempty"`
@@ -471,6 +475,7 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 	switch {
 	case e.Free != nil:
 		out.Kind, r = "free", e.Free.Result
+		out.StudiedAttack = e.Free.StudiedAttack
 		out.ActionName, out.ActionPhase, out.ActionOutcome = e.Free.ActionName, e.Free.ActionPhase, e.Free.ActionOutcome
 		if e.Free.ActionOutcome == "hit" || e.Free.ActionOutcome == "critical" {
 			out.BrutalStrikes = e.Free.BrutalStrikes
@@ -597,6 +602,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		Turn: sheetTurn(s.Turn), Lifecycle: toWireLifecycle(LifecycleData{State: s.Lifecycle}).State,
 		RollHistory: wireSlice(s.RollHistory, sheetRoll), PendingWeaponConfirmation: wireDecimal(pendingStarterWeaponSequence(s)),
 	}
+	out.StudiedAttacksAvailable = starterStudiedAttacksAcquired(calc)
 	out.TacticalMindAvailable = starterTacticalMindAvailable(next.Profile, calc, s)
 	out.TacticalShiftLimit = starterTacticalShiftLimit(next, v)
 	out.RecklessAvailable = starterRecklessAvailable(calc, s)

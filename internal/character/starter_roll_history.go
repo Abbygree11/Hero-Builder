@@ -20,6 +20,9 @@ const (
 )
 
 type StarterFreeRoll struct {
+	StudiedAttack     bool `json:",omitempty"`
+	CriticalThreshold int  `json:",omitempty"`
+
 	Reckless bool `json:",omitempty"`
 
 	FrenzyDice        int      `json:",omitempty"`
@@ -80,6 +83,12 @@ func validateStarterRollHistory(profile ruleset.Ref, actor string, entries []Sta
 		switch {
 		case e.Free != nil:
 			f := e.Free
+			if f.StudiedAttack && (profile.Edition != ruleset.DnD2024 || f.ActionPhase != "attack") || f.CriticalThreshold != 0 && (f.ActionPhase != "attack" || f.CriticalThreshold < 18 || f.CriticalThreshold > 20 || profile.Edition != ruleset.DnD2024 && f.CriticalThreshold != 20) {
+				return fmt.Errorf("invalid fighter attack evidence")
+			}
+			if f.CriticalThreshold != 0 && (f.ActionOutcome == "critical") != (f.Result.Natural >= f.CriticalThreshold) {
+				return fmt.Errorf("inconsistent action critical evidence")
+			}
 			if err := validateStarterTacticalMind(profile, entries, i); err != nil {
 				return err
 			}

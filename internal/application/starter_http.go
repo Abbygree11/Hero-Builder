@@ -316,8 +316,11 @@ func previewActionResolution(p *previewFields, raw json.RawMessage) *character.S
 }
 
 func previewActionRoll(p *previewFields, raw json.RawMessage) *character.StarterActionRollInput {
-	f := previewPayload(raw, "targetAc", "saveResult", "advantage", "disadvantage", "reckless", "frenzy", "brutalStrikes", "attackFaces", "damageFaces", "healingFaces", "temporaryFaces", "temporaryChoice")
+	f := previewPayload(raw, "targetAc", "saveResult", "advantage", "disadvantage", "reckless", "frenzy", "studiedAttack", "brutalStrikes", "attackFaces", "damageFaces", "healingFaces", "temporaryFaces", "temporaryChoice")
 	a := &character.StarterActionRollInput{}
+	if f.has("studiedAttack") {
+		a.StudiedAttack = f.boolean("studiedAttack")
+	}
 	if f.has("brutalStrikes") {
 		a.BrutalStrikes = f.strings("brutalStrikes")
 	}
@@ -496,7 +499,7 @@ func previewFreeRoll(raw json.RawMessage) (roll.Request, *roll.Faces, error) {
 }
 
 func previewWeapon(raw json.RawMessage) (character.StarterWeaponChange, bool, error) {
-	p := previewPayload(raw, "confirmed", "itemId", "attackId", "otherItemId", "ammunitionItemId", "mode", "hands", "stat", "distance", "closeEnemy", "advantage", "disadvantage", "lightExtra", "useNick", "applyStyle", "useMastery", "tacticalReplace", "sneakAttack", "sneakAttackAlly", "reckless", "frenzy", "legacyFrenzyAttack", "retaliation", "brutalStrikes", "cunningStrikes", "cunningPoisonKit", "cunningTripEligible", "targetAc", "attackFaces", "damageFaces", "rerolls", "extraDamageFaces")
+	p := previewPayload(raw, "confirmed", "itemId", "attackId", "otherItemId", "ammunitionItemId", "mode", "hands", "stat", "distance", "closeEnemy", "advantage", "disadvantage", "lightExtra", "useNick", "applyStyle", "useMastery", "tacticalReplace", "sneakAttack", "sneakAttackAlly", "reckless", "frenzy", "legacyFrenzyAttack", "retaliation", "studiedAttack", "brutalStrikes", "cunningStrikes", "cunningPoisonKit", "cunningTripEligible", "targetAc", "attackFaces", "damageFaces", "rerolls", "extraDamageFaces")
 	p.confirm()
 	c := character.StarterWeaponChange{
 		ItemID: p.str("itemId"), Mode: weapon.Kind(p.str("mode")), Hands: p.integer("hands"),
@@ -508,7 +511,7 @@ func previewWeapon(raw json.RawMessage) (character.StarterWeaponChange, bool, er
 			*dst = p.str(key)
 		}
 	}
-	for key, dst := range map[string]*bool{"closeEnemy": &c.CloseEnemy, "lightExtra": &c.LightExtra, "useNick": &c.UseNick, "applyStyle": &c.Choice.ApplyStyle, "useMastery": &c.Choice.UseMastery, "sneakAttack": &c.SneakAttack, "sneakAttackAlly": &c.SneakAttackAlly, "reckless": &c.Reckless, "frenzy": &c.Frenzy, "legacyFrenzyAttack": &c.LegacyFrenzyAttack, "retaliation": &c.Retaliation, "cunningPoisonKit": &c.CunningPoisonKit, "cunningTripEligible": &c.CunningTripEligible} {
+	for key, dst := range map[string]*bool{"closeEnemy": &c.CloseEnemy, "lightExtra": &c.LightExtra, "useNick": &c.UseNick, "applyStyle": &c.Choice.ApplyStyle, "useMastery": &c.Choice.UseMastery, "sneakAttack": &c.SneakAttack, "sneakAttackAlly": &c.SneakAttackAlly, "reckless": &c.Reckless, "frenzy": &c.Frenzy, "legacyFrenzyAttack": &c.LegacyFrenzyAttack, "retaliation": &c.Retaliation, "studiedAttack": &c.StudiedAttack, "cunningPoisonKit": &c.CunningPoisonKit, "cunningTripEligible": &c.CunningTripEligible} {
 		if p.has(key) {
 			*dst = p.boolean(key)
 		}
