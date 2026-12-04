@@ -22,7 +22,7 @@ const StarterStateVersion = 1
 // choices remain in Document.Draft. No derived maximum, AC, proficiency, pool
 // definition or initial equipment entitlement is stored a second time.
 type StarterState struct {
-	HeroicInspiration        bool  `json:"heroicInspiration,omitempty"`
+	HeroicInspiration       bool  `json:"heroicInspiration,omitempty"`
 	ChampionCriticalPending int64 `json:"championCriticalPending,omitempty"`
 
 	RecklessAttackActive bool `json:"recklessAttackActive,omitempty"`

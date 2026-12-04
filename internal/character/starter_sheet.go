@@ -40,7 +40,7 @@ type SheetSpellEffect struct {
 type StarterSheet struct {
 	ChampionCriticalMoveLimit int         `json:"championCriticalMoveLimit,omitempty"`
 	ChampionCriticalSequence  wireDecimal `json:"championCriticalSequence,omitempty"`
-	ChampionLongJumpBonus      int         `json:"championLongJumpBonus,omitempty"`
+	ChampionLongJumpBonus     int         `json:"championLongJumpBonus,omitempty"`
 
 	HeroicInspiration bool `json:"heroicInspiration,omitempty"`
 	HeroicWarrior     bool `json:"heroicWarrior,omitempty"`
@@ -681,7 +681,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		case "druid-slot-to-shape":
 			a.UsedThisTurn = starterWildResurgenceBlocked(s.Turn)
 		case "fighter-action-surge":
-			a.UsedThisTurn = s.Turn.Mode != action.Tracked || s.Turn.TurnOwner != s.Turn.Actor || s.Turn.SurgeGranted
+			a.UsedThisTurn = s.Turn.Mode == action.Tracked && (s.Turn.TurnOwner != s.Turn.Actor || s.Turn.SurgeGranted)
 		case "barbarian-rage-end":
 			a.UsedThisTurn = !starterRageActive(s)
 		case "barbarian-frenzy-unarmed":

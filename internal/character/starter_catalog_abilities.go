@@ -639,7 +639,7 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 			return Document{}, err
 		}
 	}
-	if def.ID == "fighter-action-surge" {
+	if def.ID == "fighter-action-surge" && s.Turn.Mode == action.Tracked {
 		s.Turn, err = action.GrantActionSurge(s.Turn)
 		if err != nil {
 			return Document{}, err
