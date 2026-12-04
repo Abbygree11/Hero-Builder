@@ -20,6 +20,8 @@ import (
 // Hands is the grip of this weapon. OtherWeapon and Shield describe occupancy
 // of the other hand. An empty Stat selects the ordinary weapon ability.
 type WeaponAttackRequest struct {
+	recklessAdvantage bool
+
 	WeaponID     string
 	Mode         weapon.Kind
 	Hands        int
@@ -232,7 +234,7 @@ func previewWeaponAttack(p ProgressionPreview, q WeaponAttackRequest) (WeaponAtt
 		}
 	}
 	r, err := check.Calculate(scores, ability.Standard, p.Snapshot.Proficiency, check.Request{
-		Kind: check.AbilityCheck, Stat: stat, Rank: rank, Bonuses: bonuses, Advantage: q.Advantage, Disadvantage: dis,
+		Kind: check.AbilityCheck, Stat: stat, Rank: rank, Bonuses: bonuses, Advantage: q.Advantage || q.recklessAdvantage && starterRecklessAttackEligible(profile.Edition, stat, q.Mode == weapon.Melee), Disadvantage: dis,
 	})
 	if err != nil {
 		return WeaponAttackPreview{}, err

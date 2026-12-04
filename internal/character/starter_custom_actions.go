@@ -244,7 +244,7 @@ func executeStarterActionCore(d Document, source string, def StarterCustomAction
 	if err != nil {
 		return err
 	}
-	if err := resolveStarterCustomAction(d, def, input, rng); err != nil {
+	if err := resolveStarterCustomActionContext(d, def, input, rng, strings.HasPrefix(source, "catalog:") && starterUnarmedAction(strings.TrimPrefix(source, "catalog:"))); err != nil {
 		return err
 	}
 	if len(def.Modifiers) > 0 {

@@ -96,6 +96,8 @@ func ApplyStarterTracking(d Document, mode action.Mode) (Document, error) {
 	next.Starter.Turn, err = action.NewState(next.Profile, mode, next.ID)
 	next.Starter.Movement = nil
 	next.Starter.DeathSaveTurn = 0
+	next.Starter.RecklessAttackActive = false
+	next.Starter.FirstAttackRolled = false
 	if err != nil {
 		return Document{}, err
 	}
@@ -148,6 +150,10 @@ func StartStarterTurn(d Document, sequence int64, owner string, movement int) (D
 	if err != nil {
 		return Document{}, err
 	}
+	next.Starter.FirstAttackRolled = false
+	if owner == next.ID {
+		next.Starter.RecklessAttackActive = false
+	}
 	if owner == next.ID && starterHasLifecycleTrigger(next.Starter, lifecycle.TurnStart, owner) {
 		if err := advanceStarterEffect(next.Starter, lifecycle.TurnStart, owner, 1); err != nil {
 			return Document{}, err
@@ -176,6 +182,7 @@ func EndStarterOwnTurnWithRestoration(d Document, cleanse string) (Document, err
 		return Document{}, err
 	}
 	next.Starter.Turn, err = action.EndOwnTurn(next.Starter.Turn)
+	next.Starter.FirstAttackRolled = false
 	next.Starter.Movement = nil
 	if err != nil {
 		return Document{}, err

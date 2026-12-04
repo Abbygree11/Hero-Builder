@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/ability"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/dice"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
@@ -37,6 +38,8 @@ type StarterActionAmount struct {
 }
 
 type StarterActionRollInput struct {
+	Reckless bool `json:",omitempty"`
+
 	TargetAC        *int
 	SaveResult      string
 	Advantage       bool
@@ -214,6 +217,9 @@ func starterActionTerms(f damage.Formula, scores *ability.Scores, critical bool,
 }
 
 func validateStarterActionRollHistory(f *StarterFreeRoll) error {
+	if f.Reckless && (f.ActionPhase != "attack" || f.ActionName == "") {
+		return fmt.Errorf("invalid Reckless Attack evidence")
+	}
 	if f.ActionName == "" {
 		if f.ActionPhase != "" || f.ActionOutcome != "" {
 			return fmt.Errorf("orphan action evidence")
@@ -273,6 +279,10 @@ func validateStarterActionRollHistory(f *StarterFreeRoll) error {
 // Resolve from pre-use effective scores; all changes are to the independent
 // candidate. No action, charge, consumption or history is committed on error.
 func resolveStarterCustomAction(d Document, def StarterCustomAction, input *StarterActionRollInput, rng roll.RNG) error {
+	return resolveStarterCustomActionContext(d, def, input, rng, false)
+}
+
+func resolveStarterCustomActionContext(d Document, def StarterCustomAction, input *StarterActionRollInput, rng roll.RNG, legacyMelee bool) error {
 	a := def.Resolution
 	if a == nil {
 		if input != nil {
@@ -283,7 +293,7 @@ func resolveStarterCustomAction(d Document, def StarterCustomAction, input *Star
 	if input == nil {
 		input = &StarterActionRollInput{}
 	}
-	if a.Mode != "attack" && (input.TargetAC != nil || input.Advantage || input.Disadvantage || input.AttackFaces != nil) ||
+	if a.Mode != "attack" && (input.TargetAC != nil || input.Advantage || input.Disadvantage || input.AttackFaces != nil || input.Reckless) ||
 		a.Mode != "save" && input.SaveResult != "" ||
 		len(a.Damage) == 0 && input.DamageFaces != nil || a.Healing == nil && input.HealingFaces != nil ||
 		a.Temporary == nil && (input.TemporaryFaces != nil || input.TemporaryChoice != "") {
@@ -315,7 +325,11 @@ func resolveStarterCustomAction(d Document, def StarterCustomAction, input *Star
 		if input.TargetAC != nil && (*input.TargetAC < 0 || *input.TargetAC > 100) {
 			return fmt.Errorf("invalid external target AC")
 		}
-		q := roll.Request{D20: true, Advantage: input.Advantage, Disadvantage: input.Disadvantage || starterConditionAttackDisadvantage(s), Terms: []roll.Term{{ID: "action-bonus", Name: def.Name, Flat: int64(bonus)}}}
+		reckless, err := starterRecklessChoice(v.Build.Preview.Starter.Preview, s, input.Reckless)
+		if err != nil {
+			return err
+		}
+		q := roll.Request{D20: true, Advantage: input.Advantage || reckless && starterRecklessAttackEligible(d.Profile.Edition, check.Stat(a.Ability), legacyMelee), Disadvantage: input.Disadvantage || starterConditionAttackDisadvantage(s), Terms: []roll.Term{{ID: "action-bonus", Name: def.Name, Flat: int64(bonus)}}}
 		var result roll.Result
 		if input.AttackFaces == nil {
 			result, err = roll.Digital(q, rng)
@@ -338,7 +352,7 @@ func resolveStarterCustomAction(d Document, def StarterCustomAction, input *Star
 				outcome = "hit"
 			}
 		}
-		if err := appendStarterRoll(s, StarterRollEntry{Free: &StarterFreeRoll{Request: q, Faces: roll.RecordedFaces(result), Result: result, ActionName: def.Name, ActionPhase: "attack", ActionOutcome: outcome}}); err != nil {
+		if err := appendStarterRoll(s, StarterRollEntry{Free: &StarterFreeRoll{Request: q, Faces: roll.RecordedFaces(result), Result: result, ActionName: def.Name, ActionPhase: "attack", ActionOutcome: outcome, Reckless: input.Reckless}}); err != nil {
 			return err
 		}
 	} else if a.Mode == "save" {

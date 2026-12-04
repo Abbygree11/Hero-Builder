@@ -22,6 +22,9 @@ const StarterStateVersion = 1
 // choices remain in Document.Draft. No derived maximum, AC, proficiency, pool
 // definition or initial equipment entitlement is stored a second time.
 type StarterState struct {
+	RecklessAttackActive bool `json:"recklessAttackActive,omitempty"`
+	FirstAttackRolled    bool `json:"firstAttackRolled,omitempty"`
+
 	RelentlessRageDC int64 `json:"relentlessRageDc,omitempty"`
 
 	Version            int                     `json:"version"`
@@ -233,6 +236,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 		return StarterDocumentView{}, fmt.Errorf("incomplete skill features")
 	}
 	p := v.Preview.Starter.Preview
+	if s.FirstAttackRolled && !starterOwnTrackedTurn(s) || s.RecklessAttackActive && (s.Turn.Mode != action.Tracked || s.Turn.Sequence < 1 || starterClassLevels(p)["barbarian"] < 2) {
+		return StarterDocumentView{}, fmt.Errorf("invalid Reckless Attack state")
+	}
 	if s.RelentlessRageDC != 0 && (starterClassLevels(p)["barbarian"] < 11 || !validRelentlessRageDC(s.RelentlessRageDC) || s.RelentlessRageDC < 15) {
 		return StarterDocumentView{}, fmt.Errorf("invalid Relentless Rage DC")
 	}
