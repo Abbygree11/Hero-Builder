@@ -220,6 +220,18 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 			add("monk-disengage", "Patient Defense: Disengage", "", action.Bonus, 0, nil, false, 0)
 			add("monk-dash", "Step of the Wind: Dash", "", action.Bonus, 0, nil, true, 0)
 		}
+		if modern && level >= 11 && subclasses["monk"] == "open-hand" {
+			add("monk-fleet-step", "Fleet Step: Dash", "", action.Free, 0, nil, true, 0)
+			add("monk-fleet-step-focus", "Fleet Step: Step of the Wind", pool, action.Free, 1, nil, true, 0)
+		}
+		if level >= 18 {
+			if modern {
+				add("monk-superior-defense", "Superior Defense", pool, action.Free, 3, nil, false, 0)
+			} else {
+				add("monk-empty-body", "Empty Body", pool, action.Main, 4, nil, false, 0)
+				add("monk-astral-projection", "Empty Body: Astral Projection", pool, action.Free, 8, nil, false, 0)
+			}
+		}
 		if level >= 5 {
 			add("monk-stunning-strike", "Stunning Strike", pool, action.Free, 1,
 				&StarterActionResolution{Mode: "save", Ability: damage.WIS, Proficiency: true, SaveStat: damage.CON}, false, 0)
@@ -572,12 +584,23 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 			return Document{}, err
 		}
 	}
+	if def.ID == "monk-empty-body" || def.ID == "monk-superior-defense" {
+		def.Action = starterMonkDefenseAction(def.Action)
+	}
 	if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, use.Roll, rng); err != nil {
 		return Document{}, err
 	}
 	if def.ID == "barbarian-rage-end" {
 		if err := advanceStarterEffect(s, lifecycle.ManualEnd, starterRageEffectID, 0); err != nil {
 			return Document{}, err
+		}
+	}
+	if next.Profile.Edition == ruleset.DnD2024 && s.Turn.Mode == action.Tracked && s.Turn.TurnOwner == s.Turn.Actor {
+		switch def.ID {
+		case "monk-dash", "monk-wind-dash", "monk-fleet-step", "monk-fleet-step-focus":
+			s.Turn.MonkStepUsed = true
+		case "monk-superior-defense":
+			s.Turn.MonkSuperiorDefenseUsed = true
 		}
 	}
 	if def.ID == "monk-stunning-strike" && next.Profile.Edition == ruleset.DnD2024 && s.Turn.Mode == action.Tracked && s.Turn.TurnOwner != "" {
@@ -745,6 +768,7 @@ func validStarterCatalogAbilityID(id string) bool {
 		"unarmed-str-force", "monk-unarmed-str-force", "monk-unarmed-dex-force", "monk-bonus-str-force", "monk-bonus-dex-force", "monk-flurry-str-force", "monk-flurry-dex-force",
 		"fighter-action-surge", "fighter-tactical-shift", "fighter-remarkable-athlete", "barbarian-rage", "barbarian-rage-end", "barbarian-frenzy-unarmed", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
+		"monk-fleet-step", "monk-fleet-step-focus", "monk-superior-defense", "monk-empty-body", "monk-astral-projection",
 		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead", "sorcerer-innate", "sorcerer-incarnate", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master", "warlock-dark-blessing", "monk-stillness-charmed", "monk-stillness-frightened", "rogue-fast-hands", "ranger-tireless", "paladin-divine-sense-2014", "paladin-divine-sense-2024", "feat-grappler-pin", "feat-boon-fate", "feat-boon-night", "feat-boon-travel",
 		"barbarian-intimidating-presence", "barbarian-intimidating-extend", "barbarian-intimidating-presence-2024", "barbarian-intimidating-restore", "paladin-turn-unholy", "paladin-abjure-foes",
 		"monk-stunning-strike", "barbarian-retaliation", "barbarian-retaliation-unarmed", "bard-countercharm", "ranger-vanish", "warlock-dark-luck", "paladin-cleansing-touch", "goliath-cloud", "goliath-fire", "goliath-frost", "goliath-hill", "goliath-stone", "goliath-storm", "goliath-large", "dragonborn-flight":

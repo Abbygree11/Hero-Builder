@@ -143,6 +143,9 @@ func validatedStarterCandidate(d Document) (Document, error) {
 	if err := reconcileStarterRage(d); err != nil {
 		return Document{}, err
 	}
+	if err := reconcileStarterMonkDefense(d); err != nil {
+		return Document{}, err
+	}
 	if err := reconcileStarterLegacyFrenzy(d); err != nil {
 		return Document{}, err
 	}

@@ -65,3 +65,7 @@ Action Surge в ручном режиме списывает каноничес�
 ### Body and Mind (2024)
 
 На классовом уровне монаха 20 постоянный источник прогрессии дает +4 Ловкости и Мудрости с пределом 25 для каждого свойства. Он воспроизводится из истории уровней, не записывается вторым изменением базовых характеристик и не зависит от временных бонусов экипировки. В редакции 2014 источник отсутствует.
+
+### Monk: high-level personal actions
+
+Fleet Step (2024 Open Hand 11+) follows a different bonus action and shares the normal Step of the Wind turn marker; the free and paid versions grant Dash without a second bonus action. Empty Body (2014, monk 18+) spends four Ki and an action, grants invisibility and all non-Force resistances for 60 game seconds. Superior Defense (2024, monk 18+) spends three Focus Points at the start of the turn, grants the same resistances (not invisibility), and ends on incapacitation or after 60 game seconds. Untracked use relies on the table's timing confirmation. The 2014 self-only Astral Projection option spends eight Ki outside tracked combat; casting and the external planar state remain table-confirmed.

@@ -326,6 +326,9 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 	if err := reconcileStarterRage(next); err != nil {
 		return Document{}, err
 	}
+	if err := reconcileStarterMonkDefense(next); err != nil {
+		return Document{}, err
+	}
 	if err := reconcileStarterConcentration(s); err != nil {
 		return Document{}, err
 	}

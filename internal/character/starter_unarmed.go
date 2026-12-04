@@ -55,6 +55,14 @@ func starterMonkActionBlocked(p ProgressionPreview, s *StarterState, id string) 
 	own := s.Turn.Mode == action.Tracked && s.Turn.TurnOwner == s.Turn.Actor
 	afterAttack := s.Turn.AttackActionsStarted > 0 && s.Turn.AttacksRemaining == 0
 	switch {
+	case id == "monk-fleet-step" || id == "monk-fleet-step-focus":
+		return !modern || s.Turn.Mode == action.Tracked && (!own || s.Turn.BonusAvailable || s.Turn.MonkStepUsed)
+	case id == "monk-superior-defense":
+		return !modern || starterMonkDefenseActive(s, id) || s.Turn.Mode == action.Tracked && (!own || s.Turn.MonkSuperiorDefenseUsed || !s.Turn.MainAvailable || !s.Turn.BonusAvailable || !s.Turn.ReactionAvailable || s.Movement != nil && (s.Movement.Spent != 0 || s.Movement.DashCount != 0))
+	case id == "monk-empty-body":
+		return modern || starterMonkDefenseActive(s, id)
+	case id == "monk-astral-projection":
+		return modern || s.Turn.Mode == action.Tracked
 	case id == "monk-stunning-strike":
 		return modern && s.Turn.StunningStrikeUsed
 	case id == "monk-flurry":

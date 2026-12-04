@@ -102,6 +102,9 @@ func starterHasCondition(s *StarterState, id string) bool {
 	if id == "poisoned" && slices.Contains(s.PersonalConditions, "petrified") {
 		return false
 	}
+	if id == "invisible" && starterMonkDefenseActive(s, "monk-empty-body") {
+		return true
+	}
 	if slices.Contains(s.PersonalConditions, id) {
 		return true
 	}
