@@ -316,8 +316,11 @@ func previewActionResolution(p *previewFields, raw json.RawMessage) *character.S
 }
 
 func previewActionRoll(p *previewFields, raw json.RawMessage) *character.StarterActionRollInput {
-	f := previewPayload(raw, "targetAc", "saveResult", "advantage", "disadvantage", "reckless", "frenzy", "attackFaces", "damageFaces", "healingFaces", "temporaryFaces", "temporaryChoice")
+	f := previewPayload(raw, "targetAc", "saveResult", "advantage", "disadvantage", "reckless", "frenzy", "brutalStrikes", "attackFaces", "damageFaces", "healingFaces", "temporaryFaces", "temporaryChoice")
 	a := &character.StarterActionRollInput{}
+	if f.has("brutalStrikes") {
+		a.BrutalStrikes = f.strings("brutalStrikes")
+	}
 	if f.has("frenzy") {
 		a.Frenzy = f.boolean("frenzy")
 	}
@@ -493,7 +496,7 @@ func previewFreeRoll(raw json.RawMessage) (roll.Request, *roll.Faces, error) {
 }
 
 func previewWeapon(raw json.RawMessage) (character.StarterWeaponChange, bool, error) {
-	p := previewPayload(raw, "confirmed", "itemId", "attackId", "otherItemId", "ammunitionItemId", "mode", "hands", "stat", "distance", "closeEnemy", "advantage", "disadvantage", "lightExtra", "useNick", "applyStyle", "useMastery", "tacticalReplace", "sneakAttack", "sneakAttackAlly", "reckless", "frenzy", "cunningStrikes", "cunningPoisonKit", "cunningTripEligible", "targetAc", "attackFaces", "damageFaces", "rerolls", "extraDamageFaces")
+	p := previewPayload(raw, "confirmed", "itemId", "attackId", "otherItemId", "ammunitionItemId", "mode", "hands", "stat", "distance", "closeEnemy", "advantage", "disadvantage", "lightExtra", "useNick", "applyStyle", "useMastery", "tacticalReplace", "sneakAttack", "sneakAttackAlly", "reckless", "frenzy", "brutalStrikes", "cunningStrikes", "cunningPoisonKit", "cunningTripEligible", "targetAc", "attackFaces", "damageFaces", "rerolls", "extraDamageFaces")
 	p.confirm()
 	c := character.StarterWeaponChange{
 		ItemID: p.str("itemId"), Mode: weapon.Kind(p.str("mode")), Hands: p.integer("hands"),
@@ -515,6 +518,9 @@ func previewWeapon(raw json.RawMessage) (character.StarterWeaponChange, bool, er
 	}
 	if p.has("tacticalReplace") {
 		c.Choice.TacticalReplace = weapon.Mastery(p.str("tacticalReplace"))
+	}
+	if p.has("brutalStrikes") {
+		c.BrutalStrikes = p.strings("brutalStrikes")
 	}
 	if p.has("cunningStrikes") {
 		c.CunningStrikes = p.strings("cunningStrikes")

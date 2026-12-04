@@ -42,7 +42,9 @@ type StarterSheet struct {
 	RecklessActive    bool `json:"recklessActive,omitempty"`
 	FrenzyReady       bool `json:"frenzyReady,omitempty"`
 
-	FrenzyDice int `json:"frenzyDice,omitempty"`
+	FrenzyDice          int      `json:"frenzyDice,omitempty"`
+	BrutalStrikeDice    int      `json:"brutalStrikeDice,omitempty"`
+	BrutalStrikeOptions []string `json:"brutalStrikeOptions,omitempty"`
 
 	RelentlessRageDC wireDecimal `json:"relentlessRageDc,omitempty"`
 
@@ -308,6 +310,8 @@ type SheetSpellFormula struct {
 }
 
 type SheetRoll struct {
+	BrutalStrikes []string `json:"brutalStrikes,omitempty"`
+
 	Sequence         wireDecimal              `json:"sequence"`
 	Kind             string                   `json:"kind"`
 	Source           roll.Source              `json:"source"`
@@ -446,6 +450,9 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 	case e.Free != nil:
 		out.Kind, r = "free", e.Free.Result
 		out.ActionName, out.ActionPhase, out.ActionOutcome = e.Free.ActionName, e.Free.ActionPhase, e.Free.ActionOutcome
+		if e.Free.ActionOutcome == "hit" || e.Free.ActionOutcome == "critical" {
+			out.BrutalStrikes = e.Free.BrutalStrikes
+		}
 		out.CatalogAbilityID = e.Free.CatalogAbilityID
 		if e.Free.SaveReroll != nil {
 			out.RerollOf, out.RerollFeature = wireDecimal(e.Free.SaveReroll.Sequence), e.Free.SaveReroll.Feature
@@ -491,6 +498,9 @@ func sheetRoll(e StarterRollEntry) SheetRoll {
 			if w.ConfirmedOutcome == inventory.AttackHit && w.Outcome.Damage != nil {
 				out.CunningStrikes = w.ConfirmedCunningStrikes
 			}
+		}
+		if out.Outcome == string(inventory.AttackHit) || out.Outcome == string(inventory.AttackCritical) {
+			out.BrutalStrikes = w.Input.BrutalStrikes
 		}
 		if d := w.Outcome.Damage; d != nil && w.ConfirmedOutcome != inventory.AttackMiss {
 			out.Damage = &SheetRollDamage{Initial: d.Initial, Rerolls: d.Rerolls, Effective: d.Effective, Flat: wireInt(d.Flat), Type: string(d.Type), Total: wireDecimal(d.Total)}
@@ -561,6 +571,10 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	out.RecklessActive = s.RecklessAttackActive
 	out.FrenzyReady = s.FrenzyReady
 	out.FrenzyDice = starterFrenzyPotential(calc, s)
+	if level := starterBrutalStrikePotential(calc, s); level > 0 {
+		out.BrutalStrikeDice = starterBrutalStrikeDice(level)
+		out.BrutalStrikeOptions = starterBrutalStrikeOptions(d.Profile, level)
+	}
 	if starterClassLevels(calc)["barbarian"] >= 11 && starterRageBenefits(s) {
 		out.RelentlessRageDC = wireDecimal(starterRelentlessRageDC(s))
 	}
