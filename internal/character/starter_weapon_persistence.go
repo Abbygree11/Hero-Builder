@@ -20,6 +20,7 @@ import (
 // the server and saved as historical evidence.
 type StarterWeaponChange struct {
 	Reckless bool `json:",omitempty"`
+	Frenzy   bool `json:",omitempty"`
 
 	ItemID              string
 	AttackID            string `json:",omitempty"`
@@ -175,7 +176,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 	if !starterCanAct(next.Starter) {
 		return Document{}, action.BlockIneligible
 	}
-	if pendingStarterWeaponSequence(next.Starter) != 0 && (next.Starter.LastWeaponAttack.Input.SneakAttack || next.Starter.LastWeaponAttack.Evidence.FrenzyDice > 0) {
+	if pendingStarterFeatureAttack(next.Starter) {
 		return Document{}, fmt.Errorf("confirm previous feature attack before another weapon attack")
 	}
 	if !validStarterTarget(next.ID, c.TargetID) {
@@ -190,10 +191,15 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 	if err != nil {
 		return Document{}, err
 	}
+	frenzyDice, err := starterFrenzySelection(v.Build.Preview.Starter.Preview, s, c.Frenzy, reckless)
+	if err != nil {
+		return Document{}, err
+	}
 	adv, dis := starterCustomWeaponModes(s, c.ItemID)
 	ctx := OwnedWeaponContext{
 		recklessAdvantage: reckless,
-		frenzyDice:        starterFrenzyDice(v.Build.Preview.Starter.Preview, s),
+		frenzyDice:        frenzyDice,
+		frenzyRequired:    c.Frenzy,
 
 		Items: s.Items, Equipment: v.Equipment,
 		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
