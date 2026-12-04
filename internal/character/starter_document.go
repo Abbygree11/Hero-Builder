@@ -280,6 +280,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	if s.Turn.MonkStepUsed && monkLevel < 2 || s.Turn.MonkSuperiorDefenseUsed && monkLevel < 18 || s.Turn.MonkOpenHandReady && !starterCatalogSubclass(p, "monk", "open-hand", 3) || s.Turn.MonkPalmReady && !starterCatalogSubclass(p, "monk", "open-hand", 17) {
 		return StarterDocumentView{}, fmt.Errorf("monk feature not acquired")
 	}
+	if s.Turn.MonkMartialAttackUsed && monkLevel < 1 {
+		return StarterDocumentView{}, fmt.Errorf("Martial Arts not acquired")
+	}
 	if s.Turn.StunningStrikeUsed && monkLevel < 5 {
 		return StarterDocumentView{}, fmt.Errorf("stunning strike not acquired")
 	}

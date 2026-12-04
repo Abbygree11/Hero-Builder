@@ -669,6 +669,9 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	} else if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, use.Roll, rng); err != nil {
 		return Document{}, err
 	}
+	if d.Profile.Edition == ruleset.DnD2014 && starterOwnTrackedTurn(s) && starterClassLevels(p.Preview)["monk"] > 0 && def.Action.Cost == action.AttackPart && starterUnarmedAction(def.ID) {
+		s.Turn.MonkMartialAttackUsed = true
+	}
 	if (starterOwnTrackedTurn(s) || s.Turn.Mode == action.Untracked) && starterCatalogSubclass(p.Preview, "monk", "open-hand", 3) && starterUnarmedAction(def.ID) {
 		hit := false
 		for _, entry := range s.RollHistory {

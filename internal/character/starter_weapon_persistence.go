@@ -275,6 +275,9 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 		}
 	}
 	s.Turn, s.Items = plan.turn, plan.items
+	if d.Profile.Edition == ruleset.DnD2014 && starterOwnTrackedTurn(s) && !c.LightExtra && !c.LegacyFrenzyAttack && !c.Retaliation && starterMonkWeapon(v.Build.Preview.Starter.Preview, p.Weapon, s.ArmorID, s.ShieldID) {
+		s.Turn.MonkMartialAttackUsed = true
+	}
 	if brutalLevel > 0 && s.Turn.Mode == action.Tracked {
 		s.BrutalStrikeUsed = true
 	}

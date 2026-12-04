@@ -90,7 +90,7 @@ func starterMonkActionBlocked(p ProgressionPreview, s *StarterState, id string) 
 	case strings.HasPrefix(id, "monk-unarmed-"):
 		return !martial
 	case strings.HasPrefix(id, "monk-bonus-"):
-		return !martial || !modern && s.Turn.Mode == action.Tracked && !afterAttack
+		return !martial || !modern && s.Turn.Mode == action.Tracked && (!afterAttack || !s.Turn.MonkMartialAttackUsed)
 	}
 	return false
 }

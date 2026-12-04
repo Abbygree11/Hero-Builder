@@ -373,3 +373,99 @@ func TestMonkPatientDefenseAndPoolRecovery(t *testing.T) {
 		}
 	}
 }
+
+func TestMonkLegacyMartialArtsBonusTrigger(t *testing.T) {
+	d := testMonkDocumentWithVisit(t, ruleset.DnD2014, 3, nil)
+	d, err := ApplyStarterTracking(d, action.Tracked)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err = StartStarterTurn(d, 1, d.ID, 30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	contest := useMonkAbility(t, d, "monk-maneuver-attack-grapple-str", &StarterActionRollInput{AttackFaces: []int{15}})
+	if _, err := ApplyStarterCatalogAbility(contest, StarterCatalogAbilityUse{ID: "monk-bonus-dex", Roll: &StarterActionRollInput{AttackFaces: []int{1}}}, nil); err == nil {
+		t.Fatal("grapple alone does not trigger bonus Martial Arts strike")
+	}
+	strike := useMonkAbility(t, d, "monk-unarmed-dex", &StarterActionRollInput{AttackFaces: []int{1}})
+	if !strike.Starter.Turn.MonkMartialAttackUsed {
+		t.Fatal("qualifying attack does not require a hit")
+	}
+	bonus := useMonkAbility(t, strike, "monk-bonus-dex", &StarterActionRollInput{AttackFaces: []int{1}})
+	if bonus.Starter.Turn.BonusAvailable {
+		t.Fatal("bonus strike action cost")
+	}
+}
+
+func TestMonkWholenessOfBodyRecovery(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		d := testMonkDocumentWithVisit(t, edition, 6, nil)
+		const pool = "class:monk:wholeness-of-body"
+		d, err := ApplyStarterLife(d, StarterLifeChange{Damage: &StarterDamage{Amount: 20}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := int64(18)
+		var input *StarterActionRollInput
+		if edition == ruleset.DnD2024 {
+			s, err := ProjectStarterSheet(d, 1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want = int64(max(1, 4+s.Modifiers.WIS))
+			input = &StarterActionRollInput{HealingFaces: []int{4}}
+		}
+		next := useMonkAbility(t, d, "monk-wholeness", input)
+		if next.Starter.CurrentHP != d.Starter.CurrentHP+want || next.Starter.Remaining[pool] != d.Starter.Remaining[pool]-1 {
+			t.Fatal("Wholeness healing and own resource")
+		}
+		for next.Starter.Remaining[pool] > 0 {
+			next = useMonkAbility(t, next, "monk-wholeness", input)
+		}
+		if _, err := ApplyStarterCatalogAbility(next, StarterCatalogAbilityUse{ID: "monk-wholeness", Roll: input}, nil); err == nil {
+			t.Fatal("exhausted Wholeness use")
+		}
+		next, err = ApplyStarterRest(next, ConfirmedStarterRest{Event: resource.LongRest}, next.Starter.Lifecycle.Sequence+1, 28800)
+		if err != nil || next.Starter.Remaining[pool] != d.Starter.Remaining[pool] {
+			t.Fatal("Wholeness long-rest recovery", err)
+		}
+	}
+}
+
+func TestMonkLegacyPersonalPassives(t *testing.T) {
+	d := testMonkDocumentWithVisit(t, ruleset.DnD2014, 10, nil)
+	ac := 5
+	strike := useMonkAbility(t, d, "monk-unarmed-dex", &StarterActionRollInput{TargetAC: &ac, AttackFaces: []int{15}, DamageFaces: []int{3}})
+	for _, entry := range strike.Starter.RollHistory {
+		if entry.Free == nil || !entry.Free.MagicalDamage {
+			t.Fatal("Ki-Empowered Strikes evidence")
+		}
+	}
+	b, err := EncodeDocument(strike)
+	if err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := DecodeDocument(b)
+	if err != nil || !loaded.Starter.RollHistory[len(loaded.Starter.RollHistory)-1].Free.MagicalDamage {
+		t.Fatal("magical strike round trip", err)
+	}
+	if _, err := SetStarterPersonalCondition(d, StarterPersonalConditionChange{ID: "poisoned", Enabled: true}); err == nil {
+		t.Fatal("Purity of Body poison condition immunity")
+	}
+	poison, err := ApplyStarterLife(d, StarterLifeChange{Damage: &StarterDamage{Amount: 12, Type: damage.Poison}})
+	if err != nil || poison.Starter.CurrentHP != d.Starter.CurrentHP {
+		t.Fatal("Purity of Body poison damage immunity", err)
+	}
+	charmed, err := SetStarterPersonalCondition(d, StarterPersonalConditionChange{ID: "charmed", Enabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	clean := useMonkAbility(t, charmed, "monk-stillness-charmed", nil)
+	if starterHasCondition(clean.Starter, "charmed") {
+		t.Fatal("Stillness of Mind")
+	}
+	if _, err := ApplyStarterCatalogAbility(clean, StarterCatalogAbilityUse{ID: "monk-stillness-charmed"}, nil); err == nil {
+		t.Fatal("cannot cleanse absent condition")
+	}
+}
