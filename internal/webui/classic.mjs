@@ -404,7 +404,13 @@ function turnPanel(s){
   if(!tracking)return p;
   const own=q.phase==="own_turn";
   const restoration=s.profile.editionId==="2024"&&list(s.classes).some(x=>x.id==="monk"&&Number(x.level)>=10)?list(s.personalConditions).filter(id=>["charmed","frightened","poisoned"].includes(id)):[];
-  const endTurn=()=>restoration.length?openDialog("sheet.end_turn",[node("p",t("catalog.self_restoration_hint")),inputField("catalog.self_restoration","selfRestoration","",{choices:[{value:"",label:t("app.none")},...restoration.map(id=>({value:id,label:t("condition."+id)}))]})],f=>{const id=formValue(f,"selfRestoration");return confirmed("end_turn",id?{selfRestoration:id}:{});}):confirmed("end_turn");
+  const endTurn=()=>{
+    const fields=[];
+    if(restoration.length)fields.push(node("p",t("catalog.self_restoration_hint")),inputField("catalog.self_restoration","selfRestoration","",{choices:[{value:"",label:t("app.none")},...restoration.map(id=>({value:id,label:t("condition."+id)}))]}));
+    if(s.legacyRageNeedsActivity)fields.push(node("p",t("catalog.legacy_rage_activity_hint"),"muted"),checkField("catalog.legacy_rage_activity","rageActivity"));
+    if(!fields.length)return confirmed("end_turn");
+    return openDialog("sheet.end_turn",fields,f=>{const id=formValue(f,"selfRestoration");return confirmed("end_turn",{...(id?{selfRestoration:id}:{}),...(s.legacyRageNeedsActivity&&checked(f,"rageActivity")?{rageActivity:true}:{})});});
+  };
   p.append(row(button("sheet.start_turn",()=>openDialog("sheet.start_turn",[numField("ui.movement_before_exhaustion","movement",String(s.movementBeforeExhaustion??s.effectiveSpeed??s.baseSpeed??0))],f=>confirmed("start_turn",{sequence:nextSequence(q.sequence),movement:small(f,"movement",0,1000000)})),blocked()||own),
     button("sheet.end_turn",endTurn,blocked()||!own)));
   const counts=node("div","","counts");

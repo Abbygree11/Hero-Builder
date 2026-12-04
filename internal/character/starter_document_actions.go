@@ -134,6 +134,9 @@ func StartStarterTurn(d Document, sequence int64, owner string, movement int) (D
 	if err != nil {
 		return Document{}, err
 	}
+	if starterOwnTrackedTurn(next.Starter) && starterLegacyRageNeedsActivity(next) {
+		return Document{}, fmt.Errorf("end the current Rage turn with activity confirmation before starting another turn")
+	}
 	var allowance action.Allowance
 	next.Starter.Movement = nil
 	if owner == next.ID {
@@ -189,9 +192,18 @@ func EndStarterOwnTurn(d Document) (Document, error) {
 // EndStarterOwnTurnWithRestoration resolves the optional condition removal in
 // the same atomic transition as ending the actor's own turn.
 func EndStarterOwnTurnWithRestoration(d Document, cleanse string) (Document, error) {
+	return EndStarterOwnTurnWithContext(d, cleanse, false)
+}
+
+// The player supplies the external qualifying fact instead of a target registry.
+func EndStarterOwnTurnWithContext(d Document, cleanse string, rageActivity bool) (Document, error) {
 	next, err := copyInitializedStarter(d)
 	if err != nil {
 		return Document{}, err
+	}
+	needsActivity := starterLegacyRageNeedsActivity(next)
+	if rageActivity && !needsActivity {
+		return Document{}, fmt.Errorf("unexpected legacy Rage activity confirmation")
 	}
 	next.Starter.Turn, err = action.EndOwnTurn(next.Starter.Turn)
 	next.Starter.FirstAttackRolled = false
@@ -201,6 +213,11 @@ func EndStarterOwnTurnWithRestoration(d Document, cleanse string) (Document, err
 	next.Starter.Movement = nil
 	if err != nil {
 		return Document{}, err
+	}
+	if needsActivity && !rageActivity {
+		if err := advanceStarterEffect(next.Starter, lifecycle.ManualEnd, starterRageEffectID, 0); err != nil {
+			return Document{}, err
+		}
 	}
 	if cleanse != "" {
 		p, err := PreviewBuilderDraft(*next.Draft)

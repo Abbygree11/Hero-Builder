@@ -671,10 +671,13 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		p.confirm()
 		session.Turn = &StarterTurnCommand{Sequence: p.decimal("sequence"), Movement: p.integer("movement")}
 	case "end_turn":
-		p = previewPayload(c.Payload, "confirmed", "selfRestoration")
+		p = previewPayload(c.Payload, "confirmed", "selfRestoration", "rageActivity")
 		p.confirm()
 		yes := true
 		session.EndTurn = &yes
+		if p.has("rageActivity") {
+			session.RageActivity = p.boolean("rageActivity")
+		}
 		if p.has("selfRestoration") {
 			session.SelfRestoration = p.str("selfRestoration")
 		}

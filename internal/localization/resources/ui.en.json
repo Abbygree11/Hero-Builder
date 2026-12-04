@@ -461,6 +461,8 @@
     "catalog.brutal_sundering": "Sundering Blow",
     "catalog.brutal_detail_sundering": "Before your next turn starts, another creature’s next attack against the target gets +5; only one such bonus per attack.",
     "catalog.frenzy_ready": "Frenzy: first qualifying hit deals {dice}d6 extra damage.",
+  "catalog.legacy_rage_activity": "Attacked a hostile creature or took damage since the last turn",
+  "catalog.legacy_rage_activity_hint": "Without a qualifying event, Rage ends at the end of this turn. Persistent Rage removes this requirement at Barbarian level 15.",
   "catalog.legacy_frenzy_start": "Enter Frenzy",
   "catalog.legacy_frenzy_hint": "After this turn, you may make one melee attack as a bonus action. Gain one exhaustion level when Rage ends.",
   "catalog.legacy_frenzy_attack": "Frenzy bonus melee attack",

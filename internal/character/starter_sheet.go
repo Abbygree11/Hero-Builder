@@ -42,8 +42,9 @@ type StarterSheet struct {
 	RecklessActive    bool `json:"recklessActive,omitempty"`
 	FrenzyReady       bool `json:"frenzyReady,omitempty"`
 
-	LegacyFrenzyActive    bool `json:"legacyFrenzyActive,omitempty"`
-	LegacyFrenzyAvailable bool `json:"legacyFrenzyAvailable,omitempty"`
+	LegacyFrenzyActive      bool `json:"legacyFrenzyActive,omitempty"`
+	LegacyFrenzyAvailable   bool `json:"legacyFrenzyAvailable,omitempty"`
+	LegacyRageNeedsActivity bool `json:"legacyRageNeedsActivity,omitempty"`
 
 	FrenzyDice          int      `json:"frenzyDice,omitempty"`
 	BrutalStrikeDice    int      `json:"brutalStrikeDice,omitempty"`
@@ -588,6 +589,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	out.RecklessActive = s.RecklessAttackActive
 	out.LegacyFrenzyActive = s.LegacyFrenzyActive
 	out.LegacyFrenzyAvailable = starterLegacyFrenzyAvailable(s)
+	out.LegacyRageNeedsActivity = starterLegacyRageNeedsActivity(next)
 	out.FrenzyReady = s.FrenzyReady
 	out.FrenzyDice = starterFrenzyPotential(calc, s)
 	if level := starterBrutalStrikePotential(calc, s); level > 0 {
