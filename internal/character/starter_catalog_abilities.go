@@ -638,6 +638,9 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 		}
 		s.Turn.MonkOpenHandReady, s.Turn.MonkPalmReady = false, false
 	}
+	if def.ID == "monk-patient-defense" {
+		def.Action = starterMonkPatientDefenseAction(def.Action, s.Turn.Mode == action.Tracked)
+	}
 	if def.ID == "monk-empty-body" || def.ID == "monk-superior-defense" {
 		def.Action = starterMonkDefenseAction(def.Action)
 	}

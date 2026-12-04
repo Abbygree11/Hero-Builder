@@ -378,7 +378,7 @@ function healthPanel(s){
     status.append(row(append(node("div"),node("strong",name),node("p",details.join(" · "),"muted")),end));
   }
   for(const effect of list(s.customEffects)){
-    const catalogEffect=effect.id.match(/^custom-effect:catalog:(barbarian-rage|monk-empty-body|monk-superior-defense):/);const effectName=catalogEffect?t("catalog.ability."+catalogEffect[1]):effect.name;
+    const catalogEffect=effect.id.match(/^custom-effect:catalog:(barbarian-rage|monk-empty-body|monk-superior-defense|monk-patient-defense):/);const effectName=catalogEffect?t("catalog.ability."+catalogEffect[1]):effect.name;
     const end=button("ui.end_spell_effect",()=>openDialog("ui.end_spell_effect",[node("p",effectName)],()=>confirmed("end_custom_item_effect",{effectId:effect.id})),blocked());
     const details=list(effect.triggers).map(tr=>t("inventory.expiration_trigger_"+tr.kind,{count:number(tr.remaining),condition:tr.kind==="condition_ended"?customConditionLabel(tr.key):""}));
     const controls=row(end);

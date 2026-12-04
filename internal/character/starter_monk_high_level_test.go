@@ -309,3 +309,63 @@ func TestMonkGrappleShoveBudgets(t *testing.T) {
 		}
 	}
 }
+
+func TestMonkPatientDefenseAndPoolRecovery(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		d := testMonkDocumentWithVisit(t, edition, 10, nil)
+		d, err := ApplyStarterTracking(d, action.Tracked)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, err = StartStarterTurn(d, 1, d.ID, 30)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pool := "class:monk:ki"
+		var input *StarterActionRollInput
+		if edition == ruleset.DnD2024 {
+			pool = "class:monk:focus"
+			input = &StarterActionRollInput{TemporaryFaces: []int{4, 5}}
+		}
+		next := useMonkAbility(t, d, "monk-patient-defense", input)
+		if next.Starter.Turn.BonusAvailable || next.Starter.Remaining[pool] != 9 || !starterMonkDefenseActive(next.Starter, "monk-patient-defense") {
+			t.Fatal("Dodge and shared resource")
+		}
+		if edition == ruleset.DnD2024 && next.Starter.TemporaryHP != 9 {
+			t.Fatal("Heightened Focus temporary hit points")
+		}
+		s, err := ProjectStarterSheet(next, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		dexSave := slices.ContainsFunc(s.Checks, func(c SheetCheck) bool {
+			return c.Kind == check.SavingThrow && c.ID == "dex" && c.Advantage
+		})
+		if !dexSave {
+			t.Fatal("Dodge Dexterity saving throw advantage")
+		}
+		if _, err := ApplyStarterCatalogAbility(next, StarterCatalogAbilityUse{ID: "monk-wind-dash"}, nil); err == nil {
+			t.Fatal("spent bonus action reused")
+		}
+		held, err := SetStarterPersonalCondition(next, StarterPersonalConditionChange{ID: "grappled", Enabled: true})
+		if err != nil || starterMonkDefenseActive(held.Starter, "monk-patient-defense") {
+			t.Fatal("Dodge lost at zero speed", err)
+		}
+		next, err = EndStarterOwnTurn(next)
+		if err != nil {
+			t.Fatal(err)
+		}
+		next, err = StartStarterTurn(next, 2, next.ID, 30)
+		if err != nil || starterMonkDefenseActive(next.Starter, "monk-patient-defense") {
+			t.Fatal("Dodge expires on own next turn", err)
+		}
+		next, err = ApplyStarterTracking(next, action.Untracked)
+		if err != nil {
+			t.Fatal(err)
+		}
+		next, err = ApplyStarterRest(next, ConfirmedStarterRest{Event: resource.ShortRest}, next.Starter.Lifecycle.Sequence+1, 3600)
+		if err != nil || next.Starter.Remaining[pool] != 10 {
+			t.Fatal("shared pool short rest", err)
+		}
+	}
+}

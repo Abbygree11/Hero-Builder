@@ -122,6 +122,11 @@ func ApplyStarterTracking(d Document, mode action.Mode) (Document, error) {
 	}
 	// Keep journal evidence, but an unresolved roll from another tracking
 	// epoch must not become eligible in a new turn with the same sequence.
+	if starterMonkDefenseActive(next.Starter, "monk-patient-defense") {
+		if err := advanceStarterEffect(next.Starter, lifecycle.ManualEnd, starterMonkDefenseEffectID("monk-patient-defense"), 0); err != nil {
+			return Document{}, err
+		}
+	}
 	next.Starter.LastWeaponAttack = nil
 	next.Starter.LegacyFrenzyStart = 0
 	next.Starter.Turn, err = action.NewState(next.Profile, mode, next.ID)
