@@ -62,9 +62,17 @@ func SetStarterExhaustion(d Document, level int) (Document, error) {
 	if err != nil {
 		return Document{}, err
 	}
+	if err := changeStarterExhaustion(next, level); err != nil {
+		return Document{}, err
+	}
+	return validatedStarterCandidate(next)
+}
+
+// Internal transition for rule-driven changes on an isolated candidate.
+func changeStarterExhaustion(next Document, level int) error {
 	s := next.Starter
 	if level < 0 || level > 6 || level == s.Conditions.Exhaustion || s.Conditions.Status == health.TerminalLife {
-		return Document{}, fmt.Errorf("invalid exhaustion change")
+		return fmt.Errorf("invalid exhaustion change")
 	}
 	s.Conditions.Exhaustion = level
 	if level == 6 {
@@ -73,14 +81,14 @@ func SetStarterExhaustion(d Document, level int) (Document, error) {
 		s.Conditions.Successes, s.Conditions.Failures = 0, 0
 		reconcileStarterWildShape(s)
 		if err := reconcileStarterConcentration(s); err != nil {
-			return Document{}, err
+			return err
 		}
 		if err := cleanupStarterTerminalLife(s); err != nil {
-			return Document{}, err
+			return err
 		}
 	}
 	if err := clampStarterItemHealth(next); err != nil {
-		return Document{}, err
+		return err
 	}
-	return validatedStarterCandidate(next)
+	return nil
 }

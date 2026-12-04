@@ -42,6 +42,10 @@ type StarterSheet struct {
 	RecklessActive    bool `json:"recklessActive,omitempty"`
 	FrenzyReady       bool `json:"frenzyReady,omitempty"`
 
+	LegacyFrenzyActive      bool `json:"legacyFrenzyActive,omitempty"`
+	LegacyFrenzyAvailable   bool `json:"legacyFrenzyAvailable,omitempty"`
+	LegacyRageNeedsActivity bool `json:"legacyRageNeedsActivity,omitempty"`
+
 	FrenzyDice          int      `json:"frenzyDice,omitempty"`
 	BrutalStrikeDice    int      `json:"brutalStrikeDice,omitempty"`
 	BrutalStrikeOptions []string `json:"brutalStrikeOptions,omitempty"`
@@ -76,6 +80,7 @@ type StarterSheet struct {
 	Incapacitated             bool                `json:"incapacitated,omitempty"`
 	CannotAct                 bool                `json:"cannotAct"`
 	PersonalConditions        []string            `json:"personalConditions,omitempty"`
+	SuppressedConditions      []string            `json:"suppressedConditions,omitempty"`
 	ConditionImmunities       []string            `json:"conditionImmunities,omitempty"`
 	ConditionSaveAdvantages   []string            `json:"conditionSaveAdvantages,omitempty"`
 	Items                     []wireItem          `json:"items"`
@@ -583,6 +588,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 	}
 	out.RecklessAvailable = starterRecklessAvailable(calc, s)
 	out.RecklessActive = s.RecklessAttackActive
+	out.LegacyFrenzyActive = s.LegacyFrenzyActive
+	out.LegacyFrenzyAvailable = starterLegacyFrenzyAvailable(s)
+	out.LegacyRageNeedsActivity = starterLegacyRageNeedsActivity(next)
 	out.FrenzyReady = s.FrenzyReady
 	out.FrenzyDice = starterFrenzyPotential(calc, s)
 	if level := starterBrutalStrikePotential(calc, s); level > 0 {
@@ -596,6 +604,11 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		current, previous := out.RollHistory[i], &out.RollHistory[i-1]
 		if (current.ConcentrationDC != 0 || current.RelentlessRageDC != 0) && current.RerollOf == previous.Sequence {
 			previous.Outcome = ""
+		}
+	}
+	for _, id := range s.PersonalConditions {
+		if starterLegacyRageSuppresses(s, id) {
+			out.SuppressedConditions = append(out.SuppressedConditions, id)
 		}
 	}
 	out.ConditionImmunities = starterConditionProtections(s, "condition_immunity")
@@ -631,6 +644,8 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 			a.UsedThisTurn = starterWildResurgenceBlocked(s.Turn)
 		case "fighter-action-surge":
 			a.UsedThisTurn = s.Turn.Mode != action.Tracked || s.Turn.TurnOwner != s.Turn.Actor || s.Turn.SurgeGranted
+		case "barbarian-frenzy-unarmed":
+			a.UsedThisTurn = !starterLegacyFrenzyAvailable(s)
 		case "barbarian-rage":
 			a.PounceLimit = starterInstinctivePounceLimit(next, v)
 			a.UsedThisTurn = starterRageActive(s) || next.Profile.Edition == ruleset.DnD2024 && starterHeavyArmor(s)

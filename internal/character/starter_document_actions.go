@@ -93,6 +93,7 @@ func ApplyStarterTracking(d Document, mode action.Mode) (Document, error) {
 	// Keep journal evidence, but an unresolved roll from another tracking
 	// epoch must not become eligible in a new turn with the same sequence.
 	next.Starter.LastWeaponAttack = nil
+	next.Starter.LegacyFrenzyStart = 0
 	next.Starter.Turn, err = action.NewState(next.Profile, mode, next.ID)
 	next.Starter.Movement = nil
 	next.Starter.DeathSaveTurn = 0
@@ -109,6 +110,9 @@ func ApplyStarterTracking(d Document, mode action.Mode) (Document, error) {
 
 func validatedStarterCandidate(d Document) (Document, error) {
 	if err := reconcileStarterRage(d); err != nil {
+		return Document{}, err
+	}
+	if err := reconcileStarterLegacyFrenzy(d); err != nil {
 		return Document{}, err
 	}
 	reconcileStarterMovement(d)
@@ -129,6 +133,9 @@ func StartStarterTurn(d Document, sequence int64, owner string, movement int) (D
 	next, err := copyInitializedStarter(d)
 	if err != nil {
 		return Document{}, err
+	}
+	if starterOwnTrackedTurn(next.Starter) && starterLegacyRageNeedsActivity(next) {
+		return Document{}, fmt.Errorf("end the current Rage turn with activity confirmation before starting another turn")
 	}
 	var allowance action.Allowance
 	next.Starter.Movement = nil
@@ -185,9 +192,18 @@ func EndStarterOwnTurn(d Document) (Document, error) {
 // EndStarterOwnTurnWithRestoration resolves the optional condition removal in
 // the same atomic transition as ending the actor's own turn.
 func EndStarterOwnTurnWithRestoration(d Document, cleanse string) (Document, error) {
+	return EndStarterOwnTurnWithContext(d, cleanse, false)
+}
+
+// The player supplies the external qualifying fact instead of a target registry.
+func EndStarterOwnTurnWithContext(d Document, cleanse string, rageActivity bool) (Document, error) {
 	next, err := copyInitializedStarter(d)
 	if err != nil {
 		return Document{}, err
+	}
+	needsActivity := starterLegacyRageNeedsActivity(next)
+	if rageActivity && !needsActivity {
+		return Document{}, fmt.Errorf("unexpected legacy Rage activity confirmation")
 	}
 	next.Starter.Turn, err = action.EndOwnTurn(next.Starter.Turn)
 	next.Starter.FirstAttackRolled = false
@@ -197,6 +213,11 @@ func EndStarterOwnTurnWithRestoration(d Document, cleanse string) (Document, err
 	next.Starter.Movement = nil
 	if err != nil {
 		return Document{}, err
+	}
+	if needsActivity && !rageActivity {
+		if err := advanceStarterEffect(next.Starter, lifecycle.ManualEnd, starterRageEffectID, 0); err != nil {
+			return Document{}, err
+		}
 	}
 	if cleanse != "" {
 		p, err := PreviewBuilderDraft(*next.Draft)
@@ -336,11 +357,22 @@ func ApplyStarterRest(d Document, completed ConfirmedStarterRest, sequence, seco
 	if next.Profile.Edition == ruleset.DnD2014 && next.Starter.WildShape.Active != "" {
 		return Document{}, fmt.Errorf("revert before spending or recovering original hit dice")
 	}
-	r, err := CompleteSavedStarterRest(next.savedStarter(), completed)
+	elapsed, err := lifecycle.Advance(next.Starter.Lifecycle, lifecycle.Event{Sequence: sequence, Kind: lifecycle.GameSeconds, Amount: seconds})
 	if err != nil {
 		return Document{}, err
 	}
-	elapsed, err := lifecycle.Advance(next.Starter.Lifecycle, lifecycle.Event{Sequence: sequence, Kind: lifecycle.GameSeconds, Amount: seconds})
+	// A frenzy expires during the elapsed time, before rest recovery.
+	legacyFrenzy := next.Starter.LegacyFrenzyActive
+	if legacyFrenzy {
+		applyStarterLifecycleResult(next.Starter, elapsed)
+		if err := reconcileStarterLegacyFrenzy(next); err != nil {
+			return Document{}, err
+		}
+		if next.Starter.Conditions.Status != health.ActiveLife {
+			return Document{}, fmt.Errorf("terminal exhaustion prevents rest")
+		}
+	}
+	r, err := CompleteSavedStarterRest(next.savedStarter(), completed)
 	if err != nil {
 		return Document{}, err
 	}
@@ -350,7 +382,9 @@ func ApplyStarterRest(d Document, completed ConfirmedStarterRest, sequence, seco
 	}
 	replaceStarterBuild(&next, r.Build)
 	next.Starter.RelentlessRageDC = 0
-	applyStarterLifecycleResult(next.Starter, elapsed)
+	if !legacyFrenzy {
+		applyStarterLifecycleResult(next.Starter, elapsed)
+	}
 	applyStarterLifecycleResult(next.Starter, ended)
 	next.Starter.WildShape, err = next.Starter.WildShape.Advance(seconds)
 	if err != nil {

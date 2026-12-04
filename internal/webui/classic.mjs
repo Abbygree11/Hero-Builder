@@ -339,7 +339,7 @@ function healthPanel(s){
   const status=panel("sheet.conditions",row(node("span",term(s,"condition",c.status,c.status),"tag"),node("span",t("ui.exhaustion",{value:number(c.exhaustion)}))));
   if(c.status!=="terminal")status.append(button("ui.set_exhaustion",()=>openDialog("ui.set_exhaustion",[numField("ui.exhaustion_level","level",String(c.exhaustion)),node("p",t("ui.exhaustion_terminal_warning"))],f=>confirmed("set_exhaustion",{level:small(f,"level",0,6)})),blocked()));
   const personalConditions=list(s.personalConditions);
-  for(const id of personalConditions)status.append(node("span",t("condition."+id),"tag"));
+  for(const id of personalConditions)status.append(node("span",list(s.suppressedConditions).includes(id)?t("catalog.condition_suppressed",{name:t("condition."+id)}):t("condition."+id),"tag"));
   if(c.status!=="terminal"){
     const choices=personalConditionIDs.filter(id=>personalConditions.includes(id)||!list(s.conditionImmunities).includes(id)).map(id=>({
       value:id,label:t(personalConditions.includes(id)?"ui.remove_condition":"ui.add_condition",{name:t("condition."+id)})
@@ -399,11 +399,18 @@ function turnPanel(s){
   const q=s.turn, tracking=q.mode==="tracked";
   const p=panel("ui.turn_counts",row(node("strong",term(s,"phase",q.phase,q.phase)),button(tracking?"sheet.untrack":"sheet.track",()=>confirmed("tracking",{mode:tracking?"untracked":"tracked"}),blocked())));
   if(s.recklessActive)p.append(node("p",t("catalog.reckless_active"),"muted"));
+  if(s.legacyFrenzyActive)p.append(node("p",t("catalog.legacy_frenzy_active"),"muted"));
   if(s.frenzyReady)p.append(node("p",t("catalog.frenzy_ready",{dice:s.frenzyDice}),"muted"));
   if(!tracking)return p;
   const own=q.phase==="own_turn";
   const restoration=s.profile.editionId==="2024"&&list(s.classes).some(x=>x.id==="monk"&&Number(x.level)>=10)?list(s.personalConditions).filter(id=>["charmed","frightened","poisoned"].includes(id)):[];
-  const endTurn=()=>restoration.length?openDialog("sheet.end_turn",[node("p",t("catalog.self_restoration_hint")),inputField("catalog.self_restoration","selfRestoration","",{choices:[{value:"",label:t("app.none")},...restoration.map(id=>({value:id,label:t("condition."+id)}))]})],f=>{const id=formValue(f,"selfRestoration");return confirmed("end_turn",id?{selfRestoration:id}:{});}):confirmed("end_turn");
+  const endTurn=()=>{
+    const fields=[];
+    if(restoration.length)fields.push(node("p",t("catalog.self_restoration_hint")),inputField("catalog.self_restoration","selfRestoration","",{choices:[{value:"",label:t("app.none")},...restoration.map(id=>({value:id,label:t("condition."+id)}))]}));
+    if(s.legacyRageNeedsActivity)fields.push(node("p",t("catalog.legacy_rage_activity_hint"),"muted"),checkField("catalog.legacy_rage_activity","rageActivity"));
+    if(!fields.length)return confirmed("end_turn");
+    return openDialog("sheet.end_turn",fields,f=>{const id=formValue(f,"selfRestoration");return confirmed("end_turn",{...(id?{selfRestoration:id}:{}),...(s.legacyRageNeedsActivity&&checked(f,"rageActivity")?{rageActivity:true}:{})});});
+  };
   p.append(row(button("sheet.start_turn",()=>openDialog("sheet.start_turn",[numField("ui.movement_before_exhaustion","movement",String(s.movementBeforeExhaustion??s.effectiveSpeed??s.baseSpeed??0))],f=>confirmed("start_turn",{sequence:nextSequence(q.sequence),movement:small(f,"movement",0,1000000)})),blocked()||own),
     button("sheet.end_turn",endTurn,blocked()||!own)));
   const counts=node("div","","counts");
@@ -468,6 +475,7 @@ function weaponDialog(s,w){
     checkField("ui.close_enemy","closeEnemy"),
     inputField("roll.target_ac_optional","targetAc"),checkField("ui.confirm_external","confirmed")];
   if(s.recklessAvailable)fields.push(checkField("catalog.reckless_attack","reckless"),node("p",t("catalog.reckless_hint"),"muted"));
+  if(s.legacyFrenzyAvailable)fields.push(checkField("catalog.legacy_frenzy_attack","legacyFrenzyAttack"));
   if(s.frenzyDice){fields.push(node("p",t("catalog.frenzy_hint",{dice:s.frenzyDice}),"muted"));if(s.turn.mode==="untracked")fields.push(checkField("catalog.frenzy_confirm","frenzy"));}
   fields.push(...brutalStrikeFields(s));
   const rogue=list(s.classes).find(c=>c.id==="rogue");
@@ -503,7 +511,7 @@ function weaponDialog(s,w){
     const payload={confirmed:true,itemId:w.itemId,mode:formValue(f,"mode"),hands:small(f,"hands",1,2),distance:small(f,"distance",0,1000000),advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),
       ...(target?{targetAc:decimal(target)}:{}),...(formValue(f,"ammo")?{ammunitionItemId:formValue(f,"ammo")}:{})};
     for(const key of ["stat","otherItemId","attackId"])if(formValue(f,key))payload[key]=formValue(f,key);
-    for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly","reckless","frenzy"])if(checked(f,key))payload[key]=true;
+    for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly","reckless","frenzy","legacyFrenzyAttack"])if(checked(f,key))payload[key]=true;
     const brutal=brutalStrikeChoices(s,f);if(brutal.length)payload.brutalStrikes=brutal;
     if(rogue)Object.assign(payload,cunningStrikePayload(s.profile,Number(rogue.level),f));
     const v=await controller.preview(payload);
@@ -960,7 +968,7 @@ function advancementDialog(s){
 function restDialog(s,event,key,seconds){
   const spec=restFields(s,event);
   const fields=[numField("ui.rest_seconds","seconds",seconds)];
-  if(event==="long_rest"&&s.profile.editionId==="2014"&&Number(s.conditions.exhaustion)>0)fields.push(checkField("ui.rest_ate","ate"),checkField("ui.rest_drank","drank"));
+  if(event==="long_rest"&&s.profile.editionId==="2014"&&(Number(s.conditions.exhaustion)>0||s.legacyFrenzyActive))fields.push(checkField("ui.rest_ate","ate"),checkField("ui.rest_drank","drank"));
   const restoration=sorcerousRestorationAmount(s,event);
   if(restoration>0)fields.push(namedCheck("sorcerous-restoration",t("catalog.sorcerous_restoration_choice",{count:number(String(restoration))})));
   for(const [i,d] of spec.dice.entries()){
@@ -1446,6 +1454,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     if(creation.length)fields.push(inputField("catalog.created_slot_choice","slotLevel",String(creation[0].level),{choices:creation.map(slot=>({
       value:String(slot.level),label:t("catalog.created_slot_cost",{level:number(slot.level),cost:number(slot.cost)})
     }))}));
+    if(catalog.id==="barbarian-rage"&&s.profile.editionId==="2014"&&list(s.classes).some(c=>c.id==="barbarian"&&c.subclassId==="berserker"&&Number(c.level)>=3))fields.push(checkField("catalog.legacy_frenzy_start","legacyFrenzy"),node("p",t("catalog.legacy_frenzy_hint"),"muted"));
     if(catalog.pounceLimit>0)fields.push(node("p",t("catalog.pounce_hint",{distance:number(catalog.pounceLimit)}),"muted"),numField("catalog.pounce_distance","pounceDistance","0"));
     if(catalog.dieSides)fields.push(node("p",(catalog.dieCount||1)+"d"+catalog.dieSides));
     if(catalog.rollDie)fields.push(inputField("ui.extra_dice_faces","featureFaces"));
@@ -1467,6 +1476,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
   }
   openDialog("inventory.custom_ability_use",fields,f=>{
     const extra={};
+    if(checked(f,"legacyFrenzy"))extra.legacyFrenzy=true;
     if(catalog?.pounceLimit>0)extra.pounceDistance=small(f,"pounceDistance",0,Number(catalog.pounceLimit));
     if(list(catalog?.slotOptions).length)extra.slotPoolId=formValue(f,"slotPoolId");
     if(list(catalog?.slotCreation).length)extra.slotLevel=small(f,"slotLevel",1,5);

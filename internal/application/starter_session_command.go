@@ -30,6 +30,7 @@ type StarterSessionCommand struct {
 
 	EndTurn         *bool                                     `json:"EndTurn,omitempty"`
 	SelfRestoration string                                    `json:",omitempty"`
+	RageActivity    bool                                      `json:",omitempty"`
 	ManualSpend     *character.StarterManualSpend             `json:"ManualSpend,omitempty"`
 	EndEffect       *string                                   `json:",omitempty"`
 	Incapacitated   *bool                                     `json:",omitempty"`
@@ -79,7 +80,7 @@ func (c StarterSessionCommand) validate() error {
 			count++
 		}
 	}
-	if count != 1 || c.EndTurn != nil && !*c.EndTurn || c.SelfRestoration != "" && c.EndTurn == nil {
+	if count != 1 || c.EndTurn != nil && !*c.EndTurn || (c.SelfRestoration != "" || c.RageActivity) && c.EndTurn == nil {
 		return ErrInvalid
 	}
 	if c.Turn != nil && (c.Turn.Owner != "" && !builderID(c.Turn.Owner) || c.Turn.Sequence < 1 || c.Turn.Movement < 0) {
@@ -129,7 +130,7 @@ func (s *Service) ExecuteStarterSessionForVerification(ctx context.Context, owne
 			}
 			next, err = character.StartStarterTurn(d, command.Turn.Sequence, turnOwner, command.Turn.Movement)
 		case command.EndTurn != nil:
-			next, err = character.EndStarterOwnTurnWithRestoration(d, command.SelfRestoration)
+			next, err = character.EndStarterOwnTurnWithContext(d, command.SelfRestoration, command.RageActivity)
 		case command.ManualSpend != nil:
 			next, err = character.ApplyStarterManualSpend(d, *command.ManualSpend)
 		case command.Time != nil:

@@ -226,3 +226,18 @@ func starterInstinctivePounceLimit(d Document, v StarterDocumentView) int {
 	speed := max(0, max(0, walking-v.Armor.SpeedPenalty)+starterMovementBonus(d))
 	return min(1000000, starterExhaustedSpeed(d, speed)) / 2
 }
+
+// In tracked 2014 play the player confirms hostile attack or damage since
+// the previous turn. Persistent Rage removes this gate at class level 15.
+func starterLegacyRageNeedsActivity(d Document) bool {
+	if d.Profile.Edition != ruleset.DnD2014 || !starterRageActive(d.Starter) || d.Draft == nil {
+		return false
+	}
+	level := 0
+	for _, step := range d.Draft.Progression.Steps {
+		if step.ClassID == "barbarian" {
+			level++
+		}
+	}
+	return level < 15
+}
