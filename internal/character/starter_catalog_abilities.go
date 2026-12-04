@@ -196,12 +196,21 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		add("ranger-tireless", "Tireless", "class:ranger:tireless", action.Main, 1,
 			&StarterActionResolution{Mode: "automatic", Temporary: &StarterActionAmount{Dice: &dice.Pool{Count: 1, Sides: 8}, Ability: &damage.AbilityTerm{Stat: damage.WIS, Coefficient: 1}, Minimum: 1}}, false, 0)
 	}
-	add("unarmed-str", "Unarmed Strike", "", action.AttackPart, 0, starterUnarmedResolution(damage.STR, 0), false, 0)
+	// Empowered Strikes is an optional damage type, not an extra action.
+	addUnarmed := func(id, name string, cost action.Cost, stat damage.Stat, die int) {
+		add(id, name, "", cost, 0, starterUnarmedResolution(stat, die), false, 0)
+		if modern && levels["monk"] >= 6 {
+			res := starterUnarmedResolution(stat, die)
+			res.Damage[0].Type = damage.Force
+			add(id+"-force", name+": Force", "", cost, 0, res, false, 0)
+		}
+	}
+	addUnarmed("unarmed-str", "Unarmed Strike", action.AttackPart, damage.STR, 0)
 	if level := levels["monk"]; level > 0 {
 		die := starterMartialArtsDie(modern, level)
 		for _, stat := range []damage.Stat{damage.STR, damage.DEX} {
-			add("monk-unarmed-"+string(stat), "Martial Arts: Unarmed Strike", "", action.AttackPart, 0, starterUnarmedResolution(stat, die), false, 0)
-			add("monk-bonus-"+string(stat), "Martial Arts: Bonus Strike", "", action.Bonus, 0, starterUnarmedResolution(stat, die), false, 0)
+			addUnarmed("monk-unarmed-"+string(stat), "Martial Arts: Unarmed Strike", action.AttackPart, stat, die)
+			addUnarmed("monk-bonus-"+string(stat), "Martial Arts: Bonus Strike", action.Bonus, stat, die)
 		}
 	}
 	if level := levels["monk"]; level >= 2 {
@@ -217,7 +226,7 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		}
 		add("monk-flurry", "Flurry of Blows", pool, action.Bonus, 1, nil, false, 0)
 		for _, stat := range []damage.Stat{damage.STR, damage.DEX} {
-			add("monk-flurry-"+string(stat), "Flurry of Blows: Strike", "", action.Free, 0, starterUnarmedResolution(stat, starterMartialArtsDie(modern, level)), false, 0)
+			addUnarmed("monk-flurry-"+string(stat), "Flurry of Blows: Strike", action.Free, stat, starterMartialArtsDie(modern, level))
 		}
 		var defense *StarterActionResolution
 		if modern && level >= 10 {
@@ -733,6 +742,7 @@ func validateStarterLayOnHands(def SheetCatalogAbility, use StarterCatalogAbilit
 func validStarterCatalogAbilityID(id string) bool {
 	switch id {
 	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-str", "monk-flurry-dex",
+		"unarmed-str-force", "monk-unarmed-str-force", "monk-unarmed-dex-force", "monk-bonus-str-force", "monk-bonus-dex-force", "monk-flurry-str-force", "monk-flurry-dex-force",
 		"fighter-action-surge", "fighter-tactical-shift", "fighter-remarkable-athlete", "barbarian-rage", "barbarian-rage-end", "barbarian-frenzy-unarmed", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
 		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead", "sorcerer-innate", "sorcerer-incarnate", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master", "warlock-dark-blessing", "monk-stillness-charmed", "monk-stillness-frightened", "rogue-fast-hands", "ranger-tireless", "paladin-divine-sense-2014", "paladin-divine-sense-2024", "feat-grappler-pin", "feat-boon-fate", "feat-boon-night", "feat-boon-travel",

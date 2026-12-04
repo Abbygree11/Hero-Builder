@@ -39,14 +39,17 @@ func starterFlurryCount(modern bool, level int) int {
 }
 
 func starterFlurryStrike(id string) bool {
+	id = strings.TrimSuffix(id, "-force")
 	return id == "monk-flurry-str" || id == "monk-flurry-dex"
 }
 
 func starterUnarmedAction(id string) bool {
+	id = strings.TrimSuffix(id, "-force")
 	return id == "unarmed-str" || id == "barbarian-frenzy-unarmed" || id == "barbarian-retaliation-unarmed" || strings.HasPrefix(id, "monk-unarmed-") || strings.HasPrefix(id, "monk-bonus-") || starterFlurryStrike(id)
 }
 
 func starterMonkActionBlocked(p ProgressionPreview, s *StarterState, id string) bool {
+	id = strings.TrimSuffix(id, "-force")
 	modern := p.Progression.Profile.Edition == ruleset.DnD2024
 	martial := s.ArmorID == "" && s.ShieldID == ""
 	own := s.Turn.Mode == action.Tracked && s.Turn.TurnOwner == s.Turn.Actor
@@ -73,8 +76,11 @@ func starterAdjustUnarmed(p ProgressionPreview, s *StarterState, a *SheetCatalog
 		return
 	}
 	res := cloneStarterActionResolution(a.Action.Resolution)
-	if a.ID == "monk-flurry-str" && (s.ArmorID != "" || s.ShieldID != "") {
+	if strings.TrimSuffix(a.ID, "-force") == "monk-flurry-str" && (s.ArmorID != "" || s.ShieldID != "") {
 		res = starterUnarmedResolution(damage.STR, 0)
+	}
+	if strings.HasSuffix(a.ID, "-force") {
+		res.Damage[0].Type = damage.Force
 	}
 	if res.Ability == damage.STR && starterRageBenefits(s) {
 		res.Damage[0].Flat += starterRageDamage(starterClassLevels(p)["barbarian"])
