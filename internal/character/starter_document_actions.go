@@ -134,8 +134,8 @@ func StartStarterTurn(d Document, sequence int64, owner string, movement int) (D
 	if err != nil {
 		return Document{}, err
 	}
-	if starterOwnTrackedTurn(next.Starter) && starterLegacyRageNeedsActivity(next) {
-		return Document{}, fmt.Errorf("end the current Rage turn with activity confirmation before starting another turn")
+	if starterOwnTrackedTurn(next.Starter) && starterRageRequiresTurnEnd(next) {
+		return Document{}, fmt.Errorf("end the current Rage turn before starting another turn")
 	}
 	var allowance action.Allowance
 	next.Starter.Movement = nil

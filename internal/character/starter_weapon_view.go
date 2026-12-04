@@ -52,8 +52,8 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 	if err != nil {
 		return StarterWeaponView{}, err
 	}
-	if c.LegacyFrenzyAttack && !starterLegacyFrenzyAvailable(next.Starter) {
-		return StarterWeaponView{}, fmt.Errorf("legacy Frenzy attack unavailable")
+	if err := validateStarterFeatureWeaponCost(v.Build.Preview.Starter.Preview, next.Starter, c); err != nil {
+		return StarterWeaponView{}, err
 	}
 	reckless, err := starterRecklessChoice(v.Build.Preview.Starter.Preview, next.Starter, c.Reckless)
 	if err != nil {
@@ -74,6 +74,7 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 		frenzyRequired:     c.Frenzy,
 		brutalStrikeLevel:  brutalLevel,
 		legacyFrenzyAttack: c.LegacyFrenzyAttack,
+		retaliation:        c.Retaliation,
 
 		Items: next.Starter.Items, Equipment: v.Equipment,
 		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,

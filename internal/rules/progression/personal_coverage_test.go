@@ -51,7 +51,7 @@ func TestPersonalFeatureCoverageMatrix(t *testing.T) {
 			t.Fatal("unexpected, duplicate or unassigned coverage row", row)
 		}
 		switch row[5] {
-		case "review", "partial-evidence", "confirmed-gap", "reference-only":
+		case "review", "partial-evidence", "confirmed-gap", "reference-only", "personal-reviewed":
 		default:
 			t.Fatal("unknown coverage status", row)
 		}

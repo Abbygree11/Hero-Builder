@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/magic"
@@ -177,5 +178,23 @@ func TestExactFallbackAndIndependentData(t *testing.T) {
 	after, err := weapon.StarterCatalog(p, weapon.StarterCatalogID, weapon.StarterVersion)
 	if err != nil || !reflect.DeepEqual(before, after) {
 		t.Fatal("translation changed mechanics")
+	}
+}
+
+func TestBarbarianFeatureDescriptions(t *testing.T) {
+	en, ru := bundles(t)
+	count := 0
+	for key, name := range en.Content {
+		if !strings.HasSuffix(key, "/name") || !strings.Contains(key, "/feature/manual-barbarian-") && !strings.Contains(key, "/feature/manual-path-of-the-berserker-") {
+			continue
+		}
+		desc := strings.TrimSuffix(key, "/name") + "/description"
+		if en.Content[desc] == "" || ru.Content[desc] == "" || strings.HasSuffix(name, "(manual)") || strings.HasSuffix(ru.Content[key], "(вручную)") {
+			t.Fatal("missing or outdated barbarian feature text", key)
+		}
+		count++
+	}
+	if count != 35 {
+		t.Fatal("unexpected distinct barbarian feature identities", count)
 	}
 }

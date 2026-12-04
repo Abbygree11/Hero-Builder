@@ -241,3 +241,28 @@ func starterLegacyRageNeedsActivity(d Document) bool {
 	}
 	return level < 15
 }
+
+// The external trigger (damage from this creature) is confirmed by the
+// caller. Eligibility and personal action cost remain server-authoritative.
+func starterRetaliationAcquired(p ProgressionPreview) bool {
+	level := 14
+	if p.Progression.Profile.Edition == ruleset.DnD2024 {
+		level = 10
+	}
+	return starterCatalogSubclass(p, "barbarian", "berserker", level)
+}
+
+func starterRetaliationAvailable(p ProgressionPreview, s *StarterState) bool {
+	return starterRetaliationAcquired(p) && starterCanAct(s) &&
+		(s.Turn.Mode == action.Untracked || s.Turn.ReactionAvailable)
+}
+
+// Explicitly finish turns with active Rage before replacing their budget;
+// otherwise a 2024 turn-end trigger could be skipped indefinitely.
+func starterRageRequiresTurnEnd(d Document) bool {
+	if starterLegacyRageNeedsActivity(d) {
+		return true
+	}
+	def, ok := d.Starter.CustomEffects[starterRageEffectID]
+	return ok && def.Expiration != nil && def.Expiration.TurnEnds > 0
+}

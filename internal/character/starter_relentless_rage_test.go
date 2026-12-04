@@ -43,6 +43,11 @@ func TestRelentlessRageEligibilityAndEdition(t *testing.T) {
 
 func testBarbarianDocument(t *testing.T, edition ruleset.EditionID, target int) Document {
 	t.Helper()
+	return testBarbarianDocumentWithVisit(t, edition, target, nil)
+}
+
+func testBarbarianDocumentWithVisit(t *testing.T, edition ruleset.EditionID, target int, visit func(Document, int)) Document {
+	t.Helper()
 	d := completeStarterDocument(t, edition)
 	d.Draft.Progression.Steps[0] = BuilderLevel{ClassID: "barbarian", HPMode: health.First}
 	d.Draft.Origin.Selection.VariantID = ""
@@ -75,6 +80,9 @@ func testBarbarianDocument(t *testing.T, edition ruleset.EditionID, target int) 
 	if err != nil {
 		t.Fatal("barbarian creation", edition, err)
 	}
+	if visit != nil {
+		visit(d, 1)
+	}
 	for level := 2; level <= target; level++ {
 		step := BuilderLevel{ClassID: "barbarian", HPMode: health.Fixed}
 		switch level {
@@ -85,8 +93,15 @@ func testBarbarianDocument(t *testing.T, edition ruleset.EditionID, target int) 
 			}
 		case 4, 8:
 			step.ASI = []BuilderIncrease{{Stat: effect.STR, Amount: 2}}
-		case 12, 16, 19:
+		case 12, 16:
 			step.ASI = []BuilderIncrease{{Stat: effect.CON, Amount: 2}}
+		case 19:
+			stat := effect.CON
+			if edition == ruleset.DnD2014 {
+				// The half-orc fixture has already reached its CON cap.
+				stat = effect.DEX
+			}
+			step.ASI = []BuilderIncrease{{Stat: stat, Amount: 2}}
 		}
 		if edition == ruleset.DnD2024 {
 			switch level {
@@ -103,6 +118,12 @@ func testBarbarianDocument(t *testing.T, edition ruleset.EditionID, target int) 
 		mode := health.PreserveMissing
 		policies := StarterAdvancementPolicies{Resize: ResizePolicies{HP: &mode, Resources: map[string]resource.ResizeMode{}}, NewRemaining: map[string]int64{}}
 		for _, pool := range plan.Pools {
+			if pool.Removed {
+				if edition != ruleset.DnD2014 || level != 20 || pool.ID != "class:barbarian:rage" || pool.Before == nil || int64(*pool.Before) != 6 {
+					t.Fatal("unexpected removed class resource", edition, level, pool)
+				}
+				continue
+			}
 			if pool.Before == nil {
 				policies.NewRemaining[pool.ID] = int64(pool.After)
 			} else {
@@ -112,6 +133,9 @@ func testBarbarianDocument(t *testing.T, edition ruleset.EditionID, target int) 
 		d, err = ApplyStarterAdvancement(d, StarterLevelChange{Level: step, Policies: policies})
 		if err != nil {
 			t.Fatal("barbarian advancement", edition, level, err)
+		}
+		if visit != nil {
+			visit(d, level)
 		}
 	}
 	return d

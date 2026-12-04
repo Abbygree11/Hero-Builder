@@ -191,6 +191,7 @@ function openCheck(c){
     return openDialog("ui.roll_mode",[explanation],()=>command("check_roll",{...identity,advantage:false,disadvantage:false,flat:"0"}));
   }
   const context=[];
+  if(c.kind==="initiative"&&s.profile.editionId==="2014"&&list(s.classes).some(x=>x.id==="barbarian"&&Number(x.level)>=7))context.push(node("p",t("catalog.feral_instinct_2014"),"muted"));
   if(c.kind==="ability"||c.kind==="skill"){
     const tools=list(s.trainedTools);
     if(tools.length)context.push(inputField("ui.check_tool","toolId","",{choices:[{value:"",label:t("app.none")},...tools.map(x=>({value:x.id,label:term(s,"tool",x.id,x.name)+(x.expertise?" · "+t("ui.expertise"):"")}))]}),node("small",t("ui.check_tool_hint"),"muted"));
@@ -475,7 +476,8 @@ function weaponDialog(s,w){
     checkField("ui.close_enemy","closeEnemy"),
     inputField("roll.target_ac_optional","targetAc"),checkField("ui.confirm_external","confirmed")];
   if(s.recklessAvailable)fields.push(checkField("catalog.reckless_attack","reckless"),node("p",t("catalog.reckless_hint"),"muted"));
-  if(s.legacyFrenzyAvailable)fields.push(checkField("catalog.legacy_frenzy_attack","legacyFrenzyAttack"));
+  if(s.legacyFrenzyAvailable&&w.kind==="melee")fields.push(checkField("catalog.legacy_frenzy_attack","legacyFrenzyAttack"));
+  if(s.retaliationAvailable&&w.kind==="melee")fields.push(checkField("catalog.retaliation_attack","retaliation"),node("p",t("catalog.retaliation_attack_hint"),"muted"));
   if(s.frenzyDice){fields.push(node("p",t("catalog.frenzy_hint",{dice:s.frenzyDice}),"muted"));if(s.turn.mode==="untracked")fields.push(checkField("catalog.frenzy_confirm","frenzy"));}
   fields.push(...brutalStrikeFields(s));
   const rogue=list(s.classes).find(c=>c.id==="rogue");
@@ -511,7 +513,7 @@ function weaponDialog(s,w){
     const payload={confirmed:true,itemId:w.itemId,mode:formValue(f,"mode"),hands:small(f,"hands",1,2),distance:small(f,"distance",0,1000000),advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),
       ...(target?{targetAc:decimal(target)}:{}),...(formValue(f,"ammo")?{ammunitionItemId:formValue(f,"ammo")}:{})};
     for(const key of ["stat","otherItemId","attackId"])if(formValue(f,key))payload[key]=formValue(f,key);
-    for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly","reckless","frenzy","legacyFrenzyAttack"])if(checked(f,key))payload[key]=true;
+    for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly","reckless","frenzy","legacyFrenzyAttack","retaliation"])if(checked(f,key))payload[key]=true;
     const brutal=brutalStrikeChoices(s,f);if(brutal.length)payload.brutalStrikes=brutal;
     if(rogue)Object.assign(payload,cunningStrikePayload(s.profile,Number(rogue.level),f));
     const v=await controller.preview(payload);
@@ -1446,6 +1448,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
   const cleanse=catalog?list(catalog.cleanse).filter(id=>catalog.id!=="paladin-lay-on-hands-self"||id==="disease"||list(s.personalConditions).includes(id)):[];
   if(catalog){
     fields.push(node("p",t("catalog.hint."+catalog.id),"muted"));
+    if(catalog.id==="barbarian-rage"&&s.profile.editionId==="2014"&&list(s.classes).some(x=>x.id==="barbarian"&&Number(x.level)>=7))fields.push(node("p",t("catalog.feral_instinct_2014"),"muted"));
     const slots=list(catalog.slotOptions);
     if(slots.length)fields.push(inputField("catalog.conversion_slot","slotPoolId",slots[0].poolId,{choices:slots.map(slot=>({
       value:slot.poolId,label:t(slot.poolId.startsWith("magic:created-slot:")?"catalog.created_slot_level":slot.kind==="pact_slot"?"catalog.conversion_pact_slot":"spell.level",{level:number(slot.level)})
@@ -1621,7 +1624,12 @@ function secondary(s){
     box.append(inventoryPanel(s));return box;
   }
   const p=panel("nav.features");
-  for(const f of list(s.features))p.append(row(node("span",feature(s,f.id)),node("small",t("sheet.level",{level:number(f.characterLevel)}))));
+  for(const f of list(s.features)){
+    const header=row(node("span",feature(s,f.id)),node("small",t("sheet.level",{level:number(f.characterLevel)})));
+    if(f.classId==="barbarian"&&(f.id.startsWith("manual-barbarian-")||f.id.startsWith("manual-path-of-the-berserker-"))){
+      p.append(append(node("div","","stack"),header,node("small",loc.content(s.profile,"srd-progression","v1","feature",f.id,"description"),"muted")));
+    }else p.append(header);
+  }
   if(list(s.feats).length){
     p.append(node("h3",t("ui.feats")));
     for(const id of s.feats){

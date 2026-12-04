@@ -43,7 +43,7 @@ func starterFlurryStrike(id string) bool {
 }
 
 func starterUnarmedAction(id string) bool {
-	return id == "unarmed-str" || id == "barbarian-frenzy-unarmed" || strings.HasPrefix(id, "monk-unarmed-") || strings.HasPrefix(id, "monk-bonus-") || starterFlurryStrike(id)
+	return id == "unarmed-str" || id == "barbarian-frenzy-unarmed" || id == "barbarian-retaliation-unarmed" || strings.HasPrefix(id, "monk-unarmed-") || strings.HasPrefix(id, "monk-bonus-") || starterFlurryStrike(id)
 }
 
 func starterMonkActionBlocked(p ProgressionPreview, s *StarterState, id string) bool {

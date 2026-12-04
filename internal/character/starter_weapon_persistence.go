@@ -23,6 +23,7 @@ type StarterWeaponChange struct {
 	Frenzy   bool `json:",omitempty"`
 
 	LegacyFrenzyAttack bool `json:",omitempty"`
+	Retaliation        bool `json:",omitempty"`
 
 	BrutalStrikes []string `json:",omitempty"`
 
@@ -108,6 +109,9 @@ func validateStarterAttack(profile ruleset.Ref, actor string, r *StarterAttackRe
 	}
 	if r.Version != 1 || r.TurnSequence < 0 || !lifecycleID(r.Input.ItemID) || !validStarterTarget(actor, r.Input.TargetID) || !r.Input.Eligible {
 		return fmt.Errorf("invalid stored attack identity")
+	}
+	if r.Input.Retaliation && (r.Input.LegacyFrenzyAttack || r.Input.Mode != weapon.Melee || r.Input.Distance > 5 || r.Input.LightExtra || r.Input.UseNick) {
+		return fmt.Errorf("invalid stored Retaliation attack")
 	}
 	e := r.Evidence
 	if !validStarterBrutalStrikeEvidence(profile, e.BrutalStrikeLevel, r.Input.BrutalStrikes, e.Roll, e.Damage, e.FrenzyDice) {
@@ -195,8 +199,8 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 		return Document{}, err
 	}
 	s := next.Starter
-	if c.LegacyFrenzyAttack && !starterLegacyFrenzyAvailable(s) {
-		return Document{}, fmt.Errorf("legacy Frenzy attack unavailable")
+	if err := validateStarterFeatureWeaponCost(v.Build.Preview.Starter.Preview, s, c); err != nil {
+		return Document{}, err
 	}
 	reckless, err := starterRecklessChoice(v.Build.Preview.Starter.Preview, s, c.Reckless)
 	if err != nil {
@@ -217,6 +221,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 		frenzyRequired:     c.Frenzy,
 		brutalStrikeLevel:  brutalLevel,
 		legacyFrenzyAttack: c.LegacyFrenzyAttack,
+		retaliation:        c.Retaliation,
 
 		Items: s.Items, Equipment: v.Equipment,
 		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
@@ -308,4 +313,16 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 		return Document{}, err
 	}
 	return DecodeDocument(b)
+}
+
+// Both preview and execution derive the special attack cost from acquired
+// personal features. A client cannot combine independent extra attacks.
+func validateStarterFeatureWeaponCost(p ProgressionPreview, s *StarterState, c StarterWeaponChange) error {
+	if c.LegacyFrenzyAttack && !starterLegacyFrenzyAvailable(s) {
+		return fmt.Errorf("legacy Frenzy attack unavailable")
+	}
+	if c.Retaliation && (!starterRetaliationAvailable(p, s) || c.LegacyFrenzyAttack || c.Mode != weapon.Melee || c.Distance > 5 || c.LightExtra || c.UseNick) {
+		return fmt.Errorf("Retaliation requires an available reaction and a confirmed melee target within 5 feet")
+	}
+	return nil
 }
