@@ -29,7 +29,7 @@ func testFighterDocumentWithVisit(t *testing.T, edition ruleset.EditionID, targe
 		case 3:
 			step.SubclassID = "champion"
 		case 4, 6, 8, 12, 14, 16, 19:
-			stat := map[int]effect.Stat{4: effect.WIS, 6: effect.INT, 8: effect.CHA, 12: effect.DEX, 14: effect.STR, 16: effect.CON, 19: effect.DEX}[level]
+			stat := map[int]effect.Stat{4: effect.WIS, 6: effect.INT, 8: effect.CHA, 12: effect.DEX, 14: effect.STR, 16: effect.CON, 19: effect.STR}[level]
 			step.ASI = []BuilderIncrease{{Stat: stat, Amount: 2}}
 		}
 		if edition == ruleset.DnD2024 {
