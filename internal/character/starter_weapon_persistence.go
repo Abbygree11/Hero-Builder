@@ -316,6 +316,9 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 	if out.Kind == inventory.AttackCritical && starterRemarkableAthleteModern(v.Build.Preview.Starter.Preview) {
 		s.ChampionCriticalPending = s.RollHistory[len(s.RollHistory)-1].Sequence
 	}
+	if err := endStarterTranquility(s); err != nil {
+		return Document{}, err
+	}
 	b, err := EncodeDocument(next)
 	if err != nil {
 		return Document{}, err

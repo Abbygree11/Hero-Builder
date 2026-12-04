@@ -26,6 +26,8 @@ import (
 type SheetCatalogAbility struct {
 	PounceLimit int `json:"pounceLimit,omitempty"`
 
+	MagicalDamage bool `json:"magicalDamage,omitempty"`
+
 	ID              string              `json:"id"`
 	PoolID          string              `json:"poolId,omitempty"`
 	Remaining       wireDecimal         `json:"remaining"`
@@ -239,6 +241,9 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 				}
 				add("monk-palm-dismiss", "Quivering Palm: Dismiss harmlessly", "", action.Free, 0, nil, false, 0)
 			}
+		}
+		if !modern && level >= 11 && subclasses["monk"] == "open-hand" {
+			add("monk-tranquility-end", "Tranquility: End protection", "", action.Free, 0, nil, false, 0)
 		}
 		if modern && level >= 11 && subclasses["monk"] == "open-hand" {
 			add("monk-fleet-step", "Fleet Step: Dash", "", action.Free, 0, nil, true, 0)
@@ -627,6 +632,10 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 		s.Turn.MonkOpenHandReady = false
 	}
 	switch def.ID {
+	case "monk-tranquility-end":
+		if err := endStarterTranquility(s); err != nil {
+			return Document{}, err
+		}
 	case "monk-palm-mark":
 		s.Turn.MonkPalmReady = false
 		starterMarkQuiveringPalm(s, starterClassLevels(p.Preview)["monk"])
@@ -743,6 +752,7 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	for i := range s.RollHistory {
 		if s.RollHistory[i].Sequence > beforeSequence && s.RollHistory[i].Free != nil {
 			s.RollHistory[i].Free.CatalogAbilityID = def.ID
+			s.RollHistory[i].Free.MagicalDamage = def.MagicalDamage && (s.RollHistory[i].Free.ActionPhase == "attack" || s.RollHistory[i].Free.ActionPhase == "damage")
 		}
 	}
 	if def.Action.Charges > 0 {
@@ -814,7 +824,7 @@ func validStarterCatalogAbilityID(id string) bool {
 		"fighter-action-surge", "fighter-tactical-shift", "fighter-remarkable-athlete", "barbarian-rage", "barbarian-rage-end", "barbarian-frenzy-unarmed", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
 		"monk-fleet-step", "monk-fleet-step-focus", "monk-superior-defense", "monk-empty-body", "monk-astral-projection",
-		"monk-open-hand-topple", "monk-open-hand-push", "monk-open-hand-addle", "monk-palm-mark", "monk-palm-end", "monk-palm-attack", "monk-palm-dismiss",
+		"monk-open-hand-topple", "monk-open-hand-push", "monk-open-hand-addle", "monk-palm-mark", "monk-palm-end", "monk-palm-attack", "monk-palm-dismiss", "monk-tranquility-end",
 		"paladin-lay-on-hands-other", "dragonborn-breath", "orc-adrenaline-rush", "monk-deflect", "monk-return-missile", "monk-redirect-attack", "monk-slow-fall", "monk-uncanny-metabolism", "cleric-preserve-life", "cleric-turn-undead", "cleric-divine-spark-radiant", "cleric-divine-spark-necrotic", "cleric-divine-spark-heal", "cleric-sear-undead", "sorcerer-innate", "sorcerer-incarnate", "sorcerer-slot-to-points", "sorcerer-create-slot", "druid-slot-to-shape", "druid-shape-to-slot", "warlock-magical-cunning", "warlock-eldritch-master", "warlock-dark-blessing", "monk-stillness-charmed", "monk-stillness-frightened", "rogue-fast-hands", "ranger-tireless", "paladin-divine-sense-2014", "paladin-divine-sense-2024", "feat-grappler-pin", "feat-boon-fate", "feat-boon-night", "feat-boon-travel",
 		"barbarian-intimidating-presence", "barbarian-intimidating-extend", "barbarian-intimidating-presence-2024", "barbarian-intimidating-restore", "paladin-turn-unholy", "paladin-abjure-foes",
 		"monk-stunning-strike", "barbarian-retaliation", "barbarian-retaliation-unarmed", "bard-countercharm", "ranger-vanish", "warlock-dark-luck", "paladin-cleansing-touch", "goliath-cloud", "goliath-fire", "goliath-frost", "goliath-hill", "goliath-stone", "goliath-storm", "goliath-large", "dragonborn-flight":

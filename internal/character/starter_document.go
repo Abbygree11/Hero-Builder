@@ -315,6 +315,12 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	}
 	concentrating := 0
 	for _, e := range s.Lifecycle.Active {
+		if e.ID == starterTranquilityID {
+			if d.Profile.Edition != ruleset.DnD2014 || !starterCatalogSubclass(p, "monk", "open-hand", 11) || s.Conditions.Status == health.TerminalLife || !validStarterTranquility(e) {
+				return StarterDocumentView{}, fmt.Errorf("invalid Tranquility state")
+			}
+			continue
+		}
 		if e.ID == starterQuiveringPalmID {
 			if !starterCatalogSubclass(p, "monk", "open-hand", 17) || s.Conditions.Status == health.TerminalLife || !validStarterQuiveringPalm(e, monkLevel) {
 				return StarterDocumentView{}, fmt.Errorf("invalid Quivering Palm state")

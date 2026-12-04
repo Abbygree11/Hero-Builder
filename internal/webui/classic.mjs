@@ -378,7 +378,7 @@ function healthPanel(s){
     status.append(row(append(node("div"),node("strong",name),node("p",details.join(" · "),"muted")),end));
   }
   for(const effect of list(s.customEffects)){
-    const effectName=effect.id==="custom-effect:catalog:barbarian-rage:barbarian-rage"?t("catalog.ability.barbarian-rage"):effect.name;
+    const catalogEffect=effect.id.match(/^custom-effect:catalog:(barbarian-rage|monk-empty-body|monk-superior-defense):/);const effectName=catalogEffect?t("catalog.ability."+catalogEffect[1]):effect.name;
     const end=button("ui.end_spell_effect",()=>openDialog("ui.end_spell_effect",[node("p",effectName)],()=>confirmed("end_custom_item_effect",{effectId:effect.id})),blocked());
     const details=list(effect.triggers).map(tr=>t("inventory.expiration_trigger_"+tr.kind,{count:number(tr.remaining),condition:tr.kind==="condition_ended"?customConditionLabel(tr.key):""}));
     const controls=row(end);
@@ -599,8 +599,9 @@ function wildShapePanel(s){
 function actionPanel(s){
   const p=panel("sheet.attacks",button("roll.free",freeRoll,blocked()));
   const shape=wildShapePanel(s);if(shape)p.append(shape);
+  if(s.monkTranquilityDc)p.append(node("p",t("catalog.monk_tranquility_active",{dc:s.monkTranquilityDc}),"muted"));
   for(const entry of list(s.catalogAbilities)){
-    const a=entry.action,details=[t("inventory.custom_charge_cost_"+a.cost),entry.poolId?t("catalog.remaining",{amount:number(entry.remaining)}):"",entry.dieSides?"d"+entry.dieSides:""].filter(Boolean);
+    const a=entry.action,details=[t("inventory.custom_charge_cost_"+a.cost),entry.poolId?t("catalog.remaining",{amount:number(entry.remaining)}):"",entry.dieSides?"d"+entry.dieSides:"",entry.magicalDamage?t("catalog.monk_magical_strike"):""].filter(Boolean);
     const label=append(node("div"),node("strong",t("catalog.ability."+entry.id)),node("small",details.join(" · "),"muted"));
     p.append(row(label,button("catalog.use",()=>customActionUseDialog(s,null,a,false,entry),blocked()||s.cannotAct||entry.usedThisTurn||Number(entry.remaining)<a.charges||!customChargeAvailable(s,a))));
   }
@@ -1106,7 +1107,7 @@ function historyPanel(s){
     const desc=[list(e.d20).join(", "),e.effectiveD20?t("roll.reliable_talent_applied",{from:number(e.natural),to:number(e.effectiveD20)}):"",Number(e.minimumTotalAdjustment)>0?t("roll.indomitable_might_applied",{value:number(e.minimumTotalAdjustment)}):"",(e.relentlessRageDc||e.concentrationDc)?t("roll.concentration_dc",{dc:number(e.relentlessRageDc||e.concentrationDc)}):"",...list(e.terms).map(x=>contributionName(s,x)+" "+sign(x.value))].filter(Boolean).join(" · ");
     const damage=e.damage?.byType?Object.entries(e.damage.byType).map(([type,value])=>number(value)+" "+term(s,"damage",type,type)).join(" · "):
       e.damage?number(e.damage.total)+" "+term(s,"damage",e.damage.type,e.damage.type):"";
-    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[]),...list(e.cunningStrikes).map(c=>node("p",cunningStrikeText(s,c))),...list(e.brutalStrikes).map(id=>node("p",t("catalog.brutal_"+id)+" · "+t("catalog.brutal_detail_"+id))),...(e.studiedAttack?[node("p",t("catalog.studied_attack"))]:[]),...(e.rerollFeature?[node("p",t("catalog.reroll_"+e.rerollFeature))]:[]),...(e.tacticalMindDc?[node("p",t("catalog.tactical_mind_result",{dc:e.tacticalMindDc,outcome:t(Number(e.total)>=e.tacticalMindDc?"inventory.effect_save_success":"inventory.effect_save_failure")}))]:[]),...(e.defyDeath&&Number(e.natural)>=18?[node("p",t("catalog.defy_death_applied"))]:[]),...(superseded.has(e.sequence)?[node("small",t("catalog.reroll_replaced"),"muted")]:[])));
+    p.append(append(node("div","","history"),row(node("strong",label),node("strong",e.conditionReason?t("roll.automatic_failure"):number(e.total))),node("small",e.conditionReason?t("condition."+e.conditionReason):desc),...(e.outcome?[node("p",t("roll."+e.outcome))]:[]),...(e.effectSave?[node("p",t("inventory.action_dc")+": "+e.effectSave.rule.dc+" · "+t(e.effectSave.success?"inventory.effect_save_success":"inventory.effect_save_failure"))]:[]),...(e.actionOutcome?[node("p",t("inventory.action_outcome_"+e.actionOutcome))]:[]),...(damage?[node("p",t("sheet.damage")+": "+damage)]:[]),...list(e.cunningStrikes).map(c=>node("p",cunningStrikeText(s,c))),...list(e.brutalStrikes).map(id=>node("p",t("catalog.brutal_"+id)+" · "+t("catalog.brutal_detail_"+id))),...(e.magicalDamage?[node("p",t("catalog.monk_magical_strike"))]:[]),...(e.studiedAttack?[node("p",t("catalog.studied_attack"))]:[]),...(e.rerollFeature?[node("p",t("catalog.reroll_"+e.rerollFeature))]:[]),...(e.tacticalMindDc?[node("p",t("catalog.tactical_mind_result",{dc:e.tacticalMindDc,outcome:t(Number(e.total)>=e.tacticalMindDc?"inventory.effect_save_success":"inventory.effect_save_failure")}))]:[]),...(e.defyDeath&&Number(e.natural)>=18?[node("p",t("catalog.defy_death_applied"))]:[]),...(superseded.has(e.sequence)?[node("small",t("catalog.reroll_replaced"),"muted")]:[])));
   }
   if(!list(s.rollHistory).length)p.append(node("p",t("ui.no_history"),"muted"));
   return p;
@@ -1474,6 +1475,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
   const cleanse=catalog?list(catalog.cleanse).filter(id=>catalog.id!=="paladin-lay-on-hands-self"||id==="disease"||list(s.personalConditions).includes(id)):[];
   if(catalog){
     fields.push(node("p",t("catalog.hint."+catalog.id),"muted"));
+    if(catalog.magicalDamage)fields.push(node("p",t("catalog.monk_magical_strike"),"muted"));
     if(catalog.id==="barbarian-rage"&&s.profile.editionId==="2014"&&list(s.classes).some(x=>x.id==="barbarian"&&Number(x.level)>=7))fields.push(node("p",t("catalog.feral_instinct_2014"),"muted"));
     const slots=list(catalog.slotOptions);
     if(slots.length)fields.push(inputField("catalog.conversion_slot","slotPoolId",slots[0].poolId,{choices:slots.map(slot=>({

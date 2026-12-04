@@ -360,6 +360,9 @@ func applyStarterLife(d Document, c StarterLifeChange, rng roll.RNG) (Document, 
 
 // Shared death cleanup for damage, death saves, and terminal exhaustion.
 func cleanupStarterTerminalLife(s *StarterState) error {
+	if err := endStarterTranquility(s); err != nil {
+		return err
+	}
 	if starterQuiveringPalmActive(s) {
 		if err := advanceStarterEffect(s, lifecycle.ManualEnd, starterQuiveringPalmID, 0); err != nil {
 			return err

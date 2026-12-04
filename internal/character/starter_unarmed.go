@@ -55,6 +55,8 @@ func starterMonkActionBlocked(p ProgressionPreview, s *StarterState, id string) 
 	own := s.Turn.Mode == action.Tracked && s.Turn.TurnOwner == s.Turn.Actor
 	afterAttack := s.Turn.AttackActionsStarted > 0 && s.Turn.AttacksRemaining == 0
 	switch {
+	case id == "monk-tranquility-end":
+		return !starterTranquilityActive(s)
 	case strings.HasPrefix(id, "monk-open-hand-"):
 		return s.Turn.Mode == action.Tracked && (!own || !s.Turn.MonkOpenHandReady)
 	case id == "monk-palm-mark":
@@ -89,6 +91,7 @@ func starterAdjustUnarmed(p ProgressionPreview, s *StarterState, a *SheetCatalog
 	if !starterUnarmedAction(a.ID) {
 		return
 	}
+	a.MagicalDamage = p.Progression.Profile.Edition == ruleset.DnD2014 && starterClassLevels(p)["monk"] >= 6
 	res := cloneStarterActionResolution(a.Action.Resolution)
 	if strings.TrimSuffix(a.ID, "-force") == "monk-flurry-str" && (s.ArmorID != "" || s.ShieldID != "") {
 		res = starterUnarmedResolution(damage.STR, 0)

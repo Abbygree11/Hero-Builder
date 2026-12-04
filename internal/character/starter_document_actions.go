@@ -430,6 +430,15 @@ func ApplyStarterRest(d Document, completed ConfirmedStarterRest, sequence, seco
 		applyStarterLifecycleResult(next.Starter, elapsed)
 	}
 	applyStarterLifecycleResult(next.Starter, ended)
+	if completed.Event == resource.LongRest && next.Profile.Edition == ruleset.DnD2014 {
+		p, err := ProjectStarterDocument(next)
+		if err != nil {
+			return Document{}, err
+		}
+		if starterCatalogSubclass(p.Build.Preview.Starter.Preview, "monk", "open-hand", 11) {
+			startStarterTranquility(next.Starter)
+		}
+	}
 	next.Starter.WildShape, err = next.Starter.WildShape.Advance(seconds)
 	if err != nil {
 		return Document{}, err
