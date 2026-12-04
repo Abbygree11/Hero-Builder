@@ -83,6 +83,7 @@ type StarterCheckRoll struct {
 	UsePrimalKnowledge   bool   `json:",omitempty"`
 	UseUncannyMetabolism bool   `json:",omitempty"`
 	UsePersistentRage    bool   `json:",omitempty"`
+	VisibleDexThreat     bool   `json:",omitempty"`
 	MetabolismFaces      []int  `json:",omitempty"`
 }
 
@@ -110,6 +111,9 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		}
 		if c.AgainstCondition != "" && (request.Kind != check.SavingThrow || !validStarterPersonalCondition(c.AgainstCondition) && c.AgainstCondition != "incapacitated") || c.Sense != "" && (initiative || request.Kind == check.SavingThrow || c.Sense != "sight" && c.Sense != "hearing") {
 			return Document{}, fmt.Errorf("invalid check context")
+		}
+		if c.VisibleDexThreat && (initiative || d.Profile.Edition != ruleset.DnD2014 || request.Kind != check.SavingThrow || request.Stat != check.DEX || starterClassLevels(v.Build.Preview.Starter.Preview)["barbarian"] < 2) {
+			return Document{}, fmt.Errorf("visible threat confirmation unavailable")
 		}
 		if c.ToolID != "" {
 			if initiative || request.Kind == check.SavingThrow || !slices.ContainsFunc(starterTrainedTools(v.Build.Preview), func(t SheetToolTraining) bool { return t.ID == c.ToolID }) {
@@ -154,6 +158,7 @@ func ApplyStarterCheckRoll(d Document, c StarterCheckRoll, rng roll.RNG) (Docume
 		adv, dis := starterCustomCheckModes(d.Starter, request, result.Stat, initiative)
 		calc := v.Build.Preview.Starter.Preview
 		adv = adv || starterCatalogCheckAdvantage(calc, d.Starter, request, initiative) || initiative && d.Profile.Edition == ruleset.DnD2024 && starterHasCondition(d.Starter, "invisible") || c.AgainstCondition != "" && slices.Contains(starterCatalogSaveAdvantages(calc, d.Starter), c.AgainstCondition)
+		adv = adv || c.VisibleDexThreat && starterDangerSenseAdvantage(calc, d.Starter, request, true)
 		result = applyStarterArmorCheck(v.Armor, request, result, c.Advantage || adv, disadvantage || dis)
 		q, err := roll.FromCheck(result, terms)
 		if err != nil {

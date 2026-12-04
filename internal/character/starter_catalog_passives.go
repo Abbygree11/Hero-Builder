@@ -92,7 +92,7 @@ func starterCatalogCheckAdvantage(p ProgressionPreview, s *StarterState, q check
 	if initiative {
 		return barbarian >= 7 || champion
 	}
-	if q.Kind == check.SavingThrow && q.Stat == check.DEX && modern && barbarian >= 2 && !starterHasCondition(s, "incapacitated") {
+	if starterDangerSenseAdvantage(p, s, q, false) {
 		return true
 	}
 	return champion && q.Kind == check.SkillCheck && q.Skill == check.Athletics
@@ -169,4 +169,20 @@ func starterCatalogCheckTotalMinimum(p ProgressionPreview, s *StarterState, q ch
 		}
 	}
 	return p.Snapshot.Abilities.Scores.STR
+}
+
+// In 2014 the player must confirm a visible threat; 2024 does not
+// require sight or hearing. Neither version overrides incapacitation.
+func starterDangerSenseAdvantage(p ProgressionPreview, s *StarterState, q check.Request, visible bool) bool {
+	if q.Kind != check.SavingThrow || q.Stat != check.DEX || starterClassLevels(p)["barbarian"] < 2 || starterHasCondition(s, "incapacitated") {
+		return false
+	}
+	switch p.Progression.Profile.Edition {
+	case ruleset.DnD2024:
+		return true
+	case ruleset.DnD2014:
+		return visible && !starterHasCondition(s, "blinded") && !starterHasCondition(s, "deafened")
+	default:
+		return false
+	}
 }

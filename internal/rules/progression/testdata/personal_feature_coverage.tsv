@@ -1,7 +1,7 @@
 edition	class	subclass	feature_id	class_level	status	evidence_path	follow_up	note
 2014	barbarian	-	manual-barbarian-rage	1	partial-evidence	internal/character/starter_rage_test.go	HB-CLS-01	damage / check / condition gating
 2014	barbarian	-	manual-barbarian-unarmored-defense	1	partial-evidence	internal/character/starter_catalog_defense_test.go	HB-CLS-01	base AC; HP separately in progression
-2014	barbarian	-	manual-barbarian-danger-sense	2	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-01	personal projection and gates
+2014	barbarian	-	manual-barbarian-danger-sense	2	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-01	visibility and condition gates by edition
 2014	barbarian	-	manual-barbarian-reckless-attack	2	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
 2014	barbarian	berserker	manual-path-of-the-berserker-frenzy	3	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
 2014	barbarian	-	manual-barbarian-fast-movement	5	partial-evidence	internal/character/starter_movement_test.go	HB-CLS-01	walking speed, equipment
@@ -189,7 +189,7 @@ edition	class	subclass	feature_id	class_level	status	evidence_path	follow_up	not
 2024	barbarian	-	manual-barbarian-rage	1	partial-evidence	internal/character/starter_rage_test.go	HB-CLS-01	damage / check / condition gating
 2024	barbarian	-	manual-barbarian-unarmored-defense	1	partial-evidence	internal/character/starter_catalog_defense_test.go	HB-CLS-01	base AC; HP separately in progression
 2024	barbarian	-	manual-barbarian-weapon-mastery	1	partial-evidence	internal/rules/progression/mastery_rest_test.go	HB-CLS-01	mastery changes; class-specific gate still review
-2024	barbarian	-	manual-barbarian-danger-sense	2	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-01	personal projection and gates
+2024	barbarian	-	manual-barbarian-danger-sense	2	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-01	visibility and condition gates by edition
 2024	barbarian	-	manual-barbarian-reckless-attack	2	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
 2024	barbarian	-	manual-barbarian-primal-knowledge	3	partial-evidence	internal/character/starter_rage_test.go	HB-CLS-01	damage / check / condition gating
 2024	barbarian	berserker	manual-path-of-the-berserker-frenzy	3	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
