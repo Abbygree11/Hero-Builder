@@ -93,3 +93,63 @@ func TestWeaponDamageRejectsExtraFacesAndFloors(t *testing.T) {
 		t.Fatal("unavailable style accepted")
 	}
 }
+
+func TestBrutalCriticalWeaponDice(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		d := builderDraftFixture(t, edition)
+		p, err := PreviewBuilderWeaponAttack(d, WeaponAttackRequest{WeaponID: "greatsword", Mode: weapon.Melee, Hands: 2, Distance: 5})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tc := range []struct{ level, extra int }{{8, 0}, {9, 1}, {12, 1}, {13, 2}, {16, 2}, {17, 3}} {
+			want := tc.extra
+			if edition == ruleset.DnD2024 {
+				want = 0
+			}
+			p.BrutalCriticalDice = starterBrutalCriticalDice(p.Profile, tc.level, p.Mode)
+			if p.BrutalCriticalDice != want || starterBrutalCriticalDice(p.Profile, tc.level, weapon.Ranged) != 0 {
+				t.Fatal("wrong edition, level or attack mode", tc, p.BrutalCriticalDice)
+			}
+			p.SavageAttacks = edition == ruleset.DnD2014
+			normal, err := NewWeaponDamagePlan(p, false, false)
+			if err != nil || normal.DiceCount() != 2 {
+				t.Fatal("normal damage changed", err)
+			}
+			critical, err := NewWeaponDamagePlan(p, true, false)
+			count := 4 + want
+			if p.SavageAttacks {
+				count++
+			}
+			if err != nil || critical.DiceCount() != count {
+				t.Fatal("critical damage dice", err, count)
+			}
+			faces := make([]int, count)
+			for i := range faces {
+				faces[i] = 2
+			}
+			manual, err := critical.Manual(WeaponDamageFaces{Initial: faces})
+			if err != nil || manual.Total != int64(count*2+p.Damage[0].Flat) {
+				t.Fatal("manual critical", manual, err)
+			}
+			digital, err := critical.Digital(func(int) (int, error) { return 2, nil })
+			if err != nil || !reflect.DeepEqual(manual, digital) {
+				t.Fatal("digital critical", digital, err)
+			}
+			dist, err := critical.Distribution()
+			if err != nil {
+				t.Fatal(err)
+			}
+			var sum uint64
+			for _, row := range dist.Outcomes {
+				sum += row.Weight
+			}
+			if sum != dist.Denominator {
+				t.Fatal("distribution weights", sum, dist.Denominator)
+			}
+		}
+		p.BrutalCriticalDice = 4
+		if _, err := NewWeaponDamagePlan(p, true, false); err == nil {
+			t.Fatal("invalid critical dice accepted")
+		}
+	}
+}

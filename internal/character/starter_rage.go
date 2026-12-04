@@ -11,6 +11,7 @@ import (
 	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/effect"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/lifecycle"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/weapon"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
 
@@ -191,4 +192,22 @@ func starterMindlessRageEndConditions(p ProgressionPreview, s *StarterState) err
 		}
 	}
 	return nil
+}
+
+// Brutal Critical is a 2014 passive and does not require active Rage.
+// A thrown weapon is a ranged attack even when its catalog kind is melee.
+func starterBrutalCriticalDice(profile ruleset.Ref, level int, mode weapon.Kind) int {
+	if profile.Edition != ruleset.DnD2014 || mode != weapon.Melee {
+		return 0
+	}
+	switch {
+	case level >= 17:
+		return 3
+	case level >= 13:
+		return 2
+	case level >= 9:
+		return 1
+	default:
+		return 0
+	}
 }

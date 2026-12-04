@@ -89,8 +89,11 @@ func NewWeaponDamagePlan(p WeaponAttackPreview, critical, applyStyle bool) (Star
 	if p.SavageAttacks && (p.Profile.Edition != ruleset.DnD2014 || p.Mode != "melee" || p.Weapon.Kind != "melee") {
 		return StarterWeaponDamagePlan{}, fmt.Errorf("invalid Savage Attacks context")
 	}
+	if p.BrutalCriticalDice < 0 || p.BrutalCriticalDice > 3 || p.BrutalCriticalDice > 0 && (p.Profile.Edition != ruleset.DnD2014 || p.Mode != "melee" || p.Weapon.Kind != "melee") {
+		return StarterWeaponDamagePlan{}, fmt.Errorf("invalid Brutal Critical context")
+	}
 	if critical {
-		out.count *= 2
+		out.count = out.count*2 + p.BrutalCriticalDice
 		if p.SavageAttacks {
 			out.count++
 		}
@@ -109,7 +112,7 @@ func NewWeaponDamagePlan(p WeaponAttackPreview, critical, applyStyle bool) (Star
 }
 
 func (p StarterWeaponDamagePlan) valid() bool {
-	return p.count >= 1 && p.count <= 21 && slices.Contains([]int{4, 6, 8, 10, 12, 20, 100}, p.sides)
+	return p.count >= 1 && p.count <= 24 && slices.Contains([]int{4, 6, 8, 10, 12, 20, 100}, p.sides)
 }
 
 func (p StarterWeaponDamagePlan) DiceCount() int { return p.count }
@@ -229,10 +232,10 @@ func (p StarterWeaponDamagePlan) Digital(rng roll.RNG) (WeaponDamageResult, erro
 }
 
 // Distribution convolves exact integer face weights, then applies the same
-// zero floor as Manual. At most five d12s (including critical dice) keep
+// zero floor as Manual. At most eight d12s (including critical dice) keep
 // the denominator within uint64 even for the reroll policy.
 func (p StarterWeaponDamagePlan) Distribution() (WeaponDamageDistribution, error) {
-	if !p.valid() || p.extra != nil || p.count > 5 || p.sides > 12 {
+	if !p.valid() || p.extra != nil || p.count > 8 || p.sides > 12 {
 		return WeaponDamageDistribution{}, fmt.Errorf("invalid weapon damage plan")
 	}
 	faces := map[int]uint64{}
