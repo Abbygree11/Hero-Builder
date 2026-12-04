@@ -49,14 +49,17 @@ func ApplyStarterWeaponConfirmation(d Document, c StarterWeaponConfirmation) (Do
 	w.ConfirmedOutcome = inventory.AttackMiss
 	if c.Hit {
 		w.ConfirmedOutcome = inventory.AttackHit
-		if w.Input.SneakAttack && w.Outcome.Damage == nil {
-			return Document{}, fmt.Errorf("sneak attack damage missing")
+		if (w.Input.SneakAttack || w.Evidence.FrenzyDice > 0) && w.Outcome.Damage == nil {
+			return Document{}, fmt.Errorf("feature attack damage missing")
 		}
 		if w.Outcome.Damage != nil {
 			w.ConfirmedCunningStrikes, err = starterCunningStrikeCandidates(next.Profile, w.Evidence.CunningRogueLevel, w.Evidence.CharacterPB, w.Evidence.CunningDexModifier, w.Input.CunningStrikes, w.Input.SneakAttack, w.Input.CunningPoisonKit, w.Input.CunningTripEligible)
 			if err != nil {
 				return Document{}, err
 			}
+		}
+		if w.Evidence.FrenzyDice > 0 {
+			s.FrenzyReady = false
 		}
 		if w.Input.SneakAttack {
 			s.Turn, err = action.MarkSneakAttack(s.Turn)

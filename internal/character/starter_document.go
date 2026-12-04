@@ -24,6 +24,7 @@ const StarterStateVersion = 1
 type StarterState struct {
 	RecklessAttackActive bool `json:"recklessAttackActive,omitempty"`
 	FirstAttackRolled    bool `json:"firstAttackRolled,omitempty"`
+	FrenzyReady          bool `json:"frenzyReady,omitempty"`
 
 	RelentlessRageDC int64 `json:"relentlessRageDc,omitempty"`
 
@@ -238,6 +239,9 @@ func projectStarterDocument(d Document) (StarterDocumentView, error) {
 	p := v.Preview.Starter.Preview
 	if s.FirstAttackRolled && !starterOwnTrackedTurn(s) || s.RecklessAttackActive && (s.Turn.Mode != action.Tracked || s.Turn.Sequence < 1 || starterClassLevels(p)["barbarian"] < 2) {
 		return StarterDocumentView{}, fmt.Errorf("invalid Reckless Attack state")
+	}
+	if s.FrenzyReady && (d.Profile.Edition != ruleset.DnD2024 || !starterOwnTrackedTurn(s) || !s.RecklessAttackActive || !starterCatalogSubclass(p, "barbarian", "berserker", 3)) {
+		return StarterDocumentView{}, fmt.Errorf("invalid Frenzy state")
 	}
 	if s.RelentlessRageDC != 0 && (starterClassLevels(p)["barbarian"] < 11 || !validRelentlessRageDC(s.RelentlessRageDC) || s.RelentlessRageDC < 15) {
 		return StarterDocumentView{}, fmt.Errorf("invalid Relentless Rage DC")

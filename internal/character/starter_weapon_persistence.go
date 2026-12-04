@@ -50,6 +50,8 @@ type StarterWeaponChange struct {
 // StarterAttackEvidence contains the historical numerical inputs to a roll.
 // These are not a current character snapshot or source of future bonuses.
 type StarterAttackEvidence struct {
+	FrenzyDice int `json:",omitempty"`
+
 	WeaponID           string
 	WeaponName         string `json:",omitempty"`
 	AttackName         string `json:",omitempty"`
@@ -102,6 +104,9 @@ func validateStarterAttack(profile ruleset.Ref, actor string, r *StarterAttackRe
 		return fmt.Errorf("invalid stored attack identity")
 	}
 	e := r.Evidence
+	if e.FrenzyDice != 0 && !validStarterFrenzyEvidence(profile, e.Damage, e.FrenzyDice) {
+		return fmt.Errorf("invalid historical Frenzy damage")
+	}
 	if len(e.WeaponName) > 128 || strings.TrimSpace(e.WeaponName) != e.WeaponName || len(e.AttackName) > 128 || strings.TrimSpace(e.AttackName) != e.AttackName ||
 		(r.Input.AttackID == "") != (e.AttackName == "") || r.Input.AttackID != "" && (!lifecycleID(r.Input.AttackID) || e.WeaponName == "") {
 		return fmt.Errorf("invalid historical weapon name")
@@ -129,7 +134,7 @@ func validateStarterAttack(profile ruleset.Ref, actor string, r *StarterAttackRe
 		}
 		resolved.Roll.Source = roll.DigitalSource
 	}
-	if r.ConfirmedOutcome != "" && (!starterWeaponTarget(r.Input).UnknownAC || resolved.Kind != inventory.AttackUnresolved || r.ConfirmedOutcome != inventory.AttackHit && r.ConfirmedOutcome != inventory.AttackMiss || r.ConfirmedOutcome == inventory.AttackHit && r.Input.SneakAttack && resolved.Damage == nil) {
+	if r.ConfirmedOutcome != "" && (!starterWeaponTarget(r.Input).UnknownAC || resolved.Kind != inventory.AttackUnresolved || r.ConfirmedOutcome != inventory.AttackHit && r.ConfirmedOutcome != inventory.AttackMiss || r.ConfirmedOutcome == inventory.AttackHit && (r.Input.SneakAttack || e.FrenzyDice > 0) && resolved.Damage == nil) {
 		return fmt.Errorf("invalid manual attack confirmation")
 	}
 	var expectedCunning []CunningStrikeCandidate
@@ -170,8 +175,8 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 	if !starterCanAct(next.Starter) {
 		return Document{}, action.BlockIneligible
 	}
-	if pendingStarterWeaponSequence(next.Starter) != 0 && next.Starter.LastWeaponAttack.Input.SneakAttack {
-		return Document{}, fmt.Errorf("confirm previous sneak attack before another weapon attack")
+	if pendingStarterWeaponSequence(next.Starter) != 0 && (next.Starter.LastWeaponAttack.Input.SneakAttack || next.Starter.LastWeaponAttack.Evidence.FrenzyDice > 0) {
+		return Document{}, fmt.Errorf("confirm previous feature attack before another weapon attack")
 	}
 	if !validStarterTarget(next.ID, c.TargetID) {
 		return Document{}, fmt.Errorf("invalid external target identity")
@@ -188,6 +193,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 	adv, dis := starterCustomWeaponModes(s, c.ItemID)
 	ctx := OwnedWeaponContext{
 		recklessAdvantage: reckless,
+		frenzyDice:        starterFrenzyDice(v.Build.Preview.Starter.Preview, s),
 
 		Items: s.Items, Equipment: v.Equipment,
 		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
@@ -218,8 +224,8 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 			c.Damage = &WeaponDamageFaces{Initial: out.Damage.Initial, Rerolls: out.Damage.Rerolls, Extra: out.Damage.Extra}
 		}
 	}
-	if c.SneakAttack && out.Kind != inventory.AttackMiss && out.Damage == nil {
-		return Document{}, fmt.Errorf("sneak attack requires damage dice")
+	if (c.SneakAttack || plan.frenzyDice > 0) && out.Kind != inventory.AttackMiss && out.Damage == nil {
+		return Document{}, fmt.Errorf("feature attack requires damage dice")
 	}
 	plan.turn, err = finishStarterSneakAttack(plan.turn, c.SneakAttack, out)
 	if err != nil {
@@ -233,6 +239,9 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 		}
 	}
 	s.Turn, s.Items = plan.turn, plan.items
+	if plan.frenzyDice > 0 && (out.Kind == inventory.AttackHit || out.Kind == inventory.AttackCritical) {
+		s.FrenzyReady = false
+	}
 	pruneStarterContainerLinks(s)
 	delete(s.ItemContainers, c.ItemID)
 	delete(s.ItemContainers, c.OtherItemID)
@@ -262,7 +271,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 			WeaponID: p.Weapon.ID, WeaponName: customName, AttackName: plan.view.AttackName, Roll: p.Roll, Damage: p.Damage, DiceRule: p.DiceRule,
 			CriticalThreshold: p.CriticalThreshold, SavageAttacks: p.SavageAttacks, BrutalCriticalDice: p.BrutalCriticalDice, Mastery: p.Mastery, TacticalMaster: p.TacticalMaster,
 			AbilityModifier: p.AbilityModifier, CharacterPB: p.CharacterPB,
-			CunningRogueLevel: p.CunningRogueLevel, CunningDexModifier: p.CunningDexModifier,
+			CunningRogueLevel: p.CunningRogueLevel, CunningDexModifier: p.CunningDexModifier, FrenzyDice: plan.frenzyDice,
 		},
 	}
 	if err := appendStarterRoll(s, StarterRollEntry{Weapon: s.LastWeaponAttack}); err != nil {
