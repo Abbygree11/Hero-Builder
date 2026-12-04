@@ -234,7 +234,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 		Items: s.Items, Equipment: v.Equipment,
 		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
 		Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
-		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage || adv || c.StudiedAttack, Disadvantage: c.Disadvantage || dis || starterConditionAttackDisadvantage(s),
+		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage || adv || c.StudiedAttack || starterSteadyAimReady(s), Disadvantage: c.Disadvantage || dis || starterConditionAttackDisadvantage(s),
 		Eligible: c.Eligible, LightExtra: c.LightExtra, UseNick: c.UseNick, SneakAttack: c.SneakAttack, SneakAttackAlly: c.SneakAttackAlly,
 		CunningStrikes: c.CunningStrikes, CunningPoisonKit: c.CunningPoisonKit, CunningTripEligible: c.CunningTripEligible,
 	}
@@ -275,6 +275,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 		}
 	}
 	s.Turn, s.Items = plan.turn, plan.items
+	consumeStarterSteadyAim(s)
 	if d.Profile.Edition == ruleset.DnD2014 && starterOwnTrackedTurn(s) && !c.LightExtra && !c.LegacyFrenzyAttack && !c.Retaliation && starterMonkWeapon(v.Build.Preview.Starter.Preview, p.Weapon, s.ArmorID, s.ShieldID) {
 		s.Turn.MonkMartialAttackUsed = true
 	}

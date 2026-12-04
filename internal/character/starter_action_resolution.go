@@ -360,7 +360,7 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 			}
 			frenzy = 0
 		}
-		q := roll.Request{D20: true, Advantage: input.Advantage || input.StudiedAttack || reckless && starterRecklessAttackEligible(d.Profile.Edition, check.Stat(a.Ability), legacyMelee), Disadvantage: input.Disadvantage || starterConditionAttackDisadvantage(s), Terms: []roll.Term{{ID: "action-bonus", Name: def.Name, Flat: int64(bonus)}}}
+		q := roll.Request{D20: true, Advantage: input.Advantage || input.StudiedAttack || starterSteadyAimReady(s) || reckless && starterRecklessAttackEligible(d.Profile.Edition, check.Stat(a.Ability), legacyMelee), Disadvantage: input.Disadvantage || starterConditionAttackDisadvantage(s), Terms: []roll.Term{{ID: "action-bonus", Name: def.Name, Flat: int64(bonus)}}}
 		x, err := starterExhaustion(d.Profile, s.Conditions)
 		if err != nil {
 			return err

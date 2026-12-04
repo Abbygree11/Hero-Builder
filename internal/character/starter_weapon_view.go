@@ -80,7 +80,7 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 		Items: next.Starter.Items, Equipment: v.Equipment,
 		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,
 		Mode: c.Mode, Hands: c.Hands, Stat: c.Stat, Distance: c.Distance,
-		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage || adv || c.StudiedAttack, Disadvantage: c.Disadvantage || dis || starterConditionAttackDisadvantage(next.Starter),
+		CloseEnemy: c.CloseEnemy, Advantage: c.Advantage || adv || c.StudiedAttack || starterSteadyAimReady(next.Starter), Disadvantage: c.Disadvantage || dis || starterConditionAttackDisadvantage(next.Starter),
 		Eligible: c.Eligible && starterCanAct(next.Starter), LightExtra: c.LightExtra, UseNick: c.UseNick, SneakAttack: c.SneakAttack, SneakAttackAlly: c.SneakAttackAlly,
 		CunningStrikes: c.CunningStrikes, CunningPoisonKit: c.CunningPoisonKit, CunningTripEligible: c.CunningTripEligible,
 	}

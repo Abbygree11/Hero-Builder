@@ -188,9 +188,17 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 		}
 	}
 	if levels["rogue"] >= 2 {
+		add("rogue-main-dash", "Dash", "", action.Main, 0, nil, true, 0)
 		add("rogue-dash", "Cunning Action: Dash", "", action.Bonus, 0, nil, true, 0)
 		add("rogue-disengage", "Cunning Action: Disengage", "", action.Bonus, 0, nil, false, 0)
 		add("rogue-hide", "Cunning Action: Hide", "", action.Bonus, 0, nil, false, 0)
+	}
+	if modern && levels["rogue"] >= 3 {
+		add("rogue-steady-aim", "Steady Aim", "", action.Bonus, 0, nil, false, 0)
+		add("rogue-steady-aim-external", "Steady Aim: resolve external attack", "", action.Free, 0, nil, false, 0)
+	}
+	if levels["rogue"] >= 20 {
+		add("rogue-stroke-of-luck", "Stroke of Luck", "class:rogue:stroke-of-luck", action.Free, 1, nil, false, 0)
 	}
 	if levels["rogue"] >= 3 && subclasses["rogue"] == "thief" {
 		add("rogue-fast-hands", "Fast Hands", "", action.Bonus, 0, nil, false, 0)
@@ -561,6 +569,9 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if starterClericMagicBlocked(s.Turn, def.ID) {
 		return Document{}, fmt.Errorf("Magic action unavailable")
 	}
+	if starterRogueActionBlocked(s, def.ID) {
+		return Document{}, fmt.Errorf("rogue action unavailable")
+	}
 	if starterMonkActionBlocked(p.Preview, s, def.ID) {
 		return Document{}, fmt.Errorf("monk action unavailable")
 	}
@@ -833,6 +844,20 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if def.ID == "dragonborn-breath" && def.Action.Cost == action.AttackPart && s.Movement != nil {
 		s.Movement.AttackReplacementUsed = true
 	}
+	switch def.ID {
+	case "rogue-steady-aim":
+		s.Movement.SteadyAimLocked, s.Movement.SteadyAimReady = true, true
+	case "rogue-steady-aim-external":
+		s.Movement.SteadyAimReady = false
+	case "rogue-stroke-of-luck":
+		// The player confirms a qualifying failed external test. Keep the
+		// original roll immutable; this records the replacement face.
+		q := roll.Request{Terms: []roll.Term{{ID: "feature-amount", Name: def.Action.Name, Flat: 20}}}
+		if _, err := starterActionRoll(s, def.Action.Name, "feature_amount", "", q, []int{}, nil); err != nil {
+			return Document{}, err
+		}
+		s.RollHistory[len(s.RollHistory)-1].Free.CatalogAbilityID = def.ID
+	}
 	if def.Dash && s.Movement != nil && !starterSpeedBlocked(s) {
 		walking, found := starterWalkingSpeed(p.Preview)
 		if found {
@@ -883,7 +908,7 @@ func validStarterCatalogAbilityID(id string) bool {
 	switch id {
 	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-end", "monk-flurry-str", "monk-flurry-dex",
 		"unarmed-str-force", "monk-unarmed-str-force", "monk-unarmed-dex-force", "monk-bonus-str-force", "monk-bonus-dex-force", "monk-flurry-str-force", "monk-flurry-dex-force",
-		"fighter-action-surge", "fighter-tactical-shift", "fighter-remarkable-athlete", "barbarian-rage", "barbarian-rage-end", "barbarian-frenzy-unarmed", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
+		"fighter-action-surge", "fighter-tactical-shift", "fighter-remarkable-athlete", "barbarian-rage", "barbarian-rage-end", "barbarian-frenzy-unarmed", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-main-dash", "rogue-steady-aim", "rogue-steady-aim-external", "rogue-stroke-of-luck", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",
 		"monk-fleet-step", "monk-fleet-step-focus", "monk-superior-defense", "monk-empty-body", "monk-astral-projection",
 		"monk-open-hand-topple", "monk-open-hand-push", "monk-open-hand-addle", "monk-palm-mark", "monk-palm-end", "monk-palm-attack", "monk-palm-dismiss", "monk-tranquility-end",
