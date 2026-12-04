@@ -58,7 +58,7 @@ func starterMonkActionBlocked(p ProgressionPreview, s *StarterState, id string) 
 	case id == "monk-tranquility-end":
 		return !starterTranquilityActive(s)
 	case strings.HasPrefix(id, "monk-open-hand-"):
-		return s.Turn.Mode == action.Tracked && (!own || !s.Turn.MonkOpenHandReady)
+		return !s.Turn.MonkOpenHandReady || s.Turn.Mode == action.Tracked && !own
 	case id == "monk-palm-mark":
 		return starterQuiveringPalmActive(s) || s.Turn.Mode == action.Tracked && (!own || !s.Turn.MonkPalmReady)
 	case id == "monk-palm-end" || id == "monk-palm-attack" || id == "monk-palm-dismiss":
@@ -74,9 +74,11 @@ func starterMonkActionBlocked(p ProgressionPreview, s *StarterState, id string) 
 	case id == "monk-stunning-strike":
 		return modern && s.Turn.StunningStrikeUsed
 	case id == "monk-flurry":
-		return !own || !modern && !afterAttack
+		return s.Turn.FlurryRemaining != 0 || s.Turn.Mode == action.Tracked && (!own || !modern && !afterAttack)
+	case id == "monk-flurry-end":
+		return s.Turn.FlurryRemaining == 0 && !s.Turn.MonkOpenHandReady
 	case starterFlurryStrike(id):
-		return !own || s.Turn.FlurryRemaining == 0 || id == "monk-flurry-dex" && !martial
+		return s.Turn.Mode == action.Tracked && !own || s.Turn.FlurryRemaining == 0 || id == "monk-flurry-dex" && !martial
 	case strings.HasPrefix(id, "monk-unarmed-"):
 		return !martial
 	case strings.HasPrefix(id, "monk-bonus-"):

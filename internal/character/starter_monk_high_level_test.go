@@ -191,3 +191,29 @@ func TestMonkTranquilityAfterLongRest(t *testing.T) {
 		t.Fatal("explicit end")
 	}
 }
+
+func TestMonkManualFlurry(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		d := testMonkDocumentWithVisit(t, edition, 10, nil)
+		pool := "class:monk:ki"
+		if edition == ruleset.DnD2024 {
+			pool = "class:monk:focus"
+		}
+		next := useMonkAbility(t, d, "monk-flurry", nil)
+		count := starterFlurryCount(edition == ruleset.DnD2024, 10)
+		if next.Starter.Turn.FlurryRemaining != count || next.Starter.Remaining[pool] != 9 {
+			t.Fatal("manual Flurry grant")
+		}
+		if _, err := ApplyStarterCatalogAbility(next, StarterCatalogAbilityUse{ID: "monk-flurry"}, nil); err == nil {
+			t.Fatal("overlapping Flurry")
+		}
+		next = useMonkAbility(t, next, "monk-flurry-dex", &StarterActionRollInput{AttackFaces: []int{1}})
+		if next.Starter.Turn.FlurryRemaining != count-1 || next.Starter.Remaining[pool] != 9 || next.Starter.Turn.MonkOpenHandReady {
+			t.Fatal("manual Flurry strike")
+		}
+		next = useMonkAbility(t, next, "monk-flurry-end", nil)
+		if next.Starter.Turn.FlurryRemaining != 0 || next.Starter.Remaining[pool] != 9 {
+			t.Fatal("discard unused strikes")
+		}
+	}
+}

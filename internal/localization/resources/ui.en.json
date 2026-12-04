@@ -531,6 +531,8 @@
     "catalog.hint.monk-bonus-dex": "Confirm Martial Arts requirements; in 2014 the preceding Attack action must include an unarmed strike or monk weapon.",
     "catalog.hint.monk-bonus-dex-force": "Confirm Martial Arts requirements; in 2014 the preceding Attack action must include an unarmed strike or monk weapon. Choose Force damage instead of Bludgeoning.",
     "catalog.ability.monk-flurry": "Flurry of Blows",
+    "catalog.ability.monk-flurry-end": "End Flurry of Blows",
+    "catalog.hint.monk-flurry-end": "Discard unused Flurry strikes and the pending Open Hand option. No resource is refunded.",
     "catalog.hint.monk-flurry": "Spend one Ki/Focus Point and your bonus action to gain separate strikes. In 2014 use after Attack action.",
     "catalog.ability.monk-flurry-str": "Flurry: Strike (STR)",
     "catalog.ability.monk-flurry-str-force": "Flurry: Strike (STR) · Force",

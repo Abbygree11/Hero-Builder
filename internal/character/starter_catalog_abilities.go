@@ -262,6 +262,7 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 				&StarterActionResolution{Mode: "save", Ability: damage.WIS, Proficiency: true, SaveStat: damage.CON}, false, 0)
 		}
 		add("monk-flurry", "Flurry of Blows", pool, action.Bonus, 1, nil, false, 0)
+		add("monk-flurry-end", "End Flurry of Blows", "", action.Free, 0, nil, false, 0)
 		for _, stat := range []damage.Stat{damage.STR, damage.DEX} {
 			addUnarmed("monk-flurry-"+string(stat), "Flurry of Blows: Strike", action.Free, stat, starterMartialArtsDie(modern, level))
 		}
@@ -618,7 +619,7 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if err := executeStarterActionCore(next, "catalog:"+def.ID, def.Action, use.Roll, rng); err != nil {
 		return Document{}, err
 	}
-	if starterOwnTrackedTurn(s) && starterCatalogSubclass(p.Preview, "monk", "open-hand", 3) && starterUnarmedAction(def.ID) {
+	if (starterOwnTrackedTurn(s) || s.Turn.Mode == action.Untracked) && starterCatalogSubclass(p.Preview, "monk", "open-hand", 3) && starterUnarmedAction(def.ID) {
 		hit := false
 		for _, entry := range s.RollHistory {
 			if entry.Sequence > beforeSequence && entry.Free != nil && entry.Free.ActionPhase == "attack" {
@@ -626,7 +627,7 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 			}
 		}
 		s.Turn.MonkOpenHandReady = hit && starterFlurryStrike(def.ID)
-		s.Turn.MonkPalmReady = hit && starterClassLevels(p.Preview)["monk"] >= 17
+		s.Turn.MonkPalmReady = starterOwnTrackedTurn(s) && hit && starterClassLevels(p.Preview)["monk"] >= 17
 	}
 	if strings.HasPrefix(def.ID, "monk-open-hand-") {
 		s.Turn.MonkOpenHandReady = false
@@ -713,7 +714,12 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 		pool, amount := starterPactRecovery(p.Preview, p.Session.Resources, starterClassLevels(p.Preview)["warlock"])
 		s.Remaining[pool] += amount
 	}
+	if def.ID == "monk-flurry-end" {
+		s.Turn.FlurryRemaining = 0
+		s.Turn.MonkOpenHandReady = false
+	}
 	if def.ID == "monk-flurry" {
+		s.Turn.MonkOpenHandReady = false
 		s.Turn, err = action.GrantFlurry(s.Turn, starterFlurryCount(d.Profile.Edition == ruleset.DnD2024, starterClassLevels(p.Preview)["monk"]))
 		if err != nil {
 			return Document{}, err
@@ -819,7 +825,7 @@ func validateStarterLayOnHands(def SheetCatalogAbility, use StarterCatalogAbilit
 
 func validStarterCatalogAbilityID(id string) bool {
 	switch id {
-	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-str", "monk-flurry-dex",
+	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-end", "monk-flurry-str", "monk-flurry-dex",
 		"unarmed-str-force", "monk-unarmed-str-force", "monk-unarmed-dex-force", "monk-bonus-str-force", "monk-bonus-dex-force", "monk-flurry-str-force", "monk-flurry-dex-force",
 		"fighter-action-surge", "fighter-tactical-shift", "fighter-remarkable-athlete", "barbarian-rage", "barbarian-rage-end", "barbarian-frenzy-unarmed", "barbarian-rage-maintain", "barbarian-rage-confirm", "bard-inspiration", "bard-cutting-words", "bard-slot-to-inspiration", "rogue-dash", "rogue-disengage", "rogue-hide", "monk-disengage", "monk-dash",
 		"monk-patient-defense", "monk-wind-dash", "monk-wind-disengage", "monk-wholeness", "paladin-lay-on-hands-self",

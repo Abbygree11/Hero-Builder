@@ -116,7 +116,7 @@ func (s State) Validate() error {
 		s.AttackActionsStarted == 0 && s.AttacksRemaining != 0 {
 		return fmt.Errorf("invalid additional action or attack budget")
 	}
-	if s.FlurryRemaining < 0 || s.FlurryRemaining > 3 || s.FlurryRemaining > 0 && (s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor || s.BonusAvailable) {
+	if s.FlurryRemaining < 0 || s.FlurryRemaining > 3 || s.FlurryRemaining > 0 && s.Mode == Tracked && (s.Sequence == 0 || s.TurnOwner != s.Actor || s.BonusAvailable) {
 		return fmt.Errorf("invalid flurry budget")
 	}
 	if s.SneakAttackUsed && (s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor || len(s.WeaponAttacks) == 0) {
@@ -134,7 +134,7 @@ func (s State) Validate() error {
 	if (s.MonkStepUsed || s.MonkSuperiorDefenseUsed) && (s.Profile.Edition != ruleset.DnD2024 || s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor) {
 		return fmt.Errorf("invalid monk turn feature usage")
 	}
-	if (s.MonkOpenHandReady || s.MonkPalmReady) && (s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor) {
+	if s.MonkPalmReady && s.Mode != Tracked || (s.MonkOpenHandReady || s.MonkPalmReady) && s.Mode == Tracked && (s.Sequence == 0 || s.TurnOwner != s.Actor) {
 		return fmt.Errorf("invalid Open Hand hit state")
 	}
 	if s.MonkStepUsed && s.BonusAvailable {
@@ -273,7 +273,7 @@ func GrantFlurry(s State, count int) (State, error) {
 	if err := s.Validate(); err != nil {
 		return State{}, err
 	}
-	if s.Mode != Tracked || s.TurnOwner != s.Actor || s.BonusAvailable || s.FlurryRemaining != 0 || count < 2 || count > 3 {
+	if s.Mode == Tracked && (s.TurnOwner != s.Actor || s.BonusAvailable) || s.FlurryRemaining != 0 || count < 2 || count > 3 {
 		return State{}, BlockIneligible
 	}
 	s.FlurryRemaining = count
