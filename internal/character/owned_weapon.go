@@ -128,7 +128,6 @@ type OwnedWeaponAttackResult struct {
 
 type ownedWeaponPlan struct {
 	frenzyDice int
-
 	view       OwnedWeaponView
 	turn       action.State
 	items      []inventory.Instance
