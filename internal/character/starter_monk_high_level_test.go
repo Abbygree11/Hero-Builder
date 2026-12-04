@@ -264,3 +264,48 @@ func TestMonkOpenHandTechniqueOneOptionPerFlurryHit(t *testing.T) {
 		}
 	}
 }
+
+func TestMonkGrappleShoveBudgets(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		d := testMonkDocumentWithVisit(t, edition, 5, nil)
+		d, err := ApplyStarterTracking(d, action.Tracked)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, err = StartStarterTurn(d, 1, d.ID, 40)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if edition == ruleset.DnD2014 {
+			next := useMonkAbility(t, d, "monk-maneuver-attack-grapple-str", nil)
+			if next.Starter.Turn.AttacksRemaining != 1 {
+				t.Fatal("legacy grapple must replace one attack")
+			}
+			if _, err := ApplyStarterCatalogAbility(next, StarterCatalogAbilityUse{ID: "monk-maneuver-bonus-shove-str"}, nil); err == nil {
+				t.Fatal("legacy bonus shove")
+			}
+			continue
+		}
+		input := &StarterActionRollInput{SaveStat: damage.DEX, SaveResult: "failure"}
+		next := useMonkAbility(t, d, "monk-maneuver-attack-grapple-dex", input)
+		if next.Starter.Turn.AttacksRemaining != 1 || next.Starter.Turn.MonkOpenHandReady {
+			t.Fatal("grapple must replace one attack, not count as hit")
+		}
+		last := next.Starter.RollHistory[len(next.Starter.RollHistory)-1].Free
+		if last.ActionPhase != "save" || last.Request.Terms[0].Name != "dex" {
+			t.Fatal("target save evidence", last)
+		}
+		if _, err := ApplyStarterCatalogAbility(next, StarterCatalogAbilityUse{ID: "monk-maneuver-attack-shove-dex"}, nil); err == nil {
+			t.Fatal("save must be confirmed")
+		}
+		next = useMonkAbility(t, next, "monk-flurry", nil)
+		next = useMonkAbility(t, next, "monk-maneuver-flurry-shove-str", input)
+		if next.Starter.Turn.FlurryRemaining != 1 || next.Starter.Remaining["class:monk:focus"] != 4 || next.Starter.Turn.MonkOpenHandReady {
+			t.Fatal("Flurry maneuver budget")
+		}
+		bonus := useMonkAbility(t, d, "monk-maneuver-bonus-shove-dex", input)
+		if bonus.Starter.Turn.BonusAvailable || bonus.Starter.Turn.AttacksRemaining != 0 {
+			t.Fatal("bonus maneuver budget")
+		}
+	}
+}

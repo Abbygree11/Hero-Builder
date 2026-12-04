@@ -1501,7 +1501,13 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     if(a.mode==="attack"&&s.recklessAvailable)fields.push(checkField("catalog.reckless_attack","reckless"),node("p",t("catalog.reckless_hint"),"muted"));
     if(a.mode==="attack"&&a.ability==="str"&&s.frenzyDice){fields.push(node("p",t("catalog.frenzy_hint",{dice:s.frenzyDice}),"muted"));if(s.turn.mode==="untracked")fields.push(checkField("catalog.frenzy_confirm","frenzy"));}
     if(a.mode==="attack"&&a.ability==="str")fields.push(...brutalStrikeFields(s));
-    if(a.mode==="save")fields.push(node("p",term(s,"ability",a.saveStat,a.saveStat)+" · "+t("inventory.action_dc")+": "+(8+bonus)),inputField("inventory.action_save_outcome","saveResult","unresolved",{choices:["unresolved","failure","success"].map(value=>({value,label:t("inventory.action_outcome_"+value)}))}));
+    if(a.mode==="save"){
+      const maneuver=catalog?.id.startsWith("monk-maneuver-");
+      fields.push(node("p",(maneuver?[term(s,"ability","str"),term(s,"ability","dex")].join(" / "):term(s,"ability",a.saveStat,a.saveStat))+" · "+t("inventory.action_dc")+": "+(8+bonus)));
+      if(maneuver)fields.push(inputField("catalog.monk_target_save","saveStat","str",{choices:["str","dex"].map(value=>({value,label:term(s,"ability",value,value)}))}));
+      const outcomes=maneuver?["failure","success"]:["unresolved","failure","success"];
+      fields.push(inputField("inventory.action_save_outcome","saveResult",outcomes[0],{choices:outcomes.map(value=>({value,label:t("inventory.action_outcome_"+value)}))}));
+    }
     if(a.damage?.length)fields.push(node("p",a.damage.map(c=>damagePropertyText(s,c)).join(" + ")),inputField("inventory.action_damage_faces","damageFaces"));
     for(const [key,def] of [["healing",a.healing],["temporary",a.temporary]])if(def)fields.push(node("p",t("inventory.action_"+key)+": "+(def.dice?def.dice.count+"d"+def.dice.sides+" + ":"")+def.flat+(def.ability?" + "+term(s,"ability",def.ability.stat,def.ability.stat):"")),inputField("inventory.action_"+key+"_faces",key+"Faces"));
     if(a.temporary)fields.push(inputField("inventory.action_temporary_choice","temporaryChoice","",{choices:[{value:"",label:t("inventory.action_keep_highest")},{value:"keep",label:t("inventory.action_keep")},{value:"replace",label:t("inventory.action_replace")}]}));
@@ -1524,7 +1530,7 @@ function customActionUseDialog(s,item,ability,personal=false,catalog=null){
     if(a.mode==="attack"&&checked(f,"frenzy"))roll.frenzy=true;
     if(a.mode==="attack"&&a.ability==="str"){const brutal=brutalStrikeChoices(s,f);if(brutal.length)roll.brutalStrikes=brutal;}
     if(a.mode==="attack"){const ac=String(formValue(f,"targetAc")).trim();if(ac)roll.targetAc=integer(ac,0,100);roll.advantage=checked(f,"advantage");roll.disadvantage=checked(f,"disadvantage");}
-    if(a.mode==="save")roll.saveResult=formValue(f,"saveResult");
+    if(a.mode==="save"){roll.saveResult=formValue(f,"saveResult");if(catalog?.id.startsWith("monk-maneuver-"))roll.saveStat=formValue(f,"saveStat");}
     for(const [key,present,max] of [["attackFaces",a.mode==="attack",20],["damageFaces",a.damage?.length,100],["healingFaces",a.healing,100],["temporaryFaces",a.temporary,100]])if(present){const faces=parseFaces(String(formValue(f,key)),max);if(faces)roll[key]=faces;}
     if(a.temporary){const choice=formValue(f,"temporaryChoice");if(choice)roll.temporaryChoice=choice;}
     return confirmed(kind,{...identity,...extra,roll});

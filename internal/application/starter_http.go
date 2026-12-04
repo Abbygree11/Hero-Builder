@@ -316,7 +316,7 @@ func previewActionResolution(p *previewFields, raw json.RawMessage) *character.S
 }
 
 func previewActionRoll(p *previewFields, raw json.RawMessage) *character.StarterActionRollInput {
-	f := previewPayload(raw, "targetAc", "saveResult", "advantage", "disadvantage", "reckless", "frenzy", "studiedAttack", "brutalStrikes", "attackFaces", "damageFaces", "healingFaces", "temporaryFaces", "temporaryChoice")
+	f := previewPayload(raw, "targetAc", "saveResult", "saveStat", "advantage", "disadvantage", "reckless", "frenzy", "studiedAttack", "brutalStrikes", "attackFaces", "damageFaces", "healingFaces", "temporaryFaces", "temporaryChoice")
 	a := &character.StarterActionRollInput{}
 	if f.has("studiedAttack") {
 		a.StudiedAttack = f.boolean("studiedAttack")
@@ -336,6 +336,9 @@ func previewActionRoll(p *previewFields, raw json.RawMessage) *character.Starter
 	}
 	if f.has("saveResult") {
 		a.SaveResult = f.str("saveResult")
+	}
+	if f.has("saveStat") {
+		a.SaveStat = damage.Stat(f.str("saveStat"))
 	}
 	if f.has("advantage") {
 		a.Advantage = f.boolean("advantage")

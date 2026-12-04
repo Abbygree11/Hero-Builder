@@ -215,6 +215,22 @@ func starterCatalogAbilities(p ProgressionPreview, pools []resource.Recoverable)
 			addUnarmed("monk-bonus-"+string(stat), "Martial Arts: Bonus Strike", action.Bonus, stat, die)
 		}
 	}
+	if levels["monk"] > 0 {
+		for _, maneuver := range []string{"grapple", "shove"} {
+			if !modern {
+				add("monk-maneuver-attack-"+maneuver+"-str", "Monk: "+maneuver, "", action.AttackPart, 0, nil, false, 0)
+				continue
+			}
+			for _, stat := range []damage.Stat{damage.STR, damage.DEX} {
+				res := &StarterActionResolution{Mode: "save", Ability: stat, Proficiency: true, SaveStat: damage.STR}
+				add("monk-maneuver-attack-"+maneuver+"-"+string(stat), "Monk: "+maneuver, "", action.AttackPart, 0, res, false, 0)
+				add("monk-maneuver-bonus-"+maneuver+"-"+string(stat), "Monk: "+maneuver, "", action.Bonus, 0, res, false, 0)
+				if levels["monk"] >= 2 {
+					add("monk-maneuver-flurry-"+maneuver+"-"+string(stat), "Monk: "+maneuver, "", action.Free, 0, res, false, 0)
+				}
+			}
+		}
+	}
 	if level := levels["monk"]; level >= 2 {
 		pool := "class:monk:ki"
 		if modern {
@@ -613,6 +629,15 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 	if (def.ID == "monk-palm-end" || def.ID == "monk-palm-attack") && (use.Roll == nil || use.Roll.SaveResult != "success" && use.Roll.SaveResult != "failure") {
 		return Document{}, fmt.Errorf("confirm the external Constitution save")
 	}
+	if starterMonkManeuver(def.ID) {
+		if d.Profile.Edition == ruleset.DnD2024 && (use.Roll == nil || use.Roll.SaveResult != "success" && use.Roll.SaveResult != "failure" || use.Roll.SaveStat != damage.STR && use.Roll.SaveStat != damage.DEX) {
+			return Document{}, fmt.Errorf("confirm target's chosen Strength or Dexterity save")
+		}
+		if err := endStarterTranquility(s); err != nil {
+			return Document{}, err
+		}
+		s.Turn.MonkOpenHandReady, s.Turn.MonkPalmReady = false, false
+	}
 	if def.ID == "monk-empty-body" || def.ID == "monk-superior-defense" {
 		def.Action = starterMonkDefenseAction(def.Action)
 	}
@@ -725,7 +750,7 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 			return Document{}, err
 		}
 	}
-	if starterFlurryStrike(def.ID) {
+	if starterFlurryStrike(def.ID) || starterMonkManeuverFlurry(def.ID) {
 		s.Turn, err = action.SpendFlurryStrike(s.Turn)
 		if err != nil {
 			return Document{}, err
@@ -824,6 +849,9 @@ func validateStarterLayOnHands(def SheetCatalogAbility, use StarterCatalogAbilit
 }
 
 func validStarterCatalogAbilityID(id string) bool {
+	if starterMonkManeuver(id) {
+		return true
+	}
 	switch id {
 	case "unarmed-str", "monk-unarmed-str", "monk-unarmed-dex", "monk-bonus-str", "monk-bonus-dex", "monk-flurry", "monk-flurry-end", "monk-flurry-str", "monk-flurry-dex",
 		"unarmed-str-force", "monk-unarmed-str-force", "monk-unarmed-dex-force", "monk-bonus-str-force", "monk-bonus-dex-force", "monk-flurry-str-force", "monk-flurry-dex-force",

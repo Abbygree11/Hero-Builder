@@ -50,6 +50,7 @@ type StarterActionRollInput struct {
 
 	TargetAC        *int
 	SaveResult      string
+	SaveStat        damage.Stat `json:",omitempty"`
 	Advantage       bool
 	Disadvantage    bool
 	AttackFaces     []int
@@ -307,6 +308,9 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 		a.Temporary == nil && (input.TemporaryFaces != nil || input.TemporaryChoice != "") {
 		return fmt.Errorf("unexpected action resolution input")
 	}
+	if input.SaveStat != "" && (!starterMonkManeuver(def.ID) || a.Mode != "save" || input.SaveStat != damage.STR && input.SaveStat != damage.DEX) {
+		return fmt.Errorf("unexpected external save ability")
+	}
 	if input.TemporaryChoice != "" && input.TemporaryChoice != "keep" && input.TemporaryChoice != "replace" {
 		return fmt.Errorf("invalid temporary HP choice")
 	}
@@ -433,7 +437,11 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 		if def.ID == "monk-palm-end" && d.Profile.Edition == ruleset.DnD2014 {
 			doDamage = outcome == "success" // failure reduces the external target to zero HP
 		}
-		q := roll.Request{Terms: []roll.Term{{ID: "action-save-dc", Name: string(a.SaveStat), Flat: int64(8 + bonus)}}}
+		stat := a.SaveStat
+		if input.SaveStat != "" {
+			stat = input.SaveStat
+		}
+		q := roll.Request{Terms: []roll.Term{{ID: "action-save-dc", Name: string(stat), Flat: int64(8 + bonus)}}}
 		if _, err := starterActionRoll(s, def.Name, "save", outcome, q, []int{}, nil); err != nil {
 			return err
 		}

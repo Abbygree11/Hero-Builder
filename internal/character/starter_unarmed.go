@@ -55,6 +55,14 @@ func starterMonkActionBlocked(p ProgressionPreview, s *StarterState, id string) 
 	own := s.Turn.Mode == action.Tracked && s.Turn.TurnOwner == s.Turn.Actor
 	afterAttack := s.Turn.AttackActionsStarted > 0 && s.Turn.AttacksRemaining == 0
 	switch {
+	case starterMonkManeuver(id):
+		if !modern {
+			return !strings.HasPrefix(id, "monk-maneuver-attack-") || !strings.HasSuffix(id, "-str")
+		}
+		if strings.HasSuffix(id, "-dex") && !martial || strings.HasPrefix(id, "monk-maneuver-bonus-") && !martial {
+			return true
+		}
+		return starterMonkManeuverFlurry(id) && (s.Turn.FlurryRemaining == 0 || s.Turn.Mode == action.Tracked && !own)
 	case id == "monk-tranquility-end":
 		return !starterTranquilityActive(s)
 	case strings.HasPrefix(id, "monk-open-hand-"):
@@ -105,4 +113,22 @@ func starterAdjustUnarmed(p ProgressionPreview, s *StarterState, a *SheetCatalog
 		res.Damage[0].Flat += starterRageDamage(starterClassLevels(p)["barbarian"])
 	}
 	a.Action.Resolution = res
+}
+
+// Grapple and shove replace a strike, but are not attack-roll hits.
+func starterMonkManeuver(id string) bool {
+	for _, source := range []string{"attack", "bonus", "flurry"} {
+		for _, kind := range []string{"grapple", "shove"} {
+			for _, stat := range []string{"str", "dex"} {
+				if id == "monk-maneuver-"+source+"-"+kind+"-"+stat {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func starterMonkManeuverFlurry(id string) bool {
+	return starterMonkManeuver(id) && strings.HasPrefix(id, "monk-maneuver-flurry-")
 }
