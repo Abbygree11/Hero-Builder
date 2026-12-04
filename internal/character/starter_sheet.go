@@ -104,6 +104,7 @@ type StarterSheet struct {
 
 	ArmorConsequences StarterArmorConsequences `json:"armorConsequences"`
 	EffectiveSpeed    *wireInt                 `json:"effectiveSpeed,omitempty"`
+	MovementBeforeExhaustion *wireInt          `json:"movementBeforeExhaustion,omitempty"`
 
 	ActiveMagicItemIDs      []string `json:"activeMagicItemIds"`
 	ActivatableMagicItemIDs []string `json:"activatableMagicItemIds"`
@@ -769,11 +770,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		if starterSpeedBlocked(s) {
 			speed = 0
 		}
-		reduced, err := x.SpeedAfterExhaustion(int64(speed))
-		if err != nil {
-			return StarterSheet{}, err
-		}
-		effective := wireInt(reduced)
+		before := wireInt(speed)
+		out.MovementBeforeExhaustion = &before
+		effective := wireInt(starterExhaustedSpeed(next, speed))
 		out.EffectiveSpeed = &effective
 	}
 	out.Acquisitions, err = starterAcquisitionRows(next.Profile)
@@ -801,7 +800,9 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		if starterSpeedBlocked(s) {
 			speed = 0
 		}
-		out.BaseSpeed, out.EffectiveSpeed = &base, &speed
+		before := speed
+		speed = wireInt(starterExhaustedSpeed(next, int(speed)))
+		out.BaseSpeed, out.EffectiveSpeed, out.MovementBeforeExhaustion = &base, &speed, &before
 	}
 	out.Classes = wireSlice(calc.Progression.Classes, func(c magic.ClassLevel) SheetClass {
 		return SheetClass{ID: c.ClassID, Level: wireInt(c.Level), SubclassID: c.SubclassID}

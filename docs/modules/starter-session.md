@@ -19,3 +19,7 @@ UseStarterSecondWind принимает исходную конфигураци�
 ## HB-013R4F — собственный бюджет действий
 
 EndOwnTurn/EndStarterOwnTurn closes the current own turn without introducing a target or other actor. BetweenTurns is an optional persisted marker; sequence remains the same, unused main/bonus/movement/attack budget and turn-local cast/weapon entries expire; reaction availability is preserved until next own turn. No automatic time/lifecycle advance. ManualSpend requires confirmation, tracked mode and active life; supported costs: main, bonus, reaction, begin attack, attack part, movement. An attack part starts Attack when main is available. This is bookkeeping for externally adjudicated actions, not automatic weapon/ammo/spell execution; those operations remain separate. Only a personal balance is changed. Existing receipt/revision/owner checks apply; absent optional fields keep historical receipt payloads unchanged. Public gameplay remains gated.
+
+## Истощение и личное перемещение
+
+StartStarterTurn принимает подтвержденный запас перемещения до штрафа истощения; Classic использует поле movementBeforeExhaustion, а effectiveSpeed показывает итог. Ledger применяет редакционный штраф отдельно к исходному запасу и каждому Dash, затем вычитает фактически пройденное расстояние. Смена уровня истощения не масштабирует уже потраченное движение; Instinctive Pounce использует половину итоговой скорости. Состояния, блокирующие движение, сохраняют приоритет. Не вводится модель местности или позиции.

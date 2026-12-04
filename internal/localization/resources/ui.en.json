@@ -1077,6 +1077,7 @@
     "ui.mastery_from": "Current mastered weapon",
     "ui.mastery_to": "New mastered weapon",
     "ui.media_pending": "Image operation result unknown. Retry the same operation before changing images or switching character.",
+  "ui.movement_before_exhaustion": "Movement allowance before exhaustion",
     "ui.movement_allowance": "Confirmed movement allowance (ft)",
     "ui.new_balance": "Initial remaining uses",
     "ui.no_auto_effects": "Only your costs and roll are recorded; resolve effects at the table.",
