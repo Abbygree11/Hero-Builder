@@ -339,7 +339,7 @@ function healthPanel(s){
   const status=panel("sheet.conditions",row(node("span",term(s,"condition",c.status,c.status),"tag"),node("span",t("ui.exhaustion",{value:number(c.exhaustion)}))));
   if(c.status!=="terminal")status.append(button("ui.set_exhaustion",()=>openDialog("ui.set_exhaustion",[numField("ui.exhaustion_level","level",String(c.exhaustion)),node("p",t("ui.exhaustion_terminal_warning"))],f=>confirmed("set_exhaustion",{level:small(f,"level",0,6)})),blocked()));
   const personalConditions=list(s.personalConditions);
-  for(const id of personalConditions)status.append(node("span",t("condition."+id),"tag"));
+  for(const id of personalConditions)status.append(node("span",list(s.suppressedConditions).includes(id)?t("catalog.condition_suppressed",{name:t("condition."+id)}):t("condition."+id),"tag"));
   if(c.status!=="terminal"){
     const choices=personalConditionIDs.filter(id=>personalConditions.includes(id)||!list(s.conditionImmunities).includes(id)).map(id=>({
       value:id,label:t(personalConditions.includes(id)?"ui.remove_condition":"ui.add_condition",{name:t("condition."+id)})
@@ -968,7 +968,7 @@ function advancementDialog(s){
 function restDialog(s,event,key,seconds){
   const spec=restFields(s,event);
   const fields=[numField("ui.rest_seconds","seconds",seconds)];
-  if(event==="long_rest"&&s.profile.editionId==="2014"&&Number(s.conditions.exhaustion)>0)fields.push(checkField("ui.rest_ate","ate"),checkField("ui.rest_drank","drank"));
+  if(event==="long_rest"&&s.profile.editionId==="2014"&&(Number(s.conditions.exhaustion)>0||s.legacyFrenzyActive))fields.push(checkField("ui.rest_ate","ate"),checkField("ui.rest_drank","drank"));
   const restoration=sorcerousRestorationAmount(s,event);
   if(restoration>0)fields.push(namedCheck("sorcerous-restoration",t("catalog.sorcerous_restoration_choice",{count:number(String(restoration))})));
   for(const [i,d] of spec.dice.entries()){

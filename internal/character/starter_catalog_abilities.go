@@ -546,6 +546,11 @@ func ApplyStarterCatalogAbility(d Document, use StarterCatalogAbilityUse, rng ro
 			return Document{}, fmt.Errorf("rage unavailable")
 		}
 		def.Action = starterRageAction(def.Action, modern, starterClassLevels(p.Preview)["barbarian"], s.Turn.Mode == action.Tracked)
+		if !modern && starterCatalogSubclass(p.Preview, "barbarian", "berserker", 6) {
+			def.Action.Modifiers = append(def.Action.Modifiers,
+				StarterItemModifier{Target: "condition_immunity", TargetID: "charmed"},
+				StarterItemModifier{Target: "condition_immunity", TargetID: "frightened"})
+		}
 		if err := endStarterConcentration(s); err != nil {
 			return Document{}, err
 		}

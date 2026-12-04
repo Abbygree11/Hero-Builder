@@ -80,6 +80,7 @@ type StarterSheet struct {
 	Incapacitated             bool                `json:"incapacitated,omitempty"`
 	CannotAct                 bool                `json:"cannotAct"`
 	PersonalConditions        []string            `json:"personalConditions,omitempty"`
+	SuppressedConditions      []string            `json:"suppressedConditions,omitempty"`
 	ConditionImmunities       []string            `json:"conditionImmunities,omitempty"`
 	ConditionSaveAdvantages   []string            `json:"conditionSaveAdvantages,omitempty"`
 	Items                     []wireItem          `json:"items"`
@@ -603,6 +604,11 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		current, previous := out.RollHistory[i], &out.RollHistory[i-1]
 		if (current.ConcentrationDC != 0 || current.RelentlessRageDC != 0) && current.RerollOf == previous.Sequence {
 			previous.Outcome = ""
+		}
+	}
+	for _, id := range s.PersonalConditions {
+		if starterLegacyRageSuppresses(s, id) {
+			out.SuppressedConditions = append(out.SuppressedConditions, id)
 		}
 	}
 	out.ConditionImmunities = starterConditionProtections(s, "condition_immunity")

@@ -6,6 +6,8 @@ import (
 
 	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/check"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/health"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/resource"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/weapon"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
@@ -129,5 +131,55 @@ func TestLegacyRageActivityAndPersistentRage(t *testing.T) {
 		if d.Starter.Conditions.Exhaustion != want {
 			t.Fatal("Frenzy exhaustion after turn end", level)
 		}
+	}
+}
+
+func TestLegacyFrenzyRestAndTerminalExhaustion(t *testing.T) {
+	d := testBarbarianDocument(t, ruleset.DnD2014, 3)
+	d, err := ApplyStarterCatalogAbility(d, StarterCatalogAbilityUse{ID: "barbarian-rage", LegacyFrenzy: true}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fed := range []bool{false, true} {
+		next, err := ApplyStarterRest(d, ConfirmedStarterRest{Event: resource.LongRest, Ate: fed, Drank: fed}, d.Starter.Lifecycle.Sequence+1, 28800)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := 1
+		if fed {
+			want = 0
+		}
+		if next.Starter.Conditions.Exhaustion != want || next.Starter.LegacyFrenzyActive || starterRageActive(next.Starter) {
+			t.Fatal("rest ordering", fed, next.Starter.Conditions)
+		}
+	}
+	d, err = SetStarterExhaustion(d, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err = AdvanceStarterTime(d, d.Starter.Lifecycle.Sequence+1, 60)
+	if err != nil || d.Starter.Conditions.Exhaustion != 6 || d.Starter.Conditions.Status != health.TerminalLife || d.Starter.LegacyFrenzyActive {
+		t.Fatal("terminal Frenzy exhaustion", err)
+	}
+}
+
+func TestLegacyMindlessRageSuspendsRatherThanDeletes(t *testing.T) {
+	d := testBarbarianDocument(t, ruleset.DnD2014, 6)
+	var err error
+	d, err = SetStarterPersonalCondition(d, StarterPersonalConditionChange{ID: "frightened", Enabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err = ApplyStarterCatalogAbility(d, StarterCatalogAbilityUse{ID: "barbarian-rage"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sheet, err := ProjectStarterSheet(d, 1)
+	if err != nil || starterHasCondition(d.Starter, "frightened") || len(sheet.SuppressedConditions) != 1 || sheet.SuppressedConditions[0] != "frightened" || len(d.Starter.PersonalConditions) != 1 {
+		t.Fatal("condition must be suspended, not deleted", err)
+	}
+	d, err = EndStarterCustomEffect(d, starterRageEffectID)
+	if err != nil || !starterHasCondition(d.Starter, "frightened") {
+		t.Fatal("condition must resume after rage", err)
 	}
 }

@@ -84,7 +84,21 @@ func starterConditionAttackDisadvantage(s *StarterState) bool {
 	return starterHasCondition(s, "poisoned") || starterHasCondition(s, "restrained") || starterHasCondition(s, "blinded") || starterHasCondition(s, "prone")
 }
 
+// Mindless Rage 2014 suspends an existing condition without deleting it.
+func starterLegacyRageSuppresses(s *StarterState, id string) bool {
+	if s.Turn.Profile.Edition != ruleset.DnD2014 || id != "charmed" && id != "frightened" {
+		return false
+	}
+	def, ok := s.CustomEffects[starterRageEffectID]
+	return ok && slices.ContainsFunc(def.Modifiers, func(row StarterItemModifier) bool {
+		return row.Target == "condition_immunity" && row.TargetID == id
+	})
+}
+
 func starterHasCondition(s *StarterState, id string) bool {
+	if starterLegacyRageSuppresses(s, id) {
+		return false
+	}
 	if id == "poisoned" && slices.Contains(s.PersonalConditions, "petrified") {
 		return false
 	}
