@@ -487,6 +487,7 @@ function weaponDialog(s,w){
   if(s.frenzyDice){fields.push(node("p",t("catalog.frenzy_hint",{dice:s.frenzyDice}),"muted"));if(s.turn.mode==="untracked")fields.push(checkField("catalog.frenzy_confirm","frenzy"));}
   fields.push(...brutalStrikeFields(s));
   const rogue=list(s.classes).find(c=>c.id==="rogue");
+  if(rogue&&(s.turn.mode==="untracked"||s.turn.reactionAvailable))fields.push(checkField("catalog.rogue_reaction_attack","reactionAttack"),node("p",t("catalog.rogue_reaction_attack_hint"),"muted"));
   if(rogue&&(has("finesse")||w.kind==="ranged")){
     if(s.turn.sneakAttackUsed)fields.push(node("p",t("catalog.sneak_attack_used"),"muted"));
     else{
@@ -520,7 +521,7 @@ function weaponDialog(s,w){
     const payload={confirmed:true,itemId:w.itemId,mode:formValue(f,"mode"),hands:small(f,"hands",1,2),distance:small(f,"distance",0,1000000),advantage:checked(f,"advantage"),disadvantage:checked(f,"disadvantage"),
       ...(target?{targetAc:decimal(target)}:{}),...(formValue(f,"ammo")?{ammunitionItemId:formValue(f,"ammo")}:{})};
     for(const key of ["stat","otherItemId","attackId","monkDamageDie"])if(formValue(f,key))payload[key]=formValue(f,key);
-    for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly","reckless","frenzy","legacyFrenzyAttack","retaliation","studiedAttack"])if(checked(f,key))payload[key]=true;
+    for(const key of ["closeEnemy","lightExtra","useNick","useMastery","sneakAttack","sneakAttackAlly","reckless","frenzy","legacyFrenzyAttack","retaliation","reactionAttack","studiedAttack"])if(checked(f,key))payload[key]=true;
     const brutal=brutalStrikeChoices(s,f);if(brutal.length)payload.brutalStrikes=brutal;
     if(rogue)Object.assign(payload,cunningStrikePayload(s.profile,Number(rogue.level),f));
     const v=await controller.preview(payload);

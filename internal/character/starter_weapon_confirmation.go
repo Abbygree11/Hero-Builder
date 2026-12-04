@@ -24,7 +24,7 @@ func pendingStarterWeaponSequence(s *StarterState) int64 {
 	}
 	w := s.LastWeaponAttack
 	if w.ConfirmedOutcome != "" || w.Outcome.Kind != inventory.AttackUnresolved || w.TurnSequence != s.Turn.Sequence ||
-		s.Turn.Mode == action.Tracked && s.Turn.TurnOwner != s.Turn.Actor {
+		s.Turn.Mode == action.Tracked && s.Turn.TurnOwner != s.Turn.Actor && !(w.Input.ReactionAttack || w.Input.Retaliation) {
 		return 0
 	}
 	for i := len(s.RollHistory) - 1; i >= 0; i-- {

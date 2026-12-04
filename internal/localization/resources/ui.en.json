@@ -60,6 +60,8 @@
     "catalog.ability.barbarian-retaliation-unarmed": "Retaliation: Unarmed Strike",
     "catalog.hint.barbarian-retaliation-unarmed": "Confirm damage from a creature within 5 feet. Resolve your unarmed attack using your reaction.",
     "catalog.retaliation_attack": "Retaliation reaction attack",
+  "catalog.rogue_reaction_attack": "Reaction weapon attack",
+  "catalog.rogue_reaction_attack_hint": "Confirm a legal reaction attack (for example an opportunity attack). Sneak Attack can apply once on this turn, including another creature’s turn.",
     "catalog.retaliation_attack_hint": "Confirm the target damaged you from within 5 feet. Uses your reaction rather than your Attack action.",
     "catalog.ability.barbarian-rage-end": "End Rage voluntarily",
     "catalog.hint.barbarian-rage-end": "Spend a bonus action to end Rage early. Frenzy causes exhaustion if active.",

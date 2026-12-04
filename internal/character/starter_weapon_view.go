@@ -75,6 +75,7 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 		brutalStrikeLevel:  brutalLevel,
 		legacyFrenzyAttack: c.LegacyFrenzyAttack,
 		retaliation:        c.Retaliation,
+		reactionAttack:     c.ReactionAttack,
 		monkDamageDie:      c.MonkDamageDie,
 
 		Items: next.Starter.Items, Equipment: v.Equipment,

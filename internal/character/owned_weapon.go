@@ -90,6 +90,7 @@ type OwnedWeaponContext struct {
 	brutalStrikeLevel  int
 	legacyFrenzyAttack bool
 	retaliation        bool
+	reactionAttack     bool
 	monkDamageDie      string
 
 	Items               []inventory.Instance
@@ -319,7 +320,12 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 		preview.Damage[0].Flat -= damageAbility
 	}
 	cost := action.AttackPart
-	if c.retaliation {
+	if c.reactionAttack {
+		if c.retaliation || c.legacyFrenzyAttack || c.LightExtra || c.UseNick {
+			return ownedWeaponPlan{}, fmt.Errorf("incompatible reaction attack")
+		}
+		cost = action.Reaction
+	} else if c.retaliation {
 		if c.legacyFrenzyAttack || c.Mode != weapon.Melee || c.Distance > 5 || c.LightExtra || c.UseNick {
 			return ownedWeaponPlan{}, fmt.Errorf("Retaliation requires a separate close melee attack")
 		}
@@ -346,8 +352,11 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 	thrown := w.Has(weapon.Thrown) && c.Mode == weapon.Ranged
 	record := action.WeaponAttackRecord{ItemID: c.ItemID, OtherItemID: c.OtherItemID, Light: w.Has(weapon.Light), MeleeWeapon: w.Kind == weapon.Melee, Loading: w.Has(weapon.Loading), Thrown: thrown, Extra: c.LightExtra, Nick: c.UseNick}
 	var next action.State
-	if c.legacyFrenzyAttack || c.retaliation {
-		next, _, err = action.Apply(turn, nil, action.Use{Cost: cost, Eligible: c.Eligible && view.Conditions.Status == health.ActiveLife, ReactionConfirmed: c.retaliation})
+	if c.legacyFrenzyAttack || c.retaliation || c.reactionAttack {
+		next, _, err = action.Apply(turn, nil, action.Use{Cost: cost, Eligible: c.Eligible && view.Conditions.Status == health.ActiveLife, ReactionConfirmed: c.retaliation || c.reactionAttack})
+		if err == nil && next.Mode == action.Tracked && (c.reactionAttack || c.retaliation) {
+			next.ReactionWeaponAttack = true
+		}
 	} else {
 		next, _, err = action.ApplyWeaponAttack(turn, view.Preview.Starter.Session.Resources, action.WeaponAttackUse{Record: record, Eligible: c.Eligible && view.Conditions.Status == health.ActiveLife})
 	}

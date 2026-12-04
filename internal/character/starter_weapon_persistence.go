@@ -26,6 +26,7 @@ type StarterWeaponChange struct {
 
 	LegacyFrenzyAttack bool `json:",omitempty"`
 	Retaliation        bool `json:",omitempty"`
+	ReactionAttack     bool `json:",omitempty"`
 
 	StudiedAttack bool `json:",omitempty"`
 
@@ -116,6 +117,9 @@ func validateStarterAttack(profile ruleset.Ref, actor string, r *StarterAttackRe
 	}
 	if r.Input.StudiedAttack && profile.Edition != ruleset.DnD2024 {
 		return fmt.Errorf("invalid historical Studied Attacks context")
+	}
+	if r.Input.ReactionAttack && (r.Input.Retaliation || r.Input.LegacyFrenzyAttack || r.Input.LightExtra || r.Input.UseNick) {
+		return fmt.Errorf("invalid stored reaction attack")
 	}
 	if r.Input.Retaliation && (r.Input.LegacyFrenzyAttack || r.Input.Mode != weapon.Melee || r.Input.Distance > 5 || r.Input.LightExtra || r.Input.UseNick) {
 		return fmt.Errorf("invalid stored Retaliation attack")
@@ -229,6 +233,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 		brutalStrikeLevel:  brutalLevel,
 		legacyFrenzyAttack: c.LegacyFrenzyAttack,
 		retaliation:        c.Retaliation,
+		reactionAttack:     c.ReactionAttack,
 		monkDamageDie:      c.MonkDamageDie,
 
 		Items: s.Items, Equipment: v.Equipment,
@@ -276,7 +281,7 @@ func applyStarterWeaponAttack(d Document, c StarterWeaponChange, rng roll.RNG) (
 	}
 	s.Turn, s.Items = plan.turn, plan.items
 	consumeStarterSteadyAim(s)
-	if d.Profile.Edition == ruleset.DnD2014 && starterOwnTrackedTurn(s) && !c.LightExtra && !c.LegacyFrenzyAttack && !c.Retaliation && starterMonkWeapon(v.Build.Preview.Starter.Preview, p.Weapon, s.ArmorID, s.ShieldID) {
+	if d.Profile.Edition == ruleset.DnD2014 && starterOwnTrackedTurn(s) && !c.LightExtra && !c.LegacyFrenzyAttack && !c.Retaliation && !c.ReactionAttack && starterMonkWeapon(v.Build.Preview.Starter.Preview, p.Weapon, s.ArmorID, s.ShieldID) {
 		s.Turn.MonkMartialAttackUsed = true
 	}
 	if brutalLevel > 0 && s.Turn.Mode == action.Tracked {
@@ -341,6 +346,9 @@ func validateStarterFeatureWeaponCost(p ProgressionPreview, s *StarterState, c S
 	}
 	if c.LegacyFrenzyAttack && !starterLegacyFrenzyAvailable(s) {
 		return fmt.Errorf("legacy Frenzy attack unavailable")
+	}
+	if c.ReactionAttack && (starterClassLevels(p)["rogue"] < 1 || c.Retaliation || c.LegacyFrenzyAttack || c.LightExtra || c.UseNick || s.Turn.Mode == action.Tracked && (s.Turn.Sequence == 0 || !s.Turn.ReactionAvailable)) {
+		return fmt.Errorf("reaction attack unavailable")
 	}
 	if c.Retaliation && (!starterRetaliationAvailable(p, s) || c.LegacyFrenzyAttack || c.Mode != weapon.Melee || c.Distance > 5 || c.LightExtra || c.UseNick) {
 		return fmt.Errorf("Retaliation requires an available reaction and a confirmed melee target within 5 feet")

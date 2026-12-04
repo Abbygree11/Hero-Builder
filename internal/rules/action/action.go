@@ -60,6 +60,7 @@ type State struct {
 	AttackActionsStarted    int  `json:"AttackActionsStarted,omitempty"`
 	FlurryRemaining         int  `json:"FlurryRemaining,omitempty"`
 	SneakAttackUsed         bool `json:"SneakAttackUsed,omitempty"`
+	ReactionWeaponAttack    bool `json:"ReactionWeaponAttack,omitempty"`
 	WildResurgenceUsed      bool `json:"WildResurgenceUsed,omitempty"`
 	FreeMetamagicUsed       bool `json:"FreeMetamagicUsed,omitempty"`
 	StunningStrikeUsed      bool `json:"StunningStrikeUsed,omitempty"`
@@ -120,7 +121,10 @@ func (s State) Validate() error {
 	if s.FlurryRemaining < 0 || s.FlurryRemaining > 3 || s.FlurryRemaining > 0 && s.Mode == Tracked && (s.Sequence == 0 || s.TurnOwner != s.Actor || s.BonusAvailable) {
 		return fmt.Errorf("invalid flurry budget")
 	}
-	if s.SneakAttackUsed && (s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor || len(s.WeaponAttacks) == 0) {
+	if s.ReactionWeaponAttack && (s.Mode != Tracked || s.Sequence == 0 || s.ReactionAvailable) {
+		return fmt.Errorf("invalid reaction weapon attack")
+	}
+	if s.SneakAttackUsed && (s.Mode != Tracked || s.Sequence == 0 || len(s.WeaponAttacks) == 0 && !s.ReactionWeaponAttack) {
 		return fmt.Errorf("invalid sneak attack usage")
 	}
 	if s.FreeMetamagicUsed && (s.Profile.Edition != ruleset.DnD2024 || s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor || len(s.Casts) == 0) {
@@ -304,7 +308,7 @@ func MarkSneakAttack(s State) (State, error) {
 	if s.Mode == Untracked {
 		return s, nil
 	}
-	if s.SneakAttackUsed || s.TurnOwner != s.Actor || len(s.WeaponAttacks) == 0 {
+	if s.SneakAttackUsed || s.Sequence == 0 || len(s.WeaponAttacks) == 0 && !s.ReactionWeaponAttack {
 		return State{}, BlockIneligible
 	}
 	s.SneakAttackUsed = true

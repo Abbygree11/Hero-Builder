@@ -60,6 +60,8 @@
     "catalog.ability.barbarian-retaliation-unarmed": "Возмездие: безоружный удар",
     "catalog.hint.barbarian-retaliation-unarmed": "Подтвердите урон от существа в пределах 5 футов. Выполните безоружную атаку за реакцию.",
     "catalog.retaliation_attack": "Атака возмездия за реакцию",
+  "catalog.rogue_reaction_attack": "Атака оружием реакцией",
+  "catalog.rogue_reaction_attack_hint": "Подтвердите допустимую атаку реакцией (например, провоцированную атаку). Скрытая атака возможна один раз за этот ход, в том числе чужой.",
     "catalog.retaliation_attack_hint": "Подтвердите, что цель нанесла вам урон в пределах 5 футов. Тратится реакция, а не действие Атака.",
     "catalog.ability.barbarian-rage-end": "Добровольно закончить ярость",
     "catalog.hint.barbarian-rage-end": "Потратьте бонусное действие для завершения ярости. Активное бешенство вызывает истощение.",
