@@ -211,3 +211,18 @@ func starterBrutalCriticalDice(profile ruleset.Ref, level int, mode weapon.Kind)
 		return 0
 	}
 }
+
+// Instinctive Pounce is movement inside the Rage bonus action, not a
+// grant that can be banked or spent later. The table confirms the route.
+func starterInstinctivePounceLimit(d Document, v StarterDocumentView) int {
+	if d.Profile.Edition != ruleset.DnD2024 || starterClassLevels(v.Build.Preview.Starter.Preview)["barbarian"] < 7 ||
+		starterRageActive(d.Starter) || starterHeavyArmor(d.Starter) || starterSpeedBlocked(d.Starter) || !starterCanAct(d.Starter) {
+		return 0
+	}
+	walking, ok := starterWalkingSpeed(v.Build.Preview.Starter.Preview)
+	if !ok {
+		return 0
+	}
+	speed := max(0, max(0, walking-v.Armor.SpeedPenalty)+starterMovementBonus(d))
+	return min(1000000, speed) / 2
+}

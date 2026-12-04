@@ -700,9 +700,12 @@ func (s *Service) executePreview(ctx context.Context, owner, id string, c previe
 		}
 		session.WildShape = use
 	case "use_catalog_ability":
-		p = previewPayload(c.Payload, "confirmed", "abilityId", "roll", "amount", "otherAmount", "featureFaces", "cleanse", "slotPoolId", "slotLevel")
+		p = previewPayload(c.Payload, "confirmed", "abilityId", "roll", "amount", "otherAmount", "featureFaces", "cleanse", "slotPoolId", "slotLevel", "pounceDistance")
 		p.confirm()
 		use := &character.StarterCatalogAbilityUse{ID: p.str("abilityId")}
+		if p.has("pounceDistance") {
+			use.PounceDistance = p.integer("pounceDistance")
+		}
 		if p.has("slotPoolId") {
 			use.SlotPoolID = p.str("slotPoolId")
 		}

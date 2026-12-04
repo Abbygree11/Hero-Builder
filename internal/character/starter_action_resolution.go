@@ -245,6 +245,10 @@ func validateStarterActionRollHistory(f *StarterFreeRoll) error {
 		if f.Request.D20 || f.ActionOutcome != "" || len(f.Request.Terms) != 1 || f.Request.Terms[0].ID != "feature-die" || f.Request.Terms[0].Dice == nil || f.Request.Terms[0].Dice.Count != count || !validStarterActionDie(f.Request.Terms[0].Dice.Sides) || f.Request.Terms[0].Flat != 0 {
 			return fmt.Errorf("invalid feature die evidence")
 		}
+	case "feature_movement":
+		if f.Request.D20 || f.ActionOutcome != "" || len(f.Request.Terms) != 1 || f.Request.Terms[0].ID != "feature-movement" || f.Request.Terms[0].Dice != nil || f.Request.Terms[0].Flat < 1 || f.Request.Terms[0].Flat > 500000 {
+			return fmt.Errorf("invalid movement evidence")
+		}
 	case "feature_amount":
 		if f.Request.D20 || f.ActionOutcome != "" || len(f.Request.Terms) != 1 || f.Request.Terms[0].ID != "feature-amount" || f.Request.Terms[0].Dice != nil || f.Request.Terms[0].Flat < 1 || f.Request.Terms[0].Flat > 100 {
 			return fmt.Errorf("invalid feature amount evidence")

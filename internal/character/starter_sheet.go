@@ -594,6 +594,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		case "fighter-action-surge":
 			a.UsedThisTurn = s.Turn.Mode != action.Tracked || s.Turn.TurnOwner != s.Turn.Actor || s.Turn.SurgeGranted
 		case "barbarian-rage":
+			a.PounceLimit = starterInstinctivePounceLimit(next, v)
 			a.UsedThisTurn = starterRageActive(s) || next.Profile.Edition == ruleset.DnD2024 && starterHeavyArmor(s)
 		case "barbarian-rage-maintain", "barbarian-rage-confirm":
 			a.UsedThisTurn = true

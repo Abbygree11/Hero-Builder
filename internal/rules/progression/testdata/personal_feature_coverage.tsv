@@ -196,7 +196,7 @@ edition	class	subclass	feature_id	class_level	status	evidence_path	follow_up	not
 2024	barbarian	-	manual-barbarian-fast-movement	5	partial-evidence	internal/character/starter_movement_test.go	HB-CLS-01	walking speed, equipment
 2024	barbarian	berserker	manual-path-of-the-berserker-mindless-rage	6	partial-evidence	internal/character/starter_rage_test.go	HB-CLS-01	damage / check / condition gating
 2024	barbarian	-	manual-barbarian-feral-instinct	7	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-01	personal projection and gates
-2024	barbarian	-	manual-barbarian-instinctive-pounce	7	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
+2024	barbarian	-	manual-barbarian-instinctive-pounce	7	partial-evidence	internal/character/starter_rage_test.go	HB-CLS-01	half effective speed; movement within rage bonus action; history
 2024	barbarian	-	manual-barbarian-brutal-strike	9	review	internal/rules/progression/feature_schedule.go	HB-CLS-01	listed acquisition; verify personal execution
 2024	barbarian	berserker	manual-path-of-the-berserker-retaliation	10	partial-evidence	internal/character/starter_catalog_abilities_test.go	HB-CLS-01	action projection / cost; external outcomes
 2024	barbarian	-	manual-barbarian-relentless-rage	11	partial-evidence	internal/character/starter_relentless_rage_test.go	HB-CLS-01	zero HP eligibility; edition HP; escalating DC; damage workflow
