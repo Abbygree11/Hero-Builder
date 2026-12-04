@@ -93,8 +93,15 @@ func testBarbarianDocumentWithVisit(t *testing.T, edition ruleset.EditionID, tar
 			}
 		case 4, 8:
 			step.ASI = []BuilderIncrease{{Stat: effect.STR, Amount: 2}}
-		case 12, 16, 19:
+		case 12, 16:
 			step.ASI = []BuilderIncrease{{Stat: effect.CON, Amount: 2}}
+		case 19:
+			stat := effect.CON
+			if edition == ruleset.DnD2014 {
+				// The half-orc fixture has already reached its CON cap.
+				stat = effect.DEX
+			}
+			step.ASI = []BuilderIncrease{{Stat: stat, Amount: 2}}
 		}
 		if edition == ruleset.DnD2024 {
 			switch level {
