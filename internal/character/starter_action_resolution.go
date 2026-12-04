@@ -39,6 +39,7 @@ type StarterActionAmount struct {
 
 type StarterActionRollInput struct {
 	Reckless bool `json:",omitempty"`
+	Frenzy   bool `json:",omitempty"`
 
 	TargetAC        *int
 	SaveResult      string
@@ -293,7 +294,7 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 	if input == nil {
 		input = &StarterActionRollInput{}
 	}
-	if a.Mode != "attack" && (input.TargetAC != nil || input.Advantage || input.Disadvantage || input.AttackFaces != nil || input.Reckless) ||
+	if a.Mode != "attack" && (input.TargetAC != nil || input.Advantage || input.Disadvantage || input.AttackFaces != nil || input.Reckless || input.Frenzy) ||
 		a.Mode != "save" && input.SaveResult != "" ||
 		len(a.Damage) == 0 && input.DamageFaces != nil || a.Healing == nil && input.HealingFaces != nil ||
 		a.Temporary == nil && (input.TemporaryFaces != nil || input.TemporaryChoice != "") {
@@ -320,14 +321,29 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 	if a.Proficiency {
 		bonus += snap.Proficiency
 	}
+	formula := a.Damage
 	doDamage, critical, half := true, false, false
+	pendingFrenzy := int64(0)
 	if a.Mode == "attack" {
+		if pendingStarterFeatureAttack(s) {
+			return fmt.Errorf("confirm previous feature attack before another attack")
+		}
 		if input.TargetAC != nil && (*input.TargetAC < 0 || *input.TargetAC > 100) {
 			return fmt.Errorf("invalid external target AC")
 		}
 		reckless, err := starterRecklessChoice(v.Build.Preview.Starter.Preview, s, input.Reckless)
 		if err != nil {
 			return err
+		}
+		frenzy, err := starterFrenzySelection(v.Build.Preview.Starter.Preview, s, input.Frenzy, reckless)
+		if err != nil {
+			return err
+		}
+		if a.Ability != damage.STR || len(formula) == 0 {
+			if input.Frenzy {
+				return fmt.Errorf("Frenzy requires a Strength damage attack")
+			}
+			frenzy = 0
 		}
 		q := roll.Request{D20: true, Advantage: input.Advantage || reckless && starterRecklessAttackEligible(d.Profile.Edition, check.Stat(a.Ability), legacyMelee), Disadvantage: input.Disadvantage || starterConditionAttackDisadvantage(s), Terms: []roll.Term{{ID: "action-bonus", Name: def.Name, Flat: int64(bonus)}}}
 		var result roll.Result
@@ -352,8 +368,16 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 				outcome = "hit"
 			}
 		}
-		if err := appendStarterRoll(s, StarterRollEntry{Free: &StarterFreeRoll{Request: q, Faces: roll.RecordedFaces(result), Result: result, ActionName: def.Name, ActionPhase: "attack", ActionOutcome: outcome, Reckless: input.Reckless}}); err != nil {
+		if err := appendStarterRoll(s, StarterRollEntry{Free: &StarterFreeRoll{Request: q, Faces: roll.RecordedFaces(result), Result: result, ActionName: def.Name, ActionPhase: "attack", ActionOutcome: outcome, Reckless: input.Reckless, FrenzyDice: frenzy}}); err != nil {
 			return err
+		}
+		if frenzy > 0 && doDamage {
+			formula = appendStarterFrenzyDamage(formula, frenzy)
+			if outcome == "unresolved" {
+				pendingFrenzy = s.RollHistory[len(s.RollHistory)-1].Sequence
+			} else {
+				s.FrenzyReady = false
+			}
 		}
 	} else if a.Mode == "save" {
 		outcome := input.SaveResult
@@ -370,8 +394,8 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 			return err
 		}
 	}
-	if len(a.Damage) > 0 && doDamage {
-		q, err := starterActionTerms(a.Damage, &scores, critical, "")
+	if len(formula) > 0 && doDamage {
+		q, err := starterActionTerms(formula, &scores, critical, "")
 		if err != nil {
 			return err
 		}
@@ -381,6 +405,9 @@ func resolveStarterCustomActionContext(d Document, def StarterCustomAction, inpu
 		}
 		if _, err := starterActionRoll(s, def.Name, "damage", outcome, q, input.DamageFaces, rng); err != nil {
 			return err
+		}
+		if pendingFrenzy != 0 {
+			s.FrenzyPending = pendingFrenzy
 		}
 	} else if !doDamage && input.DamageFaces != nil {
 		return fmt.Errorf("damage dice not applicable on this outcome")

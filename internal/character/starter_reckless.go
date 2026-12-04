@@ -28,6 +28,7 @@ func starterRecklessChoice(p ProgressionPreview, s *StarterState, requested bool
 			return true, nil
 		}
 		s.RecklessAttackActive = true
+		s.FrenzyReady = p.Progression.Profile.Edition == ruleset.DnD2024 && starterRageBenefits(s) && starterCatalogSubclass(p, "barbarian", "berserker", 3)
 	}
 	return s.RecklessAttackActive && (p.Progression.Profile.Edition == ruleset.DnD2024 || starterOwnTrackedTurn(s)), nil
 }

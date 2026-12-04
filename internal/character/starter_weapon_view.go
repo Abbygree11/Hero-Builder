@@ -45,8 +45,8 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 	if next.Starter.WildShape.Active != "" {
 		return StarterWeaponView{}, fmt.Errorf("use beast actions while transformed")
 	}
-	if pendingStarterWeaponSequence(next.Starter) != 0 && next.Starter.LastWeaponAttack.Input.SneakAttack {
-		return StarterWeaponView{}, fmt.Errorf("confirm previous sneak attack before another weapon attack")
+	if pendingStarterFeatureAttack(next.Starter) {
+		return StarterWeaponView{}, fmt.Errorf("confirm previous feature attack before another weapon attack")
 	}
 	v, err := ProjectStarterDocument(next)
 	if err != nil {
@@ -56,9 +56,15 @@ func ProjectStarterWeapon(d Document, revision int64, c StarterWeaponChange) (St
 	if err != nil {
 		return StarterWeaponView{}, err
 	}
+	frenzyDice, err := starterFrenzySelection(v.Build.Preview.Starter.Preview, next.Starter, c.Frenzy, reckless)
+	if err != nil {
+		return StarterWeaponView{}, err
+	}
 	adv, dis := starterCustomWeaponModes(next.Starter, c.ItemID)
 	ctx := OwnedWeaponContext{
 		recklessAdvantage: reckless,
+		frenzyDice:        frenzyDice,
+		frenzyRequired:    c.Frenzy,
 
 		Items: next.Starter.Items, Equipment: v.Equipment,
 		ItemID: c.ItemID, AttackID: c.AttackID, OtherItemID: c.OtherItemID, AmmunitionItemID: c.AmmunitionItemID,

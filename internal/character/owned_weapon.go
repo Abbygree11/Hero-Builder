@@ -85,6 +85,8 @@ func ammunitionKind(w weapon.Definition) string {
 // Equipment types are reused. Held IDs are not yet persisted in the main store.
 type OwnedWeaponContext struct {
 	recklessAdvantage bool
+	frenzyDice        int
+	frenzyRequired    bool
 
 	Items               []inventory.Instance
 	Equipment           inventory.Equipment
@@ -126,10 +128,11 @@ type OwnedWeaponAttackResult struct {
 }
 
 type ownedWeaponPlan struct {
-	view   OwnedWeaponView
-	turn   action.State
-	items  []inventory.Instance
-	thrown *inventory.Instance
+	frenzyDice int
+	view       OwnedWeaponView
+	turn       action.State
+	items      []inventory.Instance
+	thrown     *inventory.Instance
 }
 
 func trainedArmor(p ProgressionPreview, category string) bool {
@@ -273,6 +276,14 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 	if err := applyStarterCunningStrikes(p, &preview, c); err != nil {
 		return ownedWeaponPlan{}, err
 	}
+	if c.frenzyRequired && preview.Stat != check.STR {
+		return ownedWeaponPlan{}, fmt.Errorf("Frenzy requires a Strength attack")
+	}
+	frenzyDice := 0
+	if preview.Stat == check.STR && c.frenzyDice > 0 {
+		frenzyDice = c.frenzyDice
+		preview.Damage = appendStarterFrenzyDamage(preview.Damage, frenzyDice)
+	}
 	m, err := selectedMastery(preview, choice)
 	if err != nil {
 		return ownedWeaponPlan{}, err
@@ -297,7 +308,7 @@ func prepareOwnedWeapon(s SavedStarterBuild, turn action.State, c OwnedWeaponCon
 	} else if turn.CanBeginMain() {
 		cost = action.BeginAttack
 	}
-	result := ownedWeaponPlan{view: OwnedWeaponView{Preview: preview, ItemID: c.ItemID, Cost: cost}}
+	result := ownedWeaponPlan{frenzyDice: frenzyDice, view: OwnedWeaponView{Preview: preview, ItemID: c.ItemID, Cost: cost}}
 	if selected != nil {
 		result.view.AttackName = selected.Name
 	}
