@@ -43,6 +43,11 @@ func TestRelentlessRageEligibilityAndEdition(t *testing.T) {
 
 func testBarbarianDocument(t *testing.T, edition ruleset.EditionID, target int) Document {
 	t.Helper()
+	return testBarbarianDocumentWithVisit(t, edition, target, nil)
+}
+
+func testBarbarianDocumentWithVisit(t *testing.T, edition ruleset.EditionID, target int, visit func(Document, int)) Document {
+	t.Helper()
 	d := completeStarterDocument(t, edition)
 	d.Draft.Progression.Steps[0] = BuilderLevel{ClassID: "barbarian", HPMode: health.First}
 	d.Draft.Origin.Selection.VariantID = ""
@@ -74,6 +79,9 @@ func testBarbarianDocument(t *testing.T, edition ruleset.EditionID, target int) 
 	d, err = InitializeStarterDocument(d)
 	if err != nil {
 		t.Fatal("barbarian creation", edition, err)
+	}
+	if visit != nil {
+		visit(d, 1)
 	}
 	for level := 2; level <= target; level++ {
 		step := BuilderLevel{ClassID: "barbarian", HPMode: health.Fixed}
@@ -112,6 +120,9 @@ func testBarbarianDocument(t *testing.T, edition ruleset.EditionID, target int) 
 		d, err = ApplyStarterAdvancement(d, StarterLevelChange{Level: step, Policies: policies})
 		if err != nil {
 			t.Fatal("barbarian advancement", edition, level, err)
+		}
+		if visit != nil {
+			visit(d, level)
 		}
 	}
 	return d
