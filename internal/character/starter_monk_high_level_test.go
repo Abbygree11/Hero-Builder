@@ -1,0 +1,146 @@
+package character
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/damage"
+	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
+)
+
+func useMonkAbility(t *testing.T, d Document, id string, input *StarterActionRollInput) Document {
+	t.Helper()
+	next, err := ApplyStarterCatalogAbility(d, StarterCatalogAbilityUse{ID: id, Roll: input}, nil)
+	if err != nil {
+		t.Fatal(id, err)
+	}
+	return next
+}
+
+func TestMonkHighLevelDefense(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		t.Run(string(edition), func(t *testing.T) {
+			d := testMonkDocumentWithVisit(t, edition, 18, nil)
+			id, pool, cost := "monk-empty-body", "class:monk:ki", int64(4)
+			if edition == ruleset.DnD2024 {
+				id, pool, cost = "monk-superior-defense", "class:monk:focus", 3
+			}
+			next := useMonkAbility(t, d, id, nil)
+			if next.Starter.Remaining[pool] != d.Starter.Remaining[pool]-cost || !starterMonkDefenseActive(next.Starter, id) {
+				t.Fatal("defense activation")
+			}
+			s, err := ProjectStarterSheet(next, 1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Contains(s.DamageResistances, damage.Slashing) || !slices.Contains(s.DamageResistances, damage.Psychic) || slices.Contains(s.DamageResistances, damage.Force) {
+				t.Fatal("non-Force resistances", s.DamageResistances)
+			}
+			if starterHasCondition(next.Starter, "invisible") != (edition == ruleset.DnD2014) {
+				t.Fatal("edition-specific invisibility")
+			}
+			if _, err := ApplyStarterCatalogAbility(next, StarterCatalogAbilityUse{ID: id}, nil); err == nil {
+				t.Fatal("duplicate activation")
+			}
+			incap, err := SetStarterPersonalCondition(next, StarterPersonalConditionChange{ID: "stunned", Enabled: true})
+			if err != nil || starterMonkDefenseActive(incap.Starter, id) != (edition == ruleset.DnD2014) {
+				t.Fatal("incapacitation expiry", err)
+			}
+			expired, err := AdvanceStarterTime(next, next.Starter.Lifecycle.Sequence+1, 60)
+			if err != nil || starterMonkDefenseActive(expired.Starter, id) || starterHasCondition(expired.Starter, "invisible") {
+				t.Fatal("time expiry", err)
+			}
+		})
+	}
+}
+
+func TestMonkFleetStepPersonalBudget(t *testing.T) {
+	d := testMonkDocumentWithVisit(t, ruleset.DnD2024, 11, nil)
+	d, err := ApplyStarterTracking(d, action.Tracked)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err = StartStarterTurn(d, 1, d.ID, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ApplyStarterCatalogAbility(d, StarterCatalogAbilityUse{ID: "monk-fleet-step"}, nil); err == nil {
+		t.Fatal("requires another bonus action first")
+	}
+	next := useMonkAbility(t, d, "monk-disengage", nil)
+	before := next.Starter.Turn.MovementRemaining
+	next = useMonkAbility(t, next, "monk-fleet-step-focus", nil)
+	if next.Starter.Turn.BonusAvailable || !next.Starter.Turn.MonkStepUsed || next.Starter.Turn.MovementRemaining <= before || next.Starter.Remaining["class:monk:focus"] != 10 {
+		t.Fatal("fleet step budget")
+	}
+	if _, err := ApplyStarterCatalogAbility(next, StarterCatalogAbilityUse{ID: "monk-fleet-step"}, nil); err == nil {
+		t.Fatal("fleet step repeated")
+	}
+	next = useMonkAbility(t, d, "monk-dash", nil)
+	if _, err := ApplyStarterCatalogAbility(next, StarterCatalogAbilityUse{ID: "monk-fleet-step"}, nil); err == nil {
+		t.Fatal("ordinary Step cannot trigger Fleet Step")
+	}
+}
+
+func TestMonkQuiveringPalmLifecycleAndEditionDamage(t *testing.T) {
+	for _, edition := range []ruleset.EditionID{ruleset.DnD2014, ruleset.DnD2024} {
+		t.Run(string(edition), func(t *testing.T) {
+			d := testMonkDocumentWithVisit(t, edition, 17, nil)
+			pool, cost := "class:monk:ki", int64(3)
+			if edition == ruleset.DnD2024 {
+				pool, cost = "class:monk:focus", 4
+			}
+			marked := useMonkAbility(t, d, "monk-palm-mark", nil)
+			if !starterQuiveringPalmActive(marked.Starter) || marked.Starter.Remaining[pool] != 17-cost {
+				t.Fatal("marker and canonical resource")
+			}
+			if _, err := ApplyStarterCatalogAbility(marked, StarterCatalogAbilityUse{ID: "monk-palm-mark"}, nil); err == nil {
+				t.Fatal("multiple vibration targets")
+			}
+			b, err := EncodeDocument(marked)
+			if err != nil {
+				t.Fatal(err)
+			}
+			marked, err = DecodeDocument(b)
+			if err != nil || !starterQuiveringPalmActive(marked.Starter) {
+				t.Fatal("persistent mark", err)
+			}
+			if _, err := ApplyStarterCatalogAbility(marked, StarterCatalogAbilityUse{ID: "monk-palm-end"}, nil); err == nil {
+				t.Fatal("unconfirmed save")
+			}
+			faces := []int{10, 10, 10, 10, 10, 10, 10, 10, 10, 10}
+			next := useMonkAbility(t, marked, "monk-palm-end", &StarterActionRollInput{SaveResult: "success", DamageFaces: faces})
+			if starterQuiveringPalmActive(next.Starter) || next.Starter.Remaining[pool] != 17-cost {
+				t.Fatal("detonation must consume mark but not points")
+			}
+			s, err := ProjectStarterSheet(next, 1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			last := s.RollHistory[len(s.RollHistory)-1]
+			kind, total := damage.Necrotic, int64(100)
+			if edition == ruleset.DnD2024 {
+				kind, total = damage.Force, 50
+			}
+			if last.Damage == nil || int64(last.Damage.ByType[kind]) != total {
+				t.Fatal("edition damage", last)
+			}
+			if edition == ruleset.DnD2014 {
+				failed := useMonkAbility(t, marked, "monk-palm-end", &StarterActionRollInput{SaveResult: "failure"})
+				last := failed.Starter.RollHistory[len(failed.Starter.RollHistory)-1].Free
+				if last.ActionPhase != "save" || last.ActionOutcome != "failure" {
+					t.Fatal("legacy failed save should not roll damage")
+				}
+			}
+			dismissed := useMonkAbility(t, marked, "monk-palm-dismiss", nil)
+			if starterQuiveringPalmActive(dismissed.Starter) {
+				t.Fatal("harmless dismissal")
+			}
+			expired, err := AdvanceStarterTime(marked, marked.Starter.Lifecycle.Sequence+1, 17*86400)
+			if err != nil || starterQuiveringPalmActive(expired.Starter) {
+				t.Fatal("vibration expiration", err)
+			}
+		})
+	}
+}
