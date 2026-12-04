@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/Abbygree11/Hero-Builder/internal/inventory"
+	"github.com/Abbygree11/Hero-Builder/internal/rules/action"
 	"github.com/Abbygree11/Hero-Builder/internal/rules/roll"
 	"github.com/Abbygree11/Hero-Builder/internal/ruleset"
 )
@@ -52,4 +53,27 @@ func starterThiefPreserveCharge(d Document, item inventory.Instance, face *int, 
 	}
 	n, err := starterItemDie(d.Starter, item, "thief-magic-device", 6, 0, face, rng)
 	return n == 6, err
+}
+
+func starterSupremeSneakLimit(d Document, v StarterDocumentView) (int, bool) {
+	p := v.Build.Preview.Starter.Preview
+	if d.Profile.Edition != ruleset.DnD2014 || !starterCatalogSubclass(p, "rogue", "thief", 9) {
+		return 0, false
+	}
+	s := d.Starter
+	if s.Turn.Mode == action.Untracked {
+		return 0, true // player confirms movement outside the ledger
+	}
+	if !starterOwnTrackedTurn(s) || s.Movement == nil {
+		return 0, false
+	}
+	speed := starterExhaustedSpeed(d, max(0, s.Movement.Base+starterMovementBonus(d)))
+	if starterSpeedBlocked(s) {
+		speed = 0
+	}
+	limit := speed / 2
+	if s.Movement.SupremeSneakLimit != nil {
+		limit = min(limit, *s.Movement.SupremeSneakLimit)
+	}
+	return limit, s.Movement.Spent <= limit
 }

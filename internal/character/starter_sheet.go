@@ -40,13 +40,14 @@ type SheetSpellEffect struct {
 type StarterSheet struct {
 	MonkTranquilityDC int `json:"monkTranquilityDc,omitempty"`
 
-	RogueElusive     bool     `json:"rogueElusive,omitempty"`
-	RogueBlindsense  int      `json:"rogueBlindsense,omitempty"`
-	ThiefClimbSpeed  *wireInt `json:"thiefClimbSpeed,omitempty"`
-	ThiefJumpBonus   int      `json:"thiefJumpBonus,omitempty"`
-	ThiefDexJump     bool     `json:"thiefDexJump,omitempty"`
-	ThiefLegacyClimb bool     `json:"thiefLegacyClimb,omitempty"`
-	ThiefReflexes    bool     `json:"thiefReflexes,omitempty"`
+	RogueElusive      bool     `json:"rogueElusive,omitempty"`
+	RogueBlindsense   int      `json:"rogueBlindsense,omitempty"`
+	ThiefClimbSpeed   *wireInt `json:"thiefClimbSpeed,omitempty"`
+	ThiefJumpBonus    int      `json:"thiefJumpBonus,omitempty"`
+	ThiefDexJump      bool     `json:"thiefDexJump,omitempty"`
+	ThiefLegacyClimb  bool     `json:"thiefLegacyClimb,omitempty"`
+	ThiefReflexes     bool     `json:"thiefReflexes,omitempty"`
+	ThiefSupremeSneak bool     `json:"thiefSupremeSneak,omitempty"`
 
 	ChampionCriticalMoveLimit int         `json:"championCriticalMoveLimit,omitempty"`
 	ChampionCriticalSequence  wireDecimal `json:"championCriticalSequence,omitempty"`
@@ -639,6 +640,7 @@ func ProjectStarterSheet(d Document, revision int64) (StarterSheet, error) {
 		}
 	}
 	out.ThiefReflexes = starterCatalogSubclass(calc, "rogue", "thief", 17)
+	_, out.ThiefSupremeSneak = starterSupremeSneakLimit(next, v)
 	if starterTranquilityActive(s) {
 		out.MonkTranquilityDC = 8 + snap.Proficiency + mods.WIS
 	}

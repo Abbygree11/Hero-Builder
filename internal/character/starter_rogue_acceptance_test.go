@@ -115,12 +115,12 @@ func TestRoguePersonalAcceptanceAllLevels(t *testing.T) {
 					t.Fatal("class progression", level, s.Classes)
 				}
 				for id, expected := range map[string]bool{
-					"rogue-main-dash":         level >= 2,
-					"rogue-dash":              level >= 2,
+					"rogue-main-dash":          level >= 2,
+					"rogue-dash":               level >= 2,
 					"rogue-fast-hands-sleight": level >= 3,
-					"rogue-steady-aim":        modern && level >= 3,
-					"rogue-stroke-of-luck":    level >= 20,
-					"rogue-stroke-hit":        !modern && level >= 20,
+					"rogue-steady-aim":         modern && level >= 3,
+					"rogue-stroke-of-luck":     level >= 20,
+					"rogue-stroke-hit":         !modern && level >= 20,
 				} {
 					found := slices.ContainsFunc(s.CatalogAbilities, func(a SheetCatalogAbility) bool { return a.ID == id })
 					if found != expected {

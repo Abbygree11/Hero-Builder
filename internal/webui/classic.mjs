@@ -179,7 +179,7 @@ function contributionName(s,c){
   return c.name||c.id;
 }
 function openCheck(c){
-  const s=controller.state.sheet, label=checkLabel(s,c);
+  const s=controller.state.sheet, label=checkLabel(s,c), supremeSneak=s.thiefSupremeSneak&&c.kind==="skill"&&c.id==="stealth";
   const explanation=append(node("section","","calculation"),row(node("strong",label),node("strong",sign(c.total))));
   for(const termRow of list(c.contributions))explanation.append(row(node("span",contributionName(s,termRow)),node("span",sign(termRow.value))));
   if(c.passive!==undefined&&c.passive!==null)explanation.append(row(node("span",t("ui.passive_check")),node("strong",number(c.passive))));
@@ -207,7 +207,7 @@ function openCheck(c){
   if(metabolism)context.push(checkField("catalog.ability.monk-uncanny-metabolism","uncannyMetabolism"),node("small",t("catalog.metabolism_hint"),"muted"),inputField("catalog.metabolism_face","metabolismFaces"));
   if(c.kind==="save")context.push(inputField("ui.save_against_condition","againstCondition","",{choices:[{value:"",label:t("app.none")},...["incapacitated",...personalConditionIDs].map(value=>({value,label:t("condition."+value)}))]}));
   if(c.kind!=="save"&&c.kind!=="initiative")context.push(inputField("ui.check_sense","sense","",{choices:["","sight","hearing"].map(value=>({value,label:t("ui.sense_"+(value||"none"))}))}));
-  openDialog(c.kind==="initiative"?"sheet.initiative":"ui.roll_mode",[explanation,...context,...rollFields()],f=>{const sense=formValue(f,"sense"),againstCondition=formValue(f,"againstCondition"),toolId=formValue(f,"toolId");const useMetabolism=metabolism&&checked(f,"uncannyMetabolism"),metabolismFaces=metabolism?parseFaces(String(formValue(f,"metabolismFaces")),12):null;if(metabolismFaces&&!useMetabolism)throw new APIError("invalid_request",400);return command("check_roll",{...identity,...rollPayload(f),...(sense?{sense}:{}),...(toolId?{toolId}:{}),...(primal&&checked(f,"primalKnowledge")?{primalKnowledge:true}:{}),...(againstCondition?{againstCondition}:{}),...(useMetabolism?{uncannyMetabolism:true}:{}),...(persistentRage&&checked(f,"persistentRage")?{persistentRage:true}:{}),...(dangerSense&&checked(f,"visibleDexThreat")?{visibleDexThreat:true}:{}),...(metabolismFaces?{metabolismFaces}:{})});});
+  openDialog(c.kind==="initiative"?"sheet.initiative":"ui.roll_mode",[explanation,...context,...(supremeSneak?[checkField("catalog.thief_supreme_sneak","supremeSneak"),node("p",t("catalog.thief_supreme_sneak_hint"),"muted")]:[]),...rollFields()],f=>{const sense=formValue(f,"sense"),againstCondition=formValue(f,"againstCondition"),toolId=formValue(f,"toolId");const useMetabolism=metabolism&&checked(f,"uncannyMetabolism"),metabolismFaces=metabolism?parseFaces(String(formValue(f,"metabolismFaces")),12):null;if(metabolismFaces&&!useMetabolism)throw new APIError("invalid_request",400);return command("check_roll",{...identity,...rollPayload(f),...(sense?{sense}:{}),...(toolId?{toolId}:{}),...(primal&&checked(f,"primalKnowledge")?{primalKnowledge:true}:{}),...(againstCondition?{againstCondition}:{}),...(useMetabolism?{uncannyMetabolism:true}:{}),...(persistentRage&&checked(f,"persistentRage")?{persistentRage:true}:{}),...(dangerSense&&checked(f,"visibleDexThreat")?{visibleDexThreat:true}:{}),...(supremeSneak&&checked(f,"supremeSneak")?{supremeSneak:true}:{}),...(metabolismFaces?{metabolismFaces}:{})});});
 
 }
 function freeRoll(){

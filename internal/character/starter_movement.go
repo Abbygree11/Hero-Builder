@@ -16,6 +16,7 @@ type StarterMovement struct {
 	AttackReplacementUsed bool `json:"attackReplacementUsed,omitempty"`
 	SteadyAimLocked       bool `json:"steadyAimLocked,omitempty"`
 	SteadyAimReady        bool `json:"steadyAimReady,omitempty"`
+	SupremeSneakLimit     *int `json:"supremeSneakLimit,omitempty"`
 }
 
 func starterWalkingSpeed(p ProgressionPreview) (int, bool) {
@@ -105,7 +106,11 @@ func starterRemainingMovement(d Document) int {
 	bonus := starterMovementBonus(d)
 	base := starterExhaustedSpeed(d, s.Movement.Base+bonus)
 	dash := starterExhaustedSpeed(d, s.Movement.DashBase+bonus)
-	return max(0, min(1000000, base+s.Movement.DashCount*dash)-s.Movement.Spent)
+	budget := min(1000000, base+s.Movement.DashCount*dash)
+	if s.Movement.SupremeSneakLimit != nil {
+		budget = min(budget, *s.Movement.SupremeSneakLimit)
+	}
+	return max(0, budget-s.Movement.Spent)
 }
 
 func reconcileStarterMovement(d Document) {
@@ -117,7 +122,7 @@ func reconcileStarterMovement(d Document) {
 func validateStarterMovement(d Document) error {
 	s := d.Starter
 	if m := s.Movement; m != nil {
-		if s.Turn.TurnOwner != d.ID || m.Base < -1000000 || m.Base > 1000000 || m.Spent < 0 || m.Spent > 1000000 || m.DashBase < 0 || m.DashBase > 1000000 || m.DashCount < 0 || m.DashCount > 3 || m.DashCount == 3 && !s.Turn.SurgeGranted || m.SteadyAimReady && !m.SteadyAimLocked || m.SteadyAimLocked && (d.Profile.Edition != ruleset.DnD2024 || m.Spent != 0 || s.Turn.BonusAvailable) || m.DashCount == 0 && m.DashBase != 0 ||
+		if s.Turn.TurnOwner != d.ID || m.Base < -1000000 || m.Base > 1000000 || m.Spent < 0 || m.Spent > 1000000 || m.DashBase < 0 || m.DashBase > 1000000 || m.DashCount < 0 || m.DashCount > 3 || m.DashCount == 3 && !s.Turn.SurgeGranted || m.SupremeSneakLimit != nil && (d.Profile.Edition != ruleset.DnD2014 || *m.SupremeSneakLimit < m.Spent || *m.SupremeSneakLimit > 1000000) || m.SteadyAimReady && !m.SteadyAimLocked || m.SteadyAimLocked && (d.Profile.Edition != ruleset.DnD2024 || m.Spent != 0 || s.Turn.BonusAvailable) || m.DashCount == 0 && m.DashBase != 0 ||
 			s.Turn.MovementRemaining != starterRemainingMovement(d) {
 			return fmt.Errorf("invalid personal movement ledger")
 		}

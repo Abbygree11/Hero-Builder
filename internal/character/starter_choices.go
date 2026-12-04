@@ -70,6 +70,9 @@ func PreviewStarterChoices(in Input, d OriginDraft, s progression.Selection, cho
 	if err != nil {
 		return StarterChoicePreview{}, err
 	}
+	if slices.ContainsFunc(s.Steps, func(step progression.Step) bool { return step.ClassID == "rogue" }) && !slices.Contains(languages, "thieves-cant") {
+		languages = append(languages, "thieves-cant")
+	}
 	skills, overlaps, missing, err := resolveClassSkills(o, s.Steps[0].ClassID, choices.Skills, choices.SkillReplacements)
 	if err != nil {
 		return StarterChoicePreview{}, err
