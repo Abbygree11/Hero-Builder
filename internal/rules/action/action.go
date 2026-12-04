@@ -62,6 +62,7 @@ type State struct {
 	SneakAttackUsed      bool `json:"SneakAttackUsed,omitempty"`
 	WildResurgenceUsed   bool `json:"WildResurgenceUsed,omitempty"`
 	FreeMetamagicUsed    bool `json:"FreeMetamagicUsed,omitempty"`
+	StunningStrikeUsed   bool `json:"StunningStrikeUsed,omitempty"`
 }
 
 func validID(s string) bool {
@@ -122,6 +123,9 @@ func (s State) Validate() error {
 	}
 	if s.WildResurgenceUsed && (s.Profile.Edition != ruleset.DnD2024 || s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != s.Actor) {
 		return fmt.Errorf("invalid wild resurgence usage")
+	}
+	if s.StunningStrikeUsed && (s.Profile.Edition != ruleset.DnD2024 || s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner == "") {
+		return fmt.Errorf("invalid stunning strike usage")
 	}
 	if s.BetweenTurns && (s.Mode != Tracked || s.Sequence == 0 || s.TurnOwner != "") {
 		return fmt.Errorf("invalid personal between-turn state")
